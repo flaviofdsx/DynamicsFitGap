@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run self-tests
+        run: dotnet run --project DynamicsFitGap.csproj --configuration Release -- --self-test
+
+      - name: Publish self-contained Windows x64 package
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $publishDirectory = Join-Path $PWD 'artifacts\publish'
+          $packagePath = Join-Path $PWD "artifacts\DynamicsFitGapStudio-v$version-win-x64.zip"
+          New-Item -ItemType Directory -Force -Path (Split-Path $packagePath) | Out-Null
+          dotnet publish DynamicsFitGap.csproj --configuration Release --runtime win-x64 --self-contained true "-p:Version=$version" --output $publishDirectory
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          Compress-Archive -Path (Join-Path $publishDirectory '*') -DestinationPath $packagePath -Force
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $packagePath = "artifacts\DynamicsFitGapStudio-v$version-win-x64.zip"
+          gh release create $env:GITHUB_REF_NAME $packagePath --title "Dynamics FitGap Studio $env:GITHUB_REF_NAME" --generate-notes

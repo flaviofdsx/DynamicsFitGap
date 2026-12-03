@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{45cb2615-d76a-48d1-be2d-3731011744c3}</formid>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{B3E8A035-8C18-4315-A56B-E2A9C42E5B29}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{4FAC7A1D-78D4-4954-AD0C-110B08E00128}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{B9CFB711-1E89-4CCF-9A1B-F3DF3FD207AC}">
+                        <labels>
+                          <label description="" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nomedoprojeto" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_Nomedoprojeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{806D90EE-1EB7-4BE7-9505-E5E090FA1C86}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d4e13113-aee6-44b8-918d-4c431e3c7f6e}">
+                        <labels>
+                          <label description="Cliente" languagecode="1046" />
+                        </labels>
+                        <control id="atos_cliente" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_cliente" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{69ad9c0a-153f-4c1b-9519-a2c9e10c6a98}">
+                        <labels>
+                          <label description="Data de início" languagecode="1046" />
+                        </labels>
+                        <control id="atos_datadeinicio" classid="{5b773807-9fb2-42db-97c3-7a91eff8adff}" datafieldname="atos_datadeinicio" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ddffb46d-5437-460c-95a2-43b578f19f0f}">
+                        <labels>
+                          <label description="Coeficiente de segurança (%)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_coeficientedeseguranca" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_coeficientedeseguranca" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{90c2597f-0fb4-4315-8d77-45fd2892ac0a}">
+                        <labels>
+                          <label description="Margem (%)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_margem" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_margem" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{eff2ce78-dcb3-4aad-befb-03cfcdd4267c}">
+                        <labels>
+                          <label description="Impostos (%)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_impostos" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_impostos" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <formLibraries>
+        <Library name="atos_ScheduleAutomation.js" libraryUniqueId="{0e0cd2c5-c0ab-44a2-971c-e8dc5ce7021c}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="true">
+          <Handlers>
+            <Handler functionName="DynamicsFitGap.Schedule.onLoad" libraryName="atos_ScheduleAutomation.js" handlerUniqueId="{efb250e2-3511-4832-bf09-46a61e0db74c}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+      <Description description="Um formulário para esta entidade." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

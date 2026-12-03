@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModuleSiteMap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SiteMapUniqueName>fitgap_admin_a55b3131</SiteMapUniqueName>
+  <EnableCollapsibleGroups>False</EnableCollapsibleGroups>
+  <ShowHome>True</ShowHome>
+  <ShowPinned>True</ShowPinned>
+  <ShowRecents>True</ShowRecents>
+  <SiteMap IntroducedVersion="7.0.0.0">
+    <Area Id="area_fitgap_admin_a55b3131" ResourceId="SitemapDesigner.NewArea" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Main" />
+      </Titles>
+      <Group Id="group_fitgap_admin_a55b3131" ResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Pages" />
+        </Titles>
+        <SubArea Id="subarea_80a1d179" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_projeto" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_d468ca4b" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_requisito" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_c36f0e08" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_perfilprofissional" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_c841458f" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_estimativadeatividade" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_722d4487" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_itemdecronograma" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_proposal_export" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_ProposalExport.html" Title="Exportar Propostas" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
+      </Group>
+    </Area>
+  </SiteMap>
+  <LocalizedNames>
+    <LocalizedName description="FitGap Admin" languagecode="1046" />
+  </LocalizedNames>
+</AppModuleSiteMap>

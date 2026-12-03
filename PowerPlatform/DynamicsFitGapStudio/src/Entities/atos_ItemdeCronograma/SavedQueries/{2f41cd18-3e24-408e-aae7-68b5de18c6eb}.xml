@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{2f41cd18-3e24-408e-aae7-68b5de18c6eb}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_identificadordalinha" select="1" icon="1" preview="1">
+        <row name="result" id="atos_itemdecronogramaid">
+          <cell name="atos_identificadordalinha" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>1</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_itemdecronograma">
+          <attribute name="atos_itemdecronogramaid" />
+          <attribute name="atos_identificadordalinha" />
+          <attribute name="createdon" />
+          <order attribute="atos_identificadordalinha" descending="false" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Exibição de Localização Avançada de Item de Cronograma" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

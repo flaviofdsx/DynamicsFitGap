@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{276319c7-176c-4861-8d39-d7792fde2bdc}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_nomedaatividade" select="1" icon="1" preview="1">
+        <row name="result" id="atos_estimativadeatividadeid">
+          <cell name="atos_nomedaatividade" width="300" />
+          <cell name="atos_perfilprofissional" width="150" />
+          <cell name="atos_codigorq" width="150" />
+          <cell name="atos_tipodeatividade" width="150" />
+          <cell name="atos_esforcootimistah" width="150" />
+          <cell name="atos_esforcoprovavelh" width="150" />
+          <cell name="atos_esforcopessimistah" width="150" />
+          <cell name="atos_grupodeparalelismo" width="150" />
+          <cell name="atos_ordem" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_estimativadeatividade">
+          <attribute name="atos_estimativadeatividadeid" />
+          <attribute name="atos_nomedaatividade" />
+          <attribute name="createdon" />
+          <order attribute="atos_nomedaatividade" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+          <attribute name="atos_perfilprofissional" />
+          <attribute name="atos_codigorq" />
+          <attribute name="atos_tipodeatividade" />
+          <attribute name="atos_esforcootimistah" />
+          <attribute name="atos_esforcoprovavelh" />
+          <attribute name="atos_esforcopessimistah" />
+          <attribute name="atos_grupodeparalelismo" />
+          <attribute name="atos_ordem" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Estimativas de Atividade" languagecode="1033" />
+      <LocalizedName description="Estimativas de Atividade Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

@@ -1,0 +1,134 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{16df9b7a-bb9a-433d-85fe-2669cce3521b}</formid>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{822A88D5-B495-4EF6-8E9C-C243B7A7BF8B}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{296FFE66-20BC-4B52-B0D2-3FB44F76F360}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{E85BCAA7-A34B-4ED4-95C5-2946CB0F9B90}">
+                        <labels>
+                          <label description="" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nomedaatividade" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_Nomedaatividade" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{70B59A86-30A7-4D97-8F29-D8F581292AE1}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1682a54a-1780-4619-ae59-ef0ab5c1b97b}">
+                        <labels>
+                          <label description="Perfil Profissional" languagecode="1046" />
+                        </labels>
+                        <control id="atos_perfilprofissional" classid="{270bd3db-d9af-4782-9025-509e298dec0a}" datafieldname="atos_perfilprofissional" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3f9af122-70ed-4c66-9b4c-304c4d634427}">
+                        <labels>
+                          <label description="Código RQ" languagecode="1046" />
+                        </labels>
+                        <control id="atos_codigorq" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_codigorq" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{298e8d1c-ee67-4849-bbd0-c21f4053f257}">
+                        <labels>
+                          <label description="Tipo de atividade" languagecode="1046" />
+                        </labels>
+                        <control id="atos_tipodeatividade" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_tipodeatividade" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0842067c-da1d-430c-bca7-2dd35493e7c8}">
+                        <labels>
+                          <label description="Esforço otimista (h)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_esforcootimistah" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_esforcootimistah" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{62b1286a-8540-447e-bc81-f2153883e1c5}">
+                        <labels>
+                          <label description="Esforço provável (h)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_esforcoprovavelh" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_esforcoprovavelh" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{aab82f93-6c3a-4b89-9366-a48360aaee17}">
+                        <labels>
+                          <label description="Esforço pessimista (h)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_esforcopessimistah" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_esforcopessimistah" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{39767962-3a12-4fec-9e9e-a887d1dcc8c4}">
+                        <labels>
+                          <label description="Grupo de paralelismo" languagecode="1046" />
+                        </labels>
+                        <control id="atos_grupodeparalelismo" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_grupodeparalelismo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1f3f2e01-2914-40a2-8f7e-86e863f9a709}">
+                        <labels>
+                          <label description="Ordem" languagecode="1046" />
+                        </labels>
+                        <control id="atos_ordem" classid="{c6d124ca-7eda-4a60-aea9-7fb8d318b68f}" datafieldname="atos_ordem" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <formLibraries>
+        <Library name="atos_ScheduleAutomation.js" libraryUniqueId="{61f88d7f-3acc-41a4-af79-dd85d8417ff3}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="true">
+          <Handlers>
+            <Handler functionName="DynamicsFitGap.Schedule.onLoad" libraryName="atos_ScheduleAutomation.js" handlerUniqueId="{7ce5ac97-743d-4f9c-b1b9-1daa62a71120}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+      <Description description="Um formulário para esta entidade." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

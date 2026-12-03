@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{b199700b-f09b-4187-94ef-ecb1a106e7e7}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_nomedoperfil" select="1" icon="1" preview="1">
+        <row name="result" id="atos_perfilprofissionalid">
+          <cell name="atos_nomedoperfil" width="300" />
+          <cell name="atos_especialidade" width="150" />
+          <cell name="atos_custoporhora" width="150" />
+          <cell name="atos_valordevendaporhora" width="150" />
+          <cell name="atos_horasprodutivaspordia" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_perfilprofissional">
+          <attribute name="atos_perfilprofissionalid" />
+          <attribute name="atos_nomedoperfil" />
+          <attribute name="createdon" />
+          <order attribute="atos_nomedoperfil" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+          <attribute name="atos_especialidade" />
+          <attribute name="atos_custoporhora" />
+          <attribute name="atos_valordevendaporhora" />
+          <attribute name="atos_horasprodutivaspordia" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Perfis Profissionais" languagecode="1033" />
+      <LocalizedName description="Perfis Profissionais Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

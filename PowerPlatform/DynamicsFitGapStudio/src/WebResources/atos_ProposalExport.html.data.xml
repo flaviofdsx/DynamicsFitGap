@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{a8e73d02-fc8d-4c0f-aac8-58493e9cc165}</WebResourceId>
+  <Name>atos_ProposalExport.html</Name>
+  <DisplayName>Dynamics FitGap - Proposal Export Page</DisplayName>
+  <Description>Provides the proposal export interface for project documents.</Description>
+  <LanguageCode>1046</LanguageCode>
+  <WebResourceType>1</WebResourceType>
+  <IntroducedVersion>1.4.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/atos_ProposalExporthtmlA8E73D02-FC8D-4C0F-AAC8-58493E9CC165</FileName>
+</WebResource>

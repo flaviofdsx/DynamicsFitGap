@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{ba643b2a-594e-4bc7-8663-73d1aa894b0a}</formid>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{57C0AFA9-7A26-42CE-9215-64315EA746EE}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{0D52AD8B-D3A9-47CD-A68B-10473542C00C}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{6460248B-99E4-44EC-89F5-6186AB494C5C}">
+                        <labels>
+                          <label description="" languagecode="1046" />
+                        </labels>
+                        <control id="atos_codigorq" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_CodigoRQ" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3D8A7461-70BD-4804-B785-0609EC953F0D}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{15531bb4-c337-41a4-b73f-4f74d98b131f}">
+                        <labels>
+                          <label description="Título" languagecode="1046" />
+                        </labels>
+                        <control id="atos_titulo" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_titulo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{9b56e5ee-4cc7-4623-926f-1db90498238c}">
+                        <labels>
+                          <label description="Processo" languagecode="1046" />
+                        </labels>
+                        <control id="atos_processo" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_processo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4d0d70e5-7783-42c4-9da7-24cc4797b62c}">
+                        <labels>
+                          <label description="Tipo Fit-Gap" languagecode="1046" />
+                        </labels>
+                        <control id="atos_tipofitgap" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_tipofitgap" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{cc90f5c9-865c-43b1-baa1-20cf43ec4dda}">
+                        <labels>
+                          <label description="Projeto" languagecode="1046" />
+                        </labels>
+                        <control id="atos_projeto" classid="{270bd3db-d9af-4782-9025-509e298dec0a}" datafieldname="atos_projeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d348b0a3-867c-4a9e-8c1a-1b5de9275d47}">
+                        <labels>
+                          <label description="Descrição" languagecode="1046" />
+                        </labels>
+                        <control id="atos_descricao" classid="{e0dece4b-6fc8-4a8f-a065-082708572369}" datafieldname="atos_descricao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a7c143f-2481-4fdd-be5d-b159c3ef5992}">
+                        <labels>
+                          <label description="Prioridade" languagecode="1046" />
+                        </labels>
+                        <control id="atos_prioridade" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_prioridade" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1deed24b-c57c-4d97-9be1-e24a9dc4e3d9}">
+                        <labels>
+                          <label description="Ordem" languagecode="1046" />
+                        </labels>
+                        <control id="atos_ordem" classid="{c6d124ca-7eda-4a60-aea9-7fb8d318b68f}" datafieldname="atos_ordem" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <formLibraries>
+        <Library name="atos_ScheduleAutomation.js" libraryUniqueId="{48a4086b-da1e-42b9-b355-5d2ef6c4dbe2}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="true">
+          <Handlers>
+            <Handler functionName="DynamicsFitGap.Schedule.onLoad" libraryName="atos_ScheduleAutomation.js" handlerUniqueId="{d3d2749b-20e0-4cf1-bd66-b655d64695af}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+      <Description description="Um formulário para esta entidade." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

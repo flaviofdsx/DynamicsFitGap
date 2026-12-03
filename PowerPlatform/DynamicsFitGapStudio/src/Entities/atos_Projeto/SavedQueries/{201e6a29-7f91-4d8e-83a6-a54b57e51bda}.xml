@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{201e6a29-7f91-4d8e-83a6-a54b57e51bda}</savedqueryid>
+    <layoutxml>
+      <grid name="atos_projetos" jump="atos_nomedoprojeto" select="1" icon="1" preview="0">
+        <row name="atos_projeto" id="atos_projetoid">
+          <cell name="atos_nomedoprojeto" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>64</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_projeto">
+          <attribute name="atos_projetoid" />
+          <attribute name="atos_nomedoprojeto" />
+          <attribute name="createdon" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Projeto Lookup View" languagecode="1033" />
+      <LocalizedName description="Exibição de Consulta de Projeto" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

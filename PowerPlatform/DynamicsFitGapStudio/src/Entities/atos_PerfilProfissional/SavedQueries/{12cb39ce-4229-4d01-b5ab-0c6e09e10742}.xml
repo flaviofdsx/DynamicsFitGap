@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{12cb39ce-4229-4d01-b5ab-0c6e09e10742}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_nomedoperfil" select="1" icon="1" preview="1">
+        <row name="result" id="atos_perfilprofissionalid">
+          <cell name="atos_nomedoperfil" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>1</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_perfilprofissional">
+          <attribute name="atos_perfilprofissionalid" />
+          <attribute name="atos_nomedoperfil" />
+          <attribute name="createdon" />
+          <order attribute="atos_nomedoperfil" descending="false" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Perfil Profissional Advanced Find View" languagecode="1033" />
+      <LocalizedName description="Exibição de Localização Avançada de Perfil Profissional" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

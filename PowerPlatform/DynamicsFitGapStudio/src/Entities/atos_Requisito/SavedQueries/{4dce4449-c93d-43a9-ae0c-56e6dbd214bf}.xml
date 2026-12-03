@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{4dce4449-c93d-43a9-ae0c-56e6dbd214bf}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_codigorq" select="1" icon="1" preview="1">
+        <row name="result" id="atos_requisitoid">
+          <cell name="atos_codigorq" width="300" />
+          <cell name="atos_titulo" width="150" />
+          <cell name="atos_processo" width="150" />
+          <cell name="atos_tipofitgap" width="150" />
+          <cell name="atos_projeto" width="150" />
+          <cell name="atos_descricao" width="150" />
+          <cell name="atos_prioridade" width="150" />
+          <cell name="atos_ordem" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_requisito">
+          <attribute name="atos_requisitoid" />
+          <attribute name="atos_codigorq" />
+          <attribute name="createdon" />
+          <order attribute="atos_codigorq" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+          <attribute name="atos_titulo" />
+          <attribute name="atos_processo" />
+          <attribute name="atos_tipofitgap" />
+          <attribute name="atos_projeto" />
+          <attribute name="atos_descricao" />
+          <attribute name="atos_prioridade" />
+          <attribute name="atos_ordem" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Requisitos" languagecode="1033" />
+      <LocalizedName description="Requisitos Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

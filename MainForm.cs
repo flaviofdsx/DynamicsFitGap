@@ -849,28 +849,56 @@ public sealed class MainForm : Form
 
     private Control BuildProposalPage()
     {
+        var tabs = new TabControl
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Point(14, 6),
+            BackColor = CanvasColor
+        };
+
+        var technicalPage = CreateProposalTab("Proposta técnica");
+        var technicalLayout = CreateProposalFieldsLayout(4);
+        AddProposalField(technicalLayout, "Objetivo e solução", "Objective", _objectiveInput, 0, 0);
+        AddProposalField(technicalLayout, "Escopo", "Scope", _scopeInput, 0, 1);
+        AddProposalField(technicalLayout, "Premissas", "Assumptions", _assumptionsInput, 1, 0);
+        AddProposalField(technicalLayout, "Responsabilidades", "Responsibilities", _responsibilitiesInput, 1, 1);
+        AddProposalField(technicalLayout, "Entregáveis", "Deliverables", _deliverablesInput, 2, 0);
+        AddProposalField(technicalLayout, "Riscos e dependências", "Risks", _risksInput, 2, 1);
+        AddProposalField(technicalLayout, "Prazo estimado", "EstimatedDuration", _durationInput, 3, 0);
+        technicalPage.Controls.Add(technicalLayout);
+        tabs.TabPages.Add(technicalPage);
+
+        var commercialPage = CreateProposalTab("Proposta comercial");
+        var commercialLayout = CreateProposalFieldsLayout(2);
+        AddProposalField(commercialLayout, "Pagamento", "PaymentTerms", _paymentTermsInput, 0, 0);
+        AddProposalField(commercialLayout, "Parcelas e faturamento", "BillingMilestones", _billingMilestonesInput, 0, 1);
+        AddProposalField(commercialLayout, "Validade da proposta (dias)", "ValidityDays", _validityDaysInput, 1, 0, columnSpan: 2);
+        commercialPage.Controls.Add(commercialLayout);
+        tabs.TabPages.Add(commercialPage);
+        return tabs;
+    }
+
+    private static TabPage CreateProposalTab(string title) =>
+        new(title)
+        {
+            BackColor = CanvasColor,
+            Padding = new Padding(10),
+            UseVisualStyleBackColor = false
+        };
+
+    private static TableLayoutPanel CreateProposalFieldsLayout(int rowCount)
+    {
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            RowCount = 5,
-            BackColor = BackColor
+            RowCount = rowCount,
+            BackColor = CanvasColor
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        for (var row = 0; row < 5; row++)
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 20));
-
-        AddProposalField(layout, "Objetivo e solução", "Objective", _objectiveInput, 0, 0);
-        AddProposalField(layout, "Escopo", "Scope", _scopeInput, 0, 1);
-        AddProposalField(layout, "Premissas", "Assumptions", _assumptionsInput, 1, 0);
-        AddProposalField(layout, "Responsabilidades", "Responsibilities", _responsibilitiesInput, 1, 1);
-        AddProposalField(layout, "Entregáveis", "Deliverables", _deliverablesInput, 2, 0);
-        AddProposalField(layout, "Riscos e dependências", "Risks", _risksInput, 2, 1);
-        AddProposalField(layout, "Prazo estimado", "EstimatedDuration", _durationInput, 3, 0);
-        AddProposalField(layout, "Pagamento", "PaymentTerms", _paymentTermsInput, 3, 1);
-        AddProposalField(layout, "Parcelas e faturamento", "BillingMilestones", _billingMilestonesInput, 4, 0);
-        AddProposalField(layout, "Validade da proposta (dias)", "ValidityDays", _validityDaysInput, 4, 1);
+        for (var row = 0; row < rowCount; row++)
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / rowCount));
         return layout;
     }
 
@@ -880,7 +908,8 @@ public sealed class MainForm : Form
         string fieldName,
         TextBox input,
         int row,
-        int column)
+        int column,
+        int columnSpan = 1)
     {
         var group = CreateGroupBox(title);
         var fieldLayout = new TableLayoutPanel
@@ -919,6 +948,7 @@ public sealed class MainForm : Form
         fieldLayout.Controls.Add(input, 0, 1);
         group.Controls.Add(fieldLayout);
         layout.Controls.Add(group, column, row);
+        layout.SetColumnSpan(group, columnSpan);
     }
 
     private static void AddParameterField(TableLayoutPanel panel, string caption, TextBox input, int column)

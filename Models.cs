@@ -1,0 +1,263 @@
+using System.Text.Json.Serialization;
+
+namespace DynamicsFitGap;
+
+public static class WorkCategories
+{
+    public const string Standard = "Recursos padrão";
+    public const string Configuration = "Configuração";
+    public const string Workflow = "Fluxo de trabalho";
+    public const string Customization = "Personalização";
+    public const string Development = "Desenvolvimento";
+    public const string Installation = "Instalação / Manutenção";
+    public const string Report = "Relatório";
+
+    public static readonly string[] All =
+    [
+        Standard,
+        Configuration,
+        Workflow,
+        Customization,
+        Development,
+        Installation,
+        Report
+    ];
+
+    public static readonly string[] Complexities =
+    [
+        "Extremamente Simples",
+        "Muito Simples",
+        "Simples",
+        "Média Baixa",
+        "Média",
+        "Média Alta",
+        "Complexa",
+        "Muito Complexa",
+        "Extremamente Complexa"
+    ];
+}
+
+public sealed class ProjectDocument
+{
+    public int SchemaVersion { get; set; } = 4;
+    public string Name { get; set; } = "Nova estimativa";
+    public string Client { get; set; } = "";
+    public string ProposalCode { get; set; } = "";
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime ScheduleStartDate { get; set; } = DateTime.Today;
+    public ProjectSettings Settings { get; set; } = ProjectSettings.CreateDefaults();
+    public List<Requirement> Requirements { get; set; } = [];
+    public List<FitGapItem> Items { get; set; } = [];
+    public List<RequirementActivityAssignment> ActivityAssignments { get; set; } = [];
+    public ProposalDetails ProposalDetails { get; set; } = new();
+}
+
+public sealed class ProposalDetails
+{
+    public string Objective { get; set; } = "";
+    public bool UseDefaultObjective { get; set; } = true;
+    public string Scope { get; set; } = "";
+    public bool UseDefaultScope { get; set; } = true;
+    public string Assumptions { get; set; } = "";
+    public bool UseDefaultAssumptions { get; set; } = true;
+    public string Responsibilities { get; set; } = "";
+    public bool UseDefaultResponsibilities { get; set; } = true;
+    public string Deliverables { get; set; } = "";
+    public bool UseDefaultDeliverables { get; set; } = true;
+    public string Risks { get; set; } = "";
+    public bool UseDefaultRisks { get; set; } = true;
+    public string EstimatedDuration { get; set; } = "";
+    public bool UseDefaultEstimatedDuration { get; set; } = true;
+    public string PaymentTerms { get; set; } = "";
+    public bool UseDefaultPaymentTerms { get; set; } = true;
+    public string BillingMilestones { get; set; } = "";
+    public bool UseDefaultBillingMilestones { get; set; } = true;
+    public int ValidityDays { get; set; } = 30;
+    public bool UseDefaultValidityDays { get; set; } = true;
+}
+
+public sealed class RequirementActivityAssignment
+{
+    public string RequirementCode { get; set; } = "";
+    public string ActivityName { get; set; } = "";
+    public string ProfessionalProfile { get; set; } = "";
+    public decimal? HoursOverride { get; set; }
+}
+
+public sealed class ProfessionalProfile
+{
+    public string Name { get; set; } = "";
+    public decimal HourlyRate { get; set; }
+    public int ParallelCapacity { get; set; } = 1;
+}
+
+public sealed class TaxParameter
+{
+    public string Name { get; set; } = "";
+    public decimal Percent { get; set; }
+}
+
+public sealed class Requirement
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+}
+
+public sealed class FitGapItem
+{
+    public string RequirementCode { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string PlatformOrFeature { get; set; } = "";
+    public string Category { get; set; } = WorkCategories.Development;
+    public string Complexity { get; set; } = "Média";
+    public decimal? MeasuredOptimisticHours { get; set; }
+    public decimal? MeasuredPessimisticHours { get; set; }
+}
+
+public sealed class ComplexityRate
+{
+    public string Category { get; set; } = "";
+    public string Complexity { get; set; } = "";
+    public decimal OptimisticHours { get; set; }
+    public decimal PessimisticHours { get; set; }
+}
+
+public sealed class ActivityParameter
+{
+    public string Name { get; set; } = "";
+    public decimal Coefficient { get; set; }
+    public decimal HourlyRate { get; set; }
+}
+
+public sealed class ProjectSettings
+{
+    public decimal MarginPercent { get; set; }
+    public decimal TaxPercent { get; set; }
+    public decimal AdditionalChargePercent { get; set; }
+    public decimal SafetyCoefficient { get; set; }
+    public decimal WorkHoursPerDay { get; set; } = 8m;
+    public List<ActivityParameter> Activities { get; set; } = [];
+    public List<ProfessionalProfile> ProfessionalProfiles { get; set; } = [];
+    public List<TaxParameter> Taxes { get; set; } = [];
+    public List<ComplexityRate> ComplexityRates { get; set; } = [];
+
+    public static ProjectSettings CreateDefaults()
+    {
+        return new ProjectSettings
+        {
+            MarginPercent = 0.35m,
+            TaxPercent = 0.1105m,
+            AdditionalChargePercent = 0.05m,
+            SafetyCoefficient = 0.40m,
+            Activities =
+            [
+                new() { Name = "Análise", Coefficient = 0.35m, HourlyRate = 132.30m },
+                new() { Name = "Funcional", Coefficient = 0m, HourlyRate = 132.30m },
+                new() { Name = "Desenvolvimento", Coefficient = 0m, HourlyRate = 132.30m },
+                new() { Name = "Testes", Coefficient = 0.20m, HourlyRate = 132.30m },
+                new() { Name = "Homologação", Coefficient = 0.30m, HourlyRate = 132.30m },
+                new() { Name = "Documentação", Coefficient = 0.20m, HourlyRate = 132.30m },
+                new() { Name = "Arquitetura", Coefficient = 0.20m, HourlyRate = 320.49m },
+                new() { Name = "Gerenciamento do projeto", Coefficient = 0.20m, HourlyRate = 245.64m },
+                new() { Name = "Instalação", Coefficient = 0m, HourlyRate = 132.30m }
+            ],
+            ProfessionalProfiles =
+            [
+                new() { Name = "Analista", HourlyRate = 132.30m },
+                new() { Name = "Consultor funcional", HourlyRate = 132.30m },
+                new() { Name = "Desenvolvedor", HourlyRate = 132.30m },
+                new() { Name = "Analista de testes", HourlyRate = 132.30m },
+                new() { Name = "Arquiteto", HourlyRate = 320.49m },
+                new() { Name = "Gerente de projeto", HourlyRate = 245.64m },
+                new() { Name = "Especialista de implantação", HourlyRate = 132.30m }
+            ],
+            Taxes =
+            [
+                new() { Name = "PIS", Percent = 0.0065m },
+                new() { Name = "COFINS", Percent = 0.03m },
+                new() { Name = "Tributos adicionais não detalhados", Percent = 0.074m }
+            ],
+            ComplexityRates = CreateComplexityRates()
+        };
+    }
+
+    private static List<ComplexityRate> CreateComplexityRates()
+    {
+        static ComplexityRate Rate(string category, string complexity, decimal optimistic, decimal pessimistic) =>
+            new() { Category = category, Complexity = complexity, OptimisticHours = optimistic, PessimisticHours = pessimistic };
+
+        return
+        [
+            Rate(WorkCategories.Standard, "Simples", 1, 2),
+            Rate(WorkCategories.Standard, "Média", 3, 6),
+            Rate(WorkCategories.Standard, "Complexa", 8, 12),
+
+            Rate(WorkCategories.Configuration, "Muito Simples", 1, 2),
+            Rate(WorkCategories.Configuration, "Simples", 2, 4),
+            Rate(WorkCategories.Configuration, "Média", 4, 8),
+            Rate(WorkCategories.Configuration, "Complexa", 8, 12),
+            Rate(WorkCategories.Configuration, "Muito Complexa", 16, 24),
+
+            Rate(WorkCategories.Workflow, "Muito Simples", 1, 2),
+            Rate(WorkCategories.Workflow, "Simples", 2, 4),
+            Rate(WorkCategories.Workflow, "Média", 4, 8),
+            Rate(WorkCategories.Workflow, "Complexa", 8, 12),
+            Rate(WorkCategories.Workflow, "Muito Complexa", 16, 24),
+
+            Rate(WorkCategories.Customization, "Muito Simples", 1, 2),
+            Rate(WorkCategories.Customization, "Simples", 4, 8),
+            Rate(WorkCategories.Customization, "Média", 8, 12),
+            Rate(WorkCategories.Customization, "Complexa", 16, 24),
+            Rate(WorkCategories.Customization, "Muito Complexa", 24, 36),
+
+            Rate(WorkCategories.Development, "Muito Simples", 2, 4),
+            Rate(WorkCategories.Development, "Simples", 4, 8),
+            Rate(WorkCategories.Development, "Média Baixa", 6, 12),
+            Rate(WorkCategories.Development, "Média", 8, 16),
+            Rate(WorkCategories.Development, "Complexa", 16, 24),
+            Rate(WorkCategories.Development, "Muito Complexa", 24, 40),
+            Rate(WorkCategories.Development, "Extremamente Complexa", 40, 80),
+
+            Rate(WorkCategories.Installation, "Simples", 4, 8),
+            Rate(WorkCategories.Installation, "Média", 8, 16),
+            Rate(WorkCategories.Installation, "Complexa", 16, 32),
+
+            Rate(WorkCategories.Report, "Simples", 4, 8),
+            Rate(WorkCategories.Report, "Média", 8, 16),
+            Rate(WorkCategories.Report, "Complexa", 16, 24),
+            Rate(WorkCategories.Report, "Muito Complexa", 24, 40),
+            Rate(WorkCategories.Report, "Extremamente Complexa", 40, 80)
+        ];
+    }
+}
+
+public enum EstimateScenario
+{
+    Optimistic,
+    Average,
+    Pessimistic
+}
+
+public sealed class ScenarioResult
+{
+    public EstimateScenario Scenario { get; init; }
+    public decimal FunctionalHours { get; init; }
+    public decimal DevelopmentHours { get; init; }
+    public decimal InstallationHours { get; init; }
+    public decimal SubtotalHours { get; init; }
+    public decimal SafetyHours { get; init; }
+    public decimal RawTotalHours { get; init; }
+    public decimal RoundedTotalHours { get; init; }
+    public decimal BaseCost { get; init; }
+    public decimal EstimatedPrice { get; init; }
+    public IReadOnlyDictionary<string, decimal> ActivityHours { get; init; } =
+        new Dictionary<string, decimal>();
+    public IReadOnlyDictionary<string, decimal> ActivityCosts { get; init; } =
+        new Dictionary<string, decimal>();
+    public IReadOnlyDictionary<string, decimal> RequirementActivityHours { get; init; } =
+        new Dictionary<string, decimal>();
+    public IReadOnlyDictionary<string, decimal> ProfileHours { get; init; } =
+        new Dictionary<string, decimal>();
+    public IReadOnlyDictionary<string, decimal> ProfileCosts { get; init; } =
+        new Dictionary<string, decimal>();
+}

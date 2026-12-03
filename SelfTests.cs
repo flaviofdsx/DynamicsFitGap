@@ -1,0 +1,342 @@
+using System.IO.Compression;
+using System.Runtime.Versioning;
+using System.Xml.Linq;
+
+namespace DynamicsFitGap;
+
+public static class SelfTests
+{
+    public static void Run()
+    {
+        var project = CreateCalculationFixture();
+        var optimistic = Estimator.Calculate(project, EstimateScenario.Optimistic);
+        var average = Estimator.Calculate(project, EstimateScenario.Average);
+        var pessimistic = Estimator.Calculate(project, EstimateScenario.Pessimistic);
+
+        AssertEqual(248m, optimistic.FunctionalHours + optimistic.DevelopmentHours, "Fit-Gap otimista");
+        AssertEqual(460m, pessimistic.FunctionalHours + pessimistic.DevelopmentHours, "Fit-Gap pessimista");
+        AssertEqual(354m, average.FunctionalHours + average.DevelopmentHours, "Fit-Gap médio");
+        AssertEqual(850.64m, optimistic.RawTotalHours, "Total otimista sem arredondamento");
+        AssertEqual(1214.22m, average.RawTotalHours, "Total médio sem arredondamento");
+        AssertEqual(1577.8m, pessimistic.RawTotalHours, "Total pessimista sem arredondamento");
+        AssertEqual(850.5m, optimistic.RoundedTotalHours, "Arredondamento otimista");
+        AssertEqual(1214m, average.RoundedTotalHours, "Arredondamento médio");
+        AssertEqual(1578m, pessimistic.RoundedTotalHours, "Arredondamento pessimista");
+
+        var measured = new FitGapItem
+        {
+            RequirementCode = "RQ-01",
+            Category = WorkCategories.Development,
+            Complexity = "Complexa",
+            MeasuredOptimisticHours = 20,
+            MeasuredPessimisticHours = 30
+        };
+        AssertEqual(18m, Estimator.GetItemHours(project.Settings, measured, EstimateScenario.Optimistic),
+            "Medição customizada otimista");
+        AssertEqual(27m, Estimator.GetItemHours(project.Settings, measured, EstimateScenario.Pessimistic),
+            "Medição customizada pessimista");
+        AssertEqual(22.5m, Estimator.GetItemHours(project.Settings, measured, EstimateScenario.Average),
+            "Medição customizada média");
+
+        var invalidTaxProject = ProjectFactory.CreateNew();
+        invalidTaxProject.Settings.TaxPercent = 1;
+        AssertThrows<InvalidOperationException>(
+            () => Estimator.Calculate(invalidTaxProject, EstimateScenario.Average),
+            "Validação de imposto");
+
+        VerifyRequirementActivityProfiles();
+        VerifyProposalExports();
+        VerifyLegacyProjectDefaults();
+        VerifyParallelScheduling();
+        VerifySchedulePhaseAndWeekendRules();
+
+        Console.WriteLine("Todos os testes do motor de estimativa passaram.");
+    }
+
+    private static void VerifyRequirementActivityProfiles()
+    {
+        var project = ProjectFactory.CreateNew();
+        project.Requirements.Add(new Requirement { Code = "RQ-01", Name = "Desenvolvimento" });
+        project.Items.Add(new FitGapItem
+        {
+            RequirementCode = "RQ-01",
+            Category = WorkCategories.Development,
+            Complexity = "Média"
+        });
+        ProjectFactory.EnsureDefaults(project);
+        var development = project.ActivityAssignments.Single(x =>
+            x.RequirementCode == "RQ-01" && x.ActivityName == "Desenvolvimento");
+        project.Settings.ProfessionalProfiles.Single(x => x.Name == development.ProfessionalProfile).HourlyRate = 250m;
+
+        var estimate = Estimator.Calculate(project, EstimateScenario.Average);
+        AssertEqual(12m, estimate.RequirementActivityHours["RQ-01\0Desenvolvimento"],
+            "Horas de desenvolvimento por requisito");
+        AssertEqual(12m, estimate.ProfileHours["Desenvolvedor"], "Horas por perfil");
+        AssertEqual(3000m, estimate.ProfileCosts["Desenvolvedor"], "Custo pelo perfil designado");
+
+        development.HoursOverride = 14m;
+        estimate = Estimator.Calculate(project, EstimateScenario.Average);
+        AssertEqual(31.4m, estimate.SubtotalHours, "Ajuste manual de horas da atividade");
+        AssertEqual(3500m, estimate.ProfileCosts["Desenvolvedor"], "Custo após ajuste de horas");
+    }
+
+    private static void VerifyProposalExports()
+    {
+        var project = ProjectFactory.CreateNew();
+        project.Name = "Projeto & Cliente";
+        project.Client = "Cliente";
+        project.ProposalCode = "PROP-01";
+        project.ProposalDetails.BillingMilestones = "Faturamento em três parcelas.";
+        project.ProposalDetails.UseDefaultBillingMilestones = false;
+        project.ProposalDetails.PaymentTerms = "Pagamento em 30 dias.";
+        project.ProposalDetails.UseDefaultPaymentTerms = false;
+        project.Requirements.Add(new Requirement { Code = "RQ-01", Name = "Requisito de teste" });
+        project.Items.Add(new FitGapItem
+        {
+            RequirementCode = "RQ-01",
+            Description = "Integração & validação",
+            Category = WorkCategories.Development,
+            Complexity = "Média"
+        });
+        ProjectFactory.EnsureDefaults(project);
+
+        var technical = ProposalExporter.CreateTechnicalHtml(project);
+        var commercial = ProposalExporter.CreateCommercialHtml(project);
+        var docx = ProposalDocxExporter.CreateTechnicalDocx(project);
+        var commercialDocx = CommercialProposalDocxExporter.CreateCommercialDocx(project);
+        if (!technical.Contains("Integra", StringComparison.Ordinal) ||
+            !technical.Contains("&amp;", StringComparison.Ordinal))
+            throw new InvalidOperationException("A proposta técnica deve escapar conteúdo do requisito em HTML.");
+        if (!technical.Contains("Perfil profissional", StringComparison.Ordinal))
+            throw new InvalidOperationException("A proposta técnica deve exportar os perfis profissionais.");
+        if (!technical.Contains("Cronograma preliminar", StringComparison.Ordinal))
+            throw new InvalidOperationException("A proposta técnica deve incluir o cronograma gerado.");
+        if (!commercial.Contains("seguran", StringComparison.Ordinal) ||
+            !commercial.Contains("PIS", StringComparison.Ordinal) ||
+            !commercial.Contains("Valor total com impostos", StringComparison.Ordinal))
+            throw new InvalidOperationException("A proposta comercial deve apresentar fatores financeiros e impostos.");
+        using var documentStream = new MemoryStream(docx);
+        using var archive = new ZipArchive(documentStream, ZipArchiveMode.Read);
+        var documentEntry = archive.GetEntry("word/document.xml")
+            ?? throw new InvalidOperationException("A proposta técnica Word deve conter o documento principal.");
+        using var xmlStream = documentEntry.Open();
+        var document = XDocument.Load(xmlStream);
+        XNamespace word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var documentText = string.Concat(document.Descendants(word + "t").Select(x => x.Value));
+        if (!documentText.Contains("Proposta Técnica", StringComparison.Ordinal) ||
+            !documentText.Contains("Requisito de teste", StringComparison.Ordinal) ||
+            !documentText.Contains("Integração & validação", StringComparison.Ordinal) ||
+            !documentText.Contains("A definir", StringComparison.Ordinal))
+            throw new InvalidOperationException("O DOCX deve manter o modelo e preencher o conteúdo do projeto.");
+        if (archive.GetEntry("word/media/image1.png") is null ||
+            archive.GetEntry("word/header1.xml") is null ||
+            archive.GetEntry("word/footer1.xml") is null)
+            throw new InvalidOperationException("O DOCX exportado deve preservar os elementos visuais do modelo.");
+        using var commercialStream = new MemoryStream(commercialDocx);
+        using var commercialArchive = new ZipArchive(commercialStream, ZipArchiveMode.Read);
+        var commercialEntry = commercialArchive.GetEntry("word/document.xml")
+            ?? throw new InvalidOperationException("A proposta comercial Word deve conter o documento principal.");
+        using var commercialXmlStream = commercialEntry.Open();
+        var commercialDocument = XDocument.Load(commercialXmlStream);
+        var commercialText = string.Concat(commercialDocument.Descendants(word + "t").Select(x => x.Value));
+        if (!commercialText.Contains("PROP-01 - Projeto & Cliente", StringComparison.Ordinal) ||
+            !commercialText.Contains("Total dos serviços com impostos", StringComparison.Ordinal) ||
+            !commercialText.Contains("Coeficiente de segurança", StringComparison.Ordinal) ||
+            !commercialText.Contains("Faturamento em três parcelas.", StringComparison.Ordinal) ||
+            !commercialText.Contains("Pagamento em 30 dias.", StringComparison.Ordinal) ||
+            commercialText.Contains("AODXXXX.ANO", StringComparison.Ordinal) ||
+            commercialText.Contains("Nome do Projeto", StringComparison.Ordinal) ||
+            commercialText.Contains("291.550,18", StringComparison.Ordinal))
+            throw new InvalidOperationException("O DOCX comercial deve usar o modelo visual com os dados do projeto, sem valores do exemplo.");
+        if (commercialArchive.GetEntry("word/media/image1.png") is null ||
+            commercialArchive.GetEntry("word/header1.xml") is null ||
+            commercialArchive.GetEntry("word/footer1.xml") is null)
+            throw new InvalidOperationException("O DOCX comercial deve preservar os elementos visuais do modelo.");
+        var propertiesEntry = commercialArchive.GetEntry("docProps/core.xml")
+            ?? throw new InvalidOperationException("A proposta comercial deve conter metadados atualizados.");
+        using var propertiesStream = propertiesEntry.Open();
+        var propertiesDocument = XDocument.Load(propertiesStream);
+        var propertiesText = string.Concat(propertiesDocument.DescendantNodes().OfType<XText>().Select(x => x.Value));
+        if (!propertiesText.Contains("Proposta Comercial - PROP-01 - Projeto & Cliente", StringComparison.Ordinal) ||
+            propertiesText.Contains("AODXXXX.ANO", StringComparison.Ordinal) ||
+            propertiesText.Contains("Nome do Projeto", StringComparison.Ordinal))
+            throw new InvalidOperationException("Os metadados da proposta comercial não podem manter dados do documento de exemplo.");
+        using var noEffortStream = new MemoryStream(
+            CommercialProposalDocxExporter.CreateCommercialDocx(ProjectFactory.CreateNew()));
+        using var noEffortArchive = new ZipArchive(noEffortStream, ZipArchiveMode.Read);
+        using var noEffortXmlStream = (noEffortArchive.GetEntry("word/document.xml")
+            ?? throw new InvalidOperationException("A proposta comercial sem esforço deve conter o documento principal."))
+            .Open();
+        var noEffortDocument = XDocument.Load(noEffortXmlStream);
+        var noEffortText = string.Concat(noEffortDocument.Descendants(word + "t").Select(x => x.Value));
+        if (!noEffortText.Contains("Sem esforço", StringComparison.Ordinal))
+            throw new InvalidOperationException("A tabela comercial deve indicar quando não há esforço alocado.");
+        if (OperatingSystem.IsWindows() &&
+            Environment.GetEnvironmentVariable("DYNAMICS_FITGAP_TEST_WORD_PDF") == "1")
+            VerifyWordPdfExport(docx, commercialDocx);
+
+        var defaultsProject = ProjectFactory.CreateNew();
+        defaultsProject.Name = "Projeto padrão";
+        defaultsProject.Client = "Cliente padrão";
+        var defaultObjective = ProposalTemplates.Resolve(defaultsProject, "Objective");
+        if (!defaultObjective.Contains("Projeto padrão", StringComparison.Ordinal) ||
+            !defaultObjective.Contains("Cliente padrão", StringComparison.Ordinal))
+            throw new InvalidOperationException("A variável padrão deve refletir o projeto e o cliente.");
+        defaultsProject.ProposalDetails.Objective = "Objetivo personalizado";
+        defaultsProject.ProposalDetails.UseDefaultObjective = false;
+        if (ProposalTemplates.Resolve(defaultsProject, "Objective") != "Objetivo personalizado")
+            throw new InvalidOperationException("A proposta deve respeitar valores personalizados.");
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void VerifyWordPdfExport(byte[] technicalDocx, byte[] commercialDocx)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var technicalSource = Path.Combine(Path.GetTempPath(), $"DynamicsFitGap-{id}.docx");
+        var commercialSource = Path.Combine(Path.GetTempPath(), $"DynamicsFitGap-{id}-commercial.docx");
+        var technicalPdf = Path.Combine(Path.GetTempPath(), $"DynamicsFitGap-{id}-technical.pdf");
+        var commercialPdf = Path.Combine(Path.GetTempPath(), $"DynamicsFitGap-{id}-commercial.pdf");
+        try
+        {
+            File.WriteAllBytes(technicalSource, technicalDocx);
+            File.WriteAllBytes(commercialSource, commercialDocx);
+            WordPdfExporter.ConvertToPdf(technicalSource, technicalPdf);
+            WordPdfExporter.ConvertToPdf(commercialSource, commercialPdf);
+            foreach (var pdf in new[] { technicalPdf, commercialPdf })
+            {
+                var header = File.ReadAllBytes(pdf).Take(5).ToArray();
+                if (!header.SequenceEqual("%PDF-"u8.ToArray()))
+                    throw new InvalidOperationException("A exportação pelo Word deve gerar um PDF válido.");
+            }
+        }
+        finally
+        {
+            foreach (var path in new[] { technicalSource, commercialSource, technicalPdf, commercialPdf })
+                File.Delete(path);
+        }
+    }
+
+    private static void VerifyLegacyProjectDefaults()
+    {
+        var project = ProjectFactory.CreateNew();
+        project.Settings.TaxPercent = 0.17m;
+        project.Settings.Activities.Single(x => x.Name == "Desenvolvimento").HourlyRate = 200m;
+        project.Settings.ProfessionalProfiles.Clear();
+        project.Settings.Taxes.Clear();
+        project.Requirements.Add(new Requirement { Code = "RQ-01", Name = "Requisito antigo" });
+
+        ProjectFactory.EnsureDefaults(project);
+        AssertEqual(0.17m, project.Settings.Taxes.Sum(x => x.Percent), "Migração do imposto total legado");
+        AssertEqual(200m, project.Settings.ProfessionalProfiles.Single(x => x.Name == "Desenvolvedor").HourlyRate,
+            "Preservação da tarifa de atividade legada");
+        _ = Estimator.Calculate(project, EstimateScenario.Average);
+    }
+
+    private static void VerifyParallelScheduling()
+    {
+        var project = CreateScheduleFixture("RQ-01", "RQ-02");
+        foreach (var requirement in project.Requirements)
+        {
+            var analysis = project.ActivityAssignments.Single(x =>
+                x.RequirementCode == requirement.Code && x.ActivityName == "Análise");
+            analysis.HoursOverride = 4m;
+        }
+
+        var analyst = project.Settings.ProfessionalProfiles.Single(x => x.Name == "Analista");
+        var schedule = ScheduleGenerator.Generate(project);
+        AssertEqual(9m, (decimal)schedule.Activities[0].StartAt.TimeOfDay.TotalHours,
+            "Horário de início do cronograma");
+        AssertEqual(13m, (decimal)schedule.Activities[1].StartAt.TimeOfDay.TotalHours,
+            "Capacidade de um profissional por perfil");
+
+        analyst.ParallelCapacity = 2;
+        schedule = ScheduleGenerator.Generate(project);
+        AssertEqual(9m, (decimal)schedule.Activities[0].StartAt.TimeOfDay.TotalHours,
+            "Início do primeiro profissional em paralelo");
+        AssertEqual(9m, (decimal)schedule.Activities[1].StartAt.TimeOfDay.TotalHours,
+            "Início do segundo profissional em paralelo");
+    }
+
+    private static void VerifySchedulePhaseAndWeekendRules()
+    {
+        var project = CreateScheduleFixture("RQ-01");
+        project.ActivityAssignments.Single(x =>
+            x.RequirementCode == "RQ-01" && x.ActivityName == "Análise").HoursOverride = 2m;
+        project.ActivityAssignments.Single(x =>
+            x.RequirementCode == "RQ-01" && x.ActivityName == "Desenvolvimento").HoursOverride = 2m;
+
+        var schedule = ScheduleGenerator.Generate(project);
+        var analysis = schedule.Activities.Single(x => x.ActivityName == "Análise");
+        var development = schedule.Activities.Single(x => x.ActivityName == "Desenvolvimento");
+        if (analysis.FinishAt > development.StartAt)
+            throw new InvalidOperationException("O desenvolvimento deve aguardar o término da análise do RQ.");
+
+        project.ActivityAssignments.RemoveAll(x => x.ActivityName != "Análise");
+        project.ActivityAssignments.Single().HoursOverride = 16m;
+        schedule = ScheduleGenerator.Generate(project);
+        var longTask = schedule.Activities.Single();
+        if (longTask.FinishAt.DayOfWeek != DayOfWeek.Monday ||
+            longTask.FinishAt.Date != new DateTime(2026, 12, 7))
+            throw new InvalidOperationException("O cronograma deve pular o fim de semana.");
+        AssertEqual(2m, schedule.ElapsedBusinessDays, "Duração em dias úteis cruzando fim de semana");
+    }
+
+    private static ProjectDocument CreateScheduleFixture(params string[] requirementCodes)
+    {
+        var project = ProjectFactory.CreateNew();
+        if (project.ScheduleStartDate.Date != DateTime.Today)
+            throw new InvalidOperationException("A data inicial padrão do cronograma deve ser hoje.");
+        project.ScheduleStartDate = new DateTime(2026, 12, 4);
+        foreach (var activity in project.Settings.Activities)
+            activity.Coefficient = 0;
+        foreach (var code in requirementCodes)
+            project.Requirements.Add(new Requirement { Code = code, Name = $"Requisito {code}" });
+        ProjectFactory.EnsureDefaults(project);
+        return project;
+    }
+
+    private static ProjectDocument CreateCalculationFixture()
+    {
+        return new ProjectDocument
+        {
+            Name = "Teste de cenários",
+            Settings = ProjectSettings.CreateDefaults(),
+            Requirements =
+            [
+                new() { Code = "RQ-01", Name = "Requisito de teste" }
+            ],
+            Items =
+            [
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Customization, Complexity = "Média" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Extremamente Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Extremamente Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Customization, Complexity = "Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Muito Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Extremamente Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Muito Complexa" },
+                new() { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Extremamente Complexa" }
+            ]
+        };
+    }
+
+    private static void AssertEqual(decimal expected, decimal actual, string name)
+    {
+        if (expected != actual)
+            throw new InvalidOperationException($"{name}: esperado {expected}, obtido {actual}.");
+    }
+
+    private static void AssertThrows<TException>(Action action, string name) where TException : Exception
+    {
+        try
+        {
+            action();
+        }
+        catch (TException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException($"{name}: era esperada uma exceção {typeof(TException).Name}.");
+    }
+}

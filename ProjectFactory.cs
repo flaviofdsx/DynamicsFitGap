@@ -1,0 +1,140 @@
+namespace DynamicsFitGap;
+
+public static class ProjectFactory
+{
+    public static ProjectDocument CreateNew()
+    {
+        return new ProjectDocument
+        {
+            Name = "",
+            Settings = ProjectSettings.CreateDefaults()
+        };
+    }
+
+    public static void EnsureActivityAssignments(ProjectDocument project, string requirementCode)
+    {
+        var existing = project.ActivityAssignments
+            .Where(x => x.RequirementCode.Equals(requirementCode, StringComparison.OrdinalIgnoreCase))
+            .Select(x => x.ActivityName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var activity in project.Settings.Activities)
+        {
+            if (existing.Contains(activity.Name))
+                continue;
+
+            var roleName = DefaultProfileName(activity.Name);
+            var activitySpecificName = roleName.Length == 0 ? "" : $"{roleName} ({activity.Name})";
+            var profileName = project.Settings.ProfessionalProfiles.Any(x =>
+                x.Name.Equals(activitySpecificName, StringComparison.OrdinalIgnoreCase))
+                ? activitySpecificName
+                : roleName;
+            if (profileName.Length > 0 && !project.Settings.ProfessionalProfiles.Any(x =>
+                    x.Name.Equals(profileName, StringComparison.OrdinalIgnoreCase)))
+                profileName = project.Settings.ProfessionalProfiles.FirstOrDefault()?.Name ?? "";
+
+            project.ActivityAssignments.Add(new RequirementActivityAssignment
+            {
+                RequirementCode = requirementCode,
+                ActivityName = activity.Name,
+                ProfessionalProfile = profileName
+            });
+        }
+    }
+
+    public static void EnsureDefaults(ProjectDocument project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        if (project.Settings is null)
+            throw new InvalidOperationException("O projeto não contém parâmetros.");
+        if (project.Requirements is null)
+            throw new InvalidOperationException("O projeto não contém a lista de requisitos.");
+        if (project.Items is null)
+            throw new InvalidOperationException("O projeto não contém a lista de itens.");
+        var previousSchemaVersion = project.SchemaVersion;
+        project.SchemaVersion = Math.Max(project.SchemaVersion, 4);
+        if (project.ScheduleStartDate == default)
+            project.ScheduleStartDate = DateTime.Today;
+
+        project.ActivityAssignments ??= [];
+        project.Settings.ProfessionalProfiles ??= [];
+        project.Settings.Taxes ??= [];
+        project.ProposalDetails ??= new ProposalDetails();
+        if (previousSchemaVersion < 4)
+        {
+            var details = project.ProposalDetails;
+            if (!string.IsNullOrWhiteSpace(details.Objective)) details.UseDefaultObjective = false;
+            if (!string.IsNullOrWhiteSpace(details.Scope)) details.UseDefaultScope = false;
+            if (!string.IsNullOrWhiteSpace(details.Assumptions)) details.UseDefaultAssumptions = false;
+            if (!string.IsNullOrWhiteSpace(details.Responsibilities)) details.UseDefaultResponsibilities = false;
+            if (!string.IsNullOrWhiteSpace(details.Deliverables)) details.UseDefaultDeliverables = false;
+            if (!string.IsNullOrWhiteSpace(details.Risks)) details.UseDefaultRisks = false;
+            if (!string.IsNullOrWhiteSpace(details.EstimatedDuration)) details.UseDefaultEstimatedDuration = false;
+            if (!string.IsNullOrWhiteSpace(details.PaymentTerms)) details.UseDefaultPaymentTerms = false;
+            if (!string.IsNullOrWhiteSpace(details.BillingMilestones)) details.UseDefaultBillingMilestones = false;
+            if (details.ValidityDays != 30) details.UseDefaultValidityDays = false;
+        }
+        project.Settings.Activities ??= ProjectSettings.CreateDefaults().Activities;
+        project.Settings.ComplexityRates ??= ProjectSettings.CreateDefaults().ComplexityRates;
+
+        if (project.Settings.ProfessionalProfiles.Count == 0)
+        {
+            var defaults = ProjectSettings.CreateDefaults().ProfessionalProfiles;
+            foreach (var profile in defaults)
+            {
+                var matchingActivity = profile.Name switch
+                {
+                    "Analista" => "Análise",
+                    "Consultor funcional" => "Funcional",
+                    "Desenvolvedor" => "Desenvolvimento",
+                    "Analista de testes" => "Testes",
+                    "Arquiteto" => "Arquitetura",
+                    "Gerente de projeto" => "Gerenciamento do projeto",
+                    "Especialista de implantação" => "Instalação",
+                    _ => ""
+                };
+                var existingActivity = project.Settings.Activities.FirstOrDefault(x =>
+                    x.Name.Equals(matchingActivity, StringComparison.OrdinalIgnoreCase));
+                if (existingActivity is not null)
+                    profile.HourlyRate = existingActivity.HourlyRate;
+            }
+            foreach (var activity in project.Settings.Activities)
+            {
+                var roleName = DefaultProfileName(activity.Name);
+                var role = defaults.FirstOrDefault(x =>
+                    x.Name.Equals(roleName, StringComparison.OrdinalIgnoreCase));
+                if (role is null || role.HourlyRate == activity.HourlyRate)
+                    continue;
+
+                var specificName = $"{roleName} ({activity.Name})";
+                if (!defaults.Any(x => x.Name.Equals(specificName, StringComparison.OrdinalIgnoreCase)))
+                    defaults.Add(new ProfessionalProfile { Name = specificName, HourlyRate = activity.HourlyRate });
+            }
+            project.Settings.ProfessionalProfiles = defaults;
+        }
+        if (project.Settings.Taxes.Count == 0)
+        {
+            project.Settings.Taxes.Add(new TaxParameter
+            {
+                Name = "Impostos (total)",
+                Percent = project.Settings.TaxPercent
+            });
+        }
+
+        foreach (var requirement in project.Requirements)
+            EnsureActivityAssignments(project, requirement.Code);
+    }
+
+    private static string DefaultProfileName(string activityName) =>
+        activityName switch
+        {
+            "Análise" or "Documentação" => "Analista",
+            "Funcional" or "Homologação" => "Consultor funcional",
+            "Desenvolvimento" => "Desenvolvedor",
+            "Testes" => "Analista de testes",
+            "Arquitetura" => "Arquiteto",
+            "Gerenciamento do projeto" => "Gerente de projeto",
+            "Instalação" => "Especialista de implantação",
+            _ => ""
+        };
+}

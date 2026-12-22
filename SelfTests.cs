@@ -132,14 +132,18 @@ public static class SelfTests
             throw new InvalidOperationException("O DOCX deve manter o modelo e preencher o conteúdo do projeto.");
         if (archive.GetEntry("word/media/image1.png") is null ||
             archive.GetEntry("word/media/gantt_schedule.png") is null ||
+            archive.GetEntry("word/media/macro_schedule.png") is null ||
             archive.GetEntry("word/header1.xml") is null ||
             archive.GetEntry("word/footer1.xml") is null)
-            throw new InvalidOperationException("O DOCX exportado deve preservar os elementos visuais do modelo e embutir o PNG do Gantt.");
+            throw new InvalidOperationException("O DOCX exportado deve preservar os elementos visuais do modelo e embutir os 2 gráficos PNG de cronograma (Gantt e Macro).");
+        if (document.ToString().Contains("rId26", StringComparison.Ordinal))
+            throw new InvalidOperationException("O DOCX técnico não deve manter a terceira imagem fixa de cronograma do modelo em Entregáveis.");
         using var relsStream = (archive.GetEntry("word/_rels/document.xml.rels")
             ?? throw new InvalidOperationException("O DOCX técnico deve conter relacionamentos.")).Open();
         var relsXml = new StreamReader(relsStream).ReadToEnd();
-        if (!relsXml.Contains("rIdGantt", StringComparison.Ordinal))
-            throw new InvalidOperationException("O DOCX técnico deve registrar o relacionamento da imagem do Gantt.");
+        if (!relsXml.Contains("rIdGantt", StringComparison.Ordinal) ||
+            !relsXml.Contains("rIdMacro", StringComparison.Ordinal))
+            throw new InvalidOperationException("O DOCX técnico deve registrar os relacionamentos dos 2 gráficos de cronograma (Gantt e Macro).");
         using var commercialStream = new MemoryStream(commercialDocx);
         using var commercialArchive = new ZipArchive(commercialStream, ZipArchiveMode.Read);
         var commercialEntry = commercialArchive.GetEntry("word/document.xml")

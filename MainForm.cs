@@ -192,16 +192,39 @@ public sealed class MainForm : Form
         header.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
         header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var title = new Label
+        var topBar = new FlowLayoutPanel
         {
-            Text = "CONFIGURAÇÃO DA PROPOSTA",
-            Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold),
-            ForeColor = BrandColor,
             Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft
+            WrapContents = false,
+            Margin = new Padding(0)
         };
-        header.Controls.Add(title, 0, 0);
-        header.SetColumnSpan(title, 6);
+        topBar.Controls.Add(new Label
+        {
+            Text = "CONFIGURAÇÃO DA PROPOSTA   •   DYNAMICS 365 & POWER PLATFORM",
+            Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold),
+            ForeColor = BrandColor,
+            AutoSize = true,
+            Margin = new Padding(0, 2, 16, 0)
+        });
+        var personaCombo = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 310,
+            Font = new Font("Segoe UI Semibold", 9F),
+            Margin = new Padding(0, 0, 8, 0)
+        };
+        personaCombo.Items.Add("Persona: Especialista em Power Platform");
+        personaCombo.Items.Add("Persona: Analista de Testes • Especialista Fit-Gap");
+        personaCombo.SelectedIndex = 0;
+        personaCombo.SelectedIndexChanged += (_, _) =>
+        {
+            SetStatus(personaCombo.SelectedIndex == 0
+                ? "Persona ativa: Especialista em Power Platform — arquitetura e solução Fit-Gap em Dynamics 365 e Power Platform."
+                : "Persona ativa: Analista de Testes • Especialista Fit-Gap — validação de estimativas, homologação e propostas Dynamics 365.");
+        };
+        topBar.Controls.Add(personaCombo);
+        header.Controls.Add(topBar, 0, 0);
+        header.SetColumnSpan(topBar, 6);
 
         AddHeaderField(header, "Projeto", _nameInput, 0);
         AddHeaderField(header, "Cliente", _clientInput, 2);

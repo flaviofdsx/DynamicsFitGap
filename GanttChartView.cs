@@ -116,6 +116,119 @@ public sealed class GanttChartView : ScrollableControl
         return (ms.ToArray(), width, height);
     }
 
+    public static (byte[] PngBytes, int Width, int Height) RenderMacroToPng(ProjectDocument project, ProjectSchedule schedule)
+    {
+        if (schedule is null || schedule.Activities.Count == 0)
+            return ([], 0, 0);
+
+        var minAt = schedule.Activities.Min(x => x.StartAt);
+        var maxAt = schedule.Activities.Max(x => x.FinishAt);
+        var totalDays = Math.Max(1.0, (maxAt - minAt).TotalDays);
+        var rawWeeks = Math.Max(1, (int)Math.Ceiling(totalDays / 7.0));
+        var totalWeeks = Math.Max(12, (int)Math.Ceiling(rawWeeks / 4.0) * 4);
+        var totalMonths = (int)Math.Ceiling(totalWeeks / 4.0);
+
+        var rows = new List<(string Label, int StartWeek, int EndWeek, Color BarColor)>();
+        foreach (var req in project.Requirements)
+        {
+            var reqActs = schedule.Activities.Where(a =>
+                a.RequirementCode.Equals(req.Code, StringComparison.OrdinalIgnoreCase) &&
+                !a.ActivityName.Equals("Homologação", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (reqActs.Count == 0)
+            {
+                reqActs = schedule.Activities.Where(a =>
+                    a.RequirementCode.Equals(req.Code, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+            if (reqActs.Count > 0)
+            {
+                var rMin = reqActs.Min(a => a.StartAt);
+                var rMax = reqActs.Max(a => a.FinishAt);
+                var sWeek = Math.Max(1, (int)Math.Floor((rMin - minAt).TotalDays / 7.0) + 1);
+                var eWeek = Math.Max(sWeek, (int)Math.Ceiling(((rMax - minAt).TotalDays + 0.05) / 7.0));
+                rows.Add((req.Code, sWeek, eWeek, Color.FromArgb(75, 134, 204)));
+            }
+        }
+
+        var homActs = schedule.Activities.Where(a =>
+            a.ActivityName.Equals("Homologação", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (homActs.Count > 0)
+        {
+            var hMin = homActs.Min(a => a.StartAt);
+            var hMax = homActs.Max(a => a.FinishAt);
+            var sWeek = Math.Max(1, (int)Math.Floor((hMin - minAt).TotalDays / 7.0) + 1);
+            var eWeek = Math.Max(sWeek, (int)Math.Ceiling(((hMax - minAt).TotalDays + 0.05) / 7.0));
+            rows.Add(("Homologação", sWeek, eWeek, Color.FromArgb(140, 198, 63)));
+        }
+
+        if (rows.Count == 0)
+            return ([], 0, 0);
+
+        const int leftW = 190;
+        const int pctW = 36;
+        var weekW = Math.Clamp(660 / totalWeeks, 26, 38);
+        const int headerH = 48;
+        const int rowH = 30;
+        var width = leftW + pctW + totalWeeks * weekW + 4;
+        var height = headerH + rows.Count * rowH + 8;
+
+        using var bmp = new Bitmap(width, height);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.Clear(Color.White);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            using var topHdrBrush = new SolidBrush(Color.FromArgb(191, 191, 191));
+            using var subHdrBrush = new SolidBrush(Color.FromArgb(165, 165, 165));
+            using var inkBrush = new SolidBrush(Color.FromArgb(17, 24, 39));
+            using var monthPen = new Pen(Color.FromArgb(156, 163, 175));
+            using var weekPen = new Pen(Color.FromArgb(229, 231, 235));
+            using var dividerPen = new Pen(Color.FromArgb(17, 24, 39), 1.2f);
+            using var boldFont = new Font("Segoe UI", 9f, FontStyle.Bold);
+            using var weekFont = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            using var centerFmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            using var leftFmt = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center };
+
+            g.FillRectangle(topHdrBrush, 0, 0, leftW + pctW, headerH);
+            g.FillRectangle(topHdrBrush, leftW + pctW, 0, totalWeeks * weekW, 24);
+            g.FillRectangle(subHdrBrush, leftW, 24, pctW + totalWeeks * weekW, 24);
+
+            g.DrawString("REQUISITO", boldFont, inkBrush, new RectangleF(10, 0, leftW - 14, headerH), leftFmt);
+            g.DrawString("%", boldFont, inkBrush, new RectangleF(leftW, 24, pctW, 24), centerFmt);
+
+            for (var m = 0; m < totalMonths; m++)
+            {
+                var mx = leftW + pctW + m * 4 * weekW;
+                g.DrawString($"MÊS {m + 1}", boldFont, inkBrush, new RectangleF(mx + 6, 0, 4 * weekW - 8, 24), leftFmt);
+                g.DrawLine(monthPen, mx, 0, mx, height - 4);
+            }
+
+            for (var w = 1; w <= totalWeeks; w++)
+            {
+                var wx = leftW + pctW + (w - 1) * weekW;
+                g.DrawString(w.ToString(), weekFont, inkBrush, new RectangleF(wx, 24, weekW, 24), centerFmt);
+                g.DrawLine(weekPen, wx, headerH, wx, height - 4);
+            }
+
+            g.DrawLine(dividerPen, leftW + pctW, headerH, leftW + pctW, height - 4);
+
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
+                var ry = headerH + i * rowH;
+                g.DrawString(r.Label, boldFont, inkBrush, new RectangleF(10, ry, leftW - 14, rowH), leftFmt);
+                var bx = leftW + pctW + (r.StartWeek - 1) * weekW + 1;
+                var bw = Math.Max(weekW - 2, (r.EndWeek - r.StartWeek + 1) * weekW - 2);
+                using var barBrush = new SolidBrush(r.BarColor);
+                g.FillRectangle(barBrush, bx, ry + 3, bw, rowH - 6);
+            }
+        }
+
+        using var outMs = new MemoryStream();
+        bmp.Save(outMs, ImageFormat.Png);
+        return (outMs.ToArray(), width, height);
+    }
+
     private static void DrawScheduleTimeline(
         Graphics graphics,
         ProjectSchedule schedule,

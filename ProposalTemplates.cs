@@ -6,9 +6,9 @@ public static class ProposalTemplates
         fieldName switch
         {
             "Objective" =>
-                $"Esta proposta apresenta os serviços e estimativas do projeto '{ProjectName(project)}' para '{ClientName(project)}', com base nos requisitos cadastrados.",
+                $"Esta proposta apresenta os serviços e estimativas em Microsoft Dynamics 365 e Power Platform do projeto '{ProjectName(project)}' para '{ClientName(project)}', com base nos requisitos Fit-Gap cadastrados.",
             "Scope" =>
-                "O escopo compreende os itens Fit-Gap e as atividades estimadas por requisito neste projeto. Solicitações não cadastradas devem ser avaliadas como mudança de escopo.",
+                "O escopo compreende os itens Fit-Gap em Dynamics 365 e Power Platform e as atividades estimadas por requisito neste projeto. Solicitações não cadastradas devem ser avaliadas como mudança de escopo.",
             "OutOfScope" =>
                 "Qualquer outra solicitação/alteração que não esteja descrita nesta proposta;\n" +
                 "Caso a alternativa de solução seja diferente da apresentada nesta proposta, a estimativa de esforço deverá ser revista;\n" +
@@ -17,7 +17,7 @@ public static class ProposalTemplates
                 "Jornada estendida e/ou alteração de jornada;\n" +
                 "Viagens e/ou deslocamento para atendimento presencial;\n" +
                 "Disponibilização de recursos de infraestrutura pela Semantix;\n" +
-                "Consultoria SAP e/ou outra tecnologia não indicada nesse documento.",
+                "Qualquer tecnologia fora do ecossistema Microsoft Dynamics 365 e Power Platform (como SAP ou legados externos) não indicada expressamente neste documento.",
             "Assumptions" =>
                 "A estimativa considera os requisitos, categorias, complexidades, horas medidas, perfis e parâmetros registrados neste projeto. Mudanças nessas informações podem alterar esforço, prazo e preço.",
             "Responsibilities" =>

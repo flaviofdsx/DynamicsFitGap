@@ -221,13 +221,13 @@
             );
             ClearCollect(
                 colItems,
-                { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
-                { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-                { ReqCode: "RQ-01", Description: "Dashboards", Feature: "", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
-                { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-                { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
-                { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-                { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
+                { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "Power Apps (Model-Driven)", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
+                { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "Dynamics 365 Customer Insights / Marketing", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+                { ReqCode: "RQ-01", Description: "Dashboards", Feature: "Power BI", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
+                { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+                { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "Power Apps (Model-Driven)", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
+                { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+                { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
             );
             Set(varTab, "OVERVIEW");
             Set(varStatus, "Projeto Marketing carregado.")
@@ -268,7 +268,7 @@
         RadiusBottomRight: =4
         Size: =9.5
         FontWeight: =FontWeight.Semibold
-        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_ProposalExport.html")
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
         X: =647
         Y: =10
         Width: =128
@@ -286,7 +286,7 @@
         RadiusBottomRight: =4
         Size: =9.5
         FontWeight: =FontWeight.Semibold
-        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_ProposalExport.html")
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
         X: =782
         Y: =10
         Width: =142
@@ -312,14 +312,56 @@
         Height: =80
 
     lblHeaderTitle As label:
-        Text: ="CONFIGURAÇÃO DA PROPOSTA"
+        Text: ="CONFIGURAÇÃO DA PROPOSTA  •  DYNAMICS 365 & POWER PLATFORM"
         Color: =RGBA(90, 23, 154, 1)
         FontWeight: =FontWeight.Bold
-        Size: =10.5
+        Size: =10
         X: =270
         Y: =56
-        Width: =360
+        Width: =510
         Height: =24
+
+    btnPersonaPowerPlatform As button:
+        Text: ="Especialista Power Platform"
+        Fill: =If(varPersona = "POWER_PLATFORM", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varPersona = "POWER_PLATFORM", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =12
+        RadiusTopRight: =12
+        RadiusBottomLeft: =12
+        RadiusBottomRight: =12
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: |-
+            =Set(varPersona, "POWER_PLATFORM");
+            Set(varStatus, "Persona ativa: Especialista em Power Platform — arquitetura Dynamics 365 & Power Platform.")
+        X: =796
+        Y: =55
+        Width: =230
+        Height: =25
+
+    btnPersonaQaFitGap As button:
+        Text: ="Analista Testes • Fit-Gap"
+        Fill: =If(varPersona = "QA_FITGAP", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varPersona = "QA_FITGAP", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =12
+        RadiusTopRight: =12
+        RadiusBottomLeft: =12
+        RadiusBottomRight: =12
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: |-
+            =Set(varPersona, "QA_FITGAP");
+            Set(varStatus, "Persona ativa: Analista de Testes • Especialista Fit-Gap — estimativa e QA Dynamics 365.")
+        X: =1034
+        Y: =55
+        Width: =298
+        Height: =25
 
     lblHdrProj As label:
         Text: ="Projeto"
@@ -615,7 +657,7 @@
                     {
                         ReqCode: Coalesce(ddItemReq.Selected.Code, First(colRequirements).Code, "RQ-01"),
                         Description: txtItemDesc.Text,
-                        Feature: "",
+                        Feature: "Dynamics 365 & Power Platform",
                         Category: ddCategory.Selected.Value,
                         Complexity: ddComplexity.Selected.Value,
                         Opt: rateRow.Opt,
@@ -649,6 +691,7 @@
             "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
             "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Requisito</th>" &
             "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Item / funcionalidade</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Plataforma (D365 / PP)</th>" &
             "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Categoria</th>" &
             "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Complexidade</th>" &
             "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Padrão otim. (h)</th>" &
@@ -658,6 +701,7 @@
                 colItems,
                 "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;font-weight:600;'>" & ReqCode & "</td>" &
                 "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Description & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;color:#5a179a;font-weight:600;'>" & Coalesce(Feature, "Dynamics 365 & Power Platform") & "</td>" &
                 "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Category & "</td>" &
                 "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Complexity & "</td>" &
                 "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Opt, "0.0", "pt-BR") & "</td>" &

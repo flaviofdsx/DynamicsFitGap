@@ -27,7 +27,8 @@ DynamicsFitGap.Studio = (function () {
         currentProjectId: "",
         projects: [],
         doc: null,
-        busy: false
+        busy: false,
+        activePersona: "especialista-power-platform"
     };
 
     var MARKETING_SAMPLE = {
@@ -53,13 +54,13 @@ DynamicsFitGap.Studio = (function () {
             { Code: "RQ-03", Name: "Oferta dev" }
         ],
         Items: [
-            { RequirementCode: "RQ-01", Description: "Corrigir App", PlatformOrFeature: "", Category: "Recursos padrão", Complexity: "Média" },
-            { RequirementCode: "RQ-01", Description: "Implementar novo site map", PlatformOrFeature: "", Category: "Recursos padrão", Complexity: "Simples" },
-            { RequirementCode: "RQ-01", Description: "Dashboards", PlatformOrFeature: "", Category: "Relatório", Complexity: "Média" },
-            { RequirementCode: "RQ-02", Description: "Regra de Negocios", PlatformOrFeature: "", Category: "Fluxo de trabalho", Complexity: "Média" },
-            { RequirementCode: "RQ-02", Description: "Implementacap de movos forms", PlatformOrFeature: "", Category: "Personalização", Complexity: "Complexa" },
-            { RequirementCode: "RQ-03", Description: "Criacao das entidades", PlatformOrFeature: "", Category: "Personalização", Complexity: "Simples" },
-            { RequirementCode: "RQ-03", Description: "Implementacao de integracao", PlatformOrFeature: "", Category: "Desenvolvimento", Complexity: "Extremamente Complexa" }
+            { RequirementCode: "RQ-01", Description: "Corrigir App", PlatformOrFeature: "Power Apps (Model-Driven)", Category: "Recursos padrão", Complexity: "Média" },
+            { RequirementCode: "RQ-01", Description: "Implementar novo site map", PlatformOrFeature: "Dynamics 365 Customer Insights / Marketing", Category: "Recursos padrão", Complexity: "Simples" },
+            { RequirementCode: "RQ-01", Description: "Dashboards", PlatformOrFeature: "Power BI", Category: "Relatório", Complexity: "Média" },
+            { RequirementCode: "RQ-02", Description: "Regra de Negocios", PlatformOrFeature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média" },
+            { RequirementCode: "RQ-02", Description: "Implementacap de movos forms", PlatformOrFeature: "Power Apps (Model-Driven)", Category: "Personalização", Complexity: "Complexa" },
+            { RequirementCode: "RQ-03", Description: "Criacao das entidades", PlatformOrFeature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Simples" },
+            { RequirementCode: "RQ-03", Description: "Implementacao de integracao", PlatformOrFeature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Extremamente Complexa" }
         ]
     };
 
@@ -140,6 +141,23 @@ DynamicsFitGap.Studio = (function () {
             o.value = c; o.textContent = c;
             if (c === "Média") o.selected = true;
             compSel.appendChild(o);
+        });
+
+        var dlist = document.getElementById("d365PlatformsList");
+        if (dlist && Array.isArray(engine.PLATFORMS)) {
+            dlist.innerHTML = engine.PLATFORMS.map(function (p) {
+                return "<option value=\"" + escapeAttr(p) + "\"></option>";
+            }).join("");
+        }
+
+        Array.from(document.querySelectorAll("[data-persona]")).forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                state.activePersona = btn.getAttribute("data-persona");
+                Array.from(document.querySelectorAll("[data-persona]")).forEach(function (b) {
+                    b.classList.toggle("active", b === btn);
+                });
+                renderSummaryAndSchedule();
+            });
         });
     }
 
@@ -289,7 +307,7 @@ DynamicsFitGap.Studio = (function () {
             state.doc.Items.push({
                 RequirementCode: state.doc.Requirements[0].Code,
                 Description: "Novo item Fit-Gap",
-                PlatformOrFeature: "",
+                PlatformOrFeature: "Dynamics 365 & Power Platform",
                 Category: "Desenvolvimento",
                 Complexity: "Média",
                 MeasuredOptimisticHours: null,
@@ -313,7 +331,7 @@ DynamicsFitGap.Studio = (function () {
                     state.doc.Items.push({
                         RequirementCode: r.Code,
                         Description: r.Name || r.Code,
-                        PlatformOrFeature: "",
+                        PlatformOrFeature: "Dynamics 365 & Power Platform",
                         Category: cat,
                         Complexity: comp,
                         MeasuredOptimisticHours: null,
@@ -544,6 +562,35 @@ DynamicsFitGap.Studio = (function () {
 
         renderTeamMatrix(calc);
         renderScheduleViews(calc);
+        renderPersonaInsight(calc);
+    }
+
+    function renderPersonaInsight(calc) {
+        var bar = document.getElementById("personaInsightBar");
+        if (!bar) return;
+        var items = state.doc.Items || [];
+        var fitCount = items.filter(function (i) {
+            var c = String(i.Category || "").toLowerCase();
+            return c === "recursos padrão" || c === "configuração";
+        }).length;
+        var gapCount = Math.max(0, items.length - fitCount);
+
+        if (state.activePersona === "analista-testes-fitgap") {
+            var qaHrs = (calc.average.activityHours["Testes"] || 0) + (calc.average.activityHours["Homologação"] || 0);
+            bar.innerHTML =
+                "<strong>Parecer — Analista de Testes • Especialista Fit-Gap (Dynamics 365 &amp; Power Platform):</strong> " +
+                items.length + " item(ns) avaliados (" + fitCount + " Fit nativo / " + gapCount + " Gap customizado) • " +
+                "Esforço QA + Homologação: <strong>" + fmtNum(qaHrs, 1) + " h</strong> • " +
+                "Faixa total com segurança (" + fmtNum(state.doc.Settings.SafetyCoefficient * 100, 0) + "%): <strong>" +
+                fmtNum(calc.optimistic.roundedTotalHours, 1) + " h → " + fmtNum(calc.pessimistic.roundedTotalHours, 1) + " h</strong>.";
+        } else {
+            var archDevHrs = (calc.average.activityHours["Arquitetura"] || 0) + (calc.average.activityHours["Funcional"] || 0) + (calc.average.activityHours["Desenvolvimento"] || 0);
+            bar.innerHTML =
+                "<strong>Parecer — Especialista em Power Platform (Dynamics 365 &amp; Power Platform):</strong> " +
+                state.doc.Requirements.length + " requisito(s) mapeado(s) no ecossistema Microsoft Dynamics 365 &amp; Power Platform (" +
+                fitCount + " Fit / " + gapCount + " extensões Model-Driven, Canvas, Dataverse, Power Automate e Plugins) • " +
+                "Arquitetura + Construção direta: <strong>" + fmtNum(archDevHrs, 1) + " h</strong>.";
+        }
     }
 
     function renderFitGapTables() {
@@ -614,7 +661,7 @@ DynamicsFitGap.Studio = (function () {
             tr.innerHTML =
                 "<td><select class=\"cell-select\" data-it-req=\"" + idx + "\">" + reqOptions + "</select></td>" +
                 "<td><input class=\"cell-input\" data-it-desc=\"" + idx + "\" value=\"" + escapeAttr(it.Description) + "\"></td>" +
-                "<td><input class=\"cell-input\" data-it-feat=\"" + idx + "\" value=\"" + escapeAttr(it.PlatformOrFeature) + "\"></td>" +
+                "<td><input class=\"cell-input\" list=\"d365PlatformsList\" data-it-feat=\"" + idx + "\" value=\"" + escapeAttr(it.PlatformOrFeature) + "\"></td>" +
                 "<td><select class=\"cell-select\" data-it-cat=\"" + idx + "\">" + catOptions + "</select></td>" +
                 "<td><select class=\"cell-select\" data-it-comp=\"" + idx + "\">" + compOptions + "</select></td>" +
                 "<td class=\"num\">" + fmtNum(sc.optimistic, 1) + "</td>" +
@@ -988,7 +1035,7 @@ DynamicsFitGap.Studio = (function () {
 
     function setBusy(b) {
         state.busy = b;
-        ["btnNew", "btnOpenJson", "btnSaveDataverse", "btnSaveAsNew", "btnExportJson", "btnExportTechDocx", "btnExportCommDocx"].forEach(function (id) {
+        ["btnNew", "btnLoadMarketing", "btnOpenJson", "btnSaveDataverse", "btnSaveAsNew", "btnExportJson", "btnExportTechDocx", "btnExportCommDocx"].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.disabled = b;
         });

@@ -562,10 +562,12 @@ DynamicsFitGap.SemantixDocx = (function () {
         return tbl;
     }
 
-    function createDrawingParagraph(xmlDoc, relId, pixelWidth, pixelHeight) {
+    function createDrawingParagraph(xmlDoc, relId, pixelWidth, pixelHeight, docPrId, mediaName) {
+        var drawId = String(docPrId || 901);
+        var drawName = String(mediaName || "gantt_schedule.png");
         var maxWidthEmu = 5550000;
         var cx = Math.min(maxWidthEmu, Math.round(pixelWidth * 9525));
-        var cy = Math.max(1, Math.round((cx * pixelHeight) / pixelWidth));
+        var cy = Math.max(1, Math.round((cx * pixelHeight) / Math.max(1, pixelWidth)));
 
         var p = xmlDoc.createElementNS(W_NS, "w:p");
         var pPr = xmlDoc.createElementNS(W_NS, "w:pPr");
@@ -589,8 +591,8 @@ DynamicsFitGap.SemantixDocx = (function () {
         inline.appendChild(extent);
 
         var docPr = xmlDoc.createElementNS(WP_NS, "wp:docPr");
-        docPr.setAttribute("id", "901");
-        docPr.setAttribute("name", "Cronograma Macro");
+        docPr.setAttribute("id", drawId);
+        docPr.setAttribute("name", drawName);
         inline.appendChild(docPr);
 
         var cNv = xmlDoc.createElementNS(WP_NS, "wp:cNvGraphicFramePr");
@@ -606,8 +608,8 @@ DynamicsFitGap.SemantixDocx = (function () {
         var pic = xmlDoc.createElementNS(PIC_NS, "pic:pic");
         var nvPicPr = xmlDoc.createElementNS(PIC_NS, "pic:nvPicPr");
         var cNvPr = xmlDoc.createElementNS(PIC_NS, "pic:cNvPr");
-        cNvPr.setAttribute("id", "901");
-        cNvPr.setAttribute("name", "gantt_schedule.png");
+        cNvPr.setAttribute("id", drawId);
+        cNvPr.setAttribute("name", drawName);
         nvPicPr.appendChild(cNvPr);
         nvPicPr.appendChild(xmlDoc.createElementNS(PIC_NS, "pic:cNvPicPr"));
         pic.appendChild(nvPicPr);
@@ -790,6 +792,132 @@ DynamicsFitGap.SemantixDocx = (function () {
         };
     }
 
+    function renderDetailedGanttPng(doc, scheduleItems) {
+        if (typeof document === "undefined" || !document.createElement || !scheduleItems || !scheduleItems.length) {
+            return null;
+        }
+        var minMs = Math.min.apply(null, scheduleItems.map(function (i) { return new Date(i.startAt).getTime(); }));
+        var maxMs = Math.max.apply(null, scheduleItems.map(function (i) { return new Date(i.finishAt).getTime(); }));
+        if (!Number.isFinite(minMs) || !Number.isFinite(maxMs)) return null;
+
+        var firstDate = new Date(minMs);
+        firstDate.setHours(0, 0, 0, 0);
+        var lastDate = new Date(maxMs);
+        lastDate.setHours(0, 0, 0, 0);
+        var dayCount = Math.max(1, Math.round((lastDate.getTime() - firstDate.getTime()) / 86400000) + 1);
+        var dayWidth = dayCount > 60 ? Math.max(16, Math.floor(2280 / dayCount)) : 38;
+        var labelWidth = 315;
+        var headerHeight = 38;
+        var rowHeight = 30;
+        var width = labelWidth + dayCount * dayWidth + 2;
+        var height = headerHeight + scheduleItems.length * rowHeight + 2;
+
+        var canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+
+        var barColors = ["#5A179A", "#7F35FD", "#6D24E0", "#3F1070", "#25084A", "#9860FD"];
+        var holSet = {};
+        ((doc && doc.Settings && doc.Settings.Holidays) || []).forEach(function (h) {
+            holSet[String(h.Date || h.date || "").substring(0, 10)] = true;
+        });
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = "#F4F1FA";
+        ctx.fillRect(0, 0, width, headerHeight);
+        ctx.fillStyle = "#16121F";
+        ctx.font = "bold 11.5px Segoe UI, Arial, sans-serif";
+        ctx.fillText("Requisito / atividade / perfil", 10, 23);
+
+        var labelStep = dayWidth < 26 ? Math.max(1, Math.ceil(28 / dayWidth)) : 1;
+        for (var d = 0; d < dayCount; d++) {
+            var cur = new Date(firstDate.getTime() + d * 86400000);
+            var dx = labelWidth + d * dayWidth;
+            var iso = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-" + String(cur.getDate()).padStart(2, "0");
+            var isHol = Boolean(holSet[iso]);
+            var isWknd = cur.getDay() === 0 || cur.getDay() === 6;
+            if (isHol) {
+                ctx.fillStyle = "#FEF3C7";
+                ctx.fillRect(dx, headerHeight, dayWidth, scheduleItems.length * rowHeight);
+            } else if (isWknd) {
+                ctx.fillStyle = "#FBFAFD";
+                ctx.fillRect(dx, headerHeight, dayWidth, scheduleItems.length * rowHeight);
+            }
+            if (d % labelStep === 0) {
+                ctx.fillStyle = isHol ? "#B45309" : "#696274";
+                ctx.font = "10.5px Segoe UI, Arial, sans-serif";
+                var ddMm = String(cur.getDate()).padStart(2, "0") + "/" + String(cur.getMonth() + 1).padStart(2, "0");
+                ctx.fillText(ddMm, dx + 4, 23);
+            }
+            ctx.strokeStyle = "#E6DFEF";
+            ctx.beginPath();
+            ctx.moveTo(dx, 0);
+            ctx.lineTo(dx, height);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#E6DFEF";
+        ctx.beginPath();
+        ctx.moveTo(0, headerHeight);
+        ctx.lineTo(width, headerHeight);
+        ctx.stroke();
+
+        var workHours = Number((doc && doc.Settings && doc.Settings.WorkHoursPerDay) || 8);
+        scheduleItems.forEach(function (item, idx) {
+            var ry = headerHeight + idx * rowHeight;
+            var lbl = item.requirementCode + " | " + item.activityName + " | " + item.profileName;
+            if (lbl.length > 44) lbl = lbl.substring(0, 42) + "…";
+            ctx.fillStyle = "#16121F";
+            ctx.font = "11px Segoe UI, Arial, sans-serif";
+            ctx.fillText(lbl, 8, ry + 19);
+
+            var sAt = new Date(item.startAt);
+            var fAt = new Date(item.finishAt);
+            var sDay = new Date(sAt.getFullYear(), sAt.getMonth(), sAt.getDate());
+            var fDay = new Date(fAt.getFullYear(), fAt.getMonth(), fAt.getDate());
+            var sFrac = Math.max(0, Math.min(1, ((sAt.getHours() + sAt.getMinutes() / 60) - 9) / workHours));
+            var fFrac = Math.max(0, Math.min(1, ((fAt.getHours() + fAt.getMinutes() / 60) - 9) / workHours));
+            var sOff = Math.round((sDay.getTime() - firstDate.getTime()) / 86400000) + sFrac;
+            var fOff = Math.round((fDay.getTime() - firstDate.getTime()) / 86400000) + fFrac;
+
+            var bx = labelWidth + sOff * dayWidth + 2;
+            var bw = Math.max(6, (fOff - sOff) * dayWidth - 4);
+            ctx.fillStyle = barColors[idx % barColors.length];
+            ctx.beginPath();
+            if (typeof ctx.roundRect === "function") {
+                ctx.roundRect(bx, ry + 7, bw, rowHeight - 14, 4);
+                ctx.fill();
+            } else {
+                ctx.fillRect(bx, ry + 7, bw, rowHeight - 14);
+            }
+
+            if (bw > 56) {
+                ctx.fillStyle = "#FFFFFF";
+                ctx.font = "10px Segoe UI, Arial, sans-serif";
+                ctx.fillText(Number(item.hours || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " h", bx + 5, ry + 19);
+            }
+
+            ctx.strokeStyle = "#E6DFEF";
+            ctx.beginPath();
+            ctx.moveTo(0, ry + rowHeight);
+            ctx.lineTo(width, ry + rowHeight);
+            ctx.stroke();
+        });
+
+        var ganttUrl = canvas.toDataURL("image/png");
+        var ganttB64 = ganttUrl.split(",")[1] || "";
+        return {
+            base64: ganttB64,
+            bytes: base64ToBytes(ganttB64),
+            width: width,
+            height: height
+        };
+    }
+
     function buildScheduleItemsForDoc(doc, scenarioResult) {
         if (!DynamicsFitGap.Schedule || !DynamicsFitGap.Schedule.calculateSchedule) {
             return [];
@@ -928,6 +1056,7 @@ DynamicsFitGap.SemantixDocx = (function () {
         var doc = calc.document;
         var avg = calc.average;
         var scheduleItems = buildScheduleItemsForDoc(doc, avg);
+        var ganttPng = renderDetailedGanttPng(doc, scheduleItems);
         var macroPng = renderMacroSchedulePng(doc, scheduleItems);
 
         var templateZip = base64ToBytes(DynamicsFitGap.Templates.technicalDocxBase64);
@@ -1065,7 +1194,16 @@ DynamicsFitGap.SemantixDocx = (function () {
         setParagraphText(xmlDoc, clientRespHeading, "Responsabilidade " + client);
 
         var macroPara = findParagraph(body, function (t) { return t.toLowerCase() === "cronograma macro"; }, false);
+        var risksHeading = findParagraph(body, function (t) { return t.toLowerCase() === "riscos"; }, false);
         if (macroPara) {
+            if (risksHeading) {
+                var staleCursor = macroPara.nextSibling;
+                while (staleCursor && staleCursor !== risksHeading) {
+                    var nextSibling = staleCursor.nextSibling;
+                    body.removeChild(staleCursor);
+                    staleCursor = nextSibling;
+                }
+            }
             var macroTpl = macroPara.cloneNode(true);
             var delivLines = splitLines(resolveProposalField(doc, "Deliverables"));
             var delivAnchor = macroPara;
@@ -1078,34 +1216,26 @@ DynamicsFitGap.SemantixDocx = (function () {
                     delivAnchor = dp2;
                 }
             }
-            var schedHeading = macroTpl.cloneNode(true);
-            setParagraphText(xmlDoc, schedHeading, "Cronograma Macro");
-            delivAnchor.insertAdjacentElement("afterend", schedHeading);
-            var schedAnchor = schedHeading;
+            var ganttHeading = macroTpl.cloneNode(true);
+            setParagraphText(xmlDoc, ganttHeading, "Cronograma de Atividades (Gantt)");
+            delivAnchor.insertAdjacentElement("afterend", ganttHeading);
+            var schedAnchor = ganttHeading;
 
-            if (macroPng && macroPng.bytes.length > 0) {
-                var drawP = createDrawingParagraph(xmlDoc, "rIdGantt", macroPng.width, macroPng.height);
-                schedAnchor.insertAdjacentElement("afterend", drawP);
-                schedAnchor = drawP;
+            if (ganttPng && ganttPng.bytes.length > 0) {
+                var ganttDrawP = createDrawingParagraph(xmlDoc, "rIdGantt", ganttPng.width, ganttPng.height, 901, "gantt_schedule.png");
+                schedAnchor.insertAdjacentElement("afterend", ganttDrawP);
+                schedAnchor = ganttDrawP;
             }
 
-            if (hoursTable && scheduleItems.length > 0) {
-                var sTable = hoursTable.cloneNode(true);
-                var sRows = directChildren(sTable, "tr");
-                var sTpl = sRows[1].cloneNode(true);
-                sRows.slice(1).forEach(function (r) { sTable.removeChild(r); });
-                setRowCells(xmlDoc, sRows[0], ["RQ", "Atividade", "Início", "Término"]);
-                scheduleItems.forEach(function (si) {
-                    var sr = sTpl.cloneNode(true);
-                    setRowCells(xmlDoc, sr, [
-                        si.requirementCode,
-                        si.activityName,
-                        formatShortDatePtBr(si.startAt),
-                        formatShortDatePtBr(si.finishAt)
-                    ]);
-                    sTable.appendChild(sr);
-                });
-                schedAnchor.insertAdjacentElement("afterend", sTable);
+            if (macroPng && macroPng.bytes.length > 0) {
+                var schedHeading = macroTpl.cloneNode(true);
+                setParagraphText(xmlDoc, schedHeading, "Cronograma Macro");
+                schedAnchor.insertAdjacentElement("afterend", schedHeading);
+                schedAnchor = schedHeading;
+
+                var drawP = createDrawingParagraph(xmlDoc, "rIdMacro", macroPng.width, macroPng.height, 902, "macro_schedule.png");
+                schedAnchor.insertAdjacentElement("afterend", drawP);
+                schedAnchor = drawP;
             }
         }
 
@@ -1127,20 +1257,32 @@ DynamicsFitGap.SemantixDocx = (function () {
             newSettingsEntry = await makeZipEntryFromBytes("word/settings.xml", serializeXml(setXml), true);
         }
         var newRelsEntry = null;
-        if (relsEntry && macroPng && macroPng.bytes.length > 0) {
+        var hasGantt = Boolean(ganttPng && ganttPng.bytes.length > 0);
+        var hasMacro = Boolean(macroPng && macroPng.bytes.length > 0);
+        if (relsEntry && (hasGantt || hasMacro)) {
             var relsXml = parseXml(await readEntryText(relsEntry));
             var relsRoot = relsXml.documentElement;
             var pkgNs = relsRoot.namespaceURI;
             Array.from(relsRoot.children).forEach(function (ch) {
-                if ((ch.getAttribute("Id") || "").toLowerCase() === "ridgantt") {
+                var cid = (ch.getAttribute("Id") || "").toLowerCase();
+                if (cid === "ridgantt" || cid === "ridmacro") {
                     relsRoot.removeChild(ch);
                 }
             });
-            var rel = relsXml.createElementNS(pkgNs, "Relationship");
-            rel.setAttribute("Id", "rIdGantt");
-            rel.setAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image");
-            rel.setAttribute("Target", "media/gantt_schedule.png");
-            relsRoot.appendChild(rel);
+            if (hasGantt) {
+                var relG = relsXml.createElementNS(pkgNs, "Relationship");
+                relG.setAttribute("Id", "rIdGantt");
+                relG.setAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image");
+                relG.setAttribute("Target", "media/gantt_schedule.png");
+                relsRoot.appendChild(relG);
+            }
+            if (hasMacro) {
+                var relM = relsXml.createElementNS(pkgNs, "Relationship");
+                relM.setAttribute("Id", "rIdMacro");
+                relM.setAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image");
+                relM.setAttribute("Target", "media/macro_schedule.png");
+                relsRoot.appendChild(relM);
+            }
             newRelsEntry = await makeZipEntryFromBytes("word/_rels/document.xml.rels", serializeXml(relsXml), true);
         }
 
@@ -1148,14 +1290,17 @@ DynamicsFitGap.SemantixDocx = (function () {
         for (var idx = 0; idx < entries.length; idx++) {
             var existing = entries[idx];
             var lname = existing.name.toLowerCase();
-            if (lname === "word/media/gantt_schedule.png") continue;
+            if (lname === "word/media/gantt_schedule.png" || lname === "word/media/macro_schedule.png") continue;
             if (lname === "word/document.xml") outEntries.push(newDocEntry);
             else if (lname === "word/settings.xml" && newSettingsEntry) outEntries.push(newSettingsEntry);
             else if (lname === "word/_rels/document.xml.rels" && newRelsEntry) outEntries.push(newRelsEntry);
             else outEntries.push(existing);
         }
-        if (macroPng && macroPng.bytes.length > 0) {
-            outEntries.push(await makeZipEntryFromBytes("word/media/gantt_schedule.png", macroPng.bytes, false));
+        if (hasGantt) {
+            outEntries.push(await makeZipEntryFromBytes("word/media/gantt_schedule.png", ganttPng.bytes, false));
+        }
+        if (hasMacro) {
+            outEntries.push(await makeZipEntryFromBytes("word/media/macro_schedule.png", macroPng.bytes, false));
         }
 
         return writeZipPackage(outEntries);
@@ -1341,6 +1486,7 @@ DynamicsFitGap.SemantixDocx = (function () {
     }
 
     return {
+        renderDetailedGanttPng: renderDetailedGanttPng,
         renderMacroSchedulePng: renderMacroSchedulePng,
         buildScheduleItemsForDoc: buildScheduleItemsForDoc,
         createTechnicalDocxBytes: createTechnicalDocxBytes,

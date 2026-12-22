@@ -2,7 +2,8 @@ App As appinfo:
     BackEnabled: =true
     OnStart: |-
         =Set(varTab, "OVERVIEW");
-        Set(varStatus, "Atualizado. Totais arredondados para 30 minutos.");
+        Set(varPersona, "POWER_PLATFORM");
+        Set(varStatus, "Tecnologia Fit-Gap: Dynamics 365 & Power Platform • Totais arredondados para 30 min.");
         Set(varProjName, "Marketing");
         Set(varClientName, "Volkwagen");
         Set(varProposalCode, "19998");
@@ -12,9 +13,9 @@ App As appinfo:
         Set(varAdditionalPct, 5);
         Set(varTaxPct, 11.05);
         Set(varWorkHoursDay, 8);
-        Set(varObjective, "Apresentar os serviços técnicos e estimativas do projeto Marketing para Volkwagen com base nos requisitos Fit-Gap cadastrados.");
-        Set(varScope, "O escopo compreende os itens Fit-Gap e as 9 atividades padrão estimadas por requisito neste projeto.");
-        Set(varOutOfScope, "Qualquer outra solicitação não descrita nesta proposta; atuação em feriados e finais de semana; infraestrutura pela Semantix.");
+        Set(varObjective, "Apresentar os serviços técnicos e estimativas em Microsoft Dynamics 365 e Power Platform do projeto Marketing para Volkwagen com base nos requisitos Fit-Gap cadastrados.");
+        Set(varScope, "O escopo compreende os itens Fit-Gap em Dynamics 365 e Power Platform e as 9 atividades padrão estimadas por requisito neste projeto.");
+        Set(varOutOfScope, "Qualquer outra solicitação não descrita nesta proposta; atuação em feriados e finais de semana; tecnologias fora de Dynamics 365 e Power Platform.");
         Set(varAssumptions, "A estimativa considera os requisitos, categorias, complexidades, perfis e parâmetros registrados neste projeto.");
         Set(varRisks, "Atrasos em acessos, dados ou validações de homologação podem impactar a data de conclusão prevista.");
         Set(varPaymentTerms, "Conforme condições comerciais formalizadas entre o Cliente e a Semantix.");
@@ -86,13 +87,13 @@ App As appinfo:
         );
         ClearCollect(
             colItems,
-            { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
-            { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-            { ReqCode: "RQ-01", Description: "Dashboards", Feature: "", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
-            { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-            { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
-            { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-            { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
+            { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "Power Apps (Model-Driven)", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
+            { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "Dynamics 365 Customer Insights / Marketing", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+            { ReqCode: "RQ-01", Description: "Dashboards", Feature: "Power BI", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
+            { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+            { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "Power Apps (Model-Driven)", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
+            { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+            { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
         );
         Set(varJsonPayload, "");
     Theme: =PowerAppsTheme

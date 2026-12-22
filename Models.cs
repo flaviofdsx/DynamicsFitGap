@@ -115,11 +115,32 @@ public sealed class FitGapItem
 {
     public string RequirementCode { get; set; } = "";
     public string Description { get; set; } = "";
-    public string PlatformOrFeature { get; set; } = "";
+    public string PlatformOrFeature { get; set; } = FitGapPlatforms.Default;
     public string Category { get; set; } = WorkCategories.Development;
     public string Complexity { get; set; } = "Média";
     public decimal? MeasuredOptimisticHours { get; set; }
     public decimal? MeasuredPessimisticHours { get; set; }
+}
+
+public static class FitGapPlatforms
+{
+    public const string Default = "Dynamics 365 & Power Platform";
+
+    public static readonly string[] All =
+    [
+        Default,
+        "Dynamics 365 Sales",
+        "Dynamics 365 Customer Service",
+        "Dynamics 365 Customer Insights / Marketing",
+        "Dynamics 365 Field Service",
+        "Power Apps (Model-Driven)",
+        "Power Apps (Canvas)",
+        "Power Automate",
+        "Microsoft Dataverse",
+        "Power Pages",
+        "Power BI",
+        "Copilot Studio"
+    ];
 }
 
 public sealed class ComplexityRate
@@ -178,7 +199,9 @@ public sealed class ProjectSettings
                 new() { Name = "Analista de testes", HourlyRate = 132.30m },
                 new() { Name = "Arquiteto", HourlyRate = 320.49m },
                 new() { Name = "Gerente de projeto", HourlyRate = 245.64m },
-                new() { Name = "Especialista de implantação", HourlyRate = 132.30m }
+                new() { Name = "Especialista de implantação", HourlyRate = 132.30m },
+                new() { Name = "Especialista em Power Platform", HourlyRate = 245.64m },
+                new() { Name = "Analista de testes (Especialista Fit-Gap)", HourlyRate = 132.30m }
             ],
             Taxes =
             [

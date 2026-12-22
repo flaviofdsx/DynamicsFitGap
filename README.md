@@ -16,6 +16,17 @@ O **Dynamics FitGap Studio** estima projetos de CRM Dynamics por requisito, ativ
 ### 06 Cronograma — Cronograma Macro Executivo e Gantt por Perfil
 ![Aba Cronograma na Power Platform](docs/images/powerplatform-cronograma.png)
 
+### Seção 2.7 Entregáveis da Proposta Técnica — Os 2 Gráficos de Cronograma (Gantt + Macro)
+![Entregáveis da Proposta Técnica](docs/images/proposta-entregaveis-cronogramas.png)
+
+---
+
+## Personas Especialistas e Tecnologia Padrão Fit-Gap
+
+- **Tecnologia da Fit-Gap**: sempre **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Microsoft Dataverse`, `Power Pages`, `Power BI` e `Copilot Studio`).
+- **Persona 1 — Especialista em Power Platform** (`.agents/skills/especialista-power-platform` e seletor nos apps): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e alocação por requisito.
+- **Persona 2 — Analista de Testes • Especialista Fit-Gap** (`.agents/skills/analista-testes-fitgap` e seletor nos apps): estimativas Otimista/Média/Pessimista, homologação, testes e conformidade das propostas Semantix.
+
 ---
 
 ## Edições

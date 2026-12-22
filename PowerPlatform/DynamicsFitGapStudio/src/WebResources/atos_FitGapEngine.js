@@ -37,6 +37,34 @@ DynamicsFitGap.Engine = (function () {
         { name: "Instalação", coefficient: 0.0, hourlyRate: 132.30, defaultProfile: "Especialista de implantação", order: 9, choice: 685300004 }
     ];
 
+    var PLATFORMS = [
+        "Dynamics 365 & Power Platform",
+        "Dynamics 365 Sales",
+        "Dynamics 365 Customer Service",
+        "Dynamics 365 Customer Insights / Marketing",
+        "Dynamics 365 Field Service",
+        "Power Apps (Model-Driven)",
+        "Power Apps (Canvas)",
+        "Power Automate",
+        "Microsoft Dataverse",
+        "Power Pages",
+        "Power BI",
+        "Copilot Studio"
+    ];
+
+    var PERSONAS = [
+        {
+            id: "especialista-power-platform",
+            title: "Especialista em Power Platform",
+            role: "Arquitetura & Solução Fit-Gap (Dynamics 365 e Power Platform)"
+        },
+        {
+            id: "analista-testes-fitgap",
+            title: "Analista de Testes • Especialista Fit-Gap",
+            role: "Estimativas Fit-Gap, Homologação e Qualidade de Propostas (Dynamics 365 e Power Platform)"
+        }
+    ];
+
     var DEFAULT_PROFILES = [
         { name: "Analista", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
         { name: "Consultor funcional", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
@@ -44,7 +72,9 @@ DynamicsFitGap.Engine = (function () {
         { name: "Analista de testes", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
         { name: "Arquiteto", hourlyRate: 320.49, parallelCapacity: 1, dailyHours: 8 },
         { name: "Gerente de projeto", hourlyRate: 245.64, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Especialista de implantação", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 }
+        { name: "Especialista de implantação", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Especialista em Power Platform", hourlyRate: 245.64, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Analista de testes (Especialista Fit-Gap)", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 }
     ];
 
     var DEFAULT_COMPLEXITY_RATES = [
@@ -1197,10 +1227,11 @@ DynamicsFitGap.Engine = (function () {
             };
         });
         var items = (doc.Items || doc.items || []).map(function (it) {
+            var rawPlat = String(it.PlatformOrFeature || it.platformOrFeature || "").trim();
             return {
                 RequirementCode: it.RequirementCode || it.requirementCode || "",
                 Description: it.Description || it.description || "",
-                PlatformOrFeature: it.PlatformOrFeature || it.platformOrFeature || "",
+                PlatformOrFeature: rawPlat || "Dynamics 365 & Power Platform",
                 Category: it.Category || it.category || "Desenvolvimento",
                 Complexity: it.Complexity || it.complexity || "Média",
                 MeasuredOptimisticHours: numberOrNull(it.MeasuredOptimisticHours !== undefined ? it.MeasuredOptimisticHours : it.measuredOptimisticHours),
@@ -1279,9 +1310,9 @@ DynamicsFitGap.Engine = (function () {
         var clientName = (doc && doc.Client && String(doc.Client).trim()) ? String(doc.Client).trim() : "cliente";
         switch (fieldName) {
             case "Objective":
-                return "Esta proposta apresenta os serviços e estimativas do projeto '" + projName + "' para '" + clientName + "', com base nos requisitos cadastrados.";
+                return "Esta proposta apresenta os serviços e estimativas em Microsoft Dynamics 365 e Power Platform do projeto '" + projName + "' para '" + clientName + "', com base nos requisitos Fit-Gap cadastrados.";
             case "Scope":
-                return "O escopo compreende os itens Fit-Gap e as atividades estimadas por requisito neste projeto. Solicitações não cadastradas devem ser avaliadas como mudança de escopo.";
+                return "O escopo compreende os itens Fit-Gap em Dynamics 365 e Power Platform e as atividades estimadas por requisito neste projeto. Solicitações não cadastradas devem ser avaliadas como mudança de escopo.";
             case "OutOfScope":
                 return [
                     "Qualquer outra solicitação/alteração que não esteja descrita nesta proposta;",
@@ -1291,7 +1322,7 @@ DynamicsFitGap.Engine = (function () {
                     "Jornada estendida e/ou alteração de jornada;",
                     "Viagens e/ou deslocamento para atendimento presencial;",
                     "Disponibilização de recursos de infraestrutura pela Semantix;",
-                    "Consultoria SAP e/ou outra tecnologia não indicada nesse documento."
+                    "Qualquer tecnologia fora do ecossistema Microsoft Dynamics 365 e Power Platform não indicada expressamente neste documento."
                 ].join("\n");
             case "Assumptions":
                 return "A estimativa considera os requisitos, categorias, complexidades, horas medidas, perfis e parâmetros registrados neste projeto. Mudanças nessas informações podem alterar esforço, prazo e preço.";
@@ -1544,6 +1575,8 @@ DynamicsFitGap.Engine = (function () {
     return {
         CATEGORIES: CATEGORIES,
         COMPLEXITIES: COMPLEXITIES,
+        PLATFORMS: PLATFORMS,
+        PERSONAS: PERSONAS,
         DEFAULT_ACTIVITIES: DEFAULT_ACTIVITIES,
         DEFAULT_PROFILES: DEFAULT_PROFILES,
         DEFAULT_COMPLEXITY_RATES: DEFAULT_COMPLEXITY_RATES,

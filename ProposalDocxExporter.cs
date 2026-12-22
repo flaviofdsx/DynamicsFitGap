@@ -15,6 +15,8 @@ public static class ProposalDocxExporter
     private const string TemplateResourceName = "DynamicsFitGap.Templates.TechnicalProposalTemplate.docx";
     private const string GanttRelId = "rIdGantt";
     private const string GanttMediaEntryName = "word/media/gantt_schedule.png";
+    private const string MacroRelId = "rIdMacro";
+    private const string MacroMediaEntryName = "word/media/macro_schedule.png";
 
     public static byte[] CreateTechnicalDocx(ProjectDocument project)
     {
@@ -31,23 +33,32 @@ public static class ProposalDocxExporter
             ?? throw new InvalidOperationException("O modelo Word não contém o corpo do documento.");
 
         var ganttPng = GanttChartView.RenderToPng(schedule);
-        PopulateDocument(body, project, estimate, schedule, ganttPng.Width, ganttPng.Height);
+        var macroPng = GanttChartView.RenderMacroToPng(project, schedule);
+        PopulateDocument(body, project, estimate, ganttPng.Width, ganttPng.Height, macroPng.Width, macroPng.Height);
         var documentXml = SerializeXml(document);
         var settingsEntry = sourceArchive.GetEntry("word/settings.xml");
         var settingsXml = settingsEntry is null
             ? null
             : SerializeXml(EnableFieldUpdates(LoadXml(settingsEntry)));
         var relsEntry = sourceArchive.GetEntry("word/_rels/document.xml.rels");
-        var relsXml = relsEntry is not null && ganttPng.PngBytes.Length > 0
-            ? SerializeXml(AddImageRelationship(LoadXml(relsEntry), GanttRelId, "media/gantt_schedule.png"))
-            : null;
+        byte[]? relsXml = null;
+        if (relsEntry is not null && (ganttPng.PngBytes.Length > 0 || macroPng.PngBytes.Length > 0))
+        {
+            var relsDoc = LoadXml(relsEntry);
+            if (ganttPng.PngBytes.Length > 0)
+                AddImageRelationship(relsDoc, GanttRelId, "media/gantt_schedule.png");
+            if (macroPng.PngBytes.Length > 0)
+                AddImageRelationship(relsDoc, MacroRelId, "media/macro_schedule.png");
+            relsXml = SerializeXml(relsDoc);
+        }
 
         using var output = new MemoryStream();
         using (var outputArchive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
             foreach (var entry in sourceArchive.Entries)
             {
-                if (entry.FullName.Equals(GanttMediaEntryName, StringComparison.OrdinalIgnoreCase))
+                if (entry.FullName.Equals(GanttMediaEntryName, StringComparison.OrdinalIgnoreCase) ||
+                    entry.FullName.Equals(MacroMediaEntryName, StringComparison.OrdinalIgnoreCase))
                     continue;
                 var target = outputArchive.CreateEntry(entry.FullName, CompressionLevel.Optimal);
                 target.LastWriteTime = entry.LastWriteTime;
@@ -79,6 +90,13 @@ public static class ProposalDocxExporter
                 using var mediaStream = mediaTarget.Open();
                 mediaStream.Write(ganttPng.PngBytes);
             }
+
+            if (macroPng.PngBytes.Length > 0)
+            {
+                var macroTarget = outputArchive.CreateEntry(MacroMediaEntryName, CompressionLevel.Optimal);
+                using var macroStream = macroTarget.Open();
+                macroStream.Write(macroPng.PngBytes);
+            }
         }
         return output.ToArray();
     }
@@ -96,9 +114,10 @@ public static class ProposalDocxExporter
         XElement body,
         ProjectDocument project,
         ScenarioResult estimate,
-        ProjectSchedule schedule,
         int ganttWidth,
-        int ganttHeight)
+        int ganttHeight,
+        int macroWidth,
+        int macroHeight)
     {
         var coverTitle = FindParagraph(body, text =>
             text.Contains("AODXXXX.ANO", StringComparison.OrdinalIgnoreCase) &&
@@ -151,6 +170,17 @@ public static class ProposalDocxExporter
 
         var macroSchedule = FindParagraph(body, text =>
             text.Equals("Cronograma Macro", StringComparison.OrdinalIgnoreCase));
+        var risksHeading = FindParagraph(body, text =>
+            text.Equals("Riscos", StringComparison.OrdinalIgnoreCase));
+        var bodyChildren = body.Elements().ToList();
+        var macroIndex = bodyChildren.IndexOf(macroSchedule);
+        var risksIndex = bodyChildren.IndexOf(risksHeading);
+        if (macroIndex >= 0 && risksIndex > macroIndex)
+        {
+            foreach (var staleNode in bodyChildren.Skip(macroIndex + 1).Take(risksIndex - macroIndex - 1).ToList())
+                staleNode.Remove();
+        }
+
         var deliverableLines = Lines(ProposalTemplates.Resolve(project, "Deliverables"));
         var macroTemplate = new XElement(macroSchedule);
         var deliverableAnchor = macroSchedule;
@@ -166,18 +196,27 @@ public static class ProposalDocxExporter
             }
         }
 
-        var scheduleHeading = new XElement(macroTemplate);
-        SetParagraphText(scheduleHeading, "Cronograma Macro");
-        deliverableAnchor.AddAfterSelf(scheduleHeading);
-        var scheduleAnchor = scheduleHeading;
+        var ganttHeading = new XElement(macroTemplate);
+        SetParagraphText(ganttHeading, "Cronograma de Atividades (Gantt)");
+        deliverableAnchor.AddAfterSelf(ganttHeading);
+        var scheduleAnchor = ganttHeading;
         if (ganttWidth > 0 && ganttHeight > 0)
         {
-            var ganttParagraph = CreateGanttDrawingParagraph(GanttRelId, ganttWidth, ganttHeight);
+            var ganttParagraph = CreateGanttDrawingParagraph(GanttRelId, ganttWidth, ganttHeight, 901, "gantt_schedule.png");
             scheduleAnchor.AddAfterSelf(ganttParagraph);
             scheduleAnchor = ganttParagraph;
         }
-        var scheduleTable = CreateScheduleTable(hoursTable, schedule);
-        scheduleAnchor.AddAfterSelf(scheduleTable);
+
+        if (macroWidth > 0 && macroHeight > 0)
+        {
+            var macroHeading = new XElement(macroTemplate);
+            SetParagraphText(macroHeading, "Cronograma Macro");
+            scheduleAnchor.AddAfterSelf(macroHeading);
+            scheduleAnchor = macroHeading;
+
+            var macroParagraph = CreateGanttDrawingParagraph(MacroRelId, macroWidth, macroHeight, 902, "macro_schedule.png");
+            scheduleAnchor.AddAfterSelf(macroParagraph);
+        }
 
         var validity = ProposalTemplates.ValidityDays(project);
         var validityParagraph = FindParagraph(body, text =>
@@ -444,7 +483,7 @@ public static class ProposalDocxExporter
         return relsDoc;
     }
 
-    private static XElement CreateGanttDrawingParagraph(string relId, int pixelWidth, int pixelHeight)
+    private static XElement CreateGanttDrawingParagraph(string relId, int pixelWidth, int pixelHeight, int docPrId = 901, string mediaName = "gantt_schedule.png")
     {
         XNamespace wp = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -465,7 +504,7 @@ public static class ProposalDocxExporter
                         new XAttribute("distL", "0"),
                         new XAttribute("distR", "0"),
                         new XElement(wp + "extent", new XAttribute("cx", cx), new XAttribute("cy", cy)),
-                        new XElement(wp + "docPr", new XAttribute("id", "901"), new XAttribute("name", "Cronograma Gantt")),
+                        new XElement(wp + "docPr", new XAttribute("id", docPrId.ToString()), new XAttribute("name", mediaName)),
                         new XElement(wp + "cNvGraphicFramePr",
                             new XElement(a + "graphicFrameLocks", new XAttribute("noChangeAspect", "1"))),
                         new XElement(a + "graphic",
@@ -473,7 +512,7 @@ public static class ProposalDocxExporter
                                 new XAttribute("uri", "http://schemas.openxmlformats.org/drawingml/2006/picture"),
                                 new XElement(pic + "pic",
                                     new XElement(pic + "nvPicPr",
-                                        new XElement(pic + "cNvPr", new XAttribute("id", "901"), new XAttribute("name", "gantt_schedule.png")),
+                                        new XElement(pic + "cNvPr", new XAttribute("id", docPrId.ToString()), new XAttribute("name", mediaName)),
                                         new XElement(pic + "cNvPicPr")),
                                     new XElement(pic + "blipFill",
                                         new XElement(a + "blip", new XAttribute(R + "embed", relId)),

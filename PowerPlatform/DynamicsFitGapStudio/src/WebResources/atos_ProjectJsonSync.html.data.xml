@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{f5a6b7c8-9304-4ebf-8021-4c5d6e7f8091}</WebResourceId>
+  <Name>atos_ProjectJsonSync.html</Name>
+  <DisplayName>Dynamics FitGap - Desktop JSON Import/Export</DisplayName>
+  <Description>Imports and exports Desktop-compatible ProjectDocument (.json) files in Dataverse.</Description>
+  <LanguageCode>1046</LanguageCode>
+  <WebResourceType>1</WebResourceType>
+  <IntroducedVersion>1.8.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/atos_ProjectJsonSynchtmlF5A6B7C8-9304-4EBF-8021-4C5D6E7F8091</FileName>
+</WebResource>

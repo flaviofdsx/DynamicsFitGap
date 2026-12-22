@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>1</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{73a1b2c3-d4e5-4f60-8a71-8293a4b5c6d3}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_nome" select="1" icon="1" preview="1">
+        <row name="result" id="atos_feriadoid">
+          <cell name="atos_data" width="140" />
+          <cell name="atos_nome" width="280" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>4</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_feriado">
+          <attribute name="atos_feriadoid" />
+          <attribute name="atos_nome" />
+          <attribute name="atos_data" />
+          <order attribute="atos_data" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+          <filter type="or" isquickfindfields="1">
+            <condition attribute="atos_nome" operator="like" value="{0}" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.6</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Quick Find Active Feriados" languagecode="1033" />
+      <LocalizedName description="Localização Rápida de Feriados Ativos" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

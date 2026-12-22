@@ -8,8 +8,8 @@
         :root {
             color-scheme: light;
             font-family: "Segoe UI", Arial, sans-serif;
-            color: #242424;
-            background: #f5f7fa;
+            color: #16121f;
+            background: #fbfafd;
         }
 
         body {
@@ -24,7 +24,7 @@
 
         h1 {
             margin: 0 0 8px;
-            color: #0b4f71;
+            color: #5a179a;
             font-size: 26px;
         }
 
@@ -48,6 +48,12 @@
             align-items: end;
         }
 
+        .terms-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
         label {
             display: block;
             margin-bottom: 6px;
@@ -56,7 +62,8 @@
         }
 
         select,
-        input {
+        input,
+        textarea {
             box-sizing: border-box;
             width: 100%;
             min-height: 38px;
@@ -68,9 +75,14 @@
             font: inherit;
         }
 
+        textarea {
+            min-height: 86px;
+            resize: vertical;
+        }
+
         h2 {
             margin: 0 0 6px;
-            color: #163f58;
+            color: #25084a;
             font-size: 19px;
         }
 
@@ -89,9 +101,9 @@
         button {
             min-height: 38px;
             padding: 8px 14px;
-            border: 1px solid #0b4f71;
+            border: 1px solid #5a179a;
             border-radius: 4px;
-            background: #0b4f71;
+            background: #5a179a;
             color: white;
             font: inherit;
             font-weight: 600;
@@ -100,7 +112,7 @@
 
         button.secondary {
             background: white;
-            color: #0b4f71;
+            color: #5a179a;
         }
 
         button:disabled {
@@ -134,8 +146,16 @@
                 padding: 16px;
             }
 
-            .fields {
+            .fields,
+            .terms-grid {
                 grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .fields,
+            .terms-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -143,7 +163,7 @@
 <body>
     <main>
         <h1>Exportar propostas</h1>
-        <p class="intro">Gere documentos editáveis em Word ou abra a impressão do navegador para salvar em PDF.</p>
+        <p class="intro">Gere documentos editáveis em Word ou baixe a proposta diretamente em PDF.</p>
 
         <section class="panel fields" aria-label="Dados da proposta">
             <div>
@@ -167,11 +187,67 @@
         </section>
 
         <section class="panel">
+            <h2>Condições da proposta</h2>
+            <p class="format-note">Os dados são salvos no projeto e usados nas próximas exportações técnica e comercial. Revise os textos-base antes de enviar a proposta.</p>
+            <div class="terms-grid">
+                <div>
+                    <label for="proposalObjective">Objetivo</label>
+                    <textarea id="proposalObjective"></textarea>
+                </div>
+                <div>
+                    <label for="proposalScope">Escopo</label>
+                    <textarea id="proposalScope"></textarea>
+                </div>
+                <div>
+                    <label for="proposalAssumptions">Premissas</label>
+                    <textarea id="proposalAssumptions"></textarea>
+                </div>
+                <div>
+                    <label for="proposalResponsibilities">Responsabilidades</label>
+                    <textarea id="proposalResponsibilities"></textarea>
+                </div>
+                <div>
+                    <label for="proposalDeliverables">Entregáveis</label>
+                    <textarea id="proposalDeliverables"></textarea>
+                </div>
+                <div>
+                    <label for="proposalRisks">Riscos</label>
+                    <textarea id="proposalRisks"></textarea>
+                </div>
+                <div>
+                    <label for="proposalDuration">Prazo estimado</label>
+                    <textarea id="proposalDuration"></textarea>
+                </div>
+                <div>
+                    <label for="proposalPayment">Condições de pagamento</label>
+                    <textarea id="proposalPayment"></textarea>
+                </div>
+                <div>
+                    <label for="proposalBilling">Marcos de faturamento</label>
+                    <textarea id="proposalBilling"></textarea>
+                </div>
+                <div>
+                    <label for="additionalChargePercent">Adicional (%)</label>
+                    <input id="additionalChargePercent" type="number" min="0" max="9999" step="0.01" value="5">
+                    <p class="hint">Aplicado após o coeficiente de segurança e antes da margem, conforme o Desktop.</p>
+                </div>
+                <div>
+                    <label for="taxDetails">Impostos detalhados</label>
+                    <textarea id="taxDetails" placeholder="Um imposto por linha: PIS; 0,65"></textarea>
+                    <p class="hint">Informe nome e percentual em cada linha, separados por ponto e vírgula. A soma atualiza o percentual total do projeto.</p>
+                </div>
+            </div>
+            <div class="actions" style="margin-top: 16px">
+                <button id="saveProposal" type="button" class="secondary" disabled>Salvar condições</button>
+            </div>
+        </section>
+
+        <section class="panel">
             <h2>Proposta técnica</h2>
             <p class="format-note">Inclui detalhamento por requisito, atividade, perfil, esforço, segurança e cronograma.</p>
             <div class="actions">
                 <button id="technicalWord" type="button" disabled>Baixar Word (.docx)</button>
-                <button id="technicalPdf" class="secondary" type="button" disabled>Salvar como PDF</button>
+                <button id="technicalPdf" class="secondary" type="button" disabled>Baixar PDF (.pdf)</button>
             </div>
         </section>
 
@@ -180,13 +256,18 @@
             <p class="format-note">Inclui composição por perfil e RQ, tarifas, coeficiente de segurança, margem, impostos e total.</p>
             <div class="actions">
                 <button id="commercialWord" type="button" disabled>Baixar Word (.docx)</button>
-                <button id="commercialPdf" class="secondary" type="button" disabled>Salvar como PDF</button>
+                <button id="commercialPdf" class="secondary" type="button" disabled>Baixar PDF (.pdf)</button>
             </div>
-            <p class="hint">A impressão em PDF usa o recurso nativo do navegador; selecione “Salvar como PDF” na janela de impressão.</p>
         </section>
 
         <div id="status" class="status" role="status" aria-live="polite">Carregando...</div>
     </main>
+    <script src="atos_TechTemplate.js"></script>
+    <script src="atos_CommTemplate.js"></script>
+    <script src="atos_PdfMake.js"></script>
+    <script src="atos_ScheduleAutomation.js"></script>
+    <script src="atos_FitGapEngine.js"></script>
+    <script src="atos_SemantixDocxExporter.js"></script>
     <script src="atos_ProposalExport.js"></script>
     <script>
         window.DynamicsFitGap.Proposals.onLoad();

@@ -7,10 +7,46 @@
     <FormActivationState>1</FormActivationState>
     <form>
       <tabs>
+        <tab verticallayout="true" id="{11b2c3d4-5566-4788-8900-aabbccdd1101}" IsUserDefined="1">
+          <labels>
+            <label description="Visão Geral (Studio)" languagecode="1046" />
+            <label description="Overview (Studio)" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="1" id="{11b2c3d4-5566-4788-8900-aabbccdd1102}">
+                  <labels>
+                    <label description="Visão Geral FitGap Studio" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{11b2c3d4-5566-4788-8900-aabbccdd1103}" rowspan="24" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="FitGap Studio" languagecode="1046" />
+                        </labels>
+                        <control id="WebResource_atos_FitGapStudio" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>atos_FitGapStudio.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <ShowOnMobileClient>false</ShowOnMobileClient>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
         <tab verticallayout="true" id="{B3E8A035-8C18-4315-A56B-E2A9C42E5B29}" IsUserDefined="1">
           <labels>
             <label description="General" languagecode="1033" />
-            <label description="Geral" languagecode="1046" />
+            <label description="Cadastro Dataverse" languagecode="1046" />
           </labels>
           <columns>
             <column width="100%">
@@ -24,7 +60,8 @@
                     <row>
                       <cell id="{B9CFB711-1E89-4CCF-9A1B-F3DF3FD207AC}">
                         <labels>
-                          <label description="" languagecode="1046" />
+                          <label description="Project name" languagecode="1033" />
+                          <label description="Nome do projeto" languagecode="1046" />
                         </labels>
                         <control id="atos_nomedoprojeto" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_Nomedoprojeto" />
                       </cell>
@@ -76,6 +113,214 @@
                           <label description="Impostos (%)" languagecode="1046" />
                         </labels>
                         <control id="atos_impostos" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_impostos" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{11a2b3c4-d5e6-4f78-8901-234567890abc}">
+                        <labels>
+                          <label description="Adicional (%)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_adicional" classid="{c3efe0c3-0ec6-42be-8349-cbd9079dfd8e}" datafieldname="atos_adicional" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{a2c4f6e8-1122-4344-8566-77889900aabb}">
+                  <labels>
+                    <label description="Requisitos do Projeto" languagecode="1046" />
+                    <label description="Project Requirements" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{b3d5f7e9-2233-4455-8677-889900aabbcc}" rowspan="6" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Requisitos" languagecode="1046" />
+                        </labels>
+                        <control id="Subgrid_Requisitos" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{4dce4449-c93d-43a9-ae0c-56e6dbd214bf}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>atos_requisito_Projeto_atos_projeto</RelationshipName>
+                            <TargetEntityType>atos_requisito</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <RecordsPerPage>8</RecordsPerPage>
+                            <HeaderColorCode>#F3F3F3</HeaderColorCode>
+                            <ViewIds>{4dce4449-c93d-43a9-ae0c-56e6dbd214bf}</ViewIds>
+                            <ChartGridMode>All</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserChart>false</IsUserChart>
+                            <EnableChartPicker>true</EnableChartPicker>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{33c4d5e6-f708-4901-8923-4567890abcde}">
+                  <labels>
+                    <label description="Feriados do Projeto" languagecode="1046" />
+                    <label description="Project Holidays" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{44d5e6f7-0819-4012-8934-567890abcdef}" rowspan="5" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Feriados" languagecode="1046" />
+                        </labels>
+                        <control id="Subgrid_Feriados" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{71a1b2c3-d4e5-4f60-8a71-8293a4b5c6d1}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>atos_feriado_Projeto_atos_projeto</RelationshipName>
+                            <TargetEntityType>atos_feriado</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <HeaderColorCode>#F3F3F3</HeaderColorCode>
+                            <ViewIds>{71a1b2c3-d4e5-4f60-8a71-8293a4b5c6d1}</ViewIds>
+                            <ChartGridMode>All</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserChart>false</IsUserChart>
+                            <EnableChartPicker>true</EnableChartPicker>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{c4e6f8a0-3344-4566-8788-9900aabbccdd}" IsUserDefined="1">
+          <labels>
+            <label description="Painel &amp; Gantt" languagecode="1046" />
+            <label description="Dashboard &amp; Gantt" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="1" id="{d5f7a9b1-4455-4677-8899-00aabbccddee}">
+                  <labels>
+                    <label description="Cronograma Gantt" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{e6a8b0c2-5566-4788-8900-aabbccddeeff}" rowspan="18" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Painel &amp; Cronograma Gantt" languagecode="1046" />
+                        </labels>
+                        <control id="WebResource_atos_GanttSchedule" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>atos_GanttSchedule.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <ShowOnMobileClient>false</ShowOnMobileClient>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{55e6f708-192a-4123-8945-67890abcdef0}" IsUserDefined="1">
+          <labels>
+            <label description="Automação &amp; JSON" languagecode="1046" />
+            <label description="Automation &amp; JSON" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{66f70819-2a3b-4234-8956-7890abcdef01}">
+                  <labels>
+                    <label description="Gerador de Atividades por Categoria / Complexidade" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7708192a-3b4c-4345-8967-890abcdef012}" rowspan="10" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Gerador de Atividades" languagecode="1046" />
+                        </labels>
+                        <control id="WebResource_atos_ActivityGenerator" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>atos_ActivityGenerator.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <ShowOnMobileClient>false</ShowOnMobileClient>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{88192a3b-4c5d-4456-8978-90abcdef0123}">
+                  <labels>
+                    <label description="Sincronização JSON com Desktop" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{992a3b4c-5d6e-4567-8989-0abcdef01234}" rowspan="12" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Importar / Exportar JSON" languagecode="1046" />
+                        </labels>
+                        <control id="WebResource_atos_ProjectJsonSync" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>atos_ProjectJsonSync.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <ShowOnMobileClient>false</ShowOnMobileClient>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{aa3b4c5d-6e7f-4678-899a-abcdef012345}" IsUserDefined="1">
+          <labels>
+            <label description="Propostas" languagecode="1046" />
+            <label description="Proposals" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="1" id="{bb4c5d6e-7f80-4789-89ab-bcdef0123456}">
+                  <labels>
+                    <label description="Exportar Propostas" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{cc5d6e7f-8091-489a-89bc-cdef01234567}" rowspan="20" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Propostas" languagecode="1046" />
+                        </labels>
+                        <control id="WebResource_atos_ProposalExport" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>atos_ProposalExport.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <ShowOnMobileClient>false</ShowOnMobileClient>
+                          </parameters>
+                        </control>
                       </cell>
                     </row>
                   </rows>

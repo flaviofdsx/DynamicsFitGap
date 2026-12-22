@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{a1b2c3d4-2222-4a7b-8c9d-0e1f2a3b4c02}</WebResourceId>
+  <Name>atos_CommTemplate.js</Name>
+  <DisplayName>Dynamics FitGap - Semantix Commercial Word Template</DisplayName>
+  <Description>Official Semantix CommercialProposalTemplate.docx asset.</Description>
+  <LanguageCode>1046</LanguageCode>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>2.0.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/atos_CommTemplatejsA1B2C3D4-2222-4A7B-8C9D-0E1F2A3B4C02</FileName>
+</WebResource>

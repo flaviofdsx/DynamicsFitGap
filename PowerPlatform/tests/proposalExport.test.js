@@ -133,3 +133,72 @@ test("creates a DOCX ZIP package from document blocks", () => {
     assert.match(contents, /RQ01/);
     assert.match(contents, /Coeficiente de seguran/);
 });
+
+test("custom proposal details override default objective, scope, and payment terms", () => {
+    const customDetails = {
+        objective: "Objetivo personalizado do projeto.",
+        scope: "Escopo personalizado comercial.",
+        paymentTerms: "50% na assinatura e 50% na entrega."
+    };
+    const techBlocks = proposals.buildTechnicalDocument(sampleData(), {
+        code: "AOD1931.26",
+        version: "1.0",
+        validityDays: 30,
+        issueDate: new Date(2026, 11, 1),
+        details: customDetails
+    });
+    const commBlocks = proposals.buildCommercialDocument(sampleData(), {
+        code: "AOD1931.26",
+        version: "1.0",
+        validityDays: 30,
+        issueDate: new Date(2026, 11, 1),
+        details: customDetails
+    });
+
+    assert.ok(techBlocks.some((b) => b.text === "Objetivo personalizado do projeto."));
+    assert.ok(commBlocks.some((b) => b.text === "Escopo personalizado comercial."));
+    assert.ok(commBlocks.some((b) => b.text === "50% na assinatura e 50% na entrega."));
+});
+
+test("technical proposal embeds PNG Gantt image in DOCX and PDF when schedule exists", () => {
+    const data = sampleData({
+        schedule: [
+            {
+                requirementCode: "RQ01",
+                activityName: "Análise",
+                profileName: "Analista",
+                hours: 10,
+                startDate: "2026-12-07",
+                endDate: "2026-12-08",
+                parallelGroup: 1
+            },
+            {
+                requirementCode: "RQ02",
+                activityName: "Desenvolvimento",
+                profileName: "Dev",
+                hours: 5,
+                startDate: "2026-12-09",
+                endDate: "2026-12-09",
+                parallelGroup: 1
+            }
+        ],
+        holidays: ["2026-12-08"]
+    });
+    const blocks = proposals.buildTechnicalDocument(data, {
+        code: "AOD1931.26",
+        version: "1.0",
+        validityDays: 30,
+        issueDate: new Date(2026, 11, 1)
+    });
+
+    assert.ok(blocks.some((b) => b.type === "gantt"));
+
+    const pdfDef = proposals.buildPdfDefinition(blocks);
+    assert.ok(pdfDef.content.some((c) => typeof c.image === "string" && c.image.startsWith("data:image/png;base64,")));
+
+    const bytes = proposals.createDocxBytes(blocks);
+    const docxText = Buffer.from(bytes).toString("latin1");
+    assert.match(docxText, /word\/media\/gantt\.png/);
+    assert.match(docxText, /rIdGantt/);
+    assert.match(docxText, /\x89PNG/);
+});

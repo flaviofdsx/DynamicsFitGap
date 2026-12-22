@@ -1,0 +1,141 @@
+﻿{
+    "groupContainer":  {
+                           "Id":  "http://microsoft.com/appmagic/groupContainer",
+                           "IsPcfControl":  false,
+                           "Name":  "groupContainer",
+                           "Version":  "1.3.0",
+                           "LastModifiedTimestamp":  "0",
+                           "IsWidgetTemplate":  false,
+                           "FirstParty":  true,
+                           "IsComponentTemplate":  false
+                       },
+    "appinfo":  {
+                    "OverridableProperties":  {
+
+                                              },
+                    "Name":  "appinfo",
+                    "FirstParty":  true,
+                    "Id":  "http://microsoft.com/appmagic/appinfo",
+                    "Version":  "1.0",
+                    "IsPcfControl":  false,
+                    "IsWidgetTemplate":  false,
+                    "IsComponentTemplate":  false,
+                    "CustomGroupControlTemplateName":  "",
+                    "LastModifiedTimestamp":  "0",
+                    "IsPremiumPcfControl":  false,
+                    "IsCustomGroupControlTemplate":  false
+                },
+    "text":  {
+                 "OverridableProperties":  {
+
+                                           },
+                 "Name":  "text",
+                 "FirstParty":  true,
+                 "Id":  "http://microsoft.com/appmagic/text",
+                 "Version":  "2.1.4",
+                 "IsPcfControl":  false,
+                 "IsWidgetTemplate":  false,
+                 "IsComponentTemplate":  false,
+                 "CustomGroupControlTemplateName":  "",
+                 "LastModifiedTimestamp":  "0",
+                 "IsPremiumPcfControl":  false,
+                 "IsCustomGroupControlTemplate":  false
+             },
+    "htmlViewer":  {
+                       "OverridableProperties":  {
+
+                                                 },
+                       "Name":  "htmlViewer",
+                       "FirstParty":  true,
+                       "Id":  "http://microsoft.com/appmagic/htmlViewer",
+                       "Version":  "2.1.0",
+                       "IsPcfControl":  false,
+                       "IsWidgetTemplate":  false,
+                       "IsComponentTemplate":  false,
+                       "CustomGroupControlTemplateName":  "",
+                       "LastModifiedTimestamp":  "0",
+                       "IsPremiumPcfControl":  false,
+                       "IsCustomGroupControlTemplate":  false
+                   },
+    "label":  {
+                  "OverridableProperties":  {
+
+                                            },
+                  "Name":  "label",
+                  "FirstParty":  true,
+                  "Id":  "http://microsoft.com/appmagic/label",
+                  "Version":  "2.5.1",
+                  "IsPcfControl":  false,
+                  "IsWidgetTemplate":  false,
+                  "IsComponentTemplate":  false,
+                  "CustomGroupControlTemplateName":  "",
+                  "LastModifiedTimestamp":  "0",
+                  "IsPremiumPcfControl":  false,
+                  "IsCustomGroupControlTemplate":  false
+              },
+    "button":  {
+                   "OverridableProperties":  {
+
+                                             },
+                   "Name":  "button",
+                   "FirstParty":  true,
+                   "Id":  "http://microsoft.com/appmagic/button",
+                   "Version":  "2.2.0",
+                   "IsPcfControl":  false,
+                   "IsWidgetTemplate":  false,
+                   "IsComponentTemplate":  false,
+                   "CustomGroupControlTemplateName":  "",
+                   "LastModifiedTimestamp":  "0",
+                   "IsPremiumPcfControl":  false,
+                   "IsCustomGroupControlTemplate":  false
+               },
+    "Host":  {
+                 "IsCustomGroupControlTemplate":  false,
+                 "Id":  "http://microsoft.com/appmagic/hostcontrol",
+                 "IsPcfControl":  false,
+                 "OverridableProperties":  {
+
+                                           },
+                 "IsWidgetTemplate":  false,
+                 "Name":  "hostControl",
+                 "CustomGroupControlTemplateName":  "",
+                 "Version":  "1.6.0",
+                 "LastModifiedTimestamp":  "0",
+                 "HostType":  "Default",
+                 "FirstParty":  true,
+                 "IsPremiumPcfControl":  false,
+                 "IsComponentTemplate":  false
+             },
+    "dropdown":  {
+                     "OverridableProperties":  {
+
+                                               },
+                     "Name":  "dropdown",
+                     "FirstParty":  true,
+                     "Id":  "http://microsoft.com/appmagic/dropdown",
+                     "Version":  "2.3.0",
+                     "IsPcfControl":  false,
+                     "IsWidgetTemplate":  false,
+                     "IsComponentTemplate":  false,
+                     "CustomGroupControlTemplateName":  "",
+                     "LastModifiedTimestamp":  "0",
+                     "IsPremiumPcfControl":  false,
+                     "IsCustomGroupControlTemplate":  false
+                 },
+    "screen":  {
+                   "OverridableProperties":  {
+
+                                             },
+                   "Name":  "screen",
+                   "FirstParty":  true,
+                   "Id":  "http://microsoft.com/appmagic/screen",
+                   "Version":  "1.0",
+                   "IsPcfControl":  false,
+                   "IsWidgetTemplate":  false,
+                   "IsComponentTemplate":  false,
+                   "CustomGroupControlTemplateName":  "",
+                   "LastModifiedTimestamp":  "0",
+                   "IsPremiumPcfControl":  false,
+                   "IsCustomGroupControlTemplate":  false
+               }
+}

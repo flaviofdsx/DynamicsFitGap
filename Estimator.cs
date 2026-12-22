@@ -153,6 +153,7 @@ public static class Estimator
         ArgumentNullException.ThrowIfNull(project.ActivityAssignments);
         ArgumentNullException.ThrowIfNull(project.Settings.ProfessionalProfiles);
         ArgumentNullException.ThrowIfNull(project.Settings.Taxes);
+        ArgumentNullException.ThrowIfNull(project.Settings.Holidays);
         ArgumentNullException.ThrowIfNull(project.ProposalDetails);
 
         var requirementCodes = project.Requirements.Select(x => x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);

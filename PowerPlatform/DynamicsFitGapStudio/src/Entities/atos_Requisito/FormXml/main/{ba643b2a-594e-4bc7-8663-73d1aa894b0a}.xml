@@ -96,6 +96,99 @@
                     </row>
                   </rows>
                 </section>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{dd6e7f80-91a2-49ab-89cd-def012345678}">
+                  <labels>
+                    <label description="Itens Fit-Gap (Categoria e Complexidade)" languagecode="1046" />
+                    <label description="Fit-Gap Items" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{ee7f8091-a2b3-4abc-89de-ef0123456789}" rowspan="6" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Itens Fit-Gap" languagecode="1046" />
+                        </labels>
+                        <control id="Subgrid_FitGapItems" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{cd658c87-69fa-44e8-b250-1708b8227e93}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>atos_fitgapitem_Requisito_atos_requisito</RelationshipName>
+                            <TargetEntityType>atos_fitgapitem</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <HeaderColorCode>#F3F3F3</HeaderColorCode>
+                            <ViewIds>{cd658c87-69fa-44e8-b250-1708b8227e93}</ViewIds>
+                            <ChartGridMode>All</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserChart>false</IsUserChart>
+                            <EnableChartPicker>true</EnableChartPicker>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{ff8091a2-b3c4-4bcd-89ef-f01234567890}">
+                  <labels>
+                    <label description="Gerador Automático de Atividades" languagecode="1046" />
+                    <label description="Automatic Activity Generator" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0191a2b3-c4d5-4cde-89f0-0123456789ab}" rowspan="7" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Gerador de Atividades" languagecode="1046" />
+                        </labels>
+                        <control id="WebResource_atos_ActivityGenerator" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>atos_ActivityGenerator.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <ShowOnMobileClient>false</ShowOnMobileClient>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="false" IsUserDefined="1" id="{f7b9c1d3-6677-4899-8a11-bbccddeeff00}">
+                  <labels>
+                    <label description="Estimativas de Atividade" languagecode="1046" />
+                    <label description="Activity Estimates" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{a8c0d2e4-7788-4900-8b22-ccddeeff0011}" rowspan="6" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Estimativas" languagecode="1046" />
+                        </labels>
+                        <control id="Subgrid_Estimativas" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{276319c7-176c-4861-8d39-d7792fde2bdc}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>atos_estimativadeatividade_Requisito_atos_requisito</RelationshipName>
+                            <TargetEntityType>atos_estimativadeatividade</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <RecordsPerPage>8</RecordsPerPage>
+                            <HeaderColorCode>#F3F3F3</HeaderColorCode>
+                            <ViewIds>{276319c7-176c-4861-8d39-d7792fde2bdc}</ViewIds>
+                            <ChartGridMode>All</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserChart>false</IsUserChart>
+                            <EnableChartPicker>true</EnableChartPicker>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
               </sections>
             </column>
           </columns>

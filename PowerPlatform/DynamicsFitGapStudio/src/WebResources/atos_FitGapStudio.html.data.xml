@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{a1b2c3d4-4444-4a7b-8c9d-0e1f2a3b4c04}</WebResourceId>
+  <Name>atos_FitGapStudio.html</Name>
+  <DisplayName>Dynamics FitGap Studio - Workspace Completo Semantix AI</DisplayName>
+  <Description>Workspace unificado de 6 abas (01 Visão Geral, 02 Fit-Gap, 03 Equipe por RQ, 04 Parâmetros, 05 Propostas, 06 Cronograma) idêntico ao aplicativo Windows.</Description>
+  <LanguageCode>1046</LanguageCode>
+  <WebResourceType>1</WebResourceType>
+  <IntroducedVersion>2.0.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/atos_FitGapStudiohtmlA1B2C3D4-4444-4A7B-8C9D-0E1F2A3B4C04</FileName>
+</WebResource>

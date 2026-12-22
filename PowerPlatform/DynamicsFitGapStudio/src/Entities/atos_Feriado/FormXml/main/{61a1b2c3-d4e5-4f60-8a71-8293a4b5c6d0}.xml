@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{61a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}</formid>
+    <IntroducedVersion>1.6</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{62a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{63a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{64a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Nome do feriado" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nome" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_nome" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{65a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Data do feriado" languagecode="1046" />
+                        </labels>
+                        <control id="atos_data" classid="{5b773807-9fb2-42db-97c3-7a91eff8adff}" datafieldname="atos_data" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{66a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Projeto (vazio = global)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_projeto" classid="{270bd3db-d9af-4782-9025-509e298dec0a}" datafieldname="atos_projeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{67a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <formLibraries>
+        <Library name="atos_ScheduleAutomation.js" libraryUniqueId="{68a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="true">
+          <Handlers>
+            <Handler functionName="DynamicsFitGap.Schedule.onLoad" libraryName="atos_ScheduleAutomation.js" handlerUniqueId="{69a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Formulário principal de Feriado." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

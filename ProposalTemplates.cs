@@ -9,6 +9,15 @@ public static class ProposalTemplates
                 $"Esta proposta apresenta os serviços e estimativas do projeto '{ProjectName(project)}' para '{ClientName(project)}', com base nos requisitos cadastrados.",
             "Scope" =>
                 "O escopo compreende os itens Fit-Gap e as atividades estimadas por requisito neste projeto. Solicitações não cadastradas devem ser avaliadas como mudança de escopo.",
+            "OutOfScope" =>
+                "Qualquer outra solicitação/alteração que não esteja descrita nesta proposta;\n" +
+                "Caso a alternativa de solução seja diferente da apresentada nesta proposta, a estimativa de esforço deverá ser revista;\n" +
+                "Gerar massa de dados com finalidade de testes;\n" +
+                "Atuação em feriados e finais de semana;\n" +
+                "Jornada estendida e/ou alteração de jornada;\n" +
+                "Viagens e/ou deslocamento para atendimento presencial;\n" +
+                "Disponibilização de recursos de infraestrutura pela Semantix;\n" +
+                "Consultoria SAP e/ou outra tecnologia não indicada nesse documento.",
             "Assumptions" =>
                 "A estimativa considera os requisitos, categorias, complexidades, horas medidas, perfis e parâmetros registrados neste projeto. Mudanças nessas informações podem alterar esforço, prazo e preço.",
             "Responsibilities" =>
@@ -42,6 +51,7 @@ public static class ProposalTemplates
         {
             "Objective" => details.UseDefaultObjective,
             "Scope" => details.UseDefaultScope,
+            "OutOfScope" => details.UseDefaultOutOfScope,
             "Assumptions" => details.UseDefaultAssumptions,
             "Responsibilities" => details.UseDefaultResponsibilities,
             "Deliverables" => details.UseDefaultDeliverables,
@@ -59,6 +69,7 @@ public static class ProposalTemplates
         {
             case "Objective": details.UseDefaultObjective = value; break;
             case "Scope": details.UseDefaultScope = value; break;
+            case "OutOfScope": details.UseDefaultOutOfScope = value; break;
             case "Assumptions": details.UseDefaultAssumptions = value; break;
             case "Responsibilities": details.UseDefaultResponsibilities = value; break;
             case "Deliverables": details.UseDefaultDeliverables = value; break;
@@ -76,6 +87,7 @@ public static class ProposalTemplates
         {
             "Objective" => details.Objective,
             "Scope" => details.Scope,
+            "OutOfScope" => details.OutOfScope,
             "Assumptions" => details.Assumptions,
             "Responsibilities" => details.Responsibilities,
             "Deliverables" => details.Deliverables,
@@ -93,6 +105,7 @@ public static class ProposalTemplates
         {
             case "Objective": details.Objective = value; break;
             case "Scope": details.Scope = value; break;
+            case "OutOfScope": details.OutOfScope = value; break;
             case "Assumptions": details.Assumptions = value; break;
             case "Responsibilities": details.Responsibilities = value; break;
             case "Deliverables": details.Deliverables = value; break;

@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{38522e6e-33ba-4866-951b-4be4ebdc4022}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_fitgapitem" select="1" icon="1" preview="1">
+        <row name="result" id="atos_fitgapitemid">
+          <cell name="atos_fitgapitem" width="300" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_fitgapitem">
+          <attribute name="atos_fitgapitemid" />
+          <attribute name="atos_fitgapitem" />
+          <attribute name="createdon" />
+          <order attribute="atos_fitgapitem" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="1" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="FitGap Items Inativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

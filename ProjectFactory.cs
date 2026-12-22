@@ -52,13 +52,14 @@ public static class ProjectFactory
         if (project.Items is null)
             throw new InvalidOperationException("O projeto não contém a lista de itens.");
         var previousSchemaVersion = project.SchemaVersion;
-        project.SchemaVersion = Math.Max(project.SchemaVersion, 4);
+        project.SchemaVersion = Math.Max(project.SchemaVersion, 5);
         if (project.ScheduleStartDate == default)
             project.ScheduleStartDate = DateTime.Today;
 
         project.ActivityAssignments ??= [];
         project.Settings.ProfessionalProfiles ??= [];
         project.Settings.Taxes ??= [];
+        project.Settings.Holidays ??= [];
         project.ProposalDetails ??= new ProposalDetails();
         if (previousSchemaVersion < 4)
         {
@@ -123,6 +124,62 @@ public static class ProjectFactory
 
         foreach (var requirement in project.Requirements)
             EnsureActivityAssignments(project, requirement.Code);
+    }
+
+    public static int GenerateStandardItemsForRequirements(
+        ProjectDocument project,
+        string category,
+        string complexity,
+        bool resetOverrides = false)
+    {
+        EnsureDefaults(project);
+        var validRate = FindOrFallbackComplexity(project.Settings, category, complexity);
+        var generated = 0;
+
+        foreach (var requirement in project.Requirements)
+        {
+            var hasItems = project.Items.Any(x =>
+                x.RequirementCode.Equals(requirement.Code, StringComparison.OrdinalIgnoreCase));
+            if (!hasItems)
+            {
+                project.Items.Add(new FitGapItem
+                {
+                    RequirementCode = requirement.Code,
+                    Description = string.IsNullOrWhiteSpace(requirement.Name) ? requirement.Code : requirement.Name,
+                    Category = validRate.Category,
+                    Complexity = validRate.Complexity
+                });
+                generated++;
+            }
+
+            EnsureActivityAssignments(project, requirement.Code);
+            if (resetOverrides)
+            {
+                foreach (var assignment in project.ActivityAssignments.Where(x =>
+                             x.RequirementCode.Equals(requirement.Code, StringComparison.OrdinalIgnoreCase)))
+                {
+                    assignment.HoursOverride = null;
+                }
+            }
+        }
+
+        return generated;
+    }
+
+    private static ComplexityRate FindOrFallbackComplexity(
+        ProjectSettings settings,
+        string category,
+        string complexity)
+    {
+        var exact = settings.ComplexityRates.FirstOrDefault(x =>
+            x.Category.Equals(category, StringComparison.OrdinalIgnoreCase) &&
+            x.Complexity.Equals(complexity, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null)
+            return exact;
+
+        var sameCategory = settings.ComplexityRates.FirstOrDefault(x =>
+            x.Category.Equals(category, StringComparison.OrdinalIgnoreCase));
+        return sameCategory ?? settings.ComplexityRates.First();
     }
 
     private static string DefaultProfileName(string activityName) =>

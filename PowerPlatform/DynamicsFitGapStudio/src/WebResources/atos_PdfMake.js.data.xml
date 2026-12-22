@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{57c24d8e-04f4-4650-9649-9010fc010e6c}</WebResourceId>
+  <Name>atos_PdfMake.js</Name>
+  <DisplayName>Dynamics FitGap - PDF generation</DisplayName>
+  <Description>Bundled pdfmake browser library for local proposal PDF generation. MIT License.</Description>
+  <LanguageCode>1046</LanguageCode>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>1.5.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/atos_PdfMakejs57C24D8E-04F4-4650-9649-9010FC010E6C</FileName>
+</WebResource>

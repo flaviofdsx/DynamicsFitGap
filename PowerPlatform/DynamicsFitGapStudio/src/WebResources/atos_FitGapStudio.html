@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dynamics FitGap Studio | Semantix AI</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --canvas: #fbfafd;
+            --surface: #f4f1fa;
+            --ink: #16121f;
+            --muted: #696274;
+            --border: #e6dfef;
+            --brand: #5a179a;
+            --accent: #7f35fd;
+            --deep: #25084a;
+            --deepest: #12042a;
+            --cyan: #7ff0ff;
+            --nav-inactive: #c9a9ff;
+            --sel-bg: #e6d7ff;
+            font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            font-size: 13px;
+            color: var(--ink);
+            background: var(--canvas);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: var(--canvas);
+            color: var(--ink);
+        }
+
+        .app-shell {
+            display: grid;
+            grid-template-columns: 236px minmax(0, 1fr);
+            min-height: 100vh;
+        }
+
+        /* Sidebar Semantix AI */
+        .sidebar {
+            background: var(--deepest);
+            color: #fff;
+            padding: 18px 16px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .brand-box {
+            text-align: center;
+            padding-bottom: 14px;
+        }
+
+        .brand-logo {
+            max-width: 158px;
+            max-height: 92px;
+            object-fit: contain;
+            display: block;
+            margin: 4px auto 10px;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            color: #ffffff;
+        }
+
+        .nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            padding-top: 10px;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            height: 44px;
+            padding: 0 14px;
+            border: none;
+            border-radius: 4px;
+            background: var(--deep);
+            color: var(--nav-inactive);
+            font: inherit;
+            font-weight: 600;
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: var(--brand);
+            color: #fff;
+        }
+
+        .nav-btn.active {
+            background: var(--brand);
+            color: #fff;
+            box-shadow: inset 3px 0 0 var(--cyan);
+        }
+
+        .nav-num {
+            font-size: 12px;
+            opacity: 0.9;
+            min-width: 18px;
+        }
+
+        .sidebar-footer {
+            text-align: center;
+            padding-top: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--cyan);
+        }
+
+        /* Main Workspace */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            padding: 10px 20px 20px;
+            min-width: 0;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 0 10px;
+        }
+
+        .toolbar select {
+            height: 32px;
+            min-width: 220px;
+            padding: 0 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-weight: 600;
+        }
+
+        .btn {
+            height: 32px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--brand);
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--surface);
+            border-color: var(--brand);
+        }
+
+        .btn.primary {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #fff;
+        }
+
+        .btn.primary:hover:not(:disabled) {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .btn.danger {
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .status-text {
+            margin-left: 8px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .status-text.error {
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
+        .proposal-header {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 18px 14px;
+            margin-bottom: 14px;
+        }
+
+        .proposal-header-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--brand);
+            letter-spacing: 0.3px;
+            margin-bottom: 10px;
+        }
+
+        .proposal-header-grid {
+            display: grid;
+            grid-template-columns: 64px minmax(180px, 2fr) 58px minmax(140px, 1.3fr) 68px minmax(120px, 1fr);
+            gap: 10px;
+            align-items: center;
+        }
+
+        .proposal-header-grid label {
+            color: var(--muted);
+            font-size: 12.5px;
+        }
+
+        .input-box {
+            width: 100%;
+            height: 34px;
+            padding: 5px 10px;
+            border: 1px solid #9ca3af;
+            border-radius: 3px;
+            background: var(--canvas);
+            color: var(--ink);
+            font: inherit;
+            font-weight: 600;
+        }
+
+        .input-box:focus, textarea:focus, select:focus {
+            outline: 2px solid var(--accent);
+            border-color: var(--accent);
+        }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* 01 Visão Geral Scenario Cards */
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .scenario-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-top: 4px solid var(--brand);
+            padding: 16px 20px;
+            min-height: 128px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .scenario-card.featured {
+            background: var(--deep);
+            border-color: var(--brand);
+            border-top: 4px solid var(--cyan);
+        }
+
+        .scenario-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            letter-spacing: 0.4px;
+        }
+
+        .scenario-card.featured .scenario-label {
+            color: var(--cyan);
+        }
+
+        .scenario-hours {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 6px 0 10px;
+        }
+
+        .scenario-card.featured .scenario-hours {
+            color: #ffffff;
+        }
+
+        .scenario-price {
+            font-size: 13.5px;
+            color: var(--muted);
+        }
+
+        .scenario-card.featured .scenario-price {
+            color: #e9dcff;
+        }
+
+        /* Group Cards & Data Grids */
+        .group-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+        }
+
+        .group-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--brand);
+            margin: 0 0 10px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+
+        table.studio-grid {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        table.studio-grid th {
+            background: var(--surface);
+            color: var(--brand);
+            font-weight: 700;
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        table.studio-grid td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        table.studio-grid tbody tr:nth-child(even) td {
+            background: var(--canvas);
+        }
+
+        table.studio-grid tbody tr:hover td {
+            background: var(--sel-bg);
+            color: var(--deep);
+        }
+
+        table.studio-grid tr.total-row td {
+            font-weight: 700;
+            background: var(--surface) !important;
+            color: var(--deep);
+        }
+
+        .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        .cell-input, .cell-select {
+            width: 100%;
+            height: 28px;
+            padding: 3px 6px;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .cell-input.overridden {
+            background: #fef3c7;
+            border-color: #d97706;
+            font-weight: 700;
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .subtabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .subtab-btn {
+            height: 36px;
+            padding: 0 18px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--brand);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .subtab-btn.active {
+            background: var(--brand);
+            color: #fff;
+            border-color: var(--brand);
+        }
+
+        .subpage { display: none; }
+        .subpage.active { display: block; }
+
+        .param-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+
+        .proposal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .proposal-box textarea {
+            width: 100%;
+            min-height: 92px;
+            padding: 8px;
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            background: var(--canvas);
+            color: var(--ink);
+            font: inherit;
+            resize: vertical;
+        }
+
+        .proposal-box textarea[readonly] {
+            background: #f3f0f9;
+            color: #4b5563;
+        }
+
+        .default-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--brand);
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            cursor: pointer;
+        }
+
+        .gantt-scroll {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #fff;
+            padding: 8px;
+        }
+
+        @media (max-width: 960px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar { height: auto; position: static; }
+            .scenario-grid, .proposal-grid, .param-row, .proposal-header-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div>
+                <div class="brand-box">
+                    <img id="brandLogo" class="brand-logo" alt="Semantix">
+                    <div class="brand-subtitle">DYNAMICS FIT-GAP STUDIO</div>
+                </div>
+                <nav class="nav-list" aria-label="Páginas do Studio">
+                    <button type="button" class="nav-btn active" data-page="page-overview"><span class="nav-num">01</span><span>Visão geral</span></button>
+                    <button type="button" class="nav-btn" data-page="page-fitgap"><span class="nav-num">02</span><span>Fit-Gap</span></button>
+                    <button type="button" class="nav-btn" data-page="page-team"><span class="nav-num">03</span><span>Equipe por RQ</span></button>
+                    <button type="button" class="nav-btn" data-page="page-settings"><span class="nav-num">04</span><span>Parâmetros</span></button>
+                    <button type="button" class="nav-btn" data-page="page-proposals"><span class="nav-num">05</span><span>Propostas</span></button>
+                    <button type="button" class="nav-btn" data-page="page-schedule"><span class="nav-num">06</span><span>Cronograma</span></button>
+                </nav>
+            </div>
+            <div class="sidebar-footer">AI &nbsp;/&nbsp; CRM DYNAMICS</div>
+        </aside>
+
+        <main class="workspace">
+            <div class="toolbar">
+                <select id="dataverseProjectSelect" title="Projetos salvos no Dataverse">
+                    <option value="">Carregando projetos do Dataverse...</option>
+                </select>
+                <button type="button" class="btn" id="btnNew">Novo</button>
+                <button type="button" class="btn" id="btnLoadMarketing">Exemplo Marketing</button>
+                <button type="button" class="btn" id="btnOpenJson">Abrir JSON</button>
+                <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none">
+                <button type="button" class="btn" id="btnSaveDataverse">Salvar</button>
+                <button type="button" class="btn" id="btnSaveAsNew">Salvar como novo</button>
+                <button type="button" class="btn" id="btnExportJson">Baixar JSON</button>
+                <button type="button" class="btn" id="btnExportTechDocx">Exportar técnica</button>
+                <button type="button" class="btn primary" id="btnExportCommDocx">Exportar comercial</button>
+                <span id="statusLabel" class="status-text">Inicializando Studio...</span>
+            </div>
+
+            <section class="proposal-header">
+                <div class="proposal-header-title">CONFIGURAÇÃO DA PROPOSTA</div>
+                <div class="proposal-header-grid">
+                    <label for="projectNameInput">Projeto</label>
+                    <input id="projectNameInput" class="input-box" type="text" placeholder="Nome do projeto">
+                    <label for="clientNameInput">Cliente</label>
+                    <input id="clientNameInput" class="input-box" type="text" placeholder="Cliente">
+                    <label for="proposalCodeInput">Proposta</label>
+                    <input id="proposalCodeInput" class="input-box" type="text" placeholder="Código (ex.: AOD1922.26)">
+                </div>
+            </section>
+
+            <!-- 01 VISÃO GERAL -->
+            <section id="page-overview" class="page active">
+                <div class="scenario-grid">
+                    <div class="scenario-card">
+                        <div class="scenario-label">OTIMISTA</div>
+                        <div id="cardOptHours" class="scenario-hours">0,0 h</div>
+                        <div id="cardOptPrice" class="scenario-price">Preço estimado: R$ 0,00</div>
+                    </div>
+                    <div class="scenario-card featured">
+                        <div class="scenario-label">MÉDIA</div>
+                        <div id="cardAvgHours" class="scenario-hours">0,0 h</div>
+                        <div id="cardAvgPrice" class="scenario-price">Preço estimado: R$ 0,00</div>
+                    </div>
+                    <div class="scenario-card">
+                        <div class="scenario-label">PESSIMISTA</div>
+                        <div id="cardPessHours" class="scenario-hours">0,0 h</div>
+                        <div id="cardPessPrice" class="scenario-price">Preço estimado: R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Esforço e custo por atividade</h2>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead>
+                                <tr>
+                                    <th>Atividade</th>
+                                    <th class="num">Otimista (h)</th>
+                                    <th class="num">Média (h)</th>
+                                    <th class="num">Pessimista (h)</th>
+                                    <th class="num">Tarifa/h</th>
+                                    <th class="num">Custo médio</th>
+                                    <th class="num">Preço estimado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summaryActivitiesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Esforço direto por requisito</h2>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Requisito</th>
+                                    <th class="num">Otimista (h)</th>
+                                    <th class="num">Média (h)</th>
+                                    <th class="num">Pessimista (h)</th>
+                                    <th class="num">% Custo</th>
+                                    <th class="num">Preço estimado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summaryRequirementsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 02 FIT-GAP -->
+            <section id="page-fitgap" class="page">
+                <div class="action-bar">
+                    <button type="button" class="btn primary" id="btnAddReq">Adicionar requisito</button>
+                    <button type="button" class="btn primary" id="btnAddItem">Adicionar item</button>
+                    <span style="color:var(--muted);margin-left:8px;">Lote:</span>
+                    <select id="batchCategorySelect" class="cell-select" style="width:170px;height:32px;"></select>
+                    <select id="batchComplexitySelect" class="cell-select" style="width:165px;height:32px;"></select>
+                    <button type="button" class="btn" id="btnBatchItems">Gerar p/ RQs sem itens</button>
+                </div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Requisitos</h2>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead>
+                                <tr>
+                                    <th style="width:130px;">Código</th>
+                                    <th>Nome do requisito</th>
+                                    <th style="width:90px;">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="requirementsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Itens Fit-Gap</h2>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead>
+                                <tr>
+                                    <th style="width:110px;">Requisito</th>
+                                    <th style="min-width:240px;">Item / funcionalidade</th>
+                                    <th style="width:170px;">Plataforma / feature</th>
+                                    <th style="width:165px;">Categoria</th>
+                                    <th style="width:165px;">Complexidade</th>
+                                    <th class="num" style="width:105px;">Padrão otim. (h)</th>
+                                    <th class="num" style="width:85px;">Média (h)</th>
+                                    <th class="num" style="width:105px;">Padrão pess. (h)</th>
+                                    <th class="num" style="width:110px;">Medido otim. (h)</th>
+                                    <th class="num" style="width:110px;">Medido pess. (h)</th>
+                                    <th style="width:80px;">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 03 EQUIPE POR RQ -->
+            <section id="page-team" class="page">
+                <div class="group-card">
+                    <h2 class="group-title">Uma linha por RQ — perfil e horas de cada atividade lado a lado</h2>
+                    <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">Altere o perfil profissional ou digite um valor de horas para sobrescrever o cálculo automático (deixe em branco para restaurar o cálculo por coeficiente).</p>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead id="teamMatrixHead"></thead>
+                            <tbody id="teamMatrixBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 04 PARÂMETROS -->
+            <section id="page-settings" class="page">
+                <div class="subtabs" id="settingsSubtabs">
+                    <button type="button" class="subtab-btn active" data-sub="sub-financial">Financeiro</button>
+                    <button type="button" class="subtab-btn" data-sub="sub-activities">Atividades</button>
+                    <button type="button" class="subtab-btn" data-sub="sub-profiles">Perfis profissionais</button>
+                    <button type="button" class="subtab-btn" data-sub="sub-complexity">Complexidade</button>
+                    <button type="button" class="subtab-btn" data-sub="sub-holidays">Feriados</button>
+                </div>
+
+                <div id="sub-financial" class="subpage active">
+                    <div class="group-card">
+                        <h2 class="group-title">Parâmetros financeiros e de segurança</h2>
+                        <div class="param-row">
+                            <div>
+                                <label style="display:block;color:var(--muted);margin-bottom:4px;">Margem (%)</label>
+                                <input id="paramMargin" class="input-box" type="number" step="0.01" min="0">
+                            </div>
+                            <div>
+                                <label style="display:block;color:var(--muted);margin-bottom:4px;">Imposto total (%)</label>
+                                <input id="paramTax" class="input-box" type="number" step="0.01" readonly style="background:#f3f0f9;">
+                            </div>
+                            <div>
+                                <label style="display:block;color:var(--muted);margin-bottom:4px;">Adicional (%)</label>
+                                <input id="paramAdditional" class="input-box" type="number" step="0.01" min="0">
+                            </div>
+                            <div>
+                                <label style="display:block;color:var(--muted);margin-bottom:4px;">Segurança (%)</label>
+                                <input id="paramSafety" class="input-box" type="number" step="0.01" min="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="group-card">
+                        <h2 class="group-title">Impostos detalhados</h2>
+                        <div class="action-bar">
+                            <button type="button" class="btn primary" id="btnAddTax">Adicionar imposto</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="studio-grid">
+                                <thead>
+                                    <tr>
+                                        <th>Imposto</th>
+                                        <th class="num" style="width:180px;">Alíquota (%)</th>
+                                        <th style="width:90px;">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="taxesBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sub-activities" class="subpage">
+                    <div class="group-card">
+                        <h2 class="group-title">Coeficientes de esforço e custo horário (valores por projeto)</h2>
+                        <div class="table-wrap">
+                            <table class="studio-grid">
+                                <thead>
+                                    <tr>
+                                        <th>Atividade</th>
+                                        <th class="num" style="width:200px;">Coeficiente (%)</th>
+                                        <th class="num" style="width:220px;">Tarifa por hora (R$)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activityParamsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sub-profiles" class="subpage">
+                    <div class="group-card">
+                        <h2 class="group-title">Perfis profissionais e tarifa/hora</h2>
+                        <div class="action-bar">
+                            <button type="button" class="btn primary" id="btnAddProfile">Adicionar perfil</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="studio-grid">
+                                <thead>
+                                    <tr>
+                                        <th>Perfil profissional</th>
+                                        <th class="num" style="width:200px;">Tarifa por hora (R$)</th>
+                                        <th class="num" style="width:160px;">Capacidade paralela</th>
+                                        <th style="width:90px;">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="profilesBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sub-complexity" class="subpage">
+                    <div class="group-card">
+                        <h2 class="group-title">Tabela de complexidade (horas)</h2>
+                        <div class="table-wrap">
+                            <table class="studio-grid">
+                                <thead>
+                                    <tr>
+                                        <th>Categoria</th>
+                                        <th>Complexidade</th>
+                                        <th class="num" style="width:160px;">Otimista (h)</th>
+                                        <th class="num" style="width:160px;">Pessimista (h)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="complexityBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sub-holidays" class="subpage">
+                    <div class="group-card">
+                        <h2 class="group-title">Calendário de feriados (dias não úteis no cronograma)</h2>
+                        <div class="action-bar">
+                            <button type="button" class="btn primary" id="btnAddHoliday">Adicionar feriado</button>
+                            <button type="button" class="btn" id="btnLoadNationalHolidays">Carregar feriados nacionais</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="studio-grid">
+                                <thead>
+                                    <tr>
+                                        <th style="width:180px;">Data</th>
+                                        <th>Descrição do feriado</th>
+                                        <th style="width:90px;">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="holidaysBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 05 PROPOSTAS -->
+            <section id="page-proposals" class="page">
+                <div class="subtabs" id="proposalSubtabs">
+                    <button type="button" class="subtab-btn active" data-sub="sub-prop-tech">Proposta técnica</button>
+                    <button type="button" class="subtab-btn" data-sub="sub-prop-comm">Proposta comercial</button>
+                </div>
+
+                <div id="sub-prop-tech" class="subpage active">
+                    <div id="techProposalFields" class="proposal-grid"></div>
+                </div>
+                <div id="sub-prop-comm" class="subpage">
+                    <div id="commProposalFields" class="proposal-grid"></div>
+                </div>
+            </section>
+
+            <!-- 06 CRONOGRAMA -->
+            <section id="page-schedule" class="page">
+                <div class="group-card">
+                    <div class="action-bar" style="margin-bottom:6px;">
+                        <label for="schedStartInput" style="font-weight:600;">Data de início:</label>
+                        <input id="schedStartInput" class="input-box" type="date" style="width:155px;height:32px;">
+                        <label for="schedHoursInput" style="font-weight:600;margin-left:12px;">Horas por dia:</label>
+                        <input id="schedHoursInput" class="input-box" type="number" min="1" max="12" step="0.5" style="width:85px;height:32px;">
+                    </div>
+                    <div id="scheduleSummaryText" style="color:var(--brand);font-weight:600;margin-bottom:4px;"></div>
+                    <div style="color:var(--muted);font-size:12px;">Base: horas médias. Fases por RQ: análise → funcional → arquitetura → desenvolvimento → testes → homologação → documentação → instalação.</div>
+                </div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Cronograma Macro (Executivo — Semanas / Meses por RQ e Homologação)</h2>
+                    <div id="macroChartHost" class="gantt-scroll"></div>
+                </div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Cronograma Gantt — atividades, requisitos e perfis</h2>
+                    <div id="detailedGanttHost" class="gantt-scroll"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="atos_TechTemplate.js"></script>
+    <script src="atos_CommTemplate.js"></script>
+    <script src="atos_ScheduleAutomation.js"></script>
+    <script src="atos_FitGapEngine.js"></script>
+    <script src="atos_SemantixDocxExporter.js"></script>
+    <script src="atos_FitGapStudio.js"></script>
+    <script>
+        window.DynamicsFitGap.Studio.onLoad();
+    </script>
+</body>
+</html>

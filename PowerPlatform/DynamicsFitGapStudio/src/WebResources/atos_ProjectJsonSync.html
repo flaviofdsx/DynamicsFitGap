@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sincronização JSON Desktop ↔ Dataverse</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #1f2937;
+            background: #f8fafc;
+        }
+        body { margin: 0; padding: 18px; }
+        main { max-width: 1020px; margin: 0 auto; }
+        .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .card {
+            padding: 18px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            background: #fff;
+            margin-bottom: 14px;
+        }
+        h1 { margin: 0 0 6px; font-size: 20px; color: #5a179a; }
+        h2 { margin: 0 0 8px; font-size: 16px; color: #25084a; }
+        p.note { margin: 0 0 12px; font-size: 12.5px; color: #505a64; }
+        label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+        select, input[type="file"], textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 7px 9px;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            background: #fff;
+            font: inherit;
+            font-size: 12.5px;
+            margin-bottom: 10px;
+        }
+        textarea { min-height: 150px; font-family: Consolas, monospace; font-size: 11.5px; resize: vertical; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        button {
+            min-height: 36px;
+            padding: 7px 14px;
+            border: 1px solid #5a179a;
+            border-radius: 4px;
+            background: #5a179a;
+            color: #fff;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button.secondary { background: #fff; color: #5a179a; }
+        button:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #64748b; cursor: not-allowed; }
+        .status { padding: 10px 12px; border-radius: 6px; background: #f4f1fa; color: #25084a; font-size: 13px; }
+        .status.error { background: #fdecec; color: #a4262c; }
+        @media (max-width: 760px) { .columns { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Intercâmbio JSON (Windows Desktop ↔ Power Platform)</h1>
+        <p class="note">Exporte qualquer projeto do Dataverse para o formato <code>ProjectDocument</code> (.json) do aplicativo Windows ou importe um arquivo .json do Desktop diretamente para o Dataverse.</p>
+
+        <div class="columns">
+            <section class="card">
+                <h2>1. Exportar do Dataverse para .json</h2>
+                <label for="exportProject">Projeto no Dataverse</label>
+                <select id="exportProject"><option value="">Carregando projetos...</option></select>
+                <label for="exportPreview">Pré-visualização JSON</label>
+                <textarea id="exportPreview" readonly placeholder="Clique em Gerar / Baixar JSON para visualizar o conteúdo."></textarea>
+                <div class="actions">
+                    <button id="downloadJsonBtn" type="button">Baixar .json p/ Desktop</button>
+                    <button id="copyJsonBtn" class="secondary" type="button">Copiar JSON</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>2. Importar .json do Desktop para o Dataverse</h2>
+                <label for="importFile">Selecionar arquivo .json do Windows</label>
+                <input id="importFile" type="file" accept=".json,application/json">
+                <label for="importTarget">Destino no Dataverse</label>
+                <select id="importTarget">
+                    <option value="">Criar como novo projeto no Dataverse</option>
+                </select>
+                <label for="importPayload">Ou cole o conteúdo JSON abaixo</label>
+                <textarea id="importPayload" placeholder="{ &quot;SchemaVersion&quot;: 5, &quot;Name&quot;: &quot;...&quot; }"></textarea>
+                <div class="actions">
+                    <button id="importJsonBtn" type="button">Importar para o Dataverse</button>
+                </div>
+            </section>
+        </div>
+
+        <div id="status" class="status" role="status">Pronto para sincronizar projetos.</div>
+    </main>
+
+    <script src="atos_ScheduleAutomation.js"></script>
+    <script src="atos_FitGapEngine.js"></script>
+    <script>
+        (function () {
+            "use strict";
+            var engine = window.DynamicsFitGap.Engine;
+
+            function getXrm() {
+                if (window.DynamicsFitGap && typeof window.DynamicsFitGap.getXrm === "function") {
+                    return window.DynamicsFitGap.getXrm();
+                }
+                if (window.parent && window.parent.Xrm) return window.parent.Xrm;
+                if (window.Xrm) return window.Xrm;
+                throw new Error("Contexto Xrm indisponível.");
+            }
+
+            function normalizeGuid(v) {
+                return v ? String(v).replace(/[{}]/g, "").toLowerCase() : "";
+            }
+
+            function setStatus(msg, err) {
+                var el = document.getElementById("status");
+                el.textContent = msg;
+                el.className = err ? "status error" : "status";
+            }
+
+            async function loadProjects() {
+                var xrm = getXrm();
+                var res = await xrm.WebApi.retrieveMultipleRecords("atos_projeto", "?$select=atos_projetoid,atos_nomedoprojeto&$filter=statecode eq 0&$orderby=atos_nomedoprojeto asc");
+                var expSel = document.getElementById("exportProject");
+                var impSel = document.getElementById("importTarget");
+                expSel.innerHTML = "<option value=\"\">Selecione um projeto...</option>";
+                impSel.innerHTML = "<option value=\"\">Criar como novo projeto no Dataverse</option>";
+
+                var embeddedProjId = "";
+                if (window.DynamicsFitGap && typeof window.DynamicsFitGap.detectFormContext === "function") {
+                    var formCtx = window.DynamicsFitGap.detectFormContext();
+                    if (!formCtx.entityName || formCtx.entityName === "atos_projeto") {
+                        embeddedProjId = formCtx.id;
+                    }
+                } else {
+                    try {
+                        var params = new URLSearchParams(window.location.search || "");
+                        embeddedProjId = normalizeGuid(params.get("data") || params.get("id") || "");
+                    } catch (_e) {}
+                }
+
+                (res.entities || []).forEach(function (p) {
+                    var id = normalizeGuid(p.atos_projetoid);
+                    var name = p.atos_nomedoprojeto || "Projeto sem nome";
+                    var o1 = document.createElement("option");
+                    o1.value = id; o1.textContent = name;
+                    if (id === embeddedProjId) o1.selected = true;
+                    expSel.appendChild(o1);
+
+                    var o2 = document.createElement("option");
+                    o2.value = id; o2.textContent = "Atualizar cabeçalho de: " + name;
+                    impSel.appendChild(o2);
+                });
+            }
+
+            document.getElementById("importFile").addEventListener("change", function (ev) {
+                var file = ev.target.files && ev.target.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function () {
+                    document.getElementById("importPayload").value = String(reader.result || "");
+                    setStatus("Arquivo '" + file.name + "' carregado. Clique em Importar para o Dataverse.", false);
+                };
+                reader.readAsText(file, "utf-8");
+            });
+
+            document.getElementById("downloadJsonBtn").addEventListener("click", async function () {
+                var projId = document.getElementById("exportProject").value;
+                if (!projId) { setStatus("Selecione um projeto para exportar.", true); return; }
+                setStatus("Montando documento JSON compatível com o Windows Desktop...", false);
+                try {
+                    var doc = await engine.exportProjectToDesktopJson(getXrm(), projId);
+                    var json = JSON.stringify(doc, null, 2);
+                    document.getElementById("exportPreview").value = json;
+                    var safeName = (doc.Name || "Estimativa").replace(/[<>:"/\\|?*]/g, "-").trim() + ".json";
+                    var blob = new Blob([json], { type: "application/json;charset=utf-8" });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement("a");
+                    a.href = url; a.download = safeName;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                    setStatus("Arquivo " + safeName + " exportado com sucesso.", false);
+                } catch (e) {
+                    setStatus("Erro ao exportar JSON: " + e.message, true);
+                }
+            });
+
+            document.getElementById("copyJsonBtn").addEventListener("click", async function () {
+                var text = document.getElementById("exportPreview").value;
+                if (!text) {
+                    var projId = document.getElementById("exportProject").value;
+                    if (!projId) { setStatus("Selecione um projeto primeiro.", true); return; }
+                    var doc = await engine.exportProjectToDesktopJson(getXrm(), projId);
+                    text = JSON.stringify(doc, null, 2);
+                    document.getElementById("exportPreview").value = text;
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    setStatus("JSON copiado para a área de transferência.", false);
+                }
+            });
+
+            document.getElementById("importJsonBtn").addEventListener("click", async function () {
+                var raw = document.getElementById("importPayload").value.trim();
+                if (!raw) { setStatus("Selecione um arquivo .json ou cole o conteúdo antes de importar.", true); return; }
+                setStatus("Importando requisitos, itens Fit-Gap, perfis, feriados, atividades e cronograma...", false);
+                try {
+                    var parsed = JSON.parse(raw);
+                    var targetId = document.getElementById("importTarget").value;
+                    var result = await engine.importDesktopJsonToDataverse(getXrm(), parsed, targetId);
+                    await loadProjects();
+                    document.getElementById("exportProject").value = result.projectId;
+                    setStatus("Importação concluída! Projeto gravado no Dataverse com " + result.requirementCount + " requisito(s) e cronograma recalculado.", false);
+                } catch (e) {
+                    setStatus("Falha ao importar JSON: " + e.message, true);
+                }
+            });
+
+            loadProjects().catch(function (e) { setStatus("Erro ao carregar projetos: " + e.message, true); });
+        }());
+    </script>
+</body>
+</html>

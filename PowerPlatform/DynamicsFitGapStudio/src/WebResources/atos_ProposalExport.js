@@ -16,11 +16,17 @@ DynamicsFitGap.Proposals = (function () {
         "atos_datadeinicio",
         "atos_coeficientedeseguranca",
         "atos_margem",
-        "atos_impostos"
+        "atos_impostos",
+        "atos_detalhesproposta"
     ].join(",");
 
     function onLoad() {
         document.getElementById("project").addEventListener("change", onProjectChanged);
+        document.getElementById("saveProposal").addEventListener("click", function () {
+            saveProposalSettings().catch(function (error) {
+                showStatus("Não foi possível salvar as condições: " + error.message, true);
+            });
+        });
         document.getElementById("technicalWord").addEventListener("click", function () {
             exportDocument("technical", "word");
         });
@@ -36,6 +42,9 @@ DynamicsFitGap.Proposals = (function () {
         document.getElementById("proposalCode").addEventListener("input", updateButtons);
         document.getElementById("proposalVersion").addEventListener("input", updateButtons);
         document.getElementById("validityDays").addEventListener("input", updateButtons);
+        proposalInputIds().forEach(function (id) {
+            document.getElementById(id).addEventListener("input", updateButtons);
+        });
 
         loadProjects().catch(function (error) {
             showStatus("Não foi possível carregar os projetos: " + error.message, true);
@@ -43,6 +52,9 @@ DynamicsFitGap.Proposals = (function () {
     }
 
     function getXrm() {
+        if (DynamicsFitGap && typeof DynamicsFitGap.getXrm === "function") {
+            return DynamicsFitGap.getXrm();
+        }
         if (window.parent && window.parent.Xrm) {
             return window.parent.Xrm;
         }
@@ -67,10 +79,38 @@ DynamicsFitGap.Proposals = (function () {
                 option.textContent = project.atos_nomedoprojeto || "Projeto sem nome";
                 select.appendChild(option);
             });
+
+            var initialId = detectInitialProjectId();
+            if (initialId && state.projects.some(function (p) { return normalizeGuid(p.atos_projetoid) === initialId; })) {
+                select.value = initialId;
+                await onProjectChanged();
+                return;
+            }
             showStatus(state.projects.length ? "Selecione um projeto para preparar as propostas." : "Nenhum projeto ativo foi encontrado.", false);
         } finally {
             setBusy(false);
         }
+    }
+
+    function detectInitialProjectId() {
+        if (DynamicsFitGap && typeof DynamicsFitGap.detectFormContext === "function") {
+            var ctx = DynamicsFitGap.detectFormContext();
+            if (ctx.id && (!ctx.entityName || ctx.entityName === "atos_projeto")) {
+                return ctx.id;
+            }
+        }
+        try {
+            var params = new URLSearchParams(window.location.search || "");
+            var id = normalizeGuid(params.get("data") || params.get("id") || "");
+            if (id) return id;
+            if (window.parent && window.parent.Xrm && window.parent.Xrm.Page &&
+                window.parent.Xrm.Page.data && window.parent.Xrm.Page.data.entity) {
+                if ((window.parent.Xrm.Page.data.entity.getEntityName() || "").toLowerCase() === "atos_projeto") {
+                    return normalizeGuid(window.parent.Xrm.Page.data.entity.getId());
+                }
+            }
+        } catch (_err) {}
+        return "";
     }
 
     async function onProjectChanged() {
@@ -87,10 +127,13 @@ DynamicsFitGap.Proposals = (function () {
         try {
             state.data = await loadProjectData(projectId);
             var generatedCode = "FITGAP-" + new Date().getFullYear() + "-" + projectId.substring(0, 8).toUpperCase();
-            var codeInput = document.getElementById("proposalCode");
-            if (!codeInput.value || codeInput.value === state.generatedCode) {
-                codeInput.value = generatedCode;
-            }
+            var proposal = state.data.proposal;
+            document.getElementById("proposalCode").value = proposal.code || generatedCode;
+            document.getElementById("proposalVersion").value = proposal.version;
+            document.getElementById("validityDays").value = proposal.validityDays;
+            document.getElementById("additionalChargePercent").value = formatPercentInput(proposal.additionalChargePercent);
+            document.getElementById("taxDetails").value = formatTaxLines(proposal.taxes);
+            setProposalDetails(proposal.details);
             state.generatedCode = generatedCode;
             updateButtons();
             showStatus(
@@ -111,6 +154,13 @@ DynamicsFitGap.Proposals = (function () {
             "atos_projeto",
             projectId,
             "?$select=" + projectFields);
+        var safety = requiredPercentValue(project.atos_coeficientedeseguranca, "coeficiente de segurança");
+        var margin = requiredPercentValue(project.atos_margem, "margem");
+        var storedTax = numberOrNull(project.atos_impostos);
+        if (storedTax === null) {
+            throw new Error("Informe o percentual total de impostos nos parâmetros do projeto.");
+        }
+        var taxRate = percentValue(storedTax);
         var requirementFetch = [
             "<fetch count='5000'>",
             "<entity name='atos_requisito'>",
@@ -140,6 +190,7 @@ DynamicsFitGap.Proposals = (function () {
             "<attribute name='atos_esforcootimistah'/>",
             "<attribute name='atos_esforcoprovavelh'/>",
             "<attribute name='atos_esforcopessimistah'/>",
+            "<attribute name='atos_horasajustadas'/>",
             "<attribute name='atos_ordem'/>",
             "<attribute name='atos_perfilprofissional'/>",
             "<filter><condition attribute='statecode' operator='eq' value='0'/></filter>",
@@ -153,10 +204,127 @@ DynamicsFitGap.Proposals = (function () {
             "<attribute name='atos_nomedoperfil'/>",
             "<attribute name='atos_custoporhora'/>",
             "<attribute name='atos_valordevendaporhora'/>",
+            "<attribute name='atos_capacidadeparalela'/>",
+            "<attribute name='atos_horasprodutivaspordia'/>",
             "</link-entity>",
             "</entity>",
             "</fetch>"
         ].join("");
+        var holidaysPromise = (typeof DynamicsFitGap !== "undefined" && DynamicsFitGap.Schedule && DynamicsFitGap.Schedule.loadHolidays)
+            ? DynamicsFitGap.Schedule.loadHolidays(projectId)
+            : Promise.resolve([]);
+        var results = await Promise.all([
+            retrieveFetchXml("atos_requisito", requirementFetch),
+            retrieveFetchXml("atos_estimativadeatividade", estimateFetch),
+            loadProjectSchedule(projectId),
+            holidaysPromise
+        ]);
+        var requirements = results[0].map(function (row) {
+            return {
+                id: normalizeGuid(row.atos_requisitoid),
+                code: row.atos_codigorq || "RQ sem código",
+                title: row.atos_titulo || row.atos_codigorq || "Requisito sem título",
+                description: row.atos_descricao || "",
+                process: row.atos_processo || "",
+                fitGapType: row.atos_tipofitgap || "",
+                priority: row.atos_prioridade || "",
+                order: numberValue(row.atos_ordem, 0)
+            };
+        });
+        var estimates = results[1].map(function (row) {
+            var adjusted = numberOrNull(row.atos_horasajustadas);
+            var optimistic = numberOrNull(row.atos_esforcootimistah);
+            var probable = numberValue(row.atos_esforcoprovavelh, 0);
+            var pessimistic = numberOrNull(row.atos_esforcopessimistah);
+            var hours = adjusted !== null
+                ? adjusted
+                : (optimistic !== null && pessimistic !== null
+                    ? (optimistic + pessimistic) / 2
+                    : probable);
+            var formattedType = row["atos_tipodeatividade@OData.Community.Display.V1.FormattedValue"] || row.atos_tipodeatividade || "";
+            var rawCostRate = numberValue(row["pf.atos_custoporhora"], 0);
+            var rawSaleRate = numberValue(row["pf.atos_valordevendaporhora"], 0);
+            return {
+                id: normalizeGuid(row.atos_estimativadeatividadeid),
+                requirementId: normalizeGuid(row["rq.atos_requisitoid"]),
+                requirementCode: row["rq.atos_codigorq"] || row.atos_codigorq || "",
+                requirementOrder: numberValue(row["rq.atos_ordem"], 0),
+                activityName: row.atos_nomedaatividade || formattedType || "Atividade",
+                activityType: formattedType,
+                activityOrder: numberValue(row.atos_ordem, 0),
+                optimisticHours: optimistic,
+                probableHours: probable,
+                pessimisticHours: pessimistic,
+                hours: hours,
+                profileId: normalizeGuid(row._atos_perfilprofissional_value),
+                profileName: row["pf.atos_nomedoperfil"] || "",
+                costRate: rawCostRate,
+                saleRate: rawSaleRate > 0 ? rawSaleRate : rawCostRate,
+                capacity: numberValue(row["pf.atos_capacidadeparalela"], 1),
+                dailyHours: numberValue(row["pf.atos_horasprodutivaspordia"], 8)
+            };
+        }).filter(function (row) { return row.hours > 0; });
+        var schedule = results[2];
+        var holidays = results[3] || [];
+        if (!schedule.length && estimates.length &&
+            typeof DynamicsFitGap !== "undefined" && DynamicsFitGap.Schedule &&
+            typeof DynamicsFitGap.Schedule.calculateSchedule === "function") {
+            var startAt = parseDate(project.atos_datadeinicio) || new Date();
+            var tasks = estimates.map(function (e) {
+                return {
+                    estimateId: e.id,
+                    requirementId: e.requirementId,
+                    requirementCode: e.requirementCode,
+                    requirementOrder: e.requirementOrder,
+                    activityName: e.activityName,
+                    activityType: e.activityType,
+                    activityOrder: e.activityOrder,
+                    profileId: e.profileId || ("unassigned|" + e.id),
+                    profileName: e.profileName || "A definir",
+                    capacity: Math.max(1, Math.floor(e.capacity || 1)),
+                    dailyHours: e.dailyHours > 0 && e.dailyHours <= 12 ? e.dailyHours : 8,
+                    hours: e.hours
+                };
+            });
+            schedule = DynamicsFitGap.Schedule.calculateSchedule(startAt, tasks, holidays).map(function (item) {
+                return {
+                    requirementCode: item.task.requirementCode,
+                    activityName: item.task.activityName,
+                    profileName: item.task.profileName,
+                    hours: item.task.hours,
+                    startDate: item.startAt.toISOString(),
+                    endDate: item.finishAt.toISOString(),
+                    parallelGroup: item.parallelGroup
+                };
+            });
+        }
+
+        var proposal = parseProposalConfiguration(
+            project.atos_detalhesproposta,
+            taxRate,
+            project.atos_nomedoprojeto || "novo projeto",
+            project.atos_cliente || "cliente");
+        return {
+            project: {
+                id: normalizeGuid(projectId),
+                name: project.atos_nomedoprojeto || "Projeto sem nome",
+                client: project.atos_cliente || "Cliente",
+                startDate: project.atos_datadeinicio || "",
+                safety: safety,
+                margin: margin,
+                tax: sum(proposal.taxes, function (tax) { return tax.percent; }),
+                additionalChargePercent: proposal.additionalChargePercent,
+                taxes: proposal.taxes
+            },
+            proposal: proposal,
+            requirements: requirements,
+            estimates: estimates,
+            schedule: schedule,
+            holidays: holidays
+        };
+    }
+
+    async function loadProjectSchedule(projectId) {
         var scheduleFetch = [
             "<fetch count='5000'>",
             "<entity name='atos_itemdecronograma'>",
@@ -181,59 +349,13 @@ DynamicsFitGap.Proposals = (function () {
             "</entity>",
             "</fetch>"
         ].join("");
-
-        var results = await Promise.all([
-            retrieveFetchXml("atos_requisito", requirementFetch),
-            retrieveFetchXml("atos_estimativadeatividade", estimateFetch),
-            retrieveFetchXml("atos_itemdecronograma", scheduleFetch)
-        ]);
-        var requirements = results[0].map(function (row) {
+        var rows = await retrieveFetchXml("atos_itemdecronograma", scheduleFetch);
+        return rows.map(function (row) {
             return {
-                id: normalizeGuid(row.atos_requisitoid),
-                code: row.atos_codigorq || "RQ sem código",
-                title: row.atos_titulo || row.atos_codigorq || "Requisito sem título",
-                description: row.atos_descricao || "",
-                process: row.atos_processo || "",
-                fitGapType: row.atos_tipofitgap || "",
-                priority: row.atos_prioridade || "",
-                order: numberValue(row.atos_ordem, 0)
-            };
-        });
-        var estimates = results[1].map(function (row) {
-            var optimistic = numberOrNull(row.atos_esforcootimistah);
-            var probable = numberValue(row.atos_esforcoprovavelh, 0);
-            var pessimistic = numberOrNull(row.atos_esforcopessimistah);
-            var hours = optimistic !== null && pessimistic !== null
-                ? (optimistic + pessimistic) / 2
-                : probable;
-            return {
-                id: normalizeGuid(row.atos_estimativadeatividadeid),
-                requirementId: normalizeGuid(row["rq.atos_requisitoid"]),
-                requirementCode: row["rq.atos_codigorq"] || row.atos_codigorq || "",
-                requirementOrder: numberValue(row["rq.atos_ordem"], 0),
-                activityName: row.atos_nomedaatividade || row.atos_tipodeatividade || "Atividade",
-                activityType: row.atos_tipodeatividade || "",
-                activityOrder: numberValue(row.atos_ordem, 0),
-                optimisticHours: optimistic,
-                probableHours: probable,
-                pessimisticHours: pessimistic,
-                hours: hours,
-                profileId: normalizeGuid(row._atos_perfilprofissional_value),
-                profileName: row["pf.atos_nomedoperfil"] || "",
-                costRate: numberValue(row["pf.atos_custoporhora"], 0),
-                saleRate: numberValue(row["pf.atos_valordevendaporhora"], 0)
-            };
-        }).filter(function (row) { return row.hours > 0; });
-        var estimatesById = {};
-        estimates.forEach(function (estimate) { estimatesById[estimate.id] = estimate; });
-        var schedule = results[2].map(function (row) {
-            var estimateId = normalizeGuid(row["est.atos_estimativadeatividadeid"]);
-            var estimate = estimatesById[estimateId];
-            return {
-                requirementCode: row["rq.atos_codigorq"] || (estimate && estimate.requirementCode) || "",
+                requirementCode: row["rq.atos_codigorq"] || "",
                 activityName: row["est.atos_nomedaatividade"] || row["est.atos_tipodeatividade"] || "Atividade",
-                profileName: row["pf.atos_nomedoperfil"] || (estimate && estimate.profileName) || "A definir",
-                hours: numberValue(row.atos_esforcohoras, estimate ? estimate.hours : 0),
+                profileName: row["pf.atos_nomedoperfil"] || "A definir",
+                hours: numberValue(row.atos_esforcohoras, 0),
                 startDate: row.atos_datadeinicio || "",
                 endDate: row.atos_datadetermino || "",
                 parallelGroup: numberValue(row.atos_grupodeparalelismo, 0)
@@ -242,21 +364,222 @@ DynamicsFitGap.Proposals = (function () {
             return dateSortValue(left.startDate) - dateSortValue(right.startDate) ||
                 left.requirementCode.localeCompare(right.requirementCode);
         });
+    }
 
-        return {
-            project: {
-                id: normalizeGuid(projectId),
-                name: project.atos_nomedoprojeto || "Projeto sem nome",
-                client: project.atos_cliente || "Cliente",
-                startDate: project.atos_datadeinicio || "",
-                safety: percentValue(project.atos_coeficientedeseguranca),
-                margin: percentValue(project.atos_margem),
-                tax: percentValue(project.atos_impostos)
-            },
-            requirements: requirements,
-            estimates: estimates,
-            schedule: schedule
+    function proposalInputIds() {
+        return [
+            "proposalCode",
+            "proposalVersion",
+            "validityDays",
+            "proposalObjective",
+            "proposalScope",
+            "proposalAssumptions",
+            "proposalResponsibilities",
+            "proposalDeliverables",
+            "proposalRisks",
+            "proposalDuration",
+            "proposalPayment",
+            "proposalBilling",
+            "additionalChargePercent",
+            "taxDetails"
+        ];
+    }
+
+    function parseProposalConfiguration(raw, taxRate, projectName, clientName) {
+        var defaults = {
+            schemaVersion: 1,
+            code: "",
+            version: "1.0",
+            validityDays: 30,
+            additionalChargePercent: 0.05,
+            taxes: defaultTaxes(taxRate),
+            details: defaultProposalDetails(projectName, clientName)
         };
+        if (!raw) {
+            return defaults;
+        }
+
+        var saved;
+        try {
+            saved = JSON.parse(raw);
+        } catch (error) {
+            throw new Error("As configurações salvas da proposta não são JSON válido.");
+        }
+        if (!saved || typeof saved !== "object" || Array.isArray(saved) ||
+            (saved.schemaVersion !== undefined && saved.schemaVersion > 1)) {
+            throw new Error("A versão das configurações salvas da proposta não é compatível.");
+        }
+        var additional = saved.additionalChargePercent === undefined
+            ? defaults.additionalChargePercent
+            : Number(saved.additionalChargePercent);
+        if (!Number.isFinite(additional) || additional < 0) {
+            throw new Error("O adicional percentual salvo é inválido.");
+        }
+        var taxes = saved.taxes === undefined ? defaults.taxes : saved.taxes;
+        validateTaxes(taxes);
+        taxes = taxes.map(function (tax) {
+            return { name: tax.name.trim(), percent: Number(tax.percent) };
+        });
+        var savedDetails = saved.details || {};
+        var details = {};
+        Object.keys(defaults.details).forEach(function (key) {
+            details[key] = typeof savedDetails[key] === "string"
+                ? savedDetails[key]
+                : defaults.details[key];
+        });
+        var validityDays = saved.validityDays === undefined ? 30 : Number(saved.validityDays);
+        if (!Number.isInteger(validityDays) || validityDays < 1 || validityDays > 3650) {
+            throw new Error("A validade salva da proposta deve estar entre 1 e 3.650 dias.");
+        }
+        return {
+            schemaVersion: 1,
+            code: typeof saved.code === "string" ? saved.code : "",
+            version: typeof saved.version === "string" ? saved.version : "1.0",
+            validityDays: validityDays,
+            additionalChargePercent: additional,
+            taxes: taxes,
+            details: details
+        };
+    }
+
+    function defaultTaxes(taxRate) {
+        if (Math.abs(taxRate - 0.1105) < 0.0000001) {
+            return [
+                { name: "PIS", percent: 0.0065 },
+                { name: "COFINS", percent: 0.03 },
+                { name: "Tributos adicionais não detalhados", percent: 0.074 }
+            ];
+        }
+        return taxRate > 0 ? [{ name: "Impostos informados no projeto", percent: taxRate }] : [];
+    }
+
+    function defaultProposalDetails(projectName, clientName) {
+        return {
+            objective: "Esta proposta apresenta os serviços e estimativas do projeto '" +
+                projectName + "' para '" + clientName + "', com base nos requisitos cadastrados.",
+            scope: "O escopo compreende os itens Fit-Gap e as atividades estimadas por requisito neste projeto. Solicitações não cadastradas devem ser avaliadas como mudança de escopo.",
+            assumptions: "A estimativa considera os requisitos, atividades, horas, perfis e parâmetros registrados neste projeto. Mudanças nessas informações podem alterar esforço, prazo e preço.",
+            responsibilities: "Contratante: fornecer acessos, informações e disponibilidade para validações. Fornecedor: executar as atividades previstas, comunicar impedimentos e apresentar os entregáveis para aceite.",
+            deliverables: "Os entregáveis correspondem às atividades e requisitos descritos na proposta técnica, sujeitos aos critérios de aceite acordados entre as partes.",
+            risks: "Atrasos no fornecimento de acessos, dados ou validações podem impactar a sequência das atividades e a data de conclusão estimada.",
+            estimatedDuration: "Prazo e datas são calculados automaticamente na aba Cronograma com base no esforço, nas dependências entre atividades e na capacidade dos perfis.",
+            paymentTerms: "Condições e prazo de pagamento: a definir e formalizar entre as partes antes da contratação.",
+            billingMilestones: "Parcelas, percentuais e marcos de faturamento: a definir e formalizar entre as partes."
+        };
+    }
+
+    function setProposalDetails(details) {
+        var ids = {
+            objective: "proposalObjective",
+            scope: "proposalScope",
+            assumptions: "proposalAssumptions",
+            responsibilities: "proposalResponsibilities",
+            deliverables: "proposalDeliverables",
+            risks: "proposalRisks",
+            estimatedDuration: "proposalDuration",
+            paymentTerms: "proposalPayment",
+            billingMilestones: "proposalBilling"
+        };
+        Object.keys(ids).forEach(function (key) {
+            document.getElementById(ids[key]).value = details[key];
+        });
+    }
+
+    function readProposalConfiguration() {
+        var code = document.getElementById("proposalCode").value.trim();
+        var version = document.getElementById("proposalVersion").value.trim();
+        var validityDays = Number(document.getElementById("validityDays").value);
+        if (!code || !version || !Number.isInteger(validityDays) || validityDays < 1 || validityDays > 3650) {
+            throw new Error("Informe código, versão e validade entre 1 e 3.650 dias.");
+        }
+        var additionalPercent = parseLocaleNumber(document.getElementById("additionalChargePercent").value);
+        if (!Number.isFinite(additionalPercent) || additionalPercent < 0) {
+            throw new Error("O adicional deve ser um percentual maior ou igual a zero.");
+        }
+        var taxes = parseTaxLines(document.getElementById("taxDetails").value);
+        var taxRate = sum(taxes, function (tax) { return tax.percent; });
+        if (taxRate >= 1) {
+            throw new Error("A soma dos impostos deve ser menor que 100%.");
+        }
+        var defaults = state.data.proposal.details;
+        return {
+            schemaVersion: 1,
+            code: code,
+            version: version,
+            validityDays: validityDays,
+            additionalChargePercent: additionalPercent / 100,
+            taxes: taxes,
+            details: {
+                objective: document.getElementById("proposalObjective").value.trim() || defaults.objective,
+                scope: document.getElementById("proposalScope").value.trim() || defaults.scope,
+                assumptions: document.getElementById("proposalAssumptions").value.trim() || defaults.assumptions,
+                responsibilities: document.getElementById("proposalResponsibilities").value.trim() || defaults.responsibilities,
+                deliverables: document.getElementById("proposalDeliverables").value.trim() || defaults.deliverables,
+                risks: document.getElementById("proposalRisks").value.trim() || defaults.risks,
+                estimatedDuration: document.getElementById("proposalDuration").value.trim() || defaults.estimatedDuration,
+                paymentTerms: document.getElementById("proposalPayment").value.trim() || defaults.paymentTerms,
+                billingMilestones: document.getElementById("proposalBilling").value.trim() || defaults.billingMilestones
+            }
+        };
+    }
+
+    function parseTaxLines(value) {
+        var taxes = String(value || "").split(/\r?\n/).map(function (line, index) {
+            var trimmed = line.trim();
+            if (!trimmed) {
+                return null;
+            }
+            var parts = trimmed.split(";");
+            if (parts.length !== 2 || !parts[0].trim()) {
+                throw new Error("Linha " + (index + 1) + " de impostos: use Nome; percentual.");
+            }
+            var percent = parseLocaleNumber(parts[1]);
+            if (!Number.isFinite(percent) || percent < 0) {
+                throw new Error("Linha " + (index + 1) + " de impostos: informe percentual válido.");
+            }
+            return { name: parts[0].trim(), percent: percent / 100 };
+        }).filter(Boolean);
+        validateTaxes(taxes);
+        return taxes;
+    }
+
+    function validateTaxes(taxes) {
+        if (!Array.isArray(taxes) || taxes.some(function (tax) {
+            return !tax || typeof tax.name !== "string" || !tax.name.trim() ||
+                typeof tax.percent !== "number" || !Number.isFinite(tax.percent) || tax.percent < 0;
+        })) {
+            throw new Error("A lista de impostos salva contém valores inválidos.");
+        }
+        if (sum(taxes, function (tax) { return Number(tax.percent); }) >= 1) {
+            throw new Error("A soma dos impostos deve ser menor que 100%.");
+        }
+    }
+
+    function parseLocaleNumber(value) {
+        var normalized = String(value === null || value === undefined ? "" : value)
+            .trim()
+            .replace(/\s/g, "")
+            .replace(",", ".");
+        return normalized ? Number(normalized) : NaN;
+    }
+
+    function requiredPercentValue(value, label) {
+        var number = numberOrNull(value);
+        if (number === null || percentValue(number) < 0) {
+            throw new Error("Informe um valor válido e não negativo para " + label + " nos parâmetros do projeto.");
+        }
+        return percentValue(number);
+    }
+
+    function formatPercentInput(value) {
+        return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+            .format((value || 0) * 100);
+    }
+
+    function formatTaxLines(taxes) {
+        return taxes.map(function (tax) {
+            return tax.name + "; " + formatPercentInput(tax.percent);
+        }).join("\n");
     }
 
     async function retrieveFetchXml(entityName, fetchXml) {
@@ -274,11 +597,15 @@ DynamicsFitGap.Proposals = (function () {
         ["technicalWord", "technicalPdf", "commercialWord", "commercialPdf"].forEach(function (id) {
             document.getElementById(id).disabled = !ready;
         });
+        document.getElementById("saveProposal").disabled = !state.data || state.busy;
     }
 
     function setBusy(busy) {
         state.busy = busy;
         document.getElementById("project").disabled = busy;
+        proposalInputIds().forEach(function (id) {
+            document.getElementById(id).disabled = busy;
+        });
         updateButtons();
     }
 
@@ -288,44 +615,95 @@ DynamicsFitGap.Proposals = (function () {
         status.className = isError ? "status error" : "status";
     }
 
-    function exportDocument(kind, format) {
+    async function saveProposalSettings() {
         if (!state.data || state.busy) {
             return;
         }
-        var metadata = {
-            code: document.getElementById("proposalCode").value.trim(),
-            version: document.getElementById("proposalVersion").value.trim(),
-            validityDays: Math.floor(Number(document.getElementById("validityDays").value)),
-            issueDate: new Date()
-        };
-        if (!metadata.code || !metadata.version || metadata.validityDays < 1) {
-            showStatus("Informe o código, a versão e uma validade maior que zero.", true);
+        var config = readProposalConfiguration();
+        var taxRate = sum(config.taxes, function (tax) { return tax.percent; });
+        setBusy(true);
+        showStatus("Salvando os dados da proposta no projeto...", false);
+        try {
+            await getXrm().WebApi.updateRecord("atos_projeto", state.data.project.id, {
+                atos_detalhesproposta: JSON.stringify(config),
+                atos_impostos: taxRate * 100,
+                atos_adicional: config.additionalChargePercent * 100
+            });
+            state.data.proposal = config;
+            state.data.project.tax = taxRate;
+            state.data.project.additionalChargePercent = config.additionalChargePercent;
+            state.data.project.taxes = config.taxes;
+            showStatus("Condições da proposta salvas no projeto.", false);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function exportDocument(kind, format) {
+        if (!state.data || state.busy) {
             return;
         }
-
         try {
+            await saveProposalSettings();
+            if (kind === "technical") {
+                state.data.schedule = await loadProjectSchedule(state.data.project.id);
+            }
+            var metadata = {
+                code: state.data.proposal.code,
+                version: state.data.proposal.version,
+                validityDays: state.data.proposal.validityDays,
+                issueDate: new Date()
+            };
             var blocks = kind === "technical"
                 ? buildTechnicalDocument(state.data, metadata)
                 : buildCommercialDocument(state.data, metadata);
             var name = fileName(state.data.project, metadata, kind);
             if (format === "word") {
-                downloadBlob(new Blob([createDocxBytes(blocks)], {
-                    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                }), name + ".docx");
+                if (DynamicsFitGap.SemantixDocx && DynamicsFitGap.Engine && DynamicsFitGap.Templates &&
+                    ((kind === "technical" && DynamicsFitGap.Templates.technicalDocxBase64) ||
+                     (kind === "commercial" && DynamicsFitGap.Templates.commercialDocxBase64))) {
+                    var desktopDoc = await DynamicsFitGap.Engine.exportProjectToDesktopJson(getXrm(), state.data.project.id);
+                    var semantixBytes = kind === "technical"
+                        ? await DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(desktopDoc)
+                        : await DynamicsFitGap.SemantixDocx.createCommercialDocxBytes(desktopDoc);
+                    downloadBlob(new Blob([semantixBytes], {
+                        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    }), name + ".docx");
+                } else {
+                    downloadBlob(new Blob([createDocxBytes(blocks)], {
+                        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    }), name + ".docx");
+                }
                 showStatus("Documento Word baixado: " + name + ".docx", false);
             } else {
-                printDocument(blocks, name);
-                showStatus("Na janela de impressão, escolha “Salvar como PDF” para baixar o arquivo.", false);
+                await downloadPdf(blocks, name);
+                showStatus("Documento PDF baixado: " + name + ".pdf", false);
             }
         } catch (error) {
             showStatus("Não foi possível gerar a proposta: " + error.message, true);
         }
     }
 
+    function ensureProposalDetails(data, metadata) {
+        var projName = (data.project && data.project.name) || "novo projeto";
+        var cliName = (data.project && data.project.client) || "cliente";
+        var defaults = defaultProposalDetails(projName, cliName);
+        var fromProposal = (data.proposal && data.proposal.details) || {};
+        var fromMeta = (metadata && metadata.details) || {};
+        var merged = {};
+        Object.keys(defaults).forEach(function (k) {
+            merged[k] = (fromMeta[k] && String(fromMeta[k]).trim()) ||
+                (fromProposal[k] && String(fromProposal[k]).trim()) ||
+                defaults[k];
+        });
+        return merged;
+    }
+
     function buildTechnicalDocument(data, metadata) {
         if (data.project.safety < 0) {
             throw new Error("O coeficiente de segurança não pode ser negativo.");
         }
+        var details = ensureProposalDetails(data, metadata);
         var blocks = coverBlocks(data, metadata, "Proposta Técnica");
         var totalBaseHours = sum(data.estimates, function (estimate) { return estimate.hours; });
         var safetyHours = totalBaseHours * data.project.safety;
@@ -345,7 +723,7 @@ DynamicsFitGap.Proposals = (function () {
                     (totalScheduleDays ? ", ao longo de " + totalScheduleDays + " dia(s) corrido(s)." : ".")
                 : "O cronograma ainda não possui linhas geradas. Salve o projeto e as estimativas para recalculá-lo."),
             heading("2. Objetivo"),
-            paragraph("Consolidar o escopo Fit-Gap registrado, as atividades necessárias por requisito, os perfis responsáveis e o cronograma previsto para execução."),
+            paragraph(details.objective),
             heading("3. Descritivo Técnico")
         );
 
@@ -408,9 +786,12 @@ DynamicsFitGap.Proposals = (function () {
                 ],
                 [70, 30]
             ),
-            heading("5. Cronograma Macro"),
-            data.schedule.length
-                ? table(
+            heading("5. Cronograma Macro")
+        );
+        if (data.schedule.length) {
+            blocks.push(
+                ganttBlock(data.schedule, data.holidays || []),
+                table(
                     ["RQ", "Atividade", "Perfil", "Esforço (h)", "Início", "Término"],
                     data.schedule.map(function (item) {
                         return [
@@ -424,29 +805,40 @@ DynamicsFitGap.Proposals = (function () {
                     }),
                     [12, 26, 19, 13, 15, 15]
                 )
-                : paragraph("Cronograma indisponível: ainda não há itens de cronograma associados a este projeto."),
+            );
+        } else {
+            blocks.push(paragraph("Cronograma indisponível: ainda não há itens de cronograma associados a este projeto."));
+        }
+        blocks.push(
             heading("6. Premissas e Considerações"),
+            paragraph(details.assumptions),
             bullets([
                 "A estimativa considera somente os requisitos e atividades cadastrados neste projeto.",
                 "O esforço por atividade considera a média dos esforços otimista e pessimista quando ambos estão informados; caso contrário, utiliza o esforço provável.",
                 "O coeficiente de segurança é aplicado individualmente a cada requisito e também é apresentado no total.",
-                "As datas dependem dos perfis profissionais, da capacidade paralela e das horas produtivas configuradas."
+                "As datas dependem dos perfis profissionais, da capacidade paralela, dos feriados e das horas produtivas configuradas."
             ]),
             heading("7. Fora do Escopo"),
+            paragraph(details.scope),
             bullets([
                 "Requisitos, atividades, integrações ou entregáveis não cadastrados neste projeto.",
                 "Licenças, infraestrutura, viagens, atividades fora do horário comercial e suporte continuado, salvo acordo específico."
             ]),
-            heading("8. Riscos"),
+            heading("8. Responsabilidades"),
+            paragraph(details.responsibilities),
+            heading("9. Entregáveis"),
+            paragraph(details.deliverables),
+            heading("10. Riscos"),
+            paragraph(details.risks),
             bullets([
                 "Atrasos na disponibilização de acessos, ambientes, dados ou validações podem alterar as datas previstas.",
                 "Mudanças de escopo ou de premissas podem exigir revisão de esforço, preço e cronograma.",
                 "O paralelismo real depende da disponibilidade dos perfis profissionais e das capacidades configuradas."
             ]),
-            heading("9. Validade da Proposta"),
+            heading("11. Validade da Proposta"),
             paragraph("Esta proposta técnica é válida por " + metadata.validityDays +
                 " dias a partir da data de emissão, salvo prorrogação acordada entre as partes."),
-            heading("10. Carta de Aceite"),
+            heading("12. Carta de Aceite"),
             paragraph("Os abaixo assinados declaram que compreenderam o escopo, as premissas e as condições desta proposta técnica."),
             paragraph("Cliente: " + data.project.client + "     Pela Semantix: ______________________________"),
             paragraph("Data: ____/____/________")
@@ -455,15 +847,23 @@ DynamicsFitGap.Proposals = (function () {
     }
 
     function buildCommercialDocument(data, metadata) {
-        if (data.project.safety < 0 || data.project.margin < 0) {
-            throw new Error("O coeficiente de segurança e a margem não podem ser negativos.");
+        var additional = numberValue(data.project.additionalChargePercent, 0);
+        if (data.project.safety < 0 || data.project.margin < 0 || additional < 0) {
+            throw new Error("O coeficiente de segurança, o adicional e a margem não podem ser negativos.");
         }
+        var details = ensureProposalDetails(data, metadata);
         var blocks = coverBlocks(data, metadata, "Proposta Comercial");
         var totals = calculateCommercialTotals(data);
         var totalBaseHours = sum(data.estimates, function (estimate) { return estimate.hours; });
         var bounds = scheduleBounds(data.schedule);
         var endDate = bounds.endDate;
         var startDate = data.project.startDate || bounds.startDate;
+        var taxes = Array.isArray(data.project.taxes)
+            ? data.project.taxes
+            : [{ name: "Impostos", percent: data.project.tax }];
+        var taxSummary = taxes.map(function (tax) {
+            return tax.name + " (" + formatPercent(tax.percent) + ")";
+        }).join(", ") || "0%";
         blocks.push(
             heading("1. Sumário Executivo"),
             paragraph("Esta proposta comercial apresenta os valores dos serviços para " + data.project.name +
@@ -473,14 +873,16 @@ DynamicsFitGap.Proposals = (function () {
                 [
                     ["Esforço base", formatHours(totalBaseHours)],
                     ["Coeficiente de segurança", formatPercent(data.project.safety)],
+                    ["Adicional", formatPercent(additional)],
                     ["Margem", formatPercent(data.project.margin)],
-                    ["Impostos", formatPercent(data.project.tax)],
+                    ["Impostos", taxSummary],
                     ["Total dos serviços", totals.valid ? money(totals.total) : "A definir"]
                 ],
                 [60, 40]
             ),
             heading("2. Escopo do Serviço"),
-            paragraph("Os serviços contemplam as atividades técnicas registradas por requisito e perfil na proposta técnica correspondente. O detalhamento do escopo e do cronograma é apresentado neste documento e na proposta técnica."),
+            paragraph(details.scope),
+            paragraph("As atividades por requisito, perfil e cronograma estão detalhadas na proposta técnica correspondente."),
             heading("3. Validade da Proposta"),
             paragraph("Esta proposta comercial é válida por " + metadata.validityDays +
                 " dias a partir da data de emissão, salvo prorrogação acordada por escrito entre as partes."),
@@ -522,6 +924,7 @@ DynamicsFitGap.Proposals = (function () {
                 [
                     ["Valor base de venda", totals.valid ? money(totals.base) : "A definir"],
                     ["Coeficiente de segurança (" + formatPercent(data.project.safety) + ")", totals.valid ? money(totals.safety) : "A definir"],
+                    ["Adicional (" + formatPercent(additional) + ")", totals.valid ? money(totals.additional) : "A definir"],
                     ["Margem (" + formatPercent(data.project.margin) + ")", totals.valid ? money(totals.margin) : "A definir"],
                     ["Valor sem impostos", totals.valid ? money(totals.preTax) : "A definir"],
                     ["Impostos (" + formatPercent(data.project.tax) + ")", totals.valid ? money(totals.tax) : "A definir"],
@@ -529,9 +932,17 @@ DynamicsFitGap.Proposals = (function () {
                 ],
                 [70, 30]
             ),
+            heading("4.1 Detalhamento dos Impostos"),
+            table(
+                ["Imposto", "Alíquota", "Valor estimado"],
+                totals.taxRows.map(function (row) {
+                    return [row.name, formatPercent(row.percent), moneyOrPending(row.amount)];
+                }),
+                [50, 20, 30]
+            ),
             heading("5. Valores por Requisito e Perfil"),
             table(
-                ["RQ", "Atividade", "Perfil", "Horas base", "Segurança (h)", "Valor sem impostos", "Impostos", "Total c/ impostos"],
+                ["RQ", "Atividade", "Perfil", "Horas base", "Segurança (h)", "Adicional", "Margem", "Impostos", "Total c/ impostos"],
                 totals.requirementRows.map(function (row) {
                     return [
                         row.requirementCode,
@@ -539,24 +950,28 @@ DynamicsFitGap.Proposals = (function () {
                         row.profile,
                         formatHours(row.hours),
                         formatHours(row.safetyHours),
-                        moneyOrPending(row.preTax),
+                        moneyOrPending(row.additional),
+                        moneyOrPending(row.margin),
                         moneyOrPending(row.tax),
                         moneyOrPending(row.total)
                     ];
                 }),
-                [10, 19, 17, 10, 12, 14, 10, 14]
+                [8, 17, 14, 9, 10, 10, 10, 10, 12]
             ),
             heading("6. Prazo Contratual"),
             paragraph(startDate
                 ? "O cronograma considera início previsto em " + formatDate(startDate) +
                     (endDate ? " e conclusão prevista em " + formatDate(endDate) + "." : ".")
                 : "As datas de início e conclusão serão definidas após o preenchimento do cronograma."),
+            paragraph(details.estimatedDuration),
             heading("7. Faturamento e Pagamento"),
-            paragraph("Marcos de faturamento e condições de pagamento: a definir e formalizar entre as partes antes da contratação."),
+            paragraph(details.billingMilestones),
+            paragraph(details.paymentTerms),
             heading("8. Premissas Comerciais"),
+            paragraph(details.assumptions),
             bullets([
                 "Os valores consideram as tarifas de venda por hora configuradas para os perfis profissionais.",
-                "O coeficiente de segurança e a margem são aplicados ao valor base; os impostos são calculados sobre o valor final sem impostos.",
+                "O coeficiente de segurança e o adicional são aplicados ao valor base; a margem é aplicada em seguida e os impostos são calculados por gross-up sobre o valor sem impostos.",
                 "Alterações de escopo, tarifa, esforço ou parâmetros comerciais podem modificar os valores apresentados."
             ]),
             heading("9. Carta de Aceite"),
@@ -649,14 +1064,18 @@ DynamicsFitGap.Proposals = (function () {
 
         var safety = data.project.safety;
         var margin = data.project.margin;
-        var taxRate = data.project.tax;
+        var additional = numberValue(data.project.additionalChargePercent, 0);
+        var taxes = Array.isArray(data.project.taxes)
+            ? data.project.taxes
+            : [{ name: "Impostos", percent: data.project.tax }];
+        var taxRate = sum(taxes, function (tax) { return Number(tax.percent); });
         var profileRows = [];
         var base = 0;
         Object.keys(profiles).forEach(function (key) {
             var profile = profiles[key];
             profile.base = profile.saleRate > 0 ? profile.hours * profile.saleRate : 0;
             base += profile.base;
-            var preTax = profile.base * (1 + safety) * (1 + margin);
+            var preTax = profile.base * (1 + safety) * (1 + additional) * (1 + margin);
             var validTax = taxRate >= 0 && taxRate < 1;
             var total = validTax ? preTax / (1 - taxRate) : null;
             profileRows.push({
@@ -674,13 +1093,28 @@ DynamicsFitGap.Proposals = (function () {
         var taxValid = taxRate >= 0 && taxRate < 1;
         var hasEstimates = data.estimates.length > 0;
         var valid = taxValid && hasEstimates && !Object.keys(missingProfiles).length;
-        var preTaxTotal = base * (1 + safety) * (1 + margin);
+        var preTaxTotal = base * (1 + safety) * (1 + additional) * (1 + margin);
         var totalAmount = valid ? preTaxTotal / (1 - taxRate) : null;
         var taxAmount = valid ? totalAmount - preTaxTotal : null;
+        var taxRows = taxes.map(function (tax) {
+            return {
+                name: tax.name,
+                percent: Number(tax.percent),
+                amount: valid ? roundMoney(totalAmount * Number(tax.percent)) : null
+            };
+        });
+        if (valid && taxRows.length) {
+            var displayedTax = roundMoney(taxAmount);
+            var displayedTaxParts = sum(taxRows, function (tax) { return tax.amount; });
+            taxRows[taxRows.length - 1].amount = roundMoney(
+                taxRows[taxRows.length - 1].amount + displayedTax - displayedTaxParts);
+        }
         var requirementRows = Object.keys(requirements).map(function (key) {
             var row = requirements[key];
             var safetyHours = row.hours * safety;
-            var preTax = row.base * (1 + safety) * (1 + margin);
+            var additionalAmount = row.base * (1 + safety) * additional;
+            var marginAmount = row.base * (1 + safety) * (1 + additional) * margin;
+            var preTax = row.base * (1 + safety) * (1 + additional) * (1 + margin);
             var rowTotal = row.base > 0 && taxRate >= 0 && taxRate < 1
                 ? preTax / (1 - taxRate)
                 : null;
@@ -690,6 +1124,8 @@ DynamicsFitGap.Proposals = (function () {
                 profile: row.profile,
                 hours: row.hours,
                 safetyHours: safetyHours,
+                additional: row.base > 0 ? additionalAmount : null,
+                margin: row.base > 0 ? marginAmount : null,
                 preTax: row.base > 0 ? preTax : null,
                 tax: rowTotal === null ? null : rowTotal - preTax,
                 total: rowTotal
@@ -707,80 +1143,122 @@ DynamicsFitGap.Proposals = (function () {
             missingProfiles: Object.keys(missingProfiles).sort(),
             base: valid ? base : null,
             safety: valid ? base * safety : null,
-            margin: valid ? (base + base * safety) * margin : null,
+            additional: valid ? base * (1 + safety) * additional : null,
+            margin: valid ? base * (1 + safety) * (1 + additional) * margin : null,
             preTax: valid ? preTaxTotal : null,
             tax: taxAmount,
             total: totalAmount,
+            taxRows: taxRows,
             profileRows: profileRows,
             requirementRows: requirementRows
         };
     }
 
-    function printDocument(blocks, name) {
-        var printWindow = window.open("", "_blank");
-        if (!printWindow) {
-            throw new Error("O navegador bloqueou a janela de impressão. Permita pop-ups para este aplicativo.");
-        }
-        printWindow.document.open();
-        printWindow.document.write(renderHtml(blocks, name));
-        printWindow.document.close();
-        window.setTimeout(function () {
-            printWindow.focus();
-            printWindow.print();
-        }, 500);
-    }
-
-    function renderHtml(blocks, title) {
+    function buildPdfDefinition(blocks) {
+        var contentWidth = 595.28 - 84;
         var content = blocks.map(function (block) {
             if (block.type === "pagebreak") {
-                return "<div class=\"page-break\"></div>";
+                return { text: "", pageBreak: "after" };
             }
             if (block.type === "table") {
-                var header = "<thead><tr>" + block.headers.map(function (value) {
-                    return "<th>" + htmlEncode(value) + "</th>";
-                }).join("") + "</tr></thead>";
-                var rows = block.rows.map(function (row) {
-                    return "<tr>" + row.map(function (value) {
-                        return "<td>" + htmlEncode(value) + "</td>";
-                    }).join("") + "</tr>";
-                }).join("");
-                return "<table>" + header + "<tbody>" + rows + "</tbody></table>";
+                var weightTotal = sum(block.widths, function (width) { return width; }) || block.headers.length;
+                var widths = block.widths.length
+                    ? block.widths.map(function (width) { return contentWidth * width / weightTotal; })
+                    : block.headers.map(function () { return "*"; });
+                return {
+                    table: {
+                        headerRows: 1,
+                        dontBreakRows: true,
+                        widths: widths,
+                        body: [block.headers.map(function (header) {
+                            return { text: header, bold: true, color: "#ffffff" };
+                        })].concat(block.rows)
+                    },
+                    layout: {
+                        hLineColor: function () { return "#cbd5e1"; },
+                        vLineColor: function () { return "#cbd5e1"; },
+                        fillColor: function (rowIndex) { return rowIndex === 0 ? "#0b4f71" : null; },
+                        paddingLeft: function () { return 5; },
+                        paddingRight: function () { return 5; },
+                        paddingTop: function () { return 4; },
+                        paddingBottom: function () { return 4; }
+                    },
+                    margin: [0, 7, 0, 12],
+                    fontSize: 8
+                };
+            }
+            if (block.type === "gantt") {
+                var pdfPng = renderGanttPng(block.items, block.holidays);
+                if (pdfPng && pdfPng.dataUrl) {
+                    return {
+                        image: pdfPng.dataUrl,
+                        width: contentWidth,
+                        margin: [0, 6, 0, 12]
+                    };
+                }
+                return { text: "" };
             }
             if (block.type === "bullets") {
-                return "<ul>" + block.items.map(function (value) {
-                    return "<li>" + htmlEncode(value) + "</li>";
-                }).join("") + "</ul>";
+                return {
+                    ul: block.items,
+                    margin: [0, 3, 0, 10],
+                    fontSize: 9
+                };
             }
-            var tag = block.style === "title" ? "h1" :
-                block.style === "subtitle" ? "h2" :
-                block.style === "heading1" ? "h2" :
-                block.style === "heading2" ? "h3" : "p";
-            var css = block.style === "brand" ? " class=\"brand\"" :
-                block.style === "subtitle" ? " class=\"subtitle\"" : "";
-            return "<" + tag + css + ">" + htmlEncode(block.text).replace(/\n/g, "<br>") + "</" + tag + ">";
-        }).join("\n");
-        return "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">" +
-            "<title>" + htmlEncode(title) + "</title><style>" +
-            "body{font-family:Arial,sans-serif;color:#1f2937;max-width:900px;margin:32px auto;padding:0 30px;font-size:11pt;line-height:1.45}" +
-            ".brand{color:#0b4f71;font-weight:bold;letter-spacing:2px;font-size:18pt;margin-top:100px}" +
-            "h1{color:#0b4f71;font-size:28pt;margin:20px 0 12px}.subtitle{font-size:17pt;color:#334155;margin:0 0 24px}" +
-            "h2{color:#0b4f71;font-size:17pt;margin:28px 0 10px;page-break-after:avoid}" +
-            "h3{color:#155e75;font-size:13pt;margin:20px 0 8px;page-break-after:avoid}" +
-            "p{margin:8px 0}ul{margin:6px 0 14px;padding-left:22px}li{margin:5px 0}" +
-            "table{border-collapse:collapse;width:100%;margin:12px 0 22px;font-size:9pt;page-break-inside:auto}" +
-            "thead{display:table-header-group}tr{page-break-inside:avoid}th{background:#0b4f71;color:#fff;text-align:left}" +
-            "th,td{border:1px solid #cbd5e1;padding:6px;vertical-align:top;overflow-wrap:anywhere}" +
-            ".page-break{page-break-after:always} @page{size:A4;margin:18mm 15mm}" +
-            "@media print{body{max-width:none;margin:0;padding:0}.brand{margin-top:0}.page-break{break-after:page}}" +
-            "</style></head><body>" + content + "</body></html>";
+            return {
+                text: block.text,
+                style: block.style,
+                margin: block.style === "normal" ? [0, 2, 0, 7] : undefined
+            };
+        });
+        return {
+            pageSize: "A4",
+            pageMargins: [42, 48, 42, 48],
+            defaultStyle: {
+                font: "Roboto",
+                fontSize: 9,
+                color: "#263238",
+                lineHeight: 1.15
+            },
+            styles: {
+                brand: { fontSize: 18, bold: true, color: "#0b4f71", margin: [0, 60, 0, 10] },
+                title: { fontSize: 24, bold: true, color: "#0b4f71", margin: [0, 0, 0, 10] },
+                subtitle: { fontSize: 14, color: "#334155", margin: [0, 0, 0, 14] },
+                heading1: { fontSize: 14, bold: true, color: "#0b4f71", margin: [0, 14, 0, 6], keepWithNext: true }
+            },
+            content: content,
+            footer: function (currentPage, pageCount) {
+                return {
+                    text: "Dynamics FitGap Studio  |  Página " + currentPage + " de " + pageCount,
+                    alignment: "center",
+                    fontSize: 8,
+                    color: "#64748b",
+                    margin: [0, 16, 0, 0]
+                };
+            }
+        };
+    }
+
+    async function downloadPdf(blocks, name) {
+        if (!window.pdfMake || typeof window.pdfMake.createPdf !== "function") {
+            throw new Error("A biblioteca local de PDF não foi carregada. Atualize a solution e tente novamente.");
+        }
+        return window.pdfMake.createPdf(buildPdfDefinition(blocks)).download(name + ".pdf");
     }
 
     function createDocxBytes(blocks) {
+        var ganttPng = null;
+        blocks.forEach(function (b) {
+            if (b.type === "gantt" && !ganttPng) {
+                ganttPng = renderGanttPng(b.items, b.holidays);
+            }
+        });
+
         var documentXml = [
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>",
-            "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">",
+            "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">",
             "<w:body>",
-            blocks.map(documentBlockXml).join(""),
+            blocks.map(function (b) { return documentBlockXml(b, ganttPng); }).join(""),
             "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>",
             "<w:pgMar w:top=\"1020\" w:right=\"850\" w:bottom=\"1020\" w:left=\"850\" w:header=\"500\" w:footer=\"500\" w:gutter=\"0\"/>",
             "</w:sectPr></w:body></w:document>"
@@ -802,6 +1280,7 @@ DynamicsFitGap.Proposals = (function () {
             "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">",
             "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>",
             "<Default Extension=\"xml\" ContentType=\"application/xml\"/>",
+            "<Default Extension=\"png\" ContentType=\"image/png\"/>",
             "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>",
             "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>",
             "</Types>"
@@ -816,20 +1295,48 @@ DynamicsFitGap.Proposals = (function () {
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>",
             "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
             "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>",
+            (ganttPng ? "<Relationship Id=\"rIdGantt\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/gantt.png\"/>" : ""),
             "</Relationships>"
         ].join("");
-        return zipStored([
+        var entries = [
             { name: "[Content_Types].xml", data: contentTypes },
             { name: "_rels/.rels", data: packageRels },
             { name: "word/document.xml", data: documentXml },
             { name: "word/styles.xml", data: stylesXml },
             { name: "word/_rels/document.xml.rels", data: documentRels }
-        ]);
+        ];
+        if (ganttPng && ganttPng.bytes && ganttPng.bytes.length) {
+            entries.push({ name: "word/media/gantt.png", data: ganttPng.bytes });
+        }
+        return zipStored(entries);
     }
 
-    function documentBlockXml(block) {
+    function documentBlockXml(block, ganttPng) {
         if (block.type === "pagebreak") {
             return "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
+        }
+        if (block.type === "gantt") {
+            if (!ganttPng || !ganttPng.bytes || !ganttPng.bytes.length) {
+                return "";
+            }
+            var maxEmuW = 5550000;
+            var cx = Math.min(maxEmuW, ganttPng.width * 9525);
+            var cy = Math.max(1, Math.round(cx * ganttPng.height / ganttPng.width));
+            return [
+                "<w:p><w:pPr><w:spacing w:before=\"100\" w:after=\"160\"/></w:pPr><w:r><w:drawing>",
+                "<wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">",
+                "<wp:extent cx=\"", cx, "\" cy=\"", cy, "\"/>",
+                "<wp:docPr id=\"901\" name=\"Cronograma Gantt\"/>",
+                "<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>",
+                "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">",
+                "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">",
+                "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">",
+                "<pic:nvPicPr><pic:cNvPr id=\"901\" name=\"gantt.png\"/><pic:cNvPicPr/></pic:nvPicPr>",
+                "<pic:blipFill><a:blip r:embed=\"rIdGantt\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>",
+                "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"", cx, "\" cy=\"", cy, "\"/></a:xfrm>",
+                "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>",
+                "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+            ].join("");
         }
         if (block.type === "table") {
             var cols = block.headers.length;
@@ -894,7 +1401,7 @@ DynamicsFitGap.Proposals = (function () {
         var crcTable = makeCrcTable();
         entries.forEach(function (entry) {
             var name = encoder.encode(entry.name);
-            var data = encoder.encode(entry.data);
+            var data = entry.data instanceof Uint8Array ? entry.data : encoder.encode(entry.data);
             var crc = crc32(data, crcTable);
             var local = new Uint8Array(30 + name.length + data.length);
             var localView = new DataView(local.buffer);
@@ -1010,6 +1517,337 @@ DynamicsFitGap.Proposals = (function () {
         return { type: "bullets", items: items };
     }
 
+    function ganttBlock(items, holidays) {
+        return { type: "gantt", items: items || [], holidays: holidays || [] };
+    }
+
+    function buildGanttTimeline(items, holidays) {
+        var palette = [
+            [11, 79, 113],
+            [29, 112, 184],
+            [15, 118, 110],
+            [109, 40, 217],
+            [180, 83, 9],
+            [190, 24, 93],
+            [67, 56, 202],
+            [3, 105, 161]
+        ];
+        var valid = (items || []).map(function (it) {
+            var s = parseDate(it.startDate);
+            var e = parseDate(it.endDate);
+            if (!s || !e) return null;
+            return {
+                requirementCode: it.requirementCode || "RQ",
+                activityName: it.activityName || "Atividade",
+                profileName: it.profileName || "A definir",
+                hours: it.hours || 0,
+                startDay: new Date(s.getFullYear(), s.getMonth(), s.getDate()),
+                endDay: new Date(e.getFullYear(), e.getMonth(), e.getDate())
+            };
+        }).filter(Boolean);
+        if (!valid.length) return null;
+
+        var firstDay = valid.reduce(function (m, i) { return i.startDay < m ? i.startDay : m; }, valid[0].startDay);
+        var lastDay = valid.reduce(function (m, i) { return i.endDay > m ? i.endDay : m; }, valid[0].endDay);
+        var totalDays = Math.max(1, Math.floor((lastDay.getTime() - firstDay.getTime()) / 86400000) + 1);
+        var colors = {};
+        var cIdx = 0;
+        valid.forEach(function (i) {
+            if (!colors[i.profileName]) {
+                colors[i.profileName] = palette[cIdx % palette.length];
+                cIdx += 1;
+            }
+        });
+
+        var holidaySet = new Set();
+        (holidays || []).forEach(function (h) {
+            var d = parseDate(h && h.date ? h.date : h);
+            if (d) {
+                holidaySet.add(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+            }
+        });
+
+        return {
+            firstDay: firstDay,
+            lastDay: lastDay,
+            totalDays: totalDays,
+            items: valid,
+            colors: colors,
+            holidaySet: holidaySet
+        };
+    }
+
+    function renderGanttPng(items, holidays) {
+        var model = buildGanttTimeline(items, holidays);
+        if (!model) return null;
+
+        var labelW = 280;
+        var dayW = Math.max(14, Math.min(34, Math.floor(620 / model.totalDays)));
+        var headerH = 34;
+        var rowH = 28;
+        var legendH = 28;
+        var width = labelW + model.totalDays * dayW + 2;
+        var height = headerH + model.items.length * rowH + legendH;
+
+        if (typeof document !== "undefined" && typeof document.createElement === "function") {
+            try {
+                var canvas = document.createElement("canvas");
+                var scale = 2;
+                canvas.width = width * scale;
+                canvas.height = height * scale;
+                var ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+                if (ctx && typeof canvas.toDataURL === "function") {
+                    ctx.scale(scale, scale);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.fillStyle = "#0b4f71";
+                    ctx.fillRect(0, 0, width, headerH);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.font = "bold 11px Segoe UI, Arial, sans-serif";
+                    ctx.fillText("Cronograma Gantt — RQ / Atividade / Perfil", 8, 21);
+
+                    var step = model.totalDays > 24 ? Math.ceil(model.totalDays / 16) : 1;
+                    for (var d = 0; d < model.totalDays; d++) {
+                        var day = new Date(model.firstDay.getTime() + d * 86400000);
+                        var x = labelW + d * dayW;
+                        var key = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0");
+                        var isHol = model.holidaySet.has(key);
+                        var isWknd = day.getDay() === 0 || day.getDay() === 6;
+                        if (isHol) {
+                            ctx.fillStyle = "#fef3c7";
+                            ctx.fillRect(x, headerH, dayW, model.items.length * rowH);
+                        } else if (isWknd) {
+                            ctx.fillStyle = "#f8fafc";
+                            ctx.fillRect(x, headerH, dayW, model.items.length * rowH);
+                        }
+                        ctx.strokeStyle = "#e2e8f0";
+                        ctx.beginPath();
+                        ctx.moveTo(x, headerH);
+                        ctx.lineTo(x, headerH + model.items.length * rowH);
+                        ctx.stroke();
+                        if (d % step === 0) {
+                            ctx.fillStyle = isHol ? "#fde68a" : "#ffffff";
+                            ctx.font = "9.5px Segoe UI, Arial, sans-serif";
+                            var lbl = String(day.getDate()).padStart(2, "0") + "/" + String(day.getMonth() + 1).padStart(2, "0");
+                            ctx.fillText(lbl, x + 2, 21);
+                        }
+                    }
+
+                    model.items.forEach(function (it, idx) {
+                        var y = headerH + idx * rowH;
+                        ctx.strokeStyle = "#f1f5f9";
+                        ctx.beginPath();
+                        ctx.moveTo(0, y + rowH);
+                        ctx.lineTo(width, y + rowH);
+                        ctx.stroke();
+
+                        ctx.fillStyle = "#1e293b";
+                        ctx.font = "10.5px Segoe UI, Arial, sans-serif";
+                        var rowLbl = it.requirementCode + " • " + it.activityName + " (" + it.profileName + ")";
+                        if (rowLbl.length > 40) rowLbl = rowLbl.substring(0, 37) + "...";
+                        ctx.fillText(rowLbl, 8, y + 18);
+
+                        var sOff = (it.startDay.getTime() - model.firstDay.getTime()) / 86400000;
+                        var span = Math.max(1, (it.endDay.getTime() - it.startDay.getTime()) / 86400000 + 1);
+                        var bx = labelW + sOff * dayW + 2;
+                        var bw = Math.max(8, span * dayW - 4);
+                        var rgb = model.colors[it.profileName] || [11, 79, 113];
+                        ctx.fillStyle = "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")";
+                        ctx.fillRect(bx, y + 5, bw, rowH - 10);
+                        if (bw >= 30) {
+                            ctx.fillStyle = "#ffffff";
+                            ctx.font = "bold 9px Segoe UI, Arial, sans-serif";
+                            ctx.fillText(formatHours(it.hours) + "h", bx + 4, y + 17);
+                        }
+                    });
+
+                    var legX = 8;
+                    var legY = headerH + model.items.length * rowH + 18;
+                    ctx.font = "10px Segoe UI, Arial, sans-serif";
+                    Object.keys(model.colors).forEach(function (pName) {
+                        var c = model.colors[pName];
+                        ctx.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+                        ctx.fillRect(legX, legY - 9, 10, 10);
+                        ctx.fillStyle = "#334155";
+                        ctx.fillText(pName, legX + 14, legY);
+                        legX += ctx.measureText(pName).width + 28;
+                    });
+
+                    var dataUrl = canvas.toDataURL("image/png");
+                    var base64 = dataUrl.split(",")[1] || "";
+                    return {
+                        bytes: base64ToBytes(base64),
+                        dataUrl: dataUrl,
+                        width: width,
+                        height: height
+                    };
+                }
+            } catch (_canvasErr) {}
+        }
+
+        // Pure-JS raster PNG generator fallback (works deterministically in headless / Node.js tests)
+        var pixels = new Uint8Array(width * height * 3);
+        fillRectRgb(pixels, width, height, 0, 0, width, height, [255, 255, 255]);
+        fillRectRgb(pixels, width, height, 0, 0, width, headerH, [11, 79, 113]);
+
+        for (var dayIdx = 0; dayIdx < model.totalDays; dayIdx++) {
+            var curDay = new Date(model.firstDay.getTime() + dayIdx * 86400000);
+            var colX = labelW + dayIdx * dayW;
+            var dKey = curDay.getFullYear() + "-" + String(curDay.getMonth() + 1).padStart(2, "0") + "-" + String(curDay.getDate()).padStart(2, "0");
+            if (model.holidaySet.has(dKey)) {
+                fillRectRgb(pixels, width, height, colX, headerH, dayW, model.items.length * rowH, [254, 243, 199]);
+            } else if (curDay.getDay() === 0 || curDay.getDay() === 6) {
+                fillRectRgb(pixels, width, height, colX, headerH, dayW, model.items.length * rowH, [248, 250, 252]);
+            }
+            fillRectRgb(pixels, width, height, colX, headerH, 1, model.items.length * rowH, [226, 232, 240]);
+        }
+
+        model.items.forEach(function (it, idx) {
+            var y = headerH + idx * rowH;
+            fillRectRgb(pixels, width, height, 0, y + rowH - 1, width, 1, [241, 245, 249]);
+            var sOff = (it.startDay.getTime() - model.firstDay.getTime()) / 86400000;
+            var span = Math.max(1, (it.endDay.getTime() - it.startDay.getTime()) / 86400000 + 1);
+            var bx = Math.round(labelW + sOff * dayW + 2);
+            var bw = Math.max(6, Math.round(span * dayW - 4));
+            var rgb = model.colors[it.profileName] || [11, 79, 113];
+            fillRectRgb(pixels, width, height, bx, y + 6, bw, rowH - 12, rgb);
+        });
+
+        var pngBytes = encodeRgbPng(width, height, pixels);
+        return {
+            bytes: pngBytes,
+            dataUrl: "data:image/png;base64," + bytesToBase64(pngBytes),
+            width: width,
+            height: height
+        };
+    }
+
+    function fillRectRgb(buf, imgW, imgH, rx, ry, rw, rh, rgb) {
+        var x0 = Math.max(0, Math.floor(rx));
+        var y0 = Math.max(0, Math.floor(ry));
+        var x1 = Math.min(imgW, Math.floor(rx + rw));
+        var y1 = Math.min(imgH, Math.floor(ry + rh));
+        for (var y = y0; y < y1; y++) {
+            var rowOff = y * imgW * 3;
+            for (var x = x0; x < x1; x++) {
+                var p = rowOff + x * 3;
+                buf[p] = rgb[0];
+                buf[p + 1] = rgb[1];
+                buf[p + 2] = rgb[2];
+            }
+        }
+    }
+
+    function encodeRgbPng(width, height, rgb) {
+        var rowStride = width * 3 + 1;
+        var raw = new Uint8Array(rowStride * height);
+        for (var y = 0; y < height; y++) {
+            var dstOff = y * rowStride;
+            raw[dstOff] = 0;
+            raw.set(rgb.subarray(y * width * 3, (y + 1) * width * 3), dstOff + 1);
+        }
+
+        // Uncompressed zlib stream (CMF=0x78, FLG=0x01, stored blocks <= 65535 bytes, Adler32)
+        var blocks = [new Uint8Array([0x78, 0x01])];
+        var pos = 0;
+        while (pos < raw.length) {
+            var len = Math.min(65535, raw.length - pos);
+            var last = (pos + len) >= raw.length ? 1 : 0;
+            var hdr = new Uint8Array(5);
+            hdr[0] = last;
+            hdr[1] = len & 0xff;
+            hdr[2] = (len >>> 8) & 0xff;
+            var nlen = (~len) & 0xffff;
+            hdr[3] = nlen & 0xff;
+            hdr[4] = (nlen >>> 8) & 0xff;
+            blocks.push(hdr);
+            blocks.push(raw.subarray(pos, pos + len));
+            pos += len;
+        }
+        var adler = adler32(raw);
+        var adlerBytes = new Uint8Array(4);
+        new DataView(adlerBytes.buffer).setUint32(0, adler, false);
+        blocks.push(adlerBytes);
+        var idatPayload = concatenate(blocks);
+
+        var crcTbl = makeCrcTable();
+        var sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+        var ihdr = new Uint8Array(13);
+        var ihdrView = new DataView(ihdr.buffer);
+        ihdrView.setUint32(0, width, false);
+        ihdrView.setUint32(4, height, false);
+        ihdr[8] = 8;  // bit depth
+        ihdr[9] = 2;  // RGB truecolor
+        ihdr[10] = 0;
+        ihdr[11] = 0;
+        ihdr[12] = 0;
+
+        return concatenate([
+            sig,
+            pngChunk("IHDR", ihdr, crcTbl),
+            pngChunk("IDAT", idatPayload, crcTbl),
+            pngChunk("IEND", new Uint8Array(0), crcTbl)
+        ]);
+    }
+
+    function pngChunk(type, data, crcTbl) {
+        var out = new Uint8Array(12 + data.length);
+        var view = new DataView(out.buffer);
+        view.setUint32(0, data.length, false);
+        for (var i = 0; i < 4; i++) {
+            out[4 + i] = type.charCodeAt(i);
+        }
+        out.set(data, 8);
+        var crc = crc32(out.subarray(4, 8 + data.length), crcTbl);
+        view.setUint32(8 + data.length, crc, false);
+        return out;
+    }
+
+    function adler32(bytes) {
+        var a = 1;
+        var b = 0;
+        for (var i = 0; i < bytes.length; i++) {
+            a = (a + bytes[i]) % 65521;
+            b = (b + a) % 65521;
+        }
+        return ((b << 16) | a) >>> 0;
+    }
+
+    var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    function bytesToBase64(bytes) {
+        var out = "";
+        var i = 0;
+        for (; i + 2 < bytes.length; i += 3) {
+            var n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+            out += B64[(n >>> 18) & 63] + B64[(n >>> 12) & 63] + B64[(n >>> 6) & 63] + B64[n & 63];
+        }
+        if (i < bytes.length) {
+            var rem = bytes.length - i;
+            var v = (bytes[i] << 16) | (rem === 2 ? (bytes[i + 1] << 8) : 0);
+            out += B64[(v >>> 18) & 63] + B64[(v >>> 12) & 63] + (rem === 2 ? B64[(v >>> 6) & 63] : "=") + "=";
+        }
+        return out;
+    }
+
+    function base64ToBytes(base64) {
+        var clean = String(base64 || "").replace(/[^A-Za-z0-9+/]/g, "");
+        var len = Math.floor((clean.length * 3) / 4);
+        var out = new Uint8Array(len);
+        var p = 0;
+        for (var i = 0; i < clean.length; i += 4) {
+            var c0 = B64.indexOf(clean.charAt(i));
+            var c1 = B64.indexOf(clean.charAt(i + 1));
+            var c2 = i + 2 < clean.length ? B64.indexOf(clean.charAt(i + 2)) : 0;
+            var c3 = i + 3 < clean.length ? B64.indexOf(clean.charAt(i + 3)) : 0;
+            var n = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
+            if (p < len) out[p++] = (n >>> 16) & 0xff;
+            if (p < len) out[p++] = (n >>> 8) & 0xff;
+            if (p < len) out[p++] = n & 0xff;
+        }
+        return out;
+    }
+
     function pageBreak() {
         return { type: "pagebreak" };
     }
@@ -1057,6 +1895,10 @@ DynamicsFitGap.Proposals = (function () {
 
     function money(value) {
         return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value || 0);
+    }
+
+    function roundMoney(value) {
+        return Math.round((value + Number.EPSILON) * 100) / 100;
     }
 
     function moneyOrPending(value) {
@@ -1131,8 +1973,12 @@ DynamicsFitGap.Proposals = (function () {
         onLoad: onLoad,
         buildTechnicalDocument: buildTechnicalDocument,
         buildCommercialDocument: buildCommercialDocument,
+        buildPdfDefinition: buildPdfDefinition,
         createDocxBytes: createDocxBytes,
+        renderGanttPng: renderGanttPng,
         percentValue: percentValue,
-        calculateCommercialTotals: calculateCommercialTotals
+        calculateCommercialTotals: calculateCommercialTotals,
+        parseProposalConfiguration: parseProposalConfiguration,
+        parseTaxLines: parseTaxLines
     };
 }());

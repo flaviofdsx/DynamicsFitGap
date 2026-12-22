@@ -9,8 +9,12 @@ public static class ProposalDocxExporter
 {
     private static readonly XNamespace W =
         "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private static readonly XNamespace R =
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private const string TemplateResourceName = "DynamicsFitGap.Templates.TechnicalProposalTemplate.docx";
+    private const string GanttRelId = "rIdGantt";
+    private const string GanttMediaEntryName = "word/media/gantt_schedule.png";
 
     public static byte[] CreateTechnicalDocx(ProjectDocument project)
     {
@@ -26,18 +30,25 @@ public static class ProposalDocxExporter
         var body = document.Root?.Element(W + "body")
             ?? throw new InvalidOperationException("O modelo Word não contém o corpo do documento.");
 
-        PopulateDocument(body, project, estimate, schedule);
+        var ganttPng = GanttChartView.RenderToPng(schedule);
+        PopulateDocument(body, project, estimate, schedule, ganttPng.Width, ganttPng.Height);
         var documentXml = SerializeXml(document);
         var settingsEntry = sourceArchive.GetEntry("word/settings.xml");
         var settingsXml = settingsEntry is null
             ? null
             : SerializeXml(EnableFieldUpdates(LoadXml(settingsEntry)));
+        var relsEntry = sourceArchive.GetEntry("word/_rels/document.xml.rels");
+        var relsXml = relsEntry is not null && ganttPng.PngBytes.Length > 0
+            ? SerializeXml(AddImageRelationship(LoadXml(relsEntry), GanttRelId, "media/gantt_schedule.png"))
+            : null;
 
         using var output = new MemoryStream();
         using (var outputArchive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
             foreach (var entry in sourceArchive.Entries)
             {
+                if (entry.FullName.Equals(GanttMediaEntryName, StringComparison.OrdinalIgnoreCase))
+                    continue;
                 var target = outputArchive.CreateEntry(entry.FullName, CompressionLevel.Optimal);
                 target.LastWriteTime = entry.LastWriteTime;
                 using var targetStream = target.Open();
@@ -50,11 +61,23 @@ public static class ProposalDocxExporter
                 {
                     targetStream.Write(settingsXml);
                 }
+                else if (entry.FullName.Equals("word/_rels/document.xml.rels", StringComparison.OrdinalIgnoreCase) &&
+                         relsXml is not null)
+                {
+                    targetStream.Write(relsXml);
+                }
                 else
                 {
                     using var entryStream = entry.Open();
                     entryStream.CopyTo(targetStream);
                 }
+            }
+
+            if (ganttPng.PngBytes.Length > 0)
+            {
+                var mediaTarget = outputArchive.CreateEntry(GanttMediaEntryName, CompressionLevel.Optimal);
+                using var mediaStream = mediaTarget.Open();
+                mediaStream.Write(ganttPng.PngBytes);
             }
         }
         return output.ToArray();
@@ -73,7 +96,9 @@ public static class ProposalDocxExporter
         XElement body,
         ProjectDocument project,
         ScenarioResult estimate,
-        ProjectSchedule schedule)
+        ProjectSchedule schedule,
+        int ganttWidth,
+        int ganttHeight)
     {
         var coverTitle = FindParagraph(body, text =>
             text.Contains("AODXXXX.ANO", StringComparison.OrdinalIgnoreCase) &&
@@ -89,11 +114,14 @@ public static class ProposalDocxExporter
         SetParagraphText(solutionBody, ProposalTemplates.Resolve(project, "Scope"));
         solutionHeading.AddAfterSelf(solutionBody);
 
-        PopulateTechnicalDescription(body, project, estimate);
         var hoursTable = body.Elements(W + "tbl").FirstOrDefault()
             ?? throw new InvalidOperationException("O modelo Word não contém a tabela de distribuição de horas.");
+        PopulateTechnicalDescription(body, project, estimate);
         PopulateHoursTable(hoursTable, project, estimate);
 
+        var client = string.IsNullOrWhiteSpace(project.Client) ? "Cliente" : project.Client.Trim();
+        ReplaceBulletList(body, "Fora do Escopo", "Premissas e Considerações",
+            Lines(ProposalTemplates.Resolve(project, "OutOfScope")));
         ReplaceBulletList(body, "Premissas e Considerações", "Matriz de Responsabilidades",
             Lines(ProposalTemplates.Resolve(project, "Assumptions")));
         ReplaceBulletList(body, "Responsabilidade do Cliente", "Responsabilidade Semantix",
@@ -101,7 +129,22 @@ public static class ProposalDocxExporter
         ReplaceBulletList(body, "Riscos", "Prazo de Validade da Proposta",
             Lines(ProposalTemplates.Resolve(project, "Risks")));
 
-        var client = string.IsNullOrWhiteSpace(project.Client) ? "Cliente" : project.Client.Trim();
+        var responsibilitiesMatrix = body.Elements(W + "tbl").Skip(1).FirstOrDefault(tbl =>
+        {
+            var firstRowText = string.Concat(tbl.Elements(W + "tr").FirstOrDefault()?.Descendants(W + "t").Select(t => t.Value) ?? []);
+            return firstRowText.Contains("Semantix", StringComparison.OrdinalIgnoreCase);
+        });
+        if (responsibilitiesMatrix is not null)
+        {
+            var headerCells = responsibilitiesMatrix.Elements(W + "tr").First().Elements(W + "tc").ToList();
+            if (headerCells.Count >= 3)
+            {
+                var clientHeaderParagraph = headerCells[2].Elements(W + "p").FirstOrDefault();
+                if (clientHeaderParagraph is not null)
+                    SetParagraphText(clientHeaderParagraph, client);
+            }
+        }
+
         var clientResponsibilitiesHeading = FindParagraph(body, text =>
             text.Equals("Responsabilidade do Cliente", StringComparison.OrdinalIgnoreCase));
         SetParagraphText(clientResponsibilitiesHeading, $"Responsabilidade {client}");
@@ -126,8 +169,15 @@ public static class ProposalDocxExporter
         var scheduleHeading = new XElement(macroTemplate);
         SetParagraphText(scheduleHeading, "Cronograma Macro");
         deliverableAnchor.AddAfterSelf(scheduleHeading);
+        var scheduleAnchor = scheduleHeading;
+        if (ganttWidth > 0 && ganttHeight > 0)
+        {
+            var ganttParagraph = CreateGanttDrawingParagraph(GanttRelId, ganttWidth, ganttHeight);
+            scheduleAnchor.AddAfterSelf(ganttParagraph);
+            scheduleAnchor = ganttParagraph;
+        }
         var scheduleTable = CreateScheduleTable(hoursTable, schedule);
-        scheduleHeading.AddAfterSelf(scheduleTable);
+        scheduleAnchor.AddAfterSelf(scheduleTable);
 
         var validity = ProposalTemplates.ValidityDays(project);
         var validityParagraph = FindParagraph(body, text =>
@@ -167,43 +217,99 @@ public static class ProposalDocxExporter
         foreach (var requirement in project.Requirements)
         {
             var heading = new XElement(headingParagraph);
-            SetParagraphText(heading, $"{requirement.Code}: {requirement.Name}");
+            SetParagraphText(heading, $"{requirement.Code} – {requirement.Name}");
             anchor.AddAfterSelf(heading);
             anchor = heading;
 
             var items = project.Items.Where(x =>
                 x.RequirementCode.Equals(requirement.Code, StringComparison.OrdinalIgnoreCase)).ToList();
-            var contentLines = items.Select(x =>
-                    string.Join(" — ", new[] { x.Description, x.PlatformOrFeature }.Where(value =>
-                        !string.IsNullOrWhiteSpace(value))))
+            var contentLines = items.Select(x => x.Description?.Trim() ?? "")
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .ToList();
             if (contentLines.Count == 0)
                 contentLines.Add(requirement.Name);
 
-            foreach (var activity in project.Settings.Activities)
-            {
-                var key = $"{requirement.Code}\0{activity.Name}";
-                var hours = estimate.RequirementActivityHours.GetValueOrDefault(key);
-                if (hours <= 0)
-                    continue;
-                var assignment = project.ActivityAssignments.FirstOrDefault(x =>
-                    x.RequirementCode.Equals(requirement.Code, StringComparison.OrdinalIgnoreCase) &&
-                    x.ActivityName.Equals(activity.Name, StringComparison.OrdinalIgnoreCase));
-                var profile = string.IsNullOrWhiteSpace(assignment?.ProfessionalProfile)
-                    ? "A definir"
-                    : assignment.ProfessionalProfile;
-                contentLines.Add($"{activity.Name}: {FormatHours(hours)} — Perfil: {profile}");
-            }
-
             foreach (var description in contentLines)
             {
                 var detail = new XElement(detailParagraph);
-                SetParagraphText(detail, description);
+                SetParagraphText(detail, $"• {description}");
                 anchor.AddAfterSelf(detail);
                 anchor = detail;
             }
+
+            if (items.Count > 0)
+            {
+                var fitGapTable = CreateFitGapRequirementTable(requirement, items);
+                anchor.AddAfterSelf(fitGapTable);
+                anchor = fitGapTable;
+            }
         }
+    }
+
+    private static XElement CreateFitGapRequirementTable(Requirement requirement, IReadOnlyList<FitGapItem> items)
+    {
+        var tbl = new XElement(W + "tbl",
+            new XElement(W + "tblPr",
+                new XElement(W + "tblW", new XAttribute(W + "w", "5000"), new XAttribute(W + "type", "pct")),
+                new XElement(W + "tblBorders",
+                    new XElement(W + "top", new XAttribute(W + "val", "single"), new XAttribute(W + "sz", "4"), new XAttribute(W + "color", "D9D9D9")),
+                    new XElement(W + "bottom", new XAttribute(W + "val", "single"), new XAttribute(W + "sz", "6"), new XAttribute(W + "color", "25084A")),
+                    new XElement(W + "insideH", new XAttribute(W + "val", "single"), new XAttribute(W + "sz", "4"), new XAttribute(W + "color", "E5E7EB")),
+                    new XElement(W + "left", new XAttribute(W + "val", "none")),
+                    new XElement(W + "right", new XAttribute(W + "val", "none")),
+                    new XElement(W + "insideV", new XAttribute(W + "val", "none")))));
+
+        XElement BuildCell(string text, int widthPct, string? fillHex, bool bold, string colorHex)
+        {
+            var tcPr = new XElement(W + "tcPr",
+                new XElement(W + "tcW", new XAttribute(W + "w", widthPct.ToString()), new XAttribute(W + "type", "pct")),
+                new XElement(W + "tcMar",
+                    new XElement(W + "top", new XAttribute(W + "w", "80"), new XAttribute(W + "type", "dxa")),
+                    new XElement(W + "bottom", new XAttribute(W + "w", "80"), new XAttribute(W + "type", "dxa")),
+                    new XElement(W + "left", new XAttribute(W + "w", "100"), new XAttribute(W + "type", "dxa")),
+                    new XElement(W + "right", new XAttribute(W + "w", "100"), new XAttribute(W + "type", "dxa"))));
+            if (!string.IsNullOrEmpty(fillHex))
+                tcPr.Add(new XElement(W + "shd", new XAttribute(W + "val", "clear"), new XAttribute(W + "fill", fillHex)));
+
+            var rPr = new XElement(W + "rPr",
+                new XElement(W + "rFonts", new XAttribute(W + "ascii", "Segoe UI"), new XAttribute(W + "hAnsi", "Segoe UI")),
+                new XElement(W + "color", new XAttribute(W + "val", colorHex)),
+                new XElement(W + "sz", new XAttribute(W + "val", "17")));
+            if (bold)
+                rPr.Add(new XElement(W + "b"));
+
+            var run = new XElement(W + "r", rPr);
+            var lines = (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (i > 0) run.Add(new XElement(W + "br"));
+                run.Add(new XElement(W + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), lines[i]));
+            }
+
+            return new XElement(W + "tc", tcPr, new XElement(W + "p", run));
+        }
+
+        tbl.Add(new XElement(W + "tr",
+            BuildCell("SUB", 350, "1F4E79", true, "FFFFFF"),
+            BuildCell(requirement.Code, 550, "1F4E79", true, "FFFFFF"),
+            BuildCell("", 2900, "1F4E79", true, "FFFFFF"),
+            BuildCell(requirement.Name, 1200, "1F4E79", true, "FFFFFF")));
+
+        for (var idx = 0; idx < items.Count; idx++)
+        {
+            var item = items[idx];
+            var rowFill = idx % 2 == 1 ? "F2F2F2" : "FFFFFF";
+            var featureText = string.IsNullOrWhiteSpace(item.PlatformOrFeature)
+                ? item.Category
+                : item.PlatformOrFeature;
+            tbl.Add(new XElement(W + "tr",
+                BuildCell((idx + 1).ToString(), 350, rowFill, false, "16121F"),
+                BuildCell(requirement.Code, 550, rowFill, false, "16121F"),
+                BuildCell(item.Description, 2900, rowFill, false, "16121F"),
+                BuildCell(featureText, 1200, rowFill, false, "16121F")));
+        }
+
+        return tbl;
     }
 
     private static void PopulateHoursTable(XElement table, ProjectDocument project, ScenarioResult estimate)
@@ -242,7 +348,7 @@ public static class ProposalDocxExporter
             foreach (var group in groups)
             {
                 var row = new XElement(activityTemplate);
-                SetRowCells(row, activity.Name, FormatHours(group.Sum(x => x.Hours)), group.Key, "A definir");
+                SetRowCells(row, activity.Name, FormatHours(group.Sum(x => x.Hours)), group.Key, "São Paulo");
                 table.Add(row);
             }
         }
@@ -320,6 +426,65 @@ public static class ProposalDocxExporter
         else
             shapeDefaults.AddBeforeSelf(update);
         return settings;
+    }
+
+    private static XDocument AddImageRelationship(XDocument relsDoc, string relId, string target)
+    {
+        var root = relsDoc.Root
+            ?? throw new InvalidOperationException("O arquivo de relacionamentos do modelo Word está inválido.");
+        var pkgRelNs = root.Name.Namespace;
+        root.Elements(pkgRelNs + "Relationship")
+            .Where(x => string.Equals((string?)x.Attribute("Id"), relId, StringComparison.OrdinalIgnoreCase))
+            .Remove();
+        root.Add(new XElement(
+            pkgRelNs + "Relationship",
+            new XAttribute("Id", relId),
+            new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"),
+            new XAttribute("Target", target)));
+        return relsDoc;
+    }
+
+    private static XElement CreateGanttDrawingParagraph(string relId, int pixelWidth, int pixelHeight)
+    {
+        XNamespace wp = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XNamespace pic = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+
+        const long maxWidthEmu = 5550000L;
+        var cx = Math.Min(maxWidthEmu, pixelWidth * 9525L);
+        var cy = Math.Max(1L, (long)Math.Round((double)cx * pixelHeight / pixelWidth));
+
+        return new XElement(W + "p",
+            new XElement(W + "pPr",
+                new XElement(W + "spacing", new XAttribute(W + "before", "120"), new XAttribute(W + "after", "160"))),
+            new XElement(W + "r",
+                new XElement(W + "drawing",
+                    new XElement(wp + "inline",
+                        new XAttribute("distT", "0"),
+                        new XAttribute("distB", "0"),
+                        new XAttribute("distL", "0"),
+                        new XAttribute("distR", "0"),
+                        new XElement(wp + "extent", new XAttribute("cx", cx), new XAttribute("cy", cy)),
+                        new XElement(wp + "docPr", new XAttribute("id", "901"), new XAttribute("name", "Cronograma Gantt")),
+                        new XElement(wp + "cNvGraphicFramePr",
+                            new XElement(a + "graphicFrameLocks", new XAttribute("noChangeAspect", "1"))),
+                        new XElement(a + "graphic",
+                            new XElement(a + "graphicData",
+                                new XAttribute("uri", "http://schemas.openxmlformats.org/drawingml/2006/picture"),
+                                new XElement(pic + "pic",
+                                    new XElement(pic + "nvPicPr",
+                                        new XElement(pic + "cNvPr", new XAttribute("id", "901"), new XAttribute("name", "gantt_schedule.png")),
+                                        new XElement(pic + "cNvPicPr")),
+                                    new XElement(pic + "blipFill",
+                                        new XElement(a + "blip", new XAttribute(R + "embed", relId)),
+                                        new XElement(a + "stretch", new XElement(a + "fillRect"))),
+                                    new XElement(pic + "spPr",
+                                        new XElement(a + "xfrm",
+                                            new XElement(a + "off", new XAttribute("x", "0"), new XAttribute("y", "0")),
+                                            new XElement(a + "ext", new XAttribute("cx", cx), new XAttribute("cy", cy))),
+                                        new XElement(a + "prstGeom",
+                                            new XAttribute("prst", "rect"),
+                                            new XElement(a + "avLst"))))))))));
     }
 
     private static XElement FindParagraph(XElement body, Func<string, bool> predicate) =>

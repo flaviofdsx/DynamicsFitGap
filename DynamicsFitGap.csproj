@@ -10,6 +10,11 @@
     <RootNamespace>DynamicsFitGap</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="PowerPlatform\**\*" />
+    <EmbeddedResource Remove="PowerPlatform\**\*" />
+    <None Remove="PowerPlatform\**\*" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="Templates\CommercialProposalTemplate.docx" />
     <EmbeddedResource Include="Templates\SemantixLogoWhite.png" />
     <EmbeddedResource Include="Templates\TechnicalProposalTemplate.docx" />

@@ -9,7 +9,8 @@
       <tabs>
         <tab verticallayout="true" id="{4E248E42-8065-489D-B96E-1287F8C6D059}" IsUserDefined="1">
           <labels>
-            <label description="" languagecode="1046" />
+            <label description="Project name" languagecode="1033" />
+            <label description="Nome do projeto" languagecode="1046" />
           </labels>
           <columns>
             <column width="100%">

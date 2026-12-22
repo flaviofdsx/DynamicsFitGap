@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PluginAssembly FullName="DynamicsFitGap.Plugins, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d56b99874cb3c3fd" PluginAssemblyId="8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" CustomizationLevel="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsolationMode>2</IsolationMode>
+  <SourceType>0</SourceType>
+  <IntroducedVersion>1.8</IntroducedVersion>
+  <FileName>/PluginAssemblies/DynamicsFitGapPlugins-8A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D/DynamicsFitGapPlugins.dll</FileName>
+  <PluginTypes>
+    <PluginType AssemblyQualifiedName="DynamicsFitGap.Plugins.ScheduleRecalculationPlugin, DynamicsFitGap.Plugins, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d56b99874cb3c3fd" PluginTypeId="8b1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4e" Name="DynamicsFitGap.Plugins.ScheduleRecalculationPlugin">
+      <FriendlyName>DynamicsFitGap.Plugins.ScheduleRecalculationPlugin</FriendlyName>
+      <Description>Recalcula automaticamente o cronograma do projeto no servidor Dataverse.</Description>
+    </PluginType>
+  </PluginTypes>
+</PluginAssembly>

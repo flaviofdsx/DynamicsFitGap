@@ -1,5 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
 using System.Globalization;
 using System.Windows.Forms;
 
@@ -77,16 +79,63 @@ public sealed class GanttChartView : ScrollableControl
 
     private void DrawTimeline(Graphics graphics)
     {
-        var schedule = _schedule!;
-        var contentWidth = LabelWidth + _dayCount * DayWidth;
+        DrawScheduleTimeline(graphics, _schedule!, _firstDate, _dayCount, DayWidth, Font, _culture);
+    }
+
+    public static (byte[] PngBytes, int Width, int Height) RenderToPng(ProjectSchedule schedule)
+    {
+        if (schedule is null || schedule.Activities.Count == 0)
+            return ([], 0, 0);
+
+        var firstDate = schedule.Activities.Min(x => x.StartAt).Date;
+        var lastDate = schedule.Activities.Max(x => x.FinishAt).Date;
+        var dayCount = Math.Max(1, (lastDate - firstDate).Days + 1);
+        var dayWidth = dayCount > 60 ? Math.Max(16, 2280 / dayCount) : DayWidth;
+        var width = LabelWidth + dayCount * dayWidth + 2;
+        var height = HeaderHeight + schedule.Activities.Count * RowHeight + 2;
+
+        using var bitmap = new Bitmap(width, height);
+        using (var graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.White);
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            using var baseFont = new Font("Segoe UI", 9F);
+            DrawScheduleTimeline(
+                graphics,
+                schedule,
+                firstDate,
+                dayCount,
+                dayWidth,
+                baseFont,
+                CultureInfo.GetCultureInfo("pt-BR"));
+        }
+
+        using var ms = new MemoryStream();
+        bitmap.Save(ms, ImageFormat.Png);
+        return (ms.ToArray(), width, height);
+    }
+
+    private static void DrawScheduleTimeline(
+        Graphics graphics,
+        ProjectSchedule schedule,
+        DateTime firstDate,
+        int dayCount,
+        int dayWidth,
+        Font baseFont,
+        CultureInfo culture)
+    {
+        var contentWidth = LabelWidth + dayCount * dayWidth;
         using var headerBrush = new SolidBrush(Color.FromArgb(244, 241, 250));
         using var weekendBrush = new SolidBrush(Color.FromArgb(251, 250, 253));
+        using var holidayBrush = new SolidBrush(Color.FromArgb(254, 243, 199));
+        using var holidayTextBrush = new SolidBrush(Color.FromArgb(180, 83, 9));
         using var gridPen = new Pen(Color.FromArgb(230, 223, 239));
         using var labelBrush = new SolidBrush(Color.FromArgb(22, 18, 31));
         using var mutedBrush = new SolidBrush(Color.FromArgb(105, 98, 116));
-        using var headerFont = new Font(Font.FontFamily, 8F, FontStyle.Bold);
-        using var dayFont = new Font(Font.FontFamily, 7.5F);
-        using var labelFont = new Font(Font.FontFamily, 8.5F);
+        using var headerFont = new Font(baseFont.FontFamily, 8F, FontStyle.Bold);
+        using var dayFont = new Font(baseFont.FontFamily, 7.5F);
+        using var labelFont = new Font(baseFont.FontFamily, 8.5F);
         using var dayFormat = new StringFormat
         {
             Alignment = StringAlignment.Center,
@@ -103,15 +152,28 @@ public sealed class GanttChartView : ScrollableControl
         graphics.DrawString("Requisito / atividade / perfil", headerFont, labelBrush,
             new RectangleF(8, 0, LabelWidth - 16, HeaderHeight), labelFormat);
 
-        for (var dayIndex = 0; dayIndex < _dayCount; dayIndex++)
+        var labelStep = dayWidth < 26 ? Math.Max(1, (int)Math.Ceiling(28.0 / dayWidth)) : 1;
+        for (var dayIndex = 0; dayIndex < dayCount; dayIndex++)
         {
-            var date = _firstDate.AddDays(dayIndex);
-            var x = LabelWidth + dayIndex * DayWidth;
-            if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-                graphics.FillRectangle(weekendBrush, x, HeaderHeight, DayWidth,
+            var date = firstDate.AddDays(dayIndex);
+            var x = LabelWidth + dayIndex * dayWidth;
+            var isHoliday = schedule.Holidays is not null && schedule.Holidays.Contains(date.Date);
+            if (isHoliday)
+            {
+                graphics.FillRectangle(holidayBrush, x, HeaderHeight, dayWidth,
                     schedule.Activities.Count * RowHeight);
-            graphics.DrawString(date.ToString("dd/MM", _culture), dayFont, mutedBrush,
-                new RectangleF(x, 0, DayWidth, HeaderHeight), dayFormat);
+            }
+            else if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            {
+                graphics.FillRectangle(weekendBrush, x, HeaderHeight, dayWidth,
+                    schedule.Activities.Count * RowHeight);
+            }
+
+            if (dayIndex % labelStep == 0)
+            {
+                graphics.DrawString(date.ToString("dd/MM", culture), dayFont, isHoliday ? holidayTextBrush : mutedBrush,
+                    new RectangleF(x, 0, dayWidth * labelStep, HeaderHeight), dayFormat);
+            }
             graphics.DrawLine(gridPen, x, 0, x, HeaderHeight + schedule.Activities.Count * RowHeight);
         }
 
@@ -128,10 +190,10 @@ public sealed class GanttChartView : ScrollableControl
                 new RectangleF(8, y, LabelWidth - 16, RowHeight), labelFormat);
 
             var workHoursPerDay = (double)schedule.WorkHoursPerDay;
-            var startOffset = TimelineOffset(activity.StartAt, workHoursPerDay);
-            var finishOffset = TimelineOffset(activity.FinishAt, workHoursPerDay);
-            var barX = LabelWidth + (float)(startOffset * DayWidth) + 2;
-            var barRight = LabelWidth + (float)(finishOffset * DayWidth) - 2;
+            var startOffset = TimelineOffset(activity.StartAt, firstDate, workHoursPerDay);
+            var finishOffset = TimelineOffset(activity.FinishAt, firstDate, workHoursPerDay);
+            var barX = LabelWidth + (float)(startOffset * dayWidth) + 2;
+            var barRight = LabelWidth + (float)(finishOffset * dayWidth) - 2;
             var barWidth = Math.Max(5, barRight - barX);
             var bar = new RectangleF(barX, y + 7, barWidth, RowHeight - 14);
             using (var brush = new SolidBrush(BarColors[rowIndex % BarColors.Length]))
@@ -139,7 +201,7 @@ public sealed class GanttChartView : ScrollableControl
 
             if (bar.Width > 64)
             {
-                var hours = $"{activity.Hours.ToString("N1", _culture)} h";
+                var hours = $"{activity.Hours.ToString("N1", culture)} h";
                 using var barTextBrush = new SolidBrush(Color.White);
                 graphics.DrawString(hours, dayFont, barTextBrush,
                     new RectangleF(bar.X + 4, bar.Y, bar.Width - 8, bar.Height),
@@ -167,7 +229,7 @@ public sealed class GanttChartView : ScrollableControl
         graphics.FillPath(brush, path);
     }
 
-    private double TimelineOffset(DateTime dateTime, double workHoursPerDay) =>
-        (dateTime.Date - _firstDate).Days +
+    private static double TimelineOffset(DateTime dateTime, DateTime firstDate, double workHoursPerDay) =>
+        (dateTime.Date - firstDate).Days +
         Math.Clamp((dateTime.TimeOfDay - TimeSpan.FromHours(9)).TotalHours / workHoursPerDay, 0, 1);
 }

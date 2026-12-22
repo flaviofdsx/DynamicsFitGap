@@ -1,0 +1,1350 @@
+var DynamicsFitGap = window.DynamicsFitGap || {};
+if (typeof window !== "undefined") {
+    window.DynamicsFitGap = DynamicsFitGap;
+}
+
+DynamicsFitGap.SemantixDocx = (function () {
+    "use strict";
+
+    var W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    var R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    var WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+    var A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    var PIC_NS = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+    var DC_NS = "http://purl.org/dc/elements/1.1/";
+    var DCTERMS_NS = "http://purl.org/dc/terms/";
+    var CP_NS = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties";
+    var XML_NS = "http://www.w3.org/XML/1998/namespace";
+
+    var MONTHS_PT = [
+        "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+        "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+    ];
+
+    var crcTable = buildCrcTable();
+
+    function buildCrcTable() {
+        var table = new Uint32Array(256);
+        for (var i = 0; i < 256; i++) {
+            var c = i;
+            for (var k = 0; k < 8; k++) {
+                c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            }
+            table[i] = c >>> 0;
+        }
+        return table;
+    }
+
+    function crc32(bytes) {
+        var crc = 0xFFFFFFFF;
+        for (var i = 0; i < bytes.length; i++) {
+            crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function base64ToBytes(b64) {
+        var clean = String(b64 || "").replace(/[^A-Za-z0-9+/=]/g, "");
+        var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        var lookup = new Uint8Array(256);
+        for (var i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
+        var pad = clean.endsWith("==") ? 2 : (clean.endsWith("=") ? 1 : 0);
+        var outLen = Math.floor((clean.length * 3) / 4) - pad;
+        var out = new Uint8Array(outLen);
+        var p = 0;
+        for (var j = 0; j < clean.length; j += 4) {
+            var e1 = lookup[clean.charCodeAt(j)];
+            var e2 = lookup[clean.charCodeAt(j + 1)];
+            var e3 = lookup[clean.charCodeAt(j + 2)];
+            var e4 = lookup[clean.charCodeAt(j + 3)];
+            var n = (e1 << 18) | (e2 << 12) | (e3 << 6) | e4;
+            if (p < outLen) out[p++] = (n >> 16) & 255;
+            if (p < outLen) out[p++] = (n >> 8) & 255;
+            if (p < outLen) out[p++] = n & 255;
+        }
+        return out;
+    }
+
+    function bytesToBase64(bytes) {
+        var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        var out = "";
+        for (var i = 0; i < bytes.length; i += 3) {
+            var b0 = bytes[i];
+            var has1 = (i + 1) < bytes.length;
+            var has2 = (i + 2) < bytes.length;
+            var b1 = has1 ? bytes[i + 1] : 0;
+            var b2 = has2 ? bytes[i + 2] : 0;
+            var trip = (b0 << 16) | (b1 << 8) | b2;
+            out += chars[(trip >> 18) & 63];
+            out += chars[(trip >> 12) & 63];
+            out += has1 ? chars[(trip >> 6) & 63] : "=";
+            out += has2 ? chars[trip & 63] : "=";
+        }
+        return out;
+    }
+
+    function readZipCentralDirectory(zipBytes) {
+        var view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
+        var eocdPos = -1;
+        var minPos = Math.max(0, zipBytes.length - 65557);
+        for (var pos = zipBytes.length - 22; pos >= minPos; pos--) {
+            if (view.getUint32(pos, true) === 0x06054b50) {
+                eocdPos = pos;
+                break;
+            }
+        }
+        if (eocdPos < 0) {
+            throw new Error("Arquivo modelo .docx inválido (EOCD não encontrado).");
+        }
+        var totalEntries = view.getUint16(eocdPos + 10, true);
+        var cdOffset = view.getUint32(eocdPos + 16, true);
+        var decoder = new TextDecoder("utf-8");
+        var entries = [];
+        var ptr = cdOffset;
+
+        for (var i = 0; i < totalEntries; i++) {
+            if (view.getUint32(ptr, true) !== 0x02014b50) {
+                throw new Error("Cabeçalho central ZIP inválido no modelo .docx.");
+            }
+            var method = view.getUint16(ptr + 10, true);
+            var entryCrc = view.getUint32(ptr + 16, true);
+            var compSize = view.getUint32(ptr + 20, true);
+            var uncompSize = view.getUint32(ptr + 24, true);
+            var nameLen = view.getUint16(ptr + 28, true);
+            var extraLen = view.getUint16(ptr + 30, true);
+            var commentLen = view.getUint16(ptr + 32, true);
+            var localOffset = view.getUint32(ptr + 42, true);
+            var nameBytes = zipBytes.subarray(ptr + 46, ptr + 46 + nameLen);
+            var name = decoder.decode(nameBytes);
+
+            var localNameLen = view.getUint16(localOffset + 26, true);
+            var localExtraLen = view.getUint16(localOffset + 28, true);
+            var dataStart = localOffset + 30 + localNameLen + localExtraLen;
+            var compressedData = zipBytes.subarray(dataStart, dataStart + compSize);
+
+            entries.push({
+                name: name,
+                method: method,
+                crc: entryCrc,
+                compSize: compSize,
+                uncompSize: uncompSize,
+                compressedData: compressedData
+            });
+
+            ptr += 46 + nameLen + extraLen + commentLen;
+        }
+        return entries;
+    }
+
+    async function inflateRawBytes(compressedBytes) {
+        var DS = (typeof DecompressionStream !== "undefined")
+            ? DecompressionStream
+            : (typeof window !== "undefined" && window.DecompressionStream ? window.DecompressionStream : null);
+        if (!DS) {
+            throw new Error("DecompressionStream indisponível neste navegador.");
+        }
+        var ds = new DS("deflate-raw");
+        var writer = ds.writable.getWriter();
+        writer.write(compressedBytes);
+        writer.close();
+        var reader = ds.readable.getReader();
+        var chunks = [];
+        var total = 0;
+        while (true) {
+            var step = await reader.read();
+            if (step.done) break;
+            chunks.push(step.value);
+            total += step.value.length;
+        }
+        var out = new Uint8Array(total);
+        var offset = 0;
+        for (var i = 0; i < chunks.length; i++) {
+            out.set(chunks[i], offset);
+            offset += chunks[i].length;
+        }
+        return out;
+    }
+
+    async function deflateRawBytes(rawBytes) {
+        var CS = (typeof CompressionStream !== "undefined")
+            ? CompressionStream
+            : (typeof window !== "undefined" && window.CompressionStream ? window.CompressionStream : null);
+        if (!CS) {
+            return { method: 0, data: rawBytes };
+        }
+        var cs = new CS("deflate-raw");
+        var writer = cs.writable.getWriter();
+        writer.write(rawBytes);
+        writer.close();
+        var reader = cs.readable.getReader();
+        var chunks = [];
+        var total = 0;
+        while (true) {
+            var step = await reader.read();
+            if (step.done) break;
+            chunks.push(step.value);
+            total += step.value.length;
+        }
+        var out = new Uint8Array(total);
+        var offset = 0;
+        for (var i = 0; i < chunks.length; i++) {
+            out.set(chunks[i], offset);
+            offset += chunks[i].length;
+        }
+        return { method: 8, data: out };
+    }
+
+    async function readEntryText(entry) {
+        var bytes = entry.method === 0
+            ? entry.compressedData
+            : await inflateRawBytes(entry.compressedData);
+        return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    function writeZipPackage(entries) {
+        var encoder = new TextEncoder();
+        var localParts = [];
+        var cdParts = [];
+        var offset = 0;
+
+        for (var i = 0; i < entries.length; i++) {
+            var e = entries[i];
+            var nameBytes = encoder.encode(e.name);
+            var localHeader = new Uint8Array(30 + nameBytes.length);
+            var lv = new DataView(localHeader.buffer);
+            lv.setUint32(0, 0x04034b50, true);
+            lv.setUint16(4, 20, true);
+            lv.setUint16(6, 0, true);
+            lv.setUint16(8, e.method, true);
+            lv.setUint16(10, 0, true);
+            lv.setUint16(12, 0x5995, true);
+            lv.setUint32(14, e.crc >>> 0, true);
+            lv.setUint32(18, e.compressedData.length, true);
+            lv.setUint32(22, e.uncompSize, true);
+            lv.setUint16(26, nameBytes.length, true);
+            lv.setUint16(28, 0, true);
+            localHeader.set(nameBytes, 30);
+
+            var cdHeader = new Uint8Array(46 + nameBytes.length);
+            var cv = new DataView(cdHeader.buffer);
+            cv.setUint32(0, 0x02014b50, true);
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint16(8, 0, true);
+            cv.setUint16(10, e.method, true);
+            cv.setUint16(12, 0, true);
+            cv.setUint16(14, 0x5995, true);
+            cv.setUint32(16, e.crc >>> 0, true);
+            cv.setUint32(20, e.compressedData.length, true);
+            cv.setUint32(24, e.uncompSize, true);
+            cv.setUint16(28, nameBytes.length, true);
+            cv.setUint16(30, 0, true);
+            cv.setUint16(32, 0, true);
+            cv.setUint16(34, 0, true);
+            cv.setUint16(36, 0, true);
+            cv.setUint32(38, 0, true);
+            cv.setUint32(42, offset, true);
+            cdHeader.set(nameBytes, 46);
+
+            localParts.push(localHeader, e.compressedData);
+            cdParts.push(cdHeader);
+            offset += localHeader.length + e.compressedData.length;
+        }
+
+        var cdSize = cdParts.reduce(function (s, p) { return s + p.length; }, 0);
+        var eocd = new Uint8Array(22);
+        var ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+
+        var allParts = localParts.concat(cdParts, [eocd]);
+        var totalLen = allParts.reduce(function (s, p) { return s + p.length; }, 0);
+        var output = new Uint8Array(totalLen);
+        var pos = 0;
+        for (var j = 0; j < allParts.length; j++) {
+            output.set(allParts[j], pos);
+            pos += allParts[j].length;
+        }
+        return output;
+    }
+
+    async function makeZipEntryFromBytes(name, rawBytes, compress) {
+        var entryCrc = crc32(rawBytes);
+        if (compress) {
+            var deflated = await deflateRawBytes(rawBytes);
+            return {
+                name: name,
+                method: deflated.method,
+                crc: entryCrc,
+                compSize: deflated.data.length,
+                uncompSize: rawBytes.length,
+                compressedData: deflated.data
+            };
+        }
+        return {
+            name: name,
+            method: 0,
+            crc: entryCrc,
+            compSize: rawBytes.length,
+            uncompSize: rawBytes.length,
+            compressedData: rawBytes
+        };
+    }
+
+    function parseXml(xmlText) {
+        var parser = new DOMParser();
+        return parser.parseFromString(xmlText, "application/xml");
+    }
+
+    function serializeXml(xmlDoc) {
+        var text = new XMLSerializer().serializeToString(xmlDoc);
+        if (!text.startsWith("<?xml")) {
+            text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + text;
+        }
+        return new TextEncoder().encode(text);
+    }
+
+    function paragraphText(pEl) {
+        var tNodes = pEl.getElementsByTagNameNS(W_NS, "t");
+        var acc = "";
+        for (var i = 0; i < tNodes.length; i++) {
+            acc += tNodes[i].textContent || "";
+        }
+        return acc;
+    }
+
+    function directChildren(parent, localName) {
+        var out = [];
+        for (var c = parent.firstElementChild; c; c = c.nextElementSibling) {
+            if (!localName || (c.namespaceURI === W_NS && c.localName === localName)) {
+                out.push(c);
+            }
+        }
+        return out;
+    }
+
+    function findParagraph(body, predicate, deep) {
+        var list = deep
+            ? Array.from(body.getElementsByTagNameNS(W_NS, "p"))
+            : directChildren(body, "p");
+        for (var i = 0; i < list.length; i++) {
+            if (predicate(paragraphText(list[i]).trim(), list[i])) {
+                return list[i];
+            }
+        }
+        return null;
+    }
+
+    function nextTextParagraph(pEl) {
+        for (var next = pEl.nextElementSibling; next; next = next.nextElementSibling) {
+            if (next.namespaceURI === W_NS && next.localName === "p" && paragraphText(next).trim()) {
+                return next;
+            }
+        }
+        return null;
+    }
+
+    function setParagraphText(xmlDoc, pEl, value) {
+        if (!pEl) return;
+        var runs = pEl.getElementsByTagNameNS(W_NS, "r");
+        var run = runs.length ? runs[0] : null;
+        if (!run) {
+            run = xmlDoc.createElementNS(W_NS, "w:r");
+            pEl.appendChild(run);
+        }
+        Array.from(pEl.getElementsByTagNameNS(W_NS, "t")).forEach(function (n) {
+            if (n.parentNode) n.parentNode.removeChild(n);
+        });
+        Array.from(pEl.getElementsByTagNameNS(W_NS, "br")).forEach(function (n) {
+            if (n.parentNode) n.parentNode.removeChild(n);
+        });
+
+        var lines = String(value == null ? "" : value).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+        for (var i = 0; i < lines.length; i++) {
+            if (i > 0) {
+                run.appendChild(xmlDoc.createElementNS(W_NS, "w:br"));
+            }
+            var t = xmlDoc.createElementNS(W_NS, "w:t");
+            t.setAttributeNS(XML_NS, "xml:space", "preserve");
+            t.textContent = lines[i];
+            run.appendChild(t);
+        }
+    }
+
+    function setRowCells(xmlDoc, trEl, values) {
+        var cells = directChildren(trEl, "tc");
+        for (var i = 0; i < cells.length && i < values.length; i++) {
+            var ps = directChildren(cells[i], "p");
+            if (ps.length) {
+                setParagraphText(xmlDoc, ps[0], values[i]);
+                for (var k = 1; k < ps.length; k++) {
+                    cells[i].removeChild(ps[k]);
+                }
+            }
+        }
+    }
+
+    function splitLines(text) {
+        return String(text || "")
+            .split(/\r\n|\n|\r/)
+            .map(function (s) { return s.trim(); })
+            .filter(function (s) { return s.length > 0; });
+    }
+
+    function replaceBulletList(xmlDoc, body, startHeading, endHeading, values) {
+        var start = findParagraph(body, function (t) { return t.toLowerCase() === startHeading.toLowerCase(); }, false);
+        var end = findParagraph(body, function (t) { return t.toLowerCase() === endHeading.toLowerCase(); }, false);
+        if (!start || !end) return;
+
+        var candidates = [];
+        for (var cur = start.nextElementSibling; cur && cur !== end; cur = cur.nextElementSibling) {
+            if (cur.namespaceURI === W_NS && cur.localName === "p" && paragraphText(cur).trim()) {
+                candidates.push(cur);
+            }
+        }
+        var template = candidates.length ? candidates[0].cloneNode(true) : null;
+        candidates.forEach(function (c) { body.removeChild(c); });
+        if (!template || !values.length) return;
+
+        var anchor = start;
+        values.forEach(function (val) {
+            var p = template.cloneNode(true);
+            setParagraphText(xmlDoc, p, "•" + val.replace(/^[•\-*]\s*/, ""));
+            anchor.insertAdjacentElement("afterend", p);
+            anchor = p;
+        });
+    }
+
+    function formatHoursClock(hours) {
+        var mins = Math.round(Number(hours || 0) * 60);
+        var hh = Math.floor(mins / 60);
+        var mm = Math.abs(mins % 60);
+        return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+    }
+
+    function formatHoursDecimal(hours) {
+        return Number(hours || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " h";
+    }
+
+    function formatMoney(val) {
+        return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function formatPercent(fraction) {
+        return (Number(fraction || 0) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+    }
+
+    function formatLongDatePtBr(dateObj) {
+        var d = dateObj instanceof Date ? dateObj : new Date();
+        return d.getDate() + " de " + MONTHS_PT[d.getMonth()] + " de " + d.getFullYear();
+    }
+
+    function formatShortDatePtBr(val) {
+        if (!val) return "a definir";
+        var d = val instanceof Date ? val : new Date(val);
+        if (Number.isNaN(d.getTime())) return String(val).substring(0, 10);
+        return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
+    }
+
+    function resolveProposalField(doc, fieldName) {
+        var engine = DynamicsFitGap.Engine;
+        var d = doc.ProposalDetails || {};
+        var useDefKey = "UseDefault" + fieldName;
+        if (d[useDefKey] === false && d[fieldName] !== undefined && String(d[fieldName]).trim() !== "") {
+            return String(d[fieldName]);
+        }
+        if (d[useDefKey] === undefined && d[fieldName] && String(d[fieldName]).trim() !== "") {
+            return String(d[fieldName]);
+        }
+        return engine ? engine.defaultProposalText(doc, fieldName) : "";
+    }
+
+    function buildFitGapRequirementTable(xmlDoc, req, items) {
+        var tbl = xmlDoc.createElementNS(W_NS, "w:tbl");
+        var tblPr = xmlDoc.createElementNS(W_NS, "w:tblPr");
+        var tblW = xmlDoc.createElementNS(W_NS, "w:tblW");
+        tblW.setAttributeNS(W_NS, "w:w", "5000");
+        tblW.setAttributeNS(W_NS, "w:type", "pct");
+        tblPr.appendChild(tblW);
+
+        var borders = xmlDoc.createElementNS(W_NS, "w:tblBorders");
+        [
+            ["top", "single", "4", "D9D9D9"],
+            ["bottom", "single", "6", "25084A"],
+            ["insideH", "single", "4", "E5E7EB"],
+            ["left", "none", null, null],
+            ["right", "none", null, null],
+            ["insideV", "none", null, null]
+        ].forEach(function (b) {
+            var el = xmlDoc.createElementNS(W_NS, "w:" + b[0]);
+            el.setAttributeNS(W_NS, "w:val", b[1]);
+            if (b[2]) el.setAttributeNS(W_NS, "w:sz", b[2]);
+            if (b[3]) el.setAttributeNS(W_NS, "w:color", b[3]);
+            borders.appendChild(el);
+        });
+        tblPr.appendChild(borders);
+        tbl.appendChild(tblPr);
+
+        function cell(text, widthPct, fillHex, bold, colorHex) {
+            var tc = xmlDoc.createElementNS(W_NS, "w:tc");
+            var tcPr = xmlDoc.createElementNS(W_NS, "w:tcPr");
+            var tcW = xmlDoc.createElementNS(W_NS, "w:tcW");
+            tcW.setAttributeNS(W_NS, "w:w", String(widthPct));
+            tcW.setAttributeNS(W_NS, "w:type", "pct");
+            tcPr.appendChild(tcW);
+
+            var tcMar = xmlDoc.createElementNS(W_NS, "w:tcMar");
+            [["top", "80"], ["bottom", "80"], ["left", "100"], ["right", "100"]].forEach(function (m) {
+                var mEl = xmlDoc.createElementNS(W_NS, "w:" + m[0]);
+                mEl.setAttributeNS(W_NS, "w:w", m[1]);
+                mEl.setAttributeNS(W_NS, "w:type", "dxa");
+                tcMar.appendChild(mEl);
+            });
+            tcPr.appendChild(tcMar);
+
+            if (fillHex) {
+                var shd = xmlDoc.createElementNS(W_NS, "w:shd");
+                shd.setAttributeNS(W_NS, "w:val", "clear");
+                shd.setAttributeNS(W_NS, "w:fill", fillHex);
+                tcPr.appendChild(shd);
+            }
+            tc.appendChild(tcPr);
+
+            var p = xmlDoc.createElementNS(W_NS, "w:p");
+            var r = xmlDoc.createElementNS(W_NS, "w:r");
+            var rPr = xmlDoc.createElementNS(W_NS, "w:rPr");
+            var rFonts = xmlDoc.createElementNS(W_NS, "w:rFonts");
+            rFonts.setAttributeNS(W_NS, "w:ascii", "Segoe UI");
+            rFonts.setAttributeNS(W_NS, "w:hAnsi", "Segoe UI");
+            rPr.appendChild(rFonts);
+            var col = xmlDoc.createElementNS(W_NS, "w:color");
+            col.setAttributeNS(W_NS, "w:val", colorHex);
+            rPr.appendChild(col);
+            var sz = xmlDoc.createElementNS(W_NS, "w:sz");
+            sz.setAttributeNS(W_NS, "w:val", "17");
+            rPr.appendChild(sz);
+            if (bold) rPr.appendChild(xmlDoc.createElementNS(W_NS, "w:b"));
+            r.appendChild(rPr);
+
+            var lines = String(text || "").split(/\r\n|\n|\r/);
+            lines.forEach(function (ln, idx) {
+                if (idx > 0) r.appendChild(xmlDoc.createElementNS(W_NS, "w:br"));
+                var t = xmlDoc.createElementNS(W_NS, "w:t");
+                t.setAttributeNS(XML_NS, "xml:space", "preserve");
+                t.textContent = ln;
+                r.appendChild(t);
+            });
+            p.appendChild(r);
+            tc.appendChild(p);
+            return tc;
+        }
+
+        var hdr = xmlDoc.createElementNS(W_NS, "w:tr");
+        hdr.appendChild(cell("SUB", 350, "1F4E79", true, "FFFFFF"));
+        hdr.appendChild(cell(req.Code, 550, "1F4E79", true, "FFFFFF"));
+        hdr.appendChild(cell("", 2900, "1F4E79", true, "FFFFFF"));
+        hdr.appendChild(cell(req.Name, 1200, "1F4E79", true, "FFFFFF"));
+        tbl.appendChild(hdr);
+
+        items.forEach(function (it, idx) {
+            var tr = xmlDoc.createElementNS(W_NS, "w:tr");
+            var bg = idx % 2 === 1 ? "F2F2F2" : "FFFFFF";
+            var feat = (it.PlatformOrFeature && it.PlatformOrFeature.trim()) ? it.PlatformOrFeature.trim() : it.Category;
+            tr.appendChild(cell(String(idx + 1), 350, bg, false, "16121F"));
+            tr.appendChild(cell(req.Code, 550, bg, false, "16121F"));
+            tr.appendChild(cell(it.Description || req.Name, 2900, bg, false, "16121F"));
+            tr.appendChild(cell(feat, 1200, bg, false, "16121F"));
+            tbl.appendChild(tr);
+        });
+        return tbl;
+    }
+
+    function createDrawingParagraph(xmlDoc, relId, pixelWidth, pixelHeight) {
+        var maxWidthEmu = 5550000;
+        var cx = Math.min(maxWidthEmu, Math.round(pixelWidth * 9525));
+        var cy = Math.max(1, Math.round((cx * pixelHeight) / pixelWidth));
+
+        var p = xmlDoc.createElementNS(W_NS, "w:p");
+        var pPr = xmlDoc.createElementNS(W_NS, "w:pPr");
+        var spacing = xmlDoc.createElementNS(W_NS, "w:spacing");
+        spacing.setAttributeNS(W_NS, "w:before", "120");
+        spacing.setAttributeNS(W_NS, "w:after", "160");
+        pPr.appendChild(spacing);
+        p.appendChild(pPr);
+
+        var r = xmlDoc.createElementNS(W_NS, "w:r");
+        var drawing = xmlDoc.createElementNS(W_NS, "w:drawing");
+        var inline = xmlDoc.createElementNS(WP_NS, "wp:inline");
+        inline.setAttribute("distT", "0");
+        inline.setAttribute("distB", "0");
+        inline.setAttribute("distL", "0");
+        inline.setAttribute("distR", "0");
+
+        var extent = xmlDoc.createElementNS(WP_NS, "wp:extent");
+        extent.setAttribute("cx", String(cx));
+        extent.setAttribute("cy", String(cy));
+        inline.appendChild(extent);
+
+        var docPr = xmlDoc.createElementNS(WP_NS, "wp:docPr");
+        docPr.setAttribute("id", "901");
+        docPr.setAttribute("name", "Cronograma Macro");
+        inline.appendChild(docPr);
+
+        var cNv = xmlDoc.createElementNS(WP_NS, "wp:cNvGraphicFramePr");
+        var locks = xmlDoc.createElementNS(A_NS, "a:graphicFrameLocks");
+        locks.setAttribute("noChangeAspect", "1");
+        cNv.appendChild(locks);
+        inline.appendChild(cNv);
+
+        var graphic = xmlDoc.createElementNS(A_NS, "a:graphic");
+        var gData = xmlDoc.createElementNS(A_NS, "a:graphicData");
+        gData.setAttribute("uri", "http://schemas.openxmlformats.org/drawingml/2006/picture");
+
+        var pic = xmlDoc.createElementNS(PIC_NS, "pic:pic");
+        var nvPicPr = xmlDoc.createElementNS(PIC_NS, "pic:nvPicPr");
+        var cNvPr = xmlDoc.createElementNS(PIC_NS, "pic:cNvPr");
+        cNvPr.setAttribute("id", "901");
+        cNvPr.setAttribute("name", "gantt_schedule.png");
+        nvPicPr.appendChild(cNvPr);
+        nvPicPr.appendChild(xmlDoc.createElementNS(PIC_NS, "pic:cNvPicPr"));
+        pic.appendChild(nvPicPr);
+
+        var blipFill = xmlDoc.createElementNS(PIC_NS, "pic:blipFill");
+        var blip = xmlDoc.createElementNS(A_NS, "a:blip");
+        blip.setAttributeNS(R_NS, "r:embed", relId);
+        blipFill.appendChild(blip);
+        var stretch = xmlDoc.createElementNS(A_NS, "a:stretch");
+        stretch.appendChild(xmlDoc.createElementNS(A_NS, "a:fillRect"));
+        blipFill.appendChild(stretch);
+        pic.appendChild(blipFill);
+
+        var spPr = xmlDoc.createElementNS(PIC_NS, "pic:spPr");
+        var xfrm = xmlDoc.createElementNS(A_NS, "a:xfrm");
+        var off = xmlDoc.createElementNS(A_NS, "a:off");
+        off.setAttribute("x", "0");
+        off.setAttribute("y", "0");
+        xfrm.appendChild(off);
+        var ext = xmlDoc.createElementNS(A_NS, "a:ext");
+        ext.setAttribute("cx", String(cx));
+        ext.setAttribute("cy", String(cy));
+        xfrm.appendChild(ext);
+        spPr.appendChild(xfrm);
+        var prstGeom = xmlDoc.createElementNS(A_NS, "a:prstGeom");
+        prstGeom.setAttribute("prst", "rect");
+        prstGeom.appendChild(xmlDoc.createElementNS(A_NS, "a:avLst"));
+        spPr.appendChild(prstGeom);
+        pic.appendChild(spPr);
+
+        gData.appendChild(pic);
+        graphic.appendChild(gData);
+        inline.appendChild(graphic);
+        drawing.appendChild(inline);
+        r.appendChild(drawing);
+        p.appendChild(r);
+        return p;
+    }
+
+    function renderMacroSchedulePng(doc, scheduleItems) {
+        if (typeof document === "undefined" || !document.createElement || !scheduleItems || !scheduleItems.length) {
+            return null;
+        }
+        var minMs = Infinity;
+        var maxMs = -Infinity;
+        scheduleItems.forEach(function (it) {
+            var s = new Date(it.startAt || it.startDate).getTime();
+            var e = new Date(it.finishAt || it.endDate).getTime();
+            if (Number.isFinite(s) && s < minMs) minMs = s;
+            if (Number.isFinite(e) && e > maxMs) maxMs = e;
+        });
+        if (!Number.isFinite(minMs) || !Number.isFinite(maxMs)) return null;
+
+        var weekMs = 7 * 86400000;
+        var rawWeeks = Math.max(1, Math.ceil((maxMs - minMs) / weekMs));
+        var totalWeeks = Math.max(12, Math.ceil(rawWeeks / 4) * 4);
+        var totalMonths = Math.ceil(totalWeeks / 4);
+
+        var rows = [];
+        (doc.Requirements || []).forEach(function (req) {
+            var reqActs = scheduleItems.filter(function (a) {
+                var rCode = a.requirementCode || (a.task && a.task.requirementCode) || "";
+                var aName = (a.activityName || (a.task && a.task.activityName) || "").toLowerCase();
+                return rCode.toLowerCase() === req.Code.toLowerCase() && aName !== "homologação" && aName !== "homologacao";
+            });
+            if (!reqActs.length) {
+                reqActs = scheduleItems.filter(function (a) {
+                    var rCode = a.requirementCode || (a.task && a.task.requirementCode) || "";
+                    return rCode.toLowerCase() === req.Code.toLowerCase();
+                });
+            }
+            if (reqActs.length) {
+                var rMin = Math.min.apply(null, reqActs.map(function (a) { return new Date(a.startAt || a.startDate).getTime(); }));
+                var rMax = Math.max.apply(null, reqActs.map(function (a) { return new Date(a.finishAt || a.endDate).getTime(); }));
+                rows.push({
+                    label: req.Code,
+                    startWeek: Math.max(1, Math.floor((rMin - minMs) / weekMs) + 1),
+                    endWeek: Math.max(1, Math.ceil((rMax - minMs + 3600000) / weekMs)),
+                    color: "#4B86CC"
+                });
+            }
+        });
+
+        var homActs = scheduleItems.filter(function (a) {
+            var aName = (a.activityName || (a.task && a.task.activityName) || "").toLowerCase();
+            return aName === "homologação" || aName === "homologacao";
+        });
+        if (homActs.length) {
+            var hMin = Math.min.apply(null, homActs.map(function (a) { return new Date(a.startAt || a.startDate).getTime(); }));
+            var hMax = Math.max.apply(null, homActs.map(function (a) { return new Date(a.finishAt || a.endDate).getTime(); }));
+            rows.push({
+                label: "Homologação",
+                startWeek: Math.max(1, Math.floor((hMin - minMs) / weekMs) + 1),
+                endWeek: Math.max(1, Math.ceil((hMax - minMs + 3600000) / weekMs)),
+                color: "#8CC63F"
+            });
+        }
+
+        if (!rows.length) return null;
+
+        var leftW = 190;
+        var pctW = 36;
+        var weekW = Math.max(26, Math.min(38, Math.floor(660 / totalWeeks)));
+        var headerH = 48;
+        var rowH = 30;
+        var width = leftW + pctW + totalWeeks * weekW + 4;
+        var height = headerH + rows.length * rowH + 8;
+
+        var canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = "#BFBFBF";
+        ctx.fillRect(0, 0, leftW + pctW, headerH);
+        ctx.fillRect(leftW + pctW, 0, totalWeeks * weekW, 24);
+
+        ctx.fillStyle = "#A5A5A5";
+        ctx.fillRect(leftW, 24, pctW + totalWeeks * weekW, 24);
+
+        ctx.fillStyle = "#111827";
+        ctx.font = "bold 12px Segoe UI, Arial, sans-serif";
+        ctx.fillText("REQUISITO", 12, 29);
+        ctx.fillText("%", leftW + 11, 41);
+
+        for (var m = 0; m < totalMonths; m++) {
+            var mx = leftW + pctW + m * 4 * weekW;
+            ctx.fillStyle = "#111827";
+            ctx.font = "bold 12px Segoe UI, Arial, sans-serif";
+            ctx.fillText("MÊS " + (m + 1), mx + 8, 17);
+            ctx.strokeStyle = "#9CA3AF";
+            ctx.beginPath();
+            ctx.moveTo(mx, 0);
+            ctx.lineTo(mx, height - 4);
+            ctx.stroke();
+        }
+
+        for (var w = 1; w <= totalWeeks; w++) {
+            var wx = leftW + pctW + (w - 1) * weekW;
+            ctx.fillStyle = "#111827";
+            ctx.font = "bold 11px Segoe UI, Arial, sans-serif";
+            ctx.fillText(String(w), wx + Math.max(4, Math.floor(weekW / 2) - 5), 41);
+            ctx.strokeStyle = "#E5E7EB";
+            ctx.beginPath();
+            ctx.moveTo(wx, headerH);
+            ctx.lineTo(wx, height - 4);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(leftW + pctW, headerH);
+        ctx.lineTo(leftW + pctW, height - 4);
+        ctx.stroke();
+
+        rows.forEach(function (r, idx) {
+            var ry = headerH + idx * rowH;
+            ctx.fillStyle = "#111827";
+            ctx.font = "bold 12px Segoe UI, Arial, sans-serif";
+            ctx.fillText(r.label, 12, ry + 20);
+
+            var bx = leftW + pctW + (r.startWeek - 1) * weekW + 1;
+            var bw = Math.max(weekW - 2, (r.endWeek - r.startWeek + 1) * weekW - 2);
+            ctx.fillStyle = r.color;
+            ctx.fillRect(bx, ry + 3, bw, rowH - 6);
+        });
+
+        var dataUrl = canvas.toDataURL("image/png");
+        var b64 = dataUrl.split(",")[1] || "";
+        return {
+            base64: b64,
+            bytes: base64ToBytes(b64),
+            width: width,
+            height: height
+        };
+    }
+
+    function buildScheduleItemsForDoc(doc, scenarioResult) {
+        if (!DynamicsFitGap.Schedule || !DynamicsFitGap.Schedule.calculateSchedule) {
+            return [];
+        }
+        var startParts = String(doc.ScheduleStartDate || "").substring(0, 10).split("-");
+        var startAt = startParts.length === 3
+            ? new Date(Number(startParts[0]), Number(startParts[1]) - 1, Number(startParts[2]), 9, 0, 0, 0)
+            : new Date();
+        var workHrs = Number(doc.Settings.WorkHoursPerDay || 8);
+        var profMap = {};
+        doc.Settings.ProfessionalProfiles.forEach(function (p) { profMap[p.Name.toLowerCase()] = p; });
+        var assignMap = {};
+        doc.ActivityAssignments.forEach(function (a) { assignMap[a.RequirementCode.toLowerCase() + "\0" + a.ActivityName.toLowerCase()] = a; });
+
+        var tasks = [];
+        doc.Requirements.forEach(function (req, rIdx) {
+            doc.Settings.Activities.forEach(function (act, aIdx) {
+                var hrs = scenarioResult.requirementActivityHours[req.Code + "\0" + act.Name] || 0;
+                if (hrs <= 0) return;
+                var asg = assignMap[req.Code.toLowerCase() + "\0" + act.Name.toLowerCase()];
+                var profName = (asg && asg.ProfessionalProfile) || act.Name;
+                var prof = profMap[profName.toLowerCase()];
+                tasks.push({
+                    estimateId: req.Code + "-" + act.Name,
+                    requirementId: req.Code,
+                    requirementCode: req.Code,
+                    requirementOrder: rIdx + 1,
+                    activityName: act.Name,
+                    activityType: act.Name,
+                    activityOrder: aIdx + 1,
+                    profileId: profName.toLowerCase(),
+                    profileName: profName,
+                    capacity: prof ? Math.max(1, prof.ParallelCapacity) : 1,
+                    dailyHours: workHrs,
+                    hours: hrs
+                });
+            });
+        });
+
+        var holidayDates = (doc.Settings.Holidays || []).map(function (h) { return String(h.Date || h.date).substring(0, 10); });
+        return DynamicsFitGap.Schedule.calculateSchedule(startAt, tasks, holidayDates).map(function (it) {
+            return {
+                requirementCode: it.task.requirementCode,
+                activityName: it.task.activityName,
+                profileName: it.task.profileName,
+                hours: it.task.hours,
+                startAt: it.startAt,
+                finishAt: it.finishAt,
+                parallelGroup: it.parallelGroup
+            };
+        });
+    }
+
+    function enableFieldUpdates(xmlDoc) {
+        var root = xmlDoc.documentElement;
+        if (!root) return;
+        Array.from(root.getElementsByTagNameNS(W_NS, "updateFields")).forEach(function (el) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        });
+        var upd = xmlDoc.createElementNS(W_NS, "w:updateFields");
+        upd.setAttributeNS(W_NS, "w:val", "true");
+        var shapeDef = root.getElementsByTagNameNS(W_NS, "hdrShapeDefaults")[0];
+        if (shapeDef) {
+            root.insertBefore(upd, shapeDef);
+        } else {
+            root.appendChild(upd);
+        }
+    }
+
+    function extractAssignedStrings(jsSource) {
+        DynamicsFitGap.Templates = DynamicsFitGap.Templates || {};
+        var re = /DynamicsFitGap\.Templates\.(logoWhiteBase64|technicalDocxBase64|commercialDocxBase64)\s*=\s*['"]([^'"]+)['"]/g;
+        var m;
+        var count = 0;
+        while ((m = re.exec(jsSource)) !== null) {
+            DynamicsFitGap.Templates[m[1]] = m[2];
+            count++;
+        }
+        return count;
+    }
+
+    async function ensureTemplateLoaded(propName, webResourceName, fileNameLabel) {
+        DynamicsFitGap.Templates = DynamicsFitGap.Templates || {};
+        if (DynamicsFitGap.Templates[propName]) {
+            return DynamicsFitGap.Templates[propName];
+        }
+
+        // Fallback 1: direct HTTP fetch across candidate WebResource paths
+        if (typeof fetch === "function" && typeof window !== "undefined" && window.location) {
+            var origin = window.location.origin || "";
+            var candidates = [webResourceName];
+            if (origin && origin !== "null" && origin.indexOf("http") === 0) {
+                candidates.push(origin + "/WebResources/" + webResourceName);
+            }
+            for (var i = 0; i < candidates.length; i++) {
+                try {
+                    var resp = await fetch(candidates[i], { credentials: "same-origin", cache: "no-cache" });
+                    if (resp && resp.ok) {
+                        var txt = await resp.text();
+                        extractAssignedStrings(txt);
+                        if (DynamicsFitGap.Templates[propName]) {
+                            return DynamicsFitGap.Templates[propName];
+                        }
+                    }
+                } catch (_e) {}
+            }
+        }
+
+        // Fallback 2: Dataverse OData webresourceset query (works in UCI, iframe, or standalone)
+        try {
+            var xrm = typeof DynamicsFitGap.getXrm === "function" ? DynamicsFitGap.getXrm() : null;
+            if (xrm && xrm.WebApi && typeof xrm.WebApi.retrieveMultipleRecords === "function") {
+                var res = await xrm.WebApi.retrieveMultipleRecords(
+                    "webresource",
+                    "?$select=content&$filter=name eq '" + webResourceName + "'&$top=1"
+                );
+                var rec = res && res.entities && res.entities[0];
+                if (rec && rec.content) {
+                    var rawBytes = base64ToBytes(rec.content);
+                    var jsText = new TextDecoder("utf-8").decode(rawBytes);
+                    extractAssignedStrings(jsText);
+                    if (DynamicsFitGap.Templates[propName]) {
+                        return DynamicsFitGap.Templates[propName];
+                    }
+                }
+            }
+        } catch (_e2) {}
+
+        throw new Error("O modelo oficial " + fileNameLabel + " não está carregado nesta página.");
+    }
+
+    async function createTechnicalDocxBytes(rawDoc) {
+        await ensureTemplateLoaded("technicalDocxBase64", "atos_TechTemplate.js", "TechnicalProposalTemplate.docx");
+        var engine = DynamicsFitGap.Engine;
+        var calc = engine.calculateProjectScenarios(rawDoc);
+        var doc = calc.document;
+        var avg = calc.average;
+        var scheduleItems = buildScheduleItemsForDoc(doc, avg);
+        var macroPng = renderMacroSchedulePng(doc, scheduleItems);
+
+        var templateZip = base64ToBytes(DynamicsFitGap.Templates.technicalDocxBase64);
+        var entries = readZipCentralDirectory(templateZip);
+        var docEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/document.xml"; });
+        var settingsEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/settings.xml"; });
+        var relsEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/_rels/document.xml.rels"; });
+
+        var xmlDoc = parseXml(await readEntryText(docEntry));
+        var body = xmlDoc.getElementsByTagNameNS(W_NS, "body")[0];
+        var code = (doc.ProposalCode || "").trim();
+        var projName = (doc.Name || "Projeto").trim();
+        var client = (doc.Client || "Cliente").trim() || "Cliente";
+
+        var coverTitle = findParagraph(body, function (t) {
+            return t.toLowerCase().indexOf("aodxxxx.ano") >= 0;
+        }, true);
+        setParagraphText(xmlDoc, coverTitle, [code, projName].filter(Boolean).join(" - ") || projName);
+
+        var objHeading = findParagraph(body, function (t) { return t.toLowerCase() === "objetivo"; }, false);
+        var objBody = objHeading ? nextTextParagraph(objHeading) : null;
+        if (objBody) {
+            setParagraphText(xmlDoc, objBody, resolveProposalField(doc, "Objective"));
+        }
+
+        var solHeading = findParagraph(body, function (t) { return t.toLowerCase() === "solução técnica"; }, false);
+        if (solHeading && objBody) {
+            var solBody = objBody.cloneNode(true);
+            setParagraphText(xmlDoc, solBody, resolveProposalField(doc, "Scope"));
+            solHeading.insertAdjacentElement("afterend", solBody);
+        }
+
+        var initialTables = directChildren(body, "tbl");
+        var hoursTable = initialTables[0];
+
+        var descHeading = findParagraph(body, function (t) { return t.toLowerCase().startsWith("descritivo técnico"); }, false);
+        var hoursHeading = findParagraph(body, function (t) { return t.toLowerCase() === "distribuição de horas"; }, false);
+        if (descHeading && hoursHeading) {
+            var rqHeadingTemplate = findParagraph(body, function (t) { return t.toLowerCase().startsWith("rq-"); }, false) || nextTextParagraph(descHeading);
+            var detailTemplate = rqHeadingTemplate ? nextTextParagraph(rqHeadingTemplate) : nextTextParagraph(descHeading);
+            var headingClone = rqHeadingTemplate ? rqHeadingTemplate.cloneNode(true) : descHeading.cloneNode(true);
+            var detailClone = detailTemplate ? detailTemplate.cloneNode(true) : headingClone.cloneNode(true);
+
+            var toRemove = [];
+            for (var cur = descHeading.nextElementSibling; cur && cur !== hoursHeading; cur = cur.nextElementSibling) {
+                toRemove.push(cur);
+            }
+            toRemove.forEach(function (el) { body.removeChild(el); });
+
+            var anchor = descHeading;
+            doc.Requirements.forEach(function (req) {
+                var h = headingClone.cloneNode(true);
+                setParagraphText(xmlDoc, h, req.Code + " – " + req.Name);
+                anchor.insertAdjacentElement("afterend", h);
+                anchor = h;
+
+                var reqItems = doc.Items.filter(function (it) {
+                    return String(it.RequirementCode || "").toLowerCase() === req.Code.toLowerCase();
+                });
+                var bullets = reqItems.map(function (it) { return (it.Description || "").trim(); }).filter(Boolean);
+                if (!bullets.length) bullets.push(req.Name);
+
+                bullets.forEach(function (bText) {
+                    var dp = detailClone.cloneNode(true);
+                    setParagraphText(xmlDoc, dp, "• " + bText);
+                    anchor.insertAdjacentElement("afterend", dp);
+                    anchor = dp;
+                });
+
+                if (reqItems.length) {
+                    var fgTbl = buildFitGapRequirementTable(xmlDoc, req, reqItems);
+                    anchor.insertAdjacentElement("afterend", fgTbl);
+                    anchor = fgTbl;
+                }
+            });
+        }
+
+        if (hoursTable) {
+            var hRows = directChildren(hoursTable, "tr");
+            if (hRows.length >= 3) {
+                var actRowTpl = hRows[1].cloneNode(true);
+                var safetyRowTpl = hRows[hRows.length - 2].cloneNode(true);
+                var totalRowTpl = hRows[hRows.length - 1].cloneNode(true);
+                hRows.slice(1).forEach(function (r) { hoursTable.removeChild(r); });
+
+                var asgLookup = {};
+                doc.ActivityAssignments.forEach(function (a) {
+                    asgLookup[a.RequirementCode.toLowerCase() + "\0" + a.ActivityName.toLowerCase()] = a;
+                });
+
+                doc.Settings.Activities.forEach(function (act) {
+                    var byProfile = {};
+                    doc.Requirements.forEach(function (req) {
+                        var hrs = avg.requirementActivityHours[req.Code + "\0" + act.Name] || 0;
+                        if (hrs <= 0) return;
+                        var asg = asgLookup[req.Code.toLowerCase() + "\0" + act.Name.toLowerCase()];
+                        var pName = (asg && asg.ProfessionalProfile) || "A definir";
+                        byProfile[pName] = (byProfile[pName] || 0) + hrs;
+                    });
+                    Object.keys(byProfile).sort().forEach(function (pName) {
+                        var tr = actRowTpl.cloneNode(true);
+                        setRowCells(xmlDoc, tr, [act.Name, formatHoursClock(byProfile[pName]), pName, "São Paulo"]);
+                        hoursTable.appendChild(tr);
+                    });
+                });
+
+                var sRow = safetyRowTpl.cloneNode(true);
+                setRowCells(xmlDoc, sRow, ["Coef. Segurança", formatHoursClock(avg.safetyHours), "Proporcional", ""]);
+                hoursTable.appendChild(sRow);
+
+                var tRow = totalRowTpl.cloneNode(true);
+                setRowCells(xmlDoc, tRow, ["TOTAL", formatHoursClock(avg.roundedTotalHours), "—", "—"]);
+                hoursTable.appendChild(tRow);
+            }
+        }
+
+        replaceBulletList(xmlDoc, body, "Fora do Escopo", "Premissas e Considerações", splitLines(resolveProposalField(doc, "OutOfScope")));
+        replaceBulletList(xmlDoc, body, "Premissas e Considerações", "Matriz de Responsabilidades", splitLines(resolveProposalField(doc, "Assumptions")));
+        replaceBulletList(xmlDoc, body, "Responsabilidade do Cliente", "Responsabilidade Semantix", splitLines(resolveProposalField(doc, "Responsibilities")));
+        replaceBulletList(xmlDoc, body, "Riscos", "Prazo de Validade da Proposta", splitLines(resolveProposalField(doc, "Risks")));
+
+        var matrixTable = directChildren(body, "tbl").find(function (tbl) {
+            var r0 = directChildren(tbl, "tr")[0];
+            return r0 && paragraphText(r0).toLowerCase().indexOf("semantix") >= 0;
+        });
+        if (matrixTable) {
+            var mCells = directChildren(directChildren(matrixTable, "tr")[0], "tc");
+            if (mCells.length >= 3) {
+                var pClient = directChildren(mCells[2], "p")[0];
+                setParagraphText(xmlDoc, pClient, client);
+            }
+        }
+
+        var clientRespHeading = findParagraph(body, function (t) { return t.toLowerCase() === "responsabilidade do cliente"; }, false);
+        setParagraphText(xmlDoc, clientRespHeading, "Responsabilidade " + client);
+
+        var macroPara = findParagraph(body, function (t) { return t.toLowerCase() === "cronograma macro"; }, false);
+        if (macroPara) {
+            var macroTpl = macroPara.cloneNode(true);
+            var delivLines = splitLines(resolveProposalField(doc, "Deliverables"));
+            var delivAnchor = macroPara;
+            if (delivLines.length) {
+                setParagraphText(xmlDoc, macroPara, delivLines[0]);
+                for (var di = 1; di < delivLines.length; di++) {
+                    var dp2 = macroTpl.cloneNode(true);
+                    setParagraphText(xmlDoc, dp2, delivLines[di]);
+                    delivAnchor.insertAdjacentElement("afterend", dp2);
+                    delivAnchor = dp2;
+                }
+            }
+            var schedHeading = macroTpl.cloneNode(true);
+            setParagraphText(xmlDoc, schedHeading, "Cronograma Macro");
+            delivAnchor.insertAdjacentElement("afterend", schedHeading);
+            var schedAnchor = schedHeading;
+
+            if (macroPng && macroPng.bytes.length > 0) {
+                var drawP = createDrawingParagraph(xmlDoc, "rIdGantt", macroPng.width, macroPng.height);
+                schedAnchor.insertAdjacentElement("afterend", drawP);
+                schedAnchor = drawP;
+            }
+
+            if (hoursTable && scheduleItems.length > 0) {
+                var sTable = hoursTable.cloneNode(true);
+                var sRows = directChildren(sTable, "tr");
+                var sTpl = sRows[1].cloneNode(true);
+                sRows.slice(1).forEach(function (r) { sTable.removeChild(r); });
+                setRowCells(xmlDoc, sRows[0], ["RQ", "Atividade", "Início", "Término"]);
+                scheduleItems.forEach(function (si) {
+                    var sr = sTpl.cloneNode(true);
+                    setRowCells(xmlDoc, sr, [
+                        si.requirementCode,
+                        si.activityName,
+                        formatShortDatePtBr(si.startAt),
+                        formatShortDatePtBr(si.finishAt)
+                    ]);
+                    sTable.appendChild(sr);
+                });
+                schedAnchor.insertAdjacentElement("afterend", sTable);
+            }
+        }
+
+        var validityDays = doc.ProposalDetails.UseDefaultValidityDays ? 30 : (doc.ProposalDetails.ValidityDays || 30);
+        var valPara = findParagraph(body, function (t) { return t.toLowerCase().startsWith("a presente proposta é válida"); }, false);
+        setParagraphText(xmlDoc, valPara, "A presente Proposta é válida por " + validityDays + " dias.");
+
+        var datePara = findParagraph(body, function (t) { return t.toLowerCase().startsWith("são paulo,"); }, false);
+        setParagraphText(xmlDoc, datePara, "São Paulo, " + formatLongDatePtBr(new Date()) + ".");
+
+        var accPara = findParagraph(body, function (t) { return t.indexOf("Pela Semantix") >= 0; }, false);
+        setParagraphText(xmlDoc, accPara, "Por " + client + "     Pela Semantix,");
+
+        var newDocEntry = await makeZipEntryFromBytes("word/document.xml", serializeXml(xmlDoc), true);
+        var newSettingsEntry = null;
+        if (settingsEntry) {
+            var setXml = parseXml(await readEntryText(settingsEntry));
+            enableFieldUpdates(setXml);
+            newSettingsEntry = await makeZipEntryFromBytes("word/settings.xml", serializeXml(setXml), true);
+        }
+        var newRelsEntry = null;
+        if (relsEntry && macroPng && macroPng.bytes.length > 0) {
+            var relsXml = parseXml(await readEntryText(relsEntry));
+            var relsRoot = relsXml.documentElement;
+            var pkgNs = relsRoot.namespaceURI;
+            Array.from(relsRoot.children).forEach(function (ch) {
+                if ((ch.getAttribute("Id") || "").toLowerCase() === "ridgantt") {
+                    relsRoot.removeChild(ch);
+                }
+            });
+            var rel = relsXml.createElementNS(pkgNs, "Relationship");
+            rel.setAttribute("Id", "rIdGantt");
+            rel.setAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image");
+            rel.setAttribute("Target", "media/gantt_schedule.png");
+            relsRoot.appendChild(rel);
+            newRelsEntry = await makeZipEntryFromBytes("word/_rels/document.xml.rels", serializeXml(relsXml), true);
+        }
+
+        var outEntries = [];
+        for (var idx = 0; idx < entries.length; idx++) {
+            var existing = entries[idx];
+            var lname = existing.name.toLowerCase();
+            if (lname === "word/media/gantt_schedule.png") continue;
+            if (lname === "word/document.xml") outEntries.push(newDocEntry);
+            else if (lname === "word/settings.xml" && newSettingsEntry) outEntries.push(newSettingsEntry);
+            else if (lname === "word/_rels/document.xml.rels" && newRelsEntry) outEntries.push(newRelsEntry);
+            else outEntries.push(existing);
+        }
+        if (macroPng && macroPng.bytes.length > 0) {
+            outEntries.push(await makeZipEntryFromBytes("word/media/gantt_schedule.png", macroPng.bytes, false));
+        }
+
+        return writeZipPackage(outEntries);
+    }
+
+    async function createCommercialDocxBytes(rawDoc) {
+        await ensureTemplateLoaded("commercialDocxBase64", "atos_CommTemplate.js", "CommercialProposalTemplate.docx");
+        var engine = DynamicsFitGap.Engine;
+        var calc = engine.calculateProjectScenarios(rawDoc);
+        var doc = calc.document;
+        var avg = calc.average;
+        var scheduleItems = buildScheduleItemsForDoc(doc, avg);
+
+        var templateZip = base64ToBytes(DynamicsFitGap.Templates.commercialDocxBase64);
+        var entries = readZipCentralDirectory(templateZip);
+        var docEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/document.xml"; });
+        var settingsEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/settings.xml"; });
+        var coreEntry = entries.find(function (e) { return e.name.toLowerCase() === "docprops/core.xml"; });
+
+        var xmlDoc = parseXml(await readEntryText(docEntry));
+        var body = xmlDoc.getElementsByTagNameNS(W_NS, "body")[0];
+
+        var code = (doc.ProposalCode || "").trim() || "AODXXXX.ANO";
+        var projectName = (doc.Name || "").trim() || "Projeto";
+        var client = (doc.Client || "").trim() || "Cliente";
+        var validity = doc.ProposalDetails.UseDefaultValidityDays ? 30 : (doc.ProposalDetails.ValidityDays || 30);
+
+        var coverSubtitle = findParagraph(body, function (t) { return t.toLowerCase().startsWith("aodxxxx.ano"); }, true);
+        setParagraphText(xmlDoc, coverSubtitle, code + " - " + projectName);
+
+        var scopeP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("todas as atividades descritas"); }, true);
+        setParagraphText(xmlDoc, scopeP,
+            "Esta proposta comercial apresenta os valores e condições dos serviços para o projeto " + code + " - " + projectName +
+            ", destinado a " + client + ". O escopo considerado é: " + resolveProposalField(doc, "Scope") +
+            " O detalhamento funcional e técnico está descrito na proposta técnica correspondente.");
+
+        var valP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("a presente proposta tem validade"); }, true);
+        setParagraphText(xmlDoc, valP,
+            "A presente proposta tem validade de " + validity + " dias a partir de sua emissão, podendo ser prorrogada mediante acordo por escrito entre as Partes.");
+
+        var estText = findParagraph(body, function (t) { return t.toLowerCase().startsWith("abaixo, temos um resumo dos valores"); }, true);
+        setParagraphText(xmlDoc, estText,
+            "A seguir, apresenta-se a estimativa comercial do projeto " + code + " - " + projectName +
+            ", calculada com base no esforço e nos parâmetros desta estimativa.");
+
+        var safety = doc.Settings.SafetyCoefficient;
+        var additional = doc.Settings.AdditionalChargePercent;
+        var margin = doc.Settings.MarginPercent;
+        var tax = doc.Settings.TaxPercent;
+        var multBeforeTax = (1 + safety) * (1 + additional) * (1 + margin);
+        var priceBeforeTax = avg.baseCost * multBeforeTax;
+        var taxAmount = avg.estimatedPrice - priceBeforeTax;
+
+        var priceP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("serviços profissionais (sem impostos"); }, true);
+        setParagraphText(xmlDoc, priceP,
+            "Serviços profissionais (sem impostos, com segurança, adicional e margem): " + formatMoney(priceBeforeTax));
+
+        var factorsP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("composição financeira:"); }, true);
+        setParagraphText(xmlDoc, factorsP,
+            "Esforço estimado: " + formatHoursDecimal(avg.subtotalHours) + " | Coeficiente de segurança: " + formatPercent(safety) +
+            " | Adicional: " + formatPercent(additional) + " | Margem: " + formatPercent(margin) +
+            " | Tributos: " + formatPercent(tax) + " (" + formatMoney(taxAmount) + ")");
+
+        var totalP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("total:"); }, true);
+        setParagraphText(xmlDoc, totalP, "Total dos serviços com impostos: " + formatMoney(avg.estimatedPrice));
+
+        var sustP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("sustentação de 12 meses"); }, true);
+        if (sustP && sustP.parentNode) sustP.parentNode.removeChild(sustP);
+
+        var compIntro = findParagraph(body, function (t) { return t.toLowerCase().startsWith("composição dos serviços por perfil"); }, true);
+        setParagraphText(xmlDoc, compIntro, "A composição dos serviços por perfil profissional está detalhada a seguir:");
+
+        var allTables = Array.from(body.getElementsByTagNameNS(W_NS, "tbl"));
+        var profileTable = allTables[allTables.length - 1];
+        if (profileTable) {
+            var pRows = directChildren(profileTable, "tr");
+            if (pRows.length >= 2) {
+                var pRowTpl = pRows[1].cloneNode(true);
+                setRowCells(xmlDoc, pRows[0], ["Perfil", "Horas", "Tarifa/h", "Custo base", "Subtotal", "Impostos", "Total"]);
+                pRows.slice(1).forEach(function (r) { profileTable.removeChild(r); });
+
+                var profRates = {};
+                doc.Settings.ProfessionalProfiles.forEach(function (p) { profRates[p.Name.toLowerCase()] = p.HourlyRate; });
+                var keys = Object.keys(avg.profileHours).filter(function (k) { return avg.profileHours[k] > 0; }).sort();
+
+                if (!keys.length) {
+                    var emptyRow = pRowTpl.cloneNode(true);
+                    setRowCells(xmlDoc, emptyRow, ["Sem esforço", formatHoursDecimal(0), formatMoney(0), formatMoney(0), formatMoney(0), formatMoney(0), formatMoney(0)]);
+                    profileTable.appendChild(emptyRow);
+                } else {
+                    keys.forEach(function (k) {
+                        var hrs = avg.profileHours[k];
+                        var bCost = avg.profileCosts[k] || 0;
+                        var sub = bCost * multBeforeTax;
+                        var tot = tax < 1 ? (sub / (1 - tax)) : 0;
+                        var tAmt = tot - sub;
+                        var rate = profRates[k.toLowerCase()] !== undefined ? profRates[k.toLowerCase()] : (hrs > 0 ? bCost / hrs : 0);
+                        var row = pRowTpl.cloneNode(true);
+                        setRowCells(xmlDoc, row, [k, formatHoursDecimal(hrs), formatMoney(rate), formatMoney(bCost), formatMoney(sub), formatMoney(tAmt), formatMoney(tot)]);
+                        profileTable.appendChild(row);
+                    });
+                }
+            }
+        }
+
+        var startStr = formatShortDatePtBr(doc.ScheduleStartDate);
+        var finishStr = scheduleItems.length
+            ? formatShortDatePtBr(new Date(Math.max.apply(null, scheduleItems.map(function (s) { return s.finishAt.getTime(); }))))
+            : "a definir";
+        var durP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("o prazo de duração do contrato"); }, true);
+        setParagraphText(xmlDoc, durP,
+            "O prazo de duração do contrato considera o cronograma apresentado na proposta técnica, com início previsto em " + startStr +
+            " e conclusão prevista em " + finishStr + ". A Semantix se reserva ao direito de iniciar o projeto após 30 dias da aprovação desta proposta comercial para a alocação do time necessário para tal.");
+
+        var billP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("o faturamento será realizado"); }, true);
+        setParagraphText(xmlDoc, billP, resolveProposalField(doc, "BillingMilestones"));
+
+        var payP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("os pagamentos deverão ser realizados"); }, true);
+        setParagraphText(xmlDoc, payP, resolveProposalField(doc, "PaymentTerms"));
+
+        var val2P = findParagraph(body, function (t) { return t.toLowerCase().startsWith("a presente proposta é válida conforme disposições"); }, true);
+        setParagraphText(xmlDoc, val2P,
+            "A presente Proposta é válida por " + validity + " dias, conforme as condições comerciais e técnicas nela apresentadas.");
+
+        var accDateP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("são paulo,"); }, true);
+        setParagraphText(xmlDoc, accDateP, "São Paulo, " + formatLongDatePtBr(new Date()) + ".");
+
+        var contractP = findParagraph(body, function (t) { return t.toLowerCase().startsWith("o contrato será elaborado de acordo com a proposta técnica"); }, true);
+        setParagraphText(xmlDoc, contractP,
+            "O Contrato será elaborado de acordo com a Proposta Técnica \"" + code + " - " + projectName + " - Proposta Técnica\", " +
+            "Proposta Comercial \"" + code + " - " + projectName + " - Proposta Comercial\" e os Termos e Condições Gerais de Contratação, " +
+            "os quais integram a presente Carta de Aceite e foram apresentados à " + client + ".");
+
+        Array.from(body.getElementsByTagNameNS(W_NS, "p")).forEach(function (p) {
+            var txt = paragraphText(p);
+            var replaced = txt
+                .split("AODXXXX.ANO").join(code)
+                .split("Nome do Projeto").join(projectName)
+                .split("SEMANTIX").join(client);
+            if (replaced !== txt) {
+                setParagraphText(xmlDoc, p, replaced);
+            }
+        });
+
+        var newDocEntry = await makeZipEntryFromBytes("word/document.xml", serializeXml(xmlDoc), true);
+        var newSettingsEntry = null;
+        if (settingsEntry) {
+            var setXml = parseXml(await readEntryText(settingsEntry));
+            enableFieldUpdates(setXml);
+            newSettingsEntry = await makeZipEntryFromBytes("word/settings.xml", serializeXml(setXml), true);
+        }
+        var newCoreEntry = null;
+        if (coreEntry) {
+            var coreXml = parseXml(await readEntryText(coreEntry));
+            var cRoot = coreXml.documentElement;
+            function setProp(ns, local, prefix, val) {
+                var el = cRoot.getElementsByTagNameNS(ns, local)[0];
+                if (!el) {
+                    el = coreXml.createElementNS(ns, prefix + ":" + local);
+                    cRoot.appendChild(el);
+                }
+                el.textContent = val;
+            }
+            setProp(DC_NS, "title", "dc", "Proposta Comercial - " + code + " - " + projectName);
+            setProp(DC_NS, "subject", "dc", "Proposta comercial para " + client);
+            setProp(DC_NS, "creator", "dc", "Semantix");
+            setProp(CP_NS, "lastModifiedBy", "cp", "Semantix");
+            var nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+            setProp(DCTERMS_NS, "created", "dcterms", nowIso);
+            setProp(DCTERMS_NS, "modified", "dcterms", nowIso);
+            newCoreEntry = await makeZipEntryFromBytes("docProps/core.xml", serializeXml(coreXml), true);
+        }
+
+        var outEntries = entries.map(function (existing) {
+            var lname = existing.name.toLowerCase();
+            if (lname === "word/document.xml") return newDocEntry;
+            if (lname === "word/settings.xml" && newSettingsEntry) return newSettingsEntry;
+            if (lname === "docprops/core.xml" && newCoreEntry) return newCoreEntry;
+            return existing;
+        });
+
+        return writeZipPackage(outEntries);
+    }
+
+    return {
+        renderMacroSchedulePng: renderMacroSchedulePng,
+        buildScheduleItemsForDoc: buildScheduleItemsForDoc,
+        createTechnicalDocxBytes: createTechnicalDocxBytes,
+        createCommercialDocxBytes: createCommercialDocxBytes,
+        bytesToBase64: bytesToBase64
+    };
+}());

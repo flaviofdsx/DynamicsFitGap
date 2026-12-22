@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SdkMessageProcessingStep Name="DynamicsFitGap.Plugins.ScheduleRecalculationPlugin: Delete of atos_requisito" SdkMessageProcessingStepId="{901b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c06}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SdkMessageId>{a1bdbb1b-ea3e-db11-86a7-000a3a5473e8}</SdkMessageId>
+  <PluginTypeName>DynamicsFitGap.Plugins.ScheduleRecalculationPlugin, DynamicsFitGap.Plugins, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d56b99874cb3c3fd</PluginTypeName>
+  <PluginTypeId>8b1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4e</PluginTypeId>
+  <PrimaryEntity>atos_requisito</PrimaryEntity>
+  <AsyncAutoDelete>0</AsyncAutoDelete>
+  <Description>DynamicsFitGap.Plugins.ScheduleRecalculationPlugin: Delete of atos_requisito</Description>
+  <FilteringAttributes></FilteringAttributes>
+  <InvocationSource>-1</InvocationSource>
+  <Mode>0</Mode>
+  <Rank>1</Rank>
+  <EventHandlerTypeCode>4602</EventHandlerTypeCode>
+  <Stage>40</Stage>
+  <IsCustomizable>1</IsCustomizable>
+  <IsHidden>0</IsHidden>
+  <SupportedDeployment>0</SupportedDeployment>
+  <IntroducedVersion>1.8</IntroducedVersion>
+  <Images>
+    <Image EntityAlias="PreImage" Name="PreImage" SdkMessageProcessingStepImageId="{911b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c06}">
+      <ImageType>0</ImageType>
+      <MessagePropertyName>Target</MessagePropertyName>
+      <Attributes>atos_projeto</Attributes>
+      <IsCustomizable>1</IsCustomizable>
+    </Image>
+  </Images>
+</SdkMessageProcessingStep>

@@ -1,0 +1,955 @@
+﻿Screen1 As screen:
+    Fill: =RGBA(251, 250, 253, 1)
+
+    lblSidebarBg As label:
+        Fill: =RGBA(18, 4, 42, 1)
+        Text: =""
+        X: =0
+        Y: =0
+        Width: =236
+        Height: =768
+
+    htmlBrandHeader As htmlViewer:
+        HtmlText: |-
+            ="<div style='text-align:center;font-family:Segoe UI,Arial,sans-serif;color:#fff;padding:8px 0 0;'>" &
+            "<svg width='68' height='64' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'>" &
+            "<polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#ffffff' stroke-width='5' fill='none'/>" &
+            "<line x1='22' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3.5'/>" &
+            "<line x1='78' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3.5'/>" &
+            "<line x1='4' y1='34' x2='96' y2='34' stroke='#ffffff' stroke-width='3.5'/>" &
+            "<line x1='36' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/>" &
+            "<line x1='64' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/>" &
+            "<line x1='50' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3'/>" &
+            "<line x1='50' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3'/>" &
+            "</svg>" &
+            "<div style='font-size:21px;font-weight:700;letter-spacing:3px;margin-top:6px;'>SEMANTIX</div>" &
+            "<div style='font-size:10.5px;font-weight:700;letter-spacing:0.8px;color:#e9dcff;margin-top:5px;'>DYNAMICS FIT-GAP STUDIO</div>" &
+            "</div>"
+        X: =8
+        Y: =12
+        Width: =220
+        Height: =148
+
+    btnNav01 As button:
+        Text: ="01     Visão geral"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "OVERVIEW", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "OVERVIEW", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "OVERVIEW")
+        X: =18
+        Y: =174
+        Width: =200
+        Height: =44
+
+    btnNav02 As button:
+        Text: ="02     Fit-Gap"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "FITGAP", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "FITGAP", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "FITGAP")
+        X: =18
+        Y: =224
+        Width: =200
+        Height: =44
+
+    btnNav03 As button:
+        Text: ="03     Equipe por RQ"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "TEAM", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "TEAM", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "TEAM")
+        X: =18
+        Y: =274
+        Width: =200
+        Height: =44
+
+    btnNav04 As button:
+        Text: ="04     Parâmetros"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "SETTINGS", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "SETTINGS", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "SETTINGS")
+        X: =18
+        Y: =324
+        Width: =200
+        Height: =44
+
+    btnNav05 As button:
+        Text: ="05     Propostas"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "PROPOSAL", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "PROPOSAL", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "PROPOSAL")
+        X: =18
+        Y: =374
+        Width: =200
+        Height: =44
+
+    btnNav06 As button:
+        Text: ="06     Cronograma"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "SCHEDULE", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "SCHEDULE", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "SCHEDULE")
+        X: =18
+        Y: =424
+        Width: =200
+        Height: =44
+
+    lblSidebarFooter As label:
+        Text: ="AI  /  CRM DYNAMICS"
+        Align: =Align.Center
+        Color: =RGBA(127, 240, 255, 1)
+        FontWeight: =FontWeight.Bold
+        Size: =8.5
+        X: =0
+        Y: =724
+        Width: =236
+        Height: =32
+
+    btnTopNew As button:
+        Text: ="Novo"
+        Fill: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(244, 241, 250, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: |-
+            =Set(varProjName, "Nova estimativa");
+            Set(varClientName, "");
+            Set(varProposalCode, "");
+            Clear(colRequirements);
+            Clear(colItems);
+            Set(varStatus, "Novo projeto criado.")
+        X: =254
+        Y: =10
+        Width: =74
+        Height: =32
+
+    btnTopLoadMarketing As button:
+        Text: ="Exemplo Marketing"
+        Fill: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(244, 241, 250, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: |-
+            =Set(varProjName, "Marketing");
+            Set(varClientName, "Volkwagen");
+            Set(varProposalCode, "19998");
+            Set(varSafetyPct, 40);
+            Set(varMarginPct, 35);
+            Set(varAdditionalPct, 5);
+            Set(varTaxPct, 11.05);
+            ClearCollect(
+                colRequirements,
+                { Code: "RQ-01", Title: "Setup" },
+                { Code: "RQ-02", Title: "Levantamento" },
+                { Code: "RQ-03", Title: "Oferta dev" }
+            );
+            ClearCollect(
+                colItems,
+                { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
+                { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+                { ReqCode: "RQ-01", Description: "Dashboards", Feature: "", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
+                { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+                { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
+                { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+                { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
+            );
+            Set(varTab, "OVERVIEW");
+            Set(varStatus, "Projeto Marketing carregado.")
+        X: =335
+        Y: =10
+        Width: =142
+        Height: =32
+
+    btnTopOpenStudioWeb As button:
+        Text: ="Sincronizar Dataverse"
+        Fill: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(244, 241, 250, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
+        X: =484
+        Y: =10
+        Width: =156
+        Height: =32
+
+    btnTopExportTech As button:
+        Text: ="Exportar técnica"
+        Fill: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(244, 241, 250, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_ProposalExport.html")
+        X: =647
+        Y: =10
+        Width: =128
+        Height: =32
+
+    btnTopExportComm As button:
+        Text: ="Exportar comercial"
+        Fill: =RGBA(90, 23, 154, 1)
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_ProposalExport.html")
+        X: =782
+        Y: =10
+        Width: =142
+        Height: =32
+
+    lblTopStatus As label:
+        Text: =varStatus
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =9
+        X: =934
+        Y: =10
+        Width: =414
+        Height: =32
+
+    lblHeaderCardBg As label:
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        Text: =""
+        X: =254
+        Y: =50
+        Width: =1094
+        Height: =80
+
+    lblHeaderTitle As label:
+        Text: ="CONFIGURAÇÃO DA PROPOSTA"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Bold
+        Size: =10.5
+        X: =270
+        Y: =56
+        Width: =360
+        Height: =24
+
+    lblHdrProj As label:
+        Text: ="Projeto"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =9.5
+        X: =270
+        Y: =86
+        Width: =58
+        Height: =32
+
+    txtHdrProj As text:
+        Default: =varProjName
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(156, 163, 175, 1)
+        Color: =RGBA(22, 18, 31, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =10
+        OnChange: =Set(varProjName, Self.Text)
+        X: =330
+        Y: =86
+        Width: =340
+        Height: =32
+
+    lblHdrClient As label:
+        Text: ="Cliente"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =9.5
+        X: =688
+        Y: =86
+        Width: =56
+        Height: =32
+
+    txtHdrClient As text:
+        Default: =varClientName
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(156, 163, 175, 1)
+        Color: =RGBA(22, 18, 31, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =10
+        OnChange: =Set(varClientName, Self.Text)
+        X: =746
+        Y: =86
+        Width: =270
+        Height: =32
+
+    lblHdrCode As label:
+        Text: ="Proposta"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =9.5
+        X: =1034
+        Y: =86
+        Width: =66
+        Height: =32
+
+    txtHdrCode As text:
+        Default: =varProposalCode
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(156, 163, 175, 1)
+        Color: =RGBA(22, 18, 31, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =10
+        OnChange: =Set(varProposalCode, Self.Text)
+        X: =1102
+        Y: =86
+        Width: =230
+        Height: =32
+
+    htmlOverviewPage As htmlViewer:
+        Visible: =varTab = "OVERVIEW"
+        HtmlText: |-
+            =With(
+                {
+                    fOpt: Sum(Filter(colItems, Bucket = "FUNC"), Opt),
+                    fAvg: Sum(Filter(colItems, Bucket = "FUNC"), Avg),
+                    fPess: Sum(Filter(colItems, Bucket = "FUNC"), Pess),
+                    dOpt: Sum(Filter(colItems, Bucket = "DEV"), Opt),
+                    dAvg: Sum(Filter(colItems, Bucket = "DEV"), Avg),
+                    dPess: Sum(Filter(colItems, Bucket = "DEV"), Pess),
+                    iOpt: Sum(Filter(colItems, Bucket = "INST"), Opt),
+                    iAvg: Sum(Filter(colItems, Bucket = "INST"), Avg),
+                    iPess: Sum(Filter(colItems, Bucket = "INST"), Pess)
+                },
+                With(
+                    {
+                        dirOpt: fOpt + dOpt,
+                        dirAvg: fAvg + dAvg,
+                        dirPess: fPess + dPess,
+                        derivedCoeffSum: Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff),
+                        derivedCostFactor: Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff * Rate)
+                    },
+                    With(
+                        {
+                            subOpt: dirOpt * (1 + derivedCoeffSum) + iOpt,
+                            subAvg: dirAvg * (1 + derivedCoeffSum) + iAvg,
+                            subPess: dirPess * (1 + derivedCoeffSum) + iPess,
+                            baseCostOpt: (fOpt + dOpt + iOpt) * 132.30 + dirOpt * derivedCostFactor,
+                            baseCostAvg: (fAvg + dAvg + iAvg) * 132.30 + dirAvg * derivedCostFactor,
+                            baseCostPess: (fPess + dPess + iPess) * 132.30 + dirPess * derivedCostFactor
+                        },
+                        With(
+                            {
+                                safOpt: subOpt * (varSafetyPct / 100),
+                                safAvg: subAvg * (varSafetyPct / 100),
+                                safPess: subPess * (varSafetyPct / 100),
+                                totOpt: Round((subOpt * (1 + varSafetyPct / 100)) * 2, 0) / 2,
+                                totAvg: Round((subAvg * (1 + varSafetyPct / 100)) * 2, 0) / 2,
+                                totPess: Round((subPess * (1 + varSafetyPct / 100)) * 2, 0) / 2,
+                                multPrice: ((1 + varSafetyPct / 100) * (1 + varAdditionalPct / 100) * (1 + varMarginPct / 100)) / (1 - varTaxPct / 100),
+                                adjCostAvg: baseCostAvg * (1 + varSafetyPct / 100) * (1 + varAdditionalPct / 100)
+                            },
+                            "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
+                            "<div style='display:flex;gap:14px;margin-bottom:14px;'>" &
+                            "<div style='flex:1;background:#ffffff;border:1px solid #e6dfef;border-top:4px solid #5a179a;padding:14px 18px;'>" &
+                            "<div style='font-size:11.5px;font-weight:700;color:#696274;'>OTIMISTA</div>" &
+                            "<div style='font-size:28px;font-weight:700;color:#16121f;margin:6px 0 10px;'>" & Substitute(Text(totOpt, "0.0"), ".", ",") & " h</div>" &
+                            "<div style='font-size:13px;color:#696274;'>Preço estimado: R$ " & Text(baseCostOpt * multPrice, "#,##0.00", "pt-BR") & "</div></div>" &
+                            "<div style='flex:1;background:#25084a;border:1px solid #5a179a;border-top:4px solid #7ff0ff;padding:14px 18px;'>" &
+                            "<div style='font-size:11.5px;font-weight:700;color:#7ff0ff;'>MÉDIA</div>" &
+                            "<div style='font-size:28px;font-weight:700;color:#ffffff;margin:6px 0 10px;'>" & Substitute(Text(totAvg, "0.0"), ".", ",") & " h</div>" &
+                            "<div style='font-size:13px;color:#e9dcff;'>Preço estimado: R$ " & Text(baseCostAvg * multPrice, "#,##0.00", "pt-BR") & "</div></div>" &
+                            "<div style='flex:1;background:#ffffff;border:1px solid #e6dfef;border-top:4px solid #5a179a;padding:14px 18px;'>" &
+                            "<div style='font-size:11.5px;font-weight:700;color:#696274;'>PESSIMISTA</div>" &
+                            "<div style='font-size:28px;font-weight:700;color:#16121f;margin:6px 0 10px;'>" & Substitute(Text(totPess, "0.0"), ".", ",") & " h</div>" &
+                            "<div style='font-size:13px;color:#696274;'>Preço estimado: R$ " & Text(baseCostPess * multPrice, "#,##0.00", "pt-BR") & "</div></div>" &
+                            "</div>" &
+                            "<div style='background:#ffffff;border:1px solid #e6dfef;border-radius:4px;padding:12px 14px;margin-bottom:12px;'>" &
+                            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Esforço e custo por atividade</div>" &
+                            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+                            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Atividade</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Otimista (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Média (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Pessimista (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Tarifa/h</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Custo médio</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Preço estimado</th></tr></thead><tbody>" &
+                            Concat(
+                                colActivityDefs,
+                                With(
+                                    {
+                                        aOpt: If(Kind = "FUNC", fOpt, Kind = "DEV", dOpt, Kind = "INST", iOpt, dirOpt * Coeff),
+                                        aAvg: If(Kind = "FUNC", fAvg, Kind = "DEV", dAvg, Kind = "INST", iAvg, dirAvg * Coeff),
+                                        aPess: If(Kind = "FUNC", fPess, Kind = "DEV", dPess, Kind = "INST", iPess, dirPess * Coeff)
+                                    },
+                                    "<tr style='background:" & If(Mod(Order, 2) = 0, "#fbfafd", "#ffffff") & ";'>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(aOpt, "0.0", "pt-BR") & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(aAvg, "0.0", "pt-BR") & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(aPess, "0.0", "pt-BR") & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(Rate, "#,##0.00", "pt-BR") & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(aAvg * Rate, "#,##0.00", "pt-BR") & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'></td></tr>"
+                                )
+                            ) &
+                            "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>Coeficiente de segurança</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(safOpt, "0.0", "pt-BR") & "</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(safAvg, "0.0", "pt-BR") & "</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(safPess, "0.0", "pt-BR") & "</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>—</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(baseCostAvg * (varSafetyPct / 100), "#,##0.00", "pt-BR") & "</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;'></td></tr>" &
+                            "<tr style='background:#f4f1fa;font-weight:700;color:#25084a;'>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;'>TOTAL FINAL (arredondado)</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(totOpt, "0.0", "pt-BR") & "</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(totAvg, "0.0", "pt-BR") & "</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(totPess, "0.0", "pt-BR") & "</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>—</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(adjCostAvg, "#,##0.00", "pt-BR") & "</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(baseCostAvg * multPrice, "#,##0.00", "pt-BR") & "</td></tr>" &
+                            "</tbody></table></div>" &
+                            "<div style='background:#ffffff;border:1px solid #e6dfef;border-radius:4px;padding:12px 14px;'>" &
+                            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Esforço direto por requisito</div>" &
+                            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+                            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;width:110px;'>Código</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Requisito</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Otimista (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Média (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Pessimista (h)</th></tr></thead><tbody>" &
+                            Concat(
+                                colRequirements,
+                                "<tr style='background:" & If(Code = First(colRequirements).Code, "#e6d7ff", "#ffffff") & ";'>" &
+                                "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Code & "</td>" &
+                                "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Title & "</td>" &
+                                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Opt), "0.0", "pt-BR") & "</td>" &
+                                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Avg), "0.0", "pt-BR") & "</td>" &
+                                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Pess), "0.0", "pt-BR") & "</td></tr>"
+                            ) &
+                            "</tbody></table></div></div>"
+                        )
+                    )
+                )
+            )
+        X: =254
+        Y: =138
+        Width: =1094
+        Height: =618
+
+    txtNewReqCode As text:
+        Default: ="RQ-0" & Text(CountRows(colRequirements) + 1)
+        HintText: ="Código RQ"
+        Visible: =varTab = "FITGAP"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        X: =254
+        Y: =142
+        Width: =95
+        Height: =34
+
+    txtNewReqTitle As text:
+        Default: ="Novo requisito"
+        HintText: ="Nome do requisito"
+        Visible: =varTab = "FITGAP"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        X: =356
+        Y: =142
+        Width: =195
+        Height: =34
+
+    btnAddReqCanvas As button:
+        Text: ="+ Requisito"
+        Fill: =RGBA(90, 23, 154, 1)
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        Visible: =varTab = "FITGAP"
+        Size: =9.5
+        OnSelect: |-
+            =If(
+                IsBlank(LookUp(colRequirements, Code = txtNewReqCode.Text)),
+                Collect(colRequirements, { Code: txtNewReqCode.Text, Title: txtNewReqTitle.Text });
+                Set(varStatus, "Requisito " & txtNewReqCode.Text & " adicionado.")
+            )
+        X: =558
+        Y: =142
+        Width: =105
+        Height: =34
+
+    ddItemReq As dropdown:
+        Items: =colRequirements.Code
+        Visible: =varTab = "FITGAP"
+        X: =674
+        Y: =142
+        Width: =95
+        Height: =34
+
+    txtItemDesc As text:
+        Default: ="Novo item Fit-Gap"
+        HintText: ="Item / funcionalidade"
+        Visible: =varTab = "FITGAP"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        X: =776
+        Y: =142
+        Width: =190
+        Height: =34
+
+    ddCategory As dropdown:
+        Items: =["Desenvolvimento", "Personalização", "Configuração", "Fluxo de trabalho", "Recursos padrão", "Instalação / Manutenção", "Relatório"]
+        Visible: =varTab = "FITGAP"
+        X: =973
+        Y: =142
+        Width: =145
+        Height: =34
+
+    ddComplexity As dropdown:
+        Items: =["Muito Simples", "Simples", "Média Baixa", "Média", "Complexa", "Muito Complexa", "Extremamente Complexa"]
+        Visible: =varTab = "FITGAP"
+        X: =1125
+        Y: =142
+        Width: =125
+        Height: =34
+
+    btnAddItemCanvas As button:
+        Text: ="+ Item"
+        Fill: =RGBA(127, 53, 253, 1)
+        HoverFill: =RGBA(90, 23, 154, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        Visible: =varTab = "FITGAP"
+        Size: =9.5
+        OnSelect: |-
+            =With(
+                {
+                    rateRow: Coalesce(
+                        LookUp(colComplexityRates, Category = ddCategory.Selected.Value && Complexity = ddComplexity.Selected.Value),
+                        LookUp(colComplexityRates, Category = ddCategory.Selected.Value),
+                        First(colComplexityRates)
+                    ),
+                    bkt: If(ddCategory.Selected.Value = "Desenvolvimento", "DEV", ddCategory.Selected.Value = "Instalação / Manutenção", "INST", "FUNC")
+                },
+                Collect(
+                    colItems,
+                    {
+                        ReqCode: Coalesce(ddItemReq.Selected.Code, First(colRequirements).Code, "RQ-01"),
+                        Description: txtItemDesc.Text,
+                        Feature: "",
+                        Category: ddCategory.Selected.Value,
+                        Complexity: ddComplexity.Selected.Value,
+                        Opt: rateRow.Opt,
+                        Avg: (rateRow.Opt + rateRow.Pess) / 2,
+                        Pess: rateRow.Pess,
+                        Bucket: bkt
+                    }
+                );
+                Set(varStatus, "Item Fit-Gap incluído e atividades recalculadas.")
+            )
+        X: =1257
+        Y: =142
+        Width: =91
+        Height: =34
+
+    htmlFitGapTables As htmlViewer:
+        Visible: =varTab = "FITGAP"
+        HtmlText: |-
+            ="<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px 14px;margin-bottom:12px;'>" &
+            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Requisitos (" & CountRows(colRequirements) & ")</div>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;width:120px;'>Código</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Nome do requisito</th></tr></thead><tbody>" &
+            Concat(colRequirements, "<tr><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;'>" & Code & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Title & "</td></tr>") &
+            "</tbody></table></div>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px 14px;'>" &
+            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Itens Fit-Gap (" & CountRows(colItems) & ")</div>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Requisito</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Item / funcionalidade</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Categoria</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Complexidade</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Padrão otim. (h)</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Média (h)</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Padrão pess. (h)</th></tr></thead><tbody>" &
+            Concat(
+                colItems,
+                "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;font-weight:600;'>" & ReqCode & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Description & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Category & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Complexity & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Opt, "0.0", "pt-BR") & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>" & Text(Avg, "0.0", "pt-BR") & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Pess, "0.0", "pt-BR") & "</td></tr>"
+            ) &
+            "</tbody></table></div></div>"
+        X: =254
+        Y: =184
+        Width: =1094
+        Height: =570
+
+    htmlTeamPage As htmlViewer:
+        Visible: =varTab = "TEAM"
+        HtmlText: |-
+            ="<div style='font-family:Segoe UI,Arial,sans-serif;background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:14px;'>" &
+            "<div style='font-size:13.5px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Uma linha por RQ — perfil e horas de cada atividade lado a lado</div>" &
+            "<div style='overflow-x:auto;'><table style='width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid #e6dfef;'>" &
+            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>RQ</th>" &
+            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Requisito</th>" &
+            Concat(colActivityDefs, "<th style='padding:6px 8px;border:1px solid #e6dfef;'>" & Name & "<br><span style='font-weight:400;color:#696274;'>" & Profile & "</span></th>") &
+            "</tr></thead><tbody>" &
+            Concat(
+                colRequirements,
+                With(
+                    {
+                        rFunc: Sum(Filter(colItems, ReqCode = Code && Bucket = "FUNC"), Avg),
+                        rDev: Sum(Filter(colItems, ReqCode = Code && Bucket = "DEV"), Avg),
+                        rInst: Sum(Filter(colItems, ReqCode = Code && Bucket = "INST"), Avg)
+                    },
+                    "<tr><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;'>" & Code & "</td>" &
+                    "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Title & "</td>" &
+                    Concat(
+                        colActivityDefs,
+                        "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'><b>" &
+                        Text(If(Kind = "FUNC", rFunc, Kind = "DEV", rDev, Kind = "INST", rInst, (rFunc + rDev) * Coeff), "0.0", "pt-BR") &
+                        " h</b></td>"
+                    ) & "</tr>"
+                )
+            ) &
+            "</tbody></table></div></div>"
+        X: =254
+        Y: =142
+        Width: =1094
+        Height: =612
+
+    lblSetMargin As label:
+        Text: ="Margem (%)"
+        Visible: =varTab = "SETTINGS"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =9.5
+        X: =254
+        Y: =142
+        Width: =110
+        Height: =34
+
+    txtSetMargin As text:
+        Default: =Text(varMarginPct)
+        Visible: =varTab = "SETTINGS"
+        OnChange: =Set(varMarginPct, Value(Self.Text))
+        X: =366
+        Y: =142
+        Width: =85
+        Height: =34
+
+    lblSetTax As label:
+        Text: ="Impostos (%)"
+        Visible: =varTab = "SETTINGS"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =9.5
+        X: =466
+        Y: =142
+        Width: =110
+        Height: =34
+
+    txtSetTax As text:
+        Default: =Text(varTaxPct)
+        Visible: =varTab = "SETTINGS"
+        OnChange: =Set(varTaxPct, Value(Self.Text))
+        X: =578
+        Y: =142
+        Width: =85
+        Height: =34
+
+    lblSetAdd As label:
+        Text: ="Adicional (%)"
+        Visible: =varTab = "SETTINGS"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =9.5
+        X: =678
+        Y: =142
+        Width: =110
+        Height: =34
+
+    txtSetAdd As text:
+        Default: =Text(varAdditionalPct)
+        Visible: =varTab = "SETTINGS"
+        OnChange: =Set(varAdditionalPct, Value(Self.Text))
+        X: =790
+        Y: =142
+        Width: =85
+        Height: =34
+
+    lblSetSafety As label:
+        Text: ="Segurança (%)"
+        Visible: =varTab = "SETTINGS"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =9.5
+        X: =890
+        Y: =142
+        Width: =120
+        Height: =34
+
+    txtSetSafety As text:
+        Default: =Text(varSafetyPct)
+        Visible: =varTab = "SETTINGS"
+        OnChange: =Set(varSafetyPct, Value(Self.Text))
+        X: =1012
+        Y: =142
+        Width: =85
+        Height: =34
+
+    htmlSettingsTables As htmlViewer:
+        Visible: =varTab = "SETTINGS"
+        HtmlText: |-
+            ="<div style='font-family:Segoe UI,Arial,sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:14px;'>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px;'>" &
+            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Coeficientes e Perfis Padrão das 9 Atividades</div>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+            "<th style='padding:5px 8px;border:1px solid #e6dfef;'>Atividade</th>" &
+            "<th style='padding:5px 8px;border:1px solid #e6dfef;'>Perfil</th>" &
+            "<th style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>Coef.</th>" &
+            "<th style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>Tarifa/h</th></tr></thead><tbody>" &
+            Concat(
+                colActivityDefs,
+                "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Profile & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & If(Coeff > 0, Text(Coeff * 100, "0") & "%", "Direto") & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(Rate, "#,##0.00", "pt-BR") & "</td></tr>"
+            ) &
+            "</tbody></table></div>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px;'>" &
+            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Calendário de Feriados (" & CountRows(colHolidays) & ")</div>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
+            "<th style='padding:5px 8px;border:1px solid #e6dfef;width:120px;'>Data</th>" &
+            "<th style='padding:5px 8px;border:1px solid #e6dfef;'>Feriado</th></tr></thead><tbody>" &
+            Concat(colHolidays, "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>" & DateStr & "</td><td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td></tr>") &
+            "</tbody></table></div></div>"
+        X: =254
+        Y: =186
+        Width: =1094
+        Height: =568
+
+    txtObjectiveInput As text:
+        Default: =varObjective
+        Mode: =TextMode.MultiLine
+        Visible: =varTab = "PROPOSAL"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        OnChange: =Set(varObjective, Self.Text)
+        X: =254
+        Y: =142
+        Width: =538
+        Height: =110
+
+    txtScopeInput As text:
+        Default: =varScope
+        Mode: =TextMode.MultiLine
+        Visible: =varTab = "PROPOSAL"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        OnChange: =Set(varScope, Self.Text)
+        X: =810
+        Y: =142
+        Width: =538
+        Height: =110
+
+    txtOutOfScopeInput As text:
+        Default: =varOutOfScope
+        Mode: =TextMode.MultiLine
+        Visible: =varTab = "PROPOSAL"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        OnChange: =Set(varOutOfScope, Self.Text)
+        X: =254
+        Y: =262
+        Width: =538
+        Height: =110
+
+    txtPaymentInput As text:
+        Default: =varPaymentTerms
+        Mode: =TextMode.MultiLine
+        Visible: =varTab = "PROPOSAL"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        OnChange: =Set(varPaymentTerms, Self.Text)
+        X: =810
+        Y: =262
+        Width: =538
+        Height: =110
+
+    btnGenJsonCanvas As button:
+        Text: ="Gerar JSON Desktop (Schema v5)"
+        Fill: =RGBA(90, 23, 154, 1)
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        Visible: =varTab = "PROPOSAL"
+        Size: =9.5
+        OnSelect: |-
+            =Set(
+                varJsonPayload,
+                "{" & Char(10) &
+                "  ""SchemaVersion"": 5," & Char(10) &
+                "  ""Name"": """ & varProjName & """," & Char(10) &
+                "  ""Client"": """ & varClientName & """," & Char(10) &
+                "  ""ProposalCode"": """ & varProposalCode & """," & Char(10) &
+                "  ""Requirements"": [" & Concat(colRequirements, "{""Code"":""" & Code & """,""Name"":""" & Title & """}", ",") & "]," & Char(10) &
+                "  ""Items"": [" & Concat(colItems, "{""RequirementCode"":""" & ReqCode & """,""Description"":""" & Description & """,""Category"":""" & Category & """,""Complexity"":""" & Complexity & """}", ",") & "]" & Char(10) &
+                "}"
+            );
+            Set(varStatus, "JSON Schema v5 gerado para intercâmbio com Windows e Dataverse.")
+        X: =254
+        Y: =382
+        Width: =260
+        Height: =36
+
+    btnOpenOfficialDocx As button:
+        Text: ="Baixar Proposta Oficial Semantix (.docx 13 págs. / .pdf)"
+        Fill: =RGBA(37, 8, 74, 1)
+        HoverFill: =RGBA(90, 23, 154, 1)
+        Color: =RGBA(127, 240, 255, 1)
+        Visible: =varTab = "PROPOSAL"
+        Size: =9.5
+        FontWeight: =FontWeight.Bold
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
+        X: =526
+        Y: =382
+        Width: =420
+        Height: =36
+
+    txtJsonEditor As text:
+        Default: =varJsonPayload
+        HintText: ="Pré-visualização / intercâmbio JSON ProjectDocument v5..."
+        Mode: =TextMode.MultiLine
+        Visible: =varTab = "PROPOSAL"
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        Font: =Font.'Courier New'
+        Size: =9
+        X: =254
+        Y: =428
+        Width: =1094
+        Height: =324
+
+    htmlSchedulePage As htmlViewer:
+        Visible: =varTab = "SCHEDULE"
+        HtmlText: |-
+            ="<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:14px;margin-bottom:14px;'>" &
+            "<div style='font-size:13.5px;font-weight:700;color:#5a179a;margin-bottom:10px;'>Cronograma Macro (Semanas / Meses por RQ e Homologação — Padrão Proposta Semantix)</div>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12px;'>" &
+            "<thead><tr style='background:#bfbfbf;color:#111827;font-weight:700;'>" &
+            "<th style='padding:6px 10px;text-align:left;width:180px;'>REQUISITO</th>" &
+            "<th style='padding:6px;width:40px;'>%</th>" &
+            "<th colspan='4' style='padding:6px;border-left:1px solid #9ca3af;'>MÊS 1 (Sem 1–4)</th>" &
+            "<th colspan='4' style='padding:6px;border-left:1px solid #9ca3af;'>MÊS 2 (Sem 5–8)</th>" &
+            "<th colspan='4' style='padding:6px;border-left:1px solid #9ca3af;'>MÊS 3 (Sem 9–12)</th></tr></thead><tbody>" &
+            Concat(
+                colRequirements,
+                With(
+                    { rHours: Sum(Filter(colItems, ReqCode = Code), Avg) * 2.45 },
+                    "<tr style='border-bottom:1px solid #e6dfef;'>" &
+                    "<td style='padding:7px 10px;font-weight:700;'>" & Code & " — " & Title & "</td>" &
+                    "<td style='padding:7px 6px;text-align:center;color:#696274;'>" & Text(Round(rHours, 0)) & "h</td>" &
+                    "<td colspan='12' style='padding:6px 10px;background:#fbfafd;'>" &
+                    "<div style='width:" & Text(Min(92, Max(12, Round(rHours / 3, 0)))) & "%;background:#5a179a;height:20px;border-radius:3px;'></div>" &
+                    "</td></tr>"
+                )
+            ) &
+            "<tr><td style='padding:7px 10px;font-weight:700;'>Homologação Integrada</td><td style='padding:7px 6px;text-align:center;'>UAT</td>" &
+            "<td colspan='12' style='padding:6px 10px;background:#fbfafd;'><div style='margin-left:68%;width:18%;background:#8cc63f;height:20px;border-radius:3px;'></div></td></tr>" &
+            "</tbody></table></div>" &
+            "<div style='background:#25084a;color:#fff;border-radius:4px;padding:12px 16px;font-size:12.5px;'>" &
+            "<b style='color:#7ff0ff;'>Plug-in Server-Side Ativo no Dataverse:</b> Toda alteração de requisito, atividade, perfil ou feriado dispara automaticamente <code>DynamicsFitGap.Plugins.ScheduleRecalculationPlugin</code> no servidor Dataverse.</div></div>"
+        X: =254
+        Y: =142
+        Width: =1094
+        Height: =612

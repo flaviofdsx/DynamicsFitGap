@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26112.144" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26112.00144">
+<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26121.138" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26121.00138">
   <Entities />
   <Roles />
   <Workflows />
@@ -14,6 +14,9 @@
   <AppModuleSiteMaps />
   <AppModules />
   <EntityDataProviders />
+  <CanvasApps />
+  <SolutionPluginAssemblies />
+  <SdkMessageProcessingSteps />
   <Languages>
     <Language>1046</Language>
     <Language>1033</Language>

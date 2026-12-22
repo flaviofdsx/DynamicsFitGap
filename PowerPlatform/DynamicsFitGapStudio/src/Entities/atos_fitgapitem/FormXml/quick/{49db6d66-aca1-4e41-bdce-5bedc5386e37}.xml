@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{49db6d66-aca1-4e41-bdce-5bedc5386e37}</formid>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{7ae45bca-d60a-46c8-bb6a-29d3d8373e3a}" IsUserDefined="1">
+          <labels>
+            <label description="" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{476ea4f2-fe3b-45f4-a32f-1606080bd081}">
+                  <labels>
+                    <label description="GENERAL" languagecode="1033" />
+                    <label description="GERAL" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{acce1510-faa4-4d7e-91f0-52e0dc4b04b1}">
+                        <labels>
+                          <label description="FitGap Item" languagecode="1046" />
+                          <label description="FitGap Item" languagecode="1033" />
+                        </labels>
+                        <control id="atos_fitgapitem" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_fitgapitem" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8484a7af-f813-40d4-a243-a54ea3addf69}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+  </systemform>
+</forms>

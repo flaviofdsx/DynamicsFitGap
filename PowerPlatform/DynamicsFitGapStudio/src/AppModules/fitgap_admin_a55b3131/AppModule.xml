@@ -11,10 +11,13 @@
   <NavigationType>0</NavigationType>
   <AppModuleComponents>
     <AppModuleComponent type="1" schemaName="atos_estimativadeatividade" />
+    <AppModuleComponent type="1" schemaName="atos_feriado" />
+    <AppModuleComponent type="1" schemaName="atos_fitgapitem" />
     <AppModuleComponent type="1" schemaName="atos_itemdecronograma" />
     <AppModuleComponent type="1" schemaName="atos_perfilprofissional" />
     <AppModuleComponent type="1" schemaName="atos_projeto" />
     <AppModuleComponent type="1" schemaName="atos_requisito" />
+    <AppModuleComponent type="1" schemaName="atos_taxadecomplexidade" />
     <AppModuleComponent type="62" schemaName="fitgap_admin_a55b3131" />
   </AppModuleComponents>
   <AppModuleRoleMaps>

@@ -10,16 +10,35 @@
       <Titles>
         <Title LCID="1033" Title="Main" />
       </Titles>
+      <Group Id="group_studio_semantix" ResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1046" Title="FitGap Studio" />
+          <Title LCID="1033" Title="FitGap Studio" />
+        </Titles>
+        <SubArea Id="subarea_fitgap_studio" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_FitGapStudio.html" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live">
+          <Titles>
+            <Title LCID="1046" Title="Visão Geral (FitGap Studio)" />
+            <Title LCID="1033" Title="Overview (FitGap Studio)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_gantt_schedule" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_GanttSchedule.html" Title="Cronograma Gantt" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
+        <SubArea Id="subarea_proposal_export" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_ProposalExport.html" Title="Exportar Propostas" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
+        <SubArea Id="subarea_json_sync" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_ProjectJsonSync.html" Title="Importar / Exportar JSON" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
+      </Group>
       <Group Id="group_fitgap_admin_a55b3131" ResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
         <Titles>
-          <Title LCID="1033" Title="Pages" />
+          <Title LCID="1046" Title="Tabelas Dataverse" />
+          <Title LCID="1033" Title="Dataverse Tables" />
         </Titles>
         <SubArea Id="subarea_80a1d179" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_projeto" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
         <SubArea Id="subarea_d468ca4b" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_requisito" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_fitgap_items" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_fitgapitem" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
         <SubArea Id="subarea_c36f0e08" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_perfilprofissional" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_complexity_rates" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_taxadecomplexidade" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
         <SubArea Id="subarea_c841458f" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_estimativadeatividade" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
         <SubArea Id="subarea_722d4487" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_itemdecronograma" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
-        <SubArea Id="subarea_proposal_export" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_ProposalExport.html" Title="Exportar Propostas" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
+        <SubArea Id="subarea_feriados" Icon="/_imgs/imagestrips/transparent_spacer.gif" Entity="atos_feriado" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" />
+        <SubArea Id="subarea_activity_generator" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_ActivityGenerator.html" Title="Gerador de Atividades" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
       </Group>
     </Area>
   </SiteMap>

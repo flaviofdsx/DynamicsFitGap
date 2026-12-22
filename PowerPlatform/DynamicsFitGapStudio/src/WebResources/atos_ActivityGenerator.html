@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gerador de Atividades - Dynamics FitGap Studio</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #1f2937;
+            background: #f8fafc;
+        }
+        body { margin: 0; padding: 16px; }
+        main { max-width: 980px; margin: 0 auto; }
+        .card {
+            padding: 16px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            background: #fff;
+            margin-bottom: 14px;
+        }
+        h1 { margin: 0 0 6px; font-size: 18px; color: #5a179a; }
+        p.sub { margin: 0 0 14px; font-size: 12.5px; color: #505a64; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            align-items: end;
+            margin-bottom: 12px;
+        }
+        label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+        select, input[type="checkbox"] { font: inherit; font-size: 13px; }
+        select {
+            width: 100%;
+            min-height: 34px;
+            padding: 6px 8px;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            background: #fff;
+        }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        button {
+            min-height: 34px;
+            padding: 6px 12px;
+            border: 1px solid #5a179a;
+            border-radius: 4px;
+            background: #5a179a;
+            color: #fff;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button.secondary { background: #fff; color: #5a179a; }
+        button:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #64748b; cursor: not-allowed; }
+        .status {
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: #f4f1fa;
+            color: #25084a;
+            font-size: 12.5px;
+        }
+        .status.error { background: #fdecec; color: #a4262c; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="card">
+            <h1>Gerador Automático de Atividades (Fit-Gap)</h1>
+            <p class="sub">Deriva automaticamente as 9 atividades padrão (Análise, Funcional, Arquitetura, Desenvolvimento, Testes, Homologação, Documentação, Gerenciamento e Instalação), perfis e cronograma a partir de Categoria e Complexidade.</p>
+
+            <div class="grid">
+                <div id="projectWrap">
+                    <label for="projectSelect">Projeto</label>
+                    <select id="projectSelect"><option value="">Carregando...</option></select>
+                </div>
+                <div id="requirementWrap">
+                    <label for="requirementSelect">Escopo da geração</label>
+                    <select id="requirementSelect"><option value="">Todos os requisitos do projeto</option></select>
+                </div>
+                <div>
+                    <label for="categorySelect">Categoria padrão (p/ RQs sem itens)</label>
+                    <select id="categorySelect"></select>
+                </div>
+                <div>
+                    <label for="complexitySelect">Complexidade padrão</label>
+                    <select id="complexitySelect"></select>
+                </div>
+            </div>
+
+            <label style="display:inline-flex;align-items:center;gap:6px;font-weight:500;">
+                <input id="resetOverrides" type="checkbox">
+                Limpar ajustes manuais de horas (Horas Ajustadas) ao recalcular
+            </label>
+
+            <div class="actions">
+                <button id="generateBtn" type="button">Gerar Itens &amp; Atividades Padrão</button>
+                <button id="recalcFromItemsBtn" class="secondary" type="button">Recalcular pelos Itens Existentes</button>
+                <button id="seedRatesBtn" class="secondary" type="button">Popular Matriz de Complexidade</button>
+                <button id="seedHolidaysBtn" class="secondary" type="button">Carregar Feriados Nacionais</button>
+            </div>
+        </div>
+        <div id="status" class="status" role="status">Inicializando...</div>
+    </main>
+
+    <script src="atos_ScheduleAutomation.js"></script>
+    <script src="atos_FitGapEngine.js"></script>
+    <script>
+        (function () {
+            "use strict";
+            var engine = window.DynamicsFitGap.Engine;
+            var embeddedEntity = "";
+            var embeddedId = "";
+
+            function getXrm() {
+                if (window.DynamicsFitGap && typeof window.DynamicsFitGap.getXrm === "function") {
+                    return window.DynamicsFitGap.getXrm();
+                }
+                if (window.parent && window.parent.Xrm) return window.parent.Xrm;
+                if (window.Xrm) return window.Xrm;
+                throw new Error("Contexto Xrm indisponível.");
+            }
+
+            function normalizeGuid(v) {
+                return v ? String(v).replace(/[{}]/g, "").toLowerCase() : "";
+            }
+
+            function setStatus(msg, err) {
+                var el = document.getElementById("status");
+                el.textContent = msg;
+                el.className = err ? "status error" : "status";
+            }
+
+            function setBusy(busy) {
+                ["generateBtn", "recalcFromItemsBtn", "seedRatesBtn", "seedHolidaysBtn"].forEach(function (id) {
+                    document.getElementById(id).disabled = busy;
+                });
+            }
+
+            async function init() {
+                var catSel = document.getElementById("categorySelect");
+                engine.CATEGORIES.forEach(function (c) {
+                    var o = document.createElement("option");
+                    o.value = c; o.textContent = c;
+                    if (c === "Desenvolvimento") o.selected = true;
+                    catSel.appendChild(o);
+                });
+                var compSel = document.getElementById("complexitySelect");
+                engine.COMPLEXITIES.forEach(function (c) {
+                    var o = document.createElement("option");
+                    o.value = c; o.textContent = c;
+                    if (c === "Média") o.selected = true;
+                    compSel.appendChild(o);
+                });
+
+                if (window.DynamicsFitGap && typeof window.DynamicsFitGap.detectFormContext === "function") {
+                    var formCtx = window.DynamicsFitGap.detectFormContext();
+                    embeddedEntity = formCtx.entityName;
+                    embeddedId = formCtx.id;
+                } else {
+                    try {
+                        if (window.parent && window.parent.Xrm && window.parent.Xrm.Page && window.parent.Xrm.Page.data && window.parent.Xrm.Page.data.entity) {
+                            embeddedEntity = (window.parent.Xrm.Page.data.entity.getEntityName() || "").toLowerCase();
+                            embeddedId = normalizeGuid(window.parent.Xrm.Page.data.entity.getId());
+                        }
+                    } catch (_e) {}
+                }
+
+                var xrm = getXrm();
+                if (embeddedEntity === "atos_requisito" && embeddedId) {
+                    document.getElementById("projectWrap").classList.add("hidden");
+                    document.getElementById("requirementWrap").classList.add("hidden");
+                    setStatus("Requisito atual detectado. Escolha Categoria/Complexidade e clique em Gerar.", false);
+                } else if (embeddedEntity === "atos_projeto" && embeddedId) {
+                    document.getElementById("projectWrap").classList.add("hidden");
+                    await loadRequirements(xrm, embeddedId);
+                    setStatus("Projeto atual detectado. Gere atividades para todos os RQs ou para um RQ específico.", false);
+                } else {
+                    var projs = await xrm.WebApi.retrieveMultipleRecords("atos_projeto", "?$select=atos_projetoid,atos_nomedoprojeto&$filter=statecode eq 0&$orderby=atos_nomedoprojeto asc");
+                    var pSel = document.getElementById("projectSelect");
+                    pSel.innerHTML = "<option value=\"\">Selecione um projeto...</option>";
+                    (projs.entities || []).forEach(function (p) {
+                        var o = document.createElement("option");
+                        o.value = normalizeGuid(p.atos_projetoid);
+                        o.textContent = p.atos_nomedoprojeto || "Projeto";
+                        pSel.appendChild(o);
+                    });
+                    pSel.addEventListener("change", function () {
+                        loadRequirements(xrm, pSel.value);
+                    });
+                    setStatus("Selecione um projeto para gerar atividades em lote.", false);
+                }
+
+                document.getElementById("generateBtn").addEventListener("click", function () { runGeneration(true); });
+                document.getElementById("recalcFromItemsBtn").addEventListener("click", function () { runGeneration(false); });
+                document.getElementById("seedRatesBtn").addEventListener("click", async function () {
+                    setBusy(true);
+                    try {
+                        var rates = await engine.ensureComplexityRatesInDataverse(getXrm());
+                        setStatus("Matriz de complexidade verificada (" + rates.length + " faixas ativas).", false);
+                    } catch (e) { setStatus("Erro: " + e.message, true); }
+                    finally { setBusy(false); }
+                });
+                document.getElementById("seedHolidaysBtn").addEventListener("click", async function () {
+                    setBusy(true);
+                    try {
+                        var projId = embeddedEntity === "atos_projeto" ? embeddedId : document.getElementById("projectSelect").value;
+                        var added = await engine.seedNationalHolidaysInDataverse(getXrm(), projId || "", new Date().getFullYear());
+                        setStatus(added + " feriado(s) nacional(is) cadastrado(s) e cronograma atualizado.", false);
+                    } catch (e) { setStatus("Erro: " + e.message, true); }
+                    finally { setBusy(false); }
+                });
+            }
+
+            async function loadRequirements(xrm, projectId) {
+                var rSel = document.getElementById("requirementSelect");
+                rSel.innerHTML = "<option value=\"\">Todos os requisitos do projeto</option>";
+                if (!projectId) return;
+                var res = await xrm.WebApi.retrieveMultipleRecords(
+                    "atos_requisito",
+                    "?$select=atos_requisitoid,atos_codigorq,atos_titulo&$filter=statecode eq 0 and _atos_projeto_value eq " + projectId + "&$orderby=atos_ordem asc"
+                );
+                (res.entities || []).forEach(function (r) {
+                    var o = document.createElement("option");
+                    o.value = normalizeGuid(r.atos_requisitoid);
+                    o.textContent = (r.atos_codigorq || "RQ") + " — " + (r.atos_titulo || "");
+                    rSel.appendChild(o);
+                });
+            }
+
+            async function runGeneration(createDefaultItemIfMissing) {
+                var xrm = getXrm();
+                var opts = {
+                    defaultCategory: createDefaultItemIfMissing ? document.getElementById("categorySelect").value : "",
+                    defaultComplexity: createDefaultItemIfMissing ? document.getElementById("complexitySelect").value : "",
+                    resetOverrides: document.getElementById("resetOverrides").checked
+                };
+
+                setBusy(true);
+                setStatus("Calculando atividades, alocando perfis e atualizando cronograma...", false);
+                try {
+                    if (embeddedEntity === "atos_requisito") {
+                        if (!embeddedId) throw new Error("Salve o requisito antes de gerar as atividades.");
+                        var resReq = await engine.generateActivitiesForRequirement(xrm, embeddedId, opts);
+                        refreshParentSubgrids();
+                        setStatus("Concluído: " + resReq.created + " atividade(s) criada(s), " + resReq.updated + " atualizada(s).", false);
+                        return;
+                    }
+
+                    var projId = embeddedEntity === "atos_projeto" ? embeddedId : document.getElementById("projectSelect").value;
+                    var reqId = document.getElementById("requirementSelect").value;
+                    if (!projId && !reqId) throw new Error("Selecione um projeto válido.");
+
+                    if (reqId) {
+                        var single = await engine.generateActivitiesForRequirement(xrm, reqId, opts);
+                        setStatus("Requisito processado: " + single.created + " criada(s), " + single.updated + " atualizada(s).", false);
+                    } else {
+                        var batch = await engine.generateActivitiesForProject(xrm, projId, opts);
+                        setStatus("Projeto processado (" + batch.requirements + " RQs): " + batch.created + " atividade(s) criada(s), " + batch.updated + " atualizada(s).", false);
+                    }
+                    refreshParentSubgrids();
+                } catch (e) {
+                    setStatus("Falha ao gerar atividades: " + e.message, true);
+                } finally {
+                    setBusy(false);
+                }
+            }
+
+            function refreshParentSubgrids() {
+                try {
+                    if (window.parent && window.parent.Xrm && window.parent.Xrm.Page && window.parent.Xrm.Page.ui && window.parent.Xrm.Page.ui.controls) {
+                        ["Subgrid_FitGapItems", "Subgrid_Estimativas", "Subgrid_Requisitos", "Subgrid_Feriados"].forEach(function (name) {
+                            var ctrl = window.parent.Xrm.Page.ui.controls.get(name);
+                            if (ctrl && ctrl.refresh) ctrl.refresh();
+                        });
+                    }
+                } catch (_e) {}
+            }
+
+            init().catch(function (e) { setStatus("Erro ao inicializar: " + e.message, true); });
+        }());
+    </script>
+</body>
+</html>

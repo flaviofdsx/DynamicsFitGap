@@ -19,6 +19,7 @@ public sealed class ProjectSchedule
     public int ElapsedBusinessDays { get; init; }
     public decimal WorkHoursPerDay { get; init; } = 8m;
     public IReadOnlyList<ScheduledActivity> Activities { get; init; } = [];
+    public IReadOnlySet<DateTime> Holidays { get; init; } = new HashSet<DateTime>();
 }
 
 public static class ScheduleGenerator
@@ -30,7 +31,10 @@ public static class ScheduleGenerator
         Estimator.ValidateProject(project);
 
         var estimate = Estimator.Calculate(project, EstimateScenario.Average);
-        var startAt = NextWorkingTime(project.ScheduleStartDate.Date, project.Settings.WorkHoursPerDay);
+        var holidays = (project.Settings.Holidays ?? [])
+            .Select(x => x.Date.Date)
+            .ToHashSet();
+        var startAt = NextWorkingTime(project.ScheduleStartDate.Date, project.Settings.WorkHoursPerDay, holidays);
         var profiles = project.Settings.ProfessionalProfiles.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
         var assignments = project.ActivityAssignments.ToDictionary(
             x => $"{x.RequirementCode}\0{x.ActivityName}", StringComparer.OrdinalIgnoreCase);
@@ -82,7 +86,7 @@ public static class ScheduleGenerator
         {
             var ready = remaining
                 .Where(x => x.Dependencies.All(d => d.Scheduled is not null))
-                .Select(x => CreateCandidate(x, startAt, project.Settings.WorkHoursPerDay, resourceAvailability))
+                .Select(x => CreateCandidate(x, startAt, project.Settings.WorkHoursPerDay, resourceAvailability, holidays))
                 .OrderBy(x => x.StartAt)
                 .ThenBy(x => x.Node.RequirementIndex)
                 .ThenBy(x => x.Node.Phase)
@@ -93,7 +97,7 @@ public static class ScheduleGenerator
                 throw new InvalidOperationException("Não foi possível resolver as dependências do cronograma.");
 
             var node = ready.Node;
-            var finishAt = AddWorkingHours(ready.StartAt, node.Hours, project.Settings.WorkHoursPerDay);
+            var finishAt = AddWorkingHours(ready.StartAt, node.Hours, project.Settings.WorkHoursPerDay, holidays);
             node.Scheduled = new ScheduledActivity
             {
                 RequirementCode = node.RequirementCode,
@@ -121,9 +125,10 @@ public static class ScheduleGenerator
         {
             StartAt = startAt,
             FinishAt = finish,
-            ElapsedBusinessDays = finish is DateTime last ? CountBusinessDays(startAt.Date, last.Date) : 0,
+            ElapsedBusinessDays = finish is DateTime last ? CountBusinessDays(startAt.Date, last.Date, holidays) : 0,
             WorkHoursPerDay = project.Settings.WorkHoursPerDay,
-            Activities = ordered
+            Activities = ordered,
+            Holidays = holidays
         };
     }
 
@@ -131,7 +136,8 @@ public static class ScheduleGenerator
         TaskNode node,
         DateTime projectStart,
         decimal workHoursPerDay,
-        IDictionary<string, List<DateTime>> availability)
+        IDictionary<string, List<DateTime>> availability,
+        IReadOnlySet<DateTime> holidays)
     {
         if (!availability.TryGetValue(node.ProfileName, out var slots))
         {
@@ -152,7 +158,8 @@ public static class ScheduleGenerator
             .Max();
         var start = NextWorkingTime(
             slots[resourceIndex] > earliestDependencyFinish ? slots[resourceIndex] : earliestDependencyFinish,
-            workHoursPerDay);
+            workHoursPerDay,
+            holidays);
         return new Candidate(node, resourceIndex, start);
     }
 
@@ -188,13 +195,16 @@ public static class ScheduleGenerator
             _ => 7
         };
 
-    private static DateTime NextWorkingTime(DateTime value, decimal workHoursPerDay)
+    private static bool IsNonWorkingDay(DateTime date, IReadOnlySet<DateTime> holidays) =>
+        date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || holidays.Contains(date.Date);
+
+    private static DateTime NextWorkingTime(DateTime value, decimal workHoursPerDay, IReadOnlySet<DateTime> holidays)
     {
         var endOfWorkday = WorkdayStart.Add(TimeSpan.FromHours((double)workHoursPerDay));
         var current = value;
         while (true)
         {
-            if (current.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            if (IsNonWorkingDay(current, holidays))
             {
                 current = current.Date.AddDays(1).Add(WorkdayStart);
                 continue;
@@ -213,9 +223,9 @@ public static class ScheduleGenerator
         }
     }
 
-    private static DateTime AddWorkingHours(DateTime start, decimal hours, decimal workHoursPerDay)
+    private static DateTime AddWorkingHours(DateTime start, decimal hours, decimal workHoursPerDay, IReadOnlySet<DateTime> holidays)
     {
-        var current = NextWorkingTime(start, workHoursPerDay);
+        var current = NextWorkingTime(start, workHoursPerDay, holidays);
         var remaining = hours;
         var workdayEnd = WorkdayStart.Add(TimeSpan.FromHours((double)workHoursPerDay));
 
@@ -227,18 +237,18 @@ public static class ScheduleGenerator
                 return current.AddHours((double)remaining);
 
             remaining -= available;
-            current = NextWorkingTime(endOfDay, workHoursPerDay);
+            current = NextWorkingTime(endOfDay, workHoursPerDay, holidays);
         }
 
         return current;
     }
 
-    private static int CountBusinessDays(DateTime start, DateTime finish)
+    private static int CountBusinessDays(DateTime start, DateTime finish, IReadOnlySet<DateTime> holidays)
     {
         var count = 0;
         for (var date = start.Date; date <= finish.Date; date = date.AddDays(1))
         {
-            if (date.DayOfWeek is not DayOfWeek.Saturday and not DayOfWeek.Sunday)
+            if (!IsNonWorkingDay(date, holidays))
                 count++;
         }
         return count;

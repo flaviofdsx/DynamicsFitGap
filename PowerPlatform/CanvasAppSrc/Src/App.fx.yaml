@@ -1,0 +1,105 @@
+App As appinfo:
+    BackEnabled: =true
+    OnStart: |-
+        =Set(varTab, "OVERVIEW");
+        Set(varStatus, "Atualizado. Totais arredondados para 30 minutos.");
+        Set(varProjName, "Marketing");
+        Set(varClientName, "Volkwagen");
+        Set(varProposalCode, "19998");
+        Set(varValidityDays, 30);
+        Set(varSafetyPct, 40);
+        Set(varMarginPct, 35);
+        Set(varAdditionalPct, 5);
+        Set(varTaxPct, 11.05);
+        Set(varWorkHoursDay, 8);
+        Set(varObjective, "Apresentar os serviços técnicos e estimativas do projeto Marketing para Volkwagen com base nos requisitos Fit-Gap cadastrados.");
+        Set(varScope, "O escopo compreende os itens Fit-Gap e as 9 atividades padrão estimadas por requisito neste projeto.");
+        Set(varOutOfScope, "Qualquer outra solicitação não descrita nesta proposta; atuação em feriados e finais de semana; infraestrutura pela Semantix.");
+        Set(varAssumptions, "A estimativa considera os requisitos, categorias, complexidades, perfis e parâmetros registrados neste projeto.");
+        Set(varRisks, "Atrasos em acessos, dados ou validações de homologação podem impactar a data de conclusão prevista.");
+        Set(varPaymentTerms, "Conforme condições comerciais formalizadas entre o Cliente e a Semantix.");
+        ClearCollect(
+            colComplexityRates,
+            { Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Pess: 2 },
+            { Category: "Recursos padrão", Complexity: "Média", Opt: 3, Pess: 6 },
+            { Category: "Recursos padrão", Complexity: "Complexa", Opt: 8, Pess: 12 },
+            { Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Pess: 2 },
+            { Category: "Configuração", Complexity: "Simples", Opt: 2, Pess: 4 },
+            { Category: "Configuração", Complexity: "Média", Opt: 4, Pess: 8 },
+            { Category: "Configuração", Complexity: "Complexa", Opt: 8, Pess: 12 },
+            { Category: "Configuração", Complexity: "Muito Complexa", Opt: 16, Pess: 24 },
+            { Category: "Fluxo de trabalho", Complexity: "Muito Simples", Opt: 1, Pess: 2 },
+            { Category: "Fluxo de trabalho", Complexity: "Simples", Opt: 2, Pess: 4 },
+            { Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Pess: 8 },
+            { Category: "Fluxo de trabalho", Complexity: "Complexa", Opt: 8, Pess: 12 },
+            { Category: "Fluxo de trabalho", Complexity: "Muito Complexa", Opt: 16, Pess: 24 },
+            { Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Pess: 2 },
+            { Category: "Personalização", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Personalização", Complexity: "Média", Opt: 8, Pess: 12 },
+            { Category: "Personalização", Complexity: "Complexa", Opt: 16, Pess: 24 },
+            { Category: "Personalização", Complexity: "Muito Complexa", Opt: 24, Pess: 36 },
+            { Category: "Desenvolvimento", Complexity: "Muito Simples", Opt: 2, Pess: 4 },
+            { Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Desenvolvimento", Complexity: "Média Baixa", Opt: 6, Pess: 12 },
+            { Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Pess: 16 },
+            { Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Pess: 24 },
+            { Category: "Desenvolvimento", Complexity: "Muito Complexa", Opt: 24, Pess: 40 },
+            { Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Pess: 80 },
+            { Category: "Instalação / Manutenção", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Instalação / Manutenção", Complexity: "Média", Opt: 8, Pess: 16 },
+            { Category: "Instalação / Manutenção", Complexity: "Complexa", Opt: 16, Pess: 32 },
+            { Category: "Relatório", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Relatório", Complexity: "Média", Opt: 8, Pess: 16 },
+            { Category: "Relatório", Complexity: "Complexa", Opt: 16, Pess: 24 },
+            { Category: "Relatório", Complexity: "Muito Complexa", Opt: 24, Pess: 40 },
+            { Category: "Relatório", Complexity: "Extremamente Complexa", Opt: 40, Pess: 80 }
+        );
+        ClearCollect(
+            colActivityDefs,
+            { Order: 1, Name: "Análise", Coeff: 0.35, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
+            { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Consultor funcional", Rate: 132.30, Kind: "FUNC" },
+            { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Desenvolvedor", Rate: 132.30, Kind: "DEV" },
+            { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista de testes", Rate: 132.30, Kind: "DERIVED" },
+            { Order: 5, Name: "Homologação", Coeff: 0.30, Profile: "Consultor funcional", Rate: 132.30, Kind: "DERIVED" },
+            { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
+            { Order: 7, Name: "Arquitetura", Coeff: 0.20, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
+            { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "Gerente de projeto", Rate: 245.64, Kind: "DERIVED" },
+            { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Especialista de implantação", Rate: 132.30, Kind: "INST" }
+        );
+        ClearCollect(
+            colHolidays,
+            { DateStr: Text(Year(Today())) & "-01-01", Name: "Confraternização Universal" },
+            { DateStr: Text(Year(Today())) & "-04-21", Name: "Tiradentes" },
+            { DateStr: Text(Year(Today())) & "-05-01", Name: "Dia do Trabalho" },
+            { DateStr: Text(Year(Today())) & "-09-07", Name: "Independência do Brasil" },
+            { DateStr: Text(Year(Today())) & "-10-12", Name: "Nossa Senhora Aparecida" },
+            { DateStr: Text(Year(Today())) & "-11-02", Name: "Finados" },
+            { DateStr: Text(Year(Today())) & "-11-15", Name: "Proclamação da República" },
+            { DateStr: Text(Year(Today())) & "-11-20", Name: "Consciência Negra" },
+            { DateStr: Text(Year(Today())) & "-12-25", Name: "Natal" }
+        );
+        ClearCollect(
+            colRequirements,
+            { Code: "RQ-01", Title: "Setup" },
+            { Code: "RQ-02", Title: "Levantamento" },
+            { Code: "RQ-03", Title: "Oferta dev" }
+        );
+        ClearCollect(
+            colItems,
+            { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
+            { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+            { ReqCode: "RQ-01", Description: "Dashboards", Feature: "", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
+            { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+            { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
+            { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
+            { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
+        );
+        Set(varJsonPayload, "");
+    Theme: =PowerAppsTheme
+
+    Host As hostControl.DefaultHostControlVariant:
+        OnCancel: =false
+        OnEdit: =false
+        OnNew: =false
+        OnSave: =false
+        OnView: =false

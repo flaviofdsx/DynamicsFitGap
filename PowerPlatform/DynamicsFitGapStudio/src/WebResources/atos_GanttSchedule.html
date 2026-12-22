@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cronograma Gantt - Dynamics FitGap Studio</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #16121f;
+            background: #fbfafd;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+        }
+
+        main {
+            max-width: 1360px;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .topbar h1 {
+            margin: 0 0 4px;
+            color: #5a179a;
+            font-size: 22px;
+        }
+
+        .topbar p {
+            margin: 0;
+            color: #505a64;
+            font-size: 13px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .field {
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        select {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 36px;
+            padding: 6px 8px;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            background: #fff;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        button {
+            min-height: 36px;
+            padding: 7px 14px;
+            border: 1px solid #5a179a;
+            border-radius: 4px;
+            background: #5a179a;
+            color: #fff;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: #fff;
+            color: #5a179a;
+        }
+
+        button:disabled {
+            border-color: #cbd5e1;
+            background: #e2e8f0;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kpi {
+            padding: 12px 14px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .kpi-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #5a179a;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .panel {
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 16px;
+            color: #25084a;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .filters select {
+            width: auto;
+            min-width: 150px;
+            min-height: 32px;
+            font-size: 12px;
+        }
+
+        .gantt-wrap {
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .gantt-empty {
+            padding: 36px 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+
+        th {
+            background: #0b4f71;
+            color: #fff;
+            text-align: left;
+            padding: 8px 10px;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background: #f8fafc;
+        }
+
+        .status {
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: #f4f1fa;
+            color: #25084a;
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status.error {
+            background: #fdecec;
+            color: #a4262c;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .tooltip {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            background: #0f172a;
+            color: #fff;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            max-width: 280px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="topbar">
+            <div>
+                <h1>Painel &amp; Cronograma Gantt</h1>
+                <p id="projectSubtitle">Visão consolidada de esforço, custos, cronograma e capacidade paralela.</p>
+            </div>
+            <div class="controls">
+                <div class="field" id="projectField">
+                    <label for="projectSelect">Projeto</label>
+                    <select id="projectSelect">
+                        <option value="">Carregando projetos...</option>
+                    </select>
+                </div>
+                <button id="recalculateBtn" type="button" disabled>Recalcular Cronograma</button>
+                <button id="holidaysBtn" class="secondary" type="button" disabled>Feriados Nacionais</button>
+                <button id="jsonSyncBtn" class="secondary" type="button" disabled>JSON Desktop</button>
+                <button id="refreshBtn" class="secondary" type="button" disabled>Atualizar</button>
+                <button id="exportBtn" class="secondary" type="button" disabled>Exportar Propostas</button>
+            </div>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite">Carregando...</div>
+
+        <section class="kpis" aria-label="Indicadores do projeto">
+            <div class="kpi">
+                <div class="kpi-label">Requisitos / Atividades</div>
+                <div class="kpi-value" id="kpiScope">—</div>
+                <div class="kpi-sub" id="kpiScopeSub">Aguardando projeto</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Esforço Base</div>
+                <div class="kpi-value" id="kpiBaseHours">—</div>
+                <div class="kpi-sub" id="kpiSafetyHours">Segurança: —</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Esforço c/ Segurança</div>
+                <div class="kpi-value" id="kpiTotalHours">—</div>
+                <div class="kpi-sub" id="kpiDuration">Duração: —</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Período Previsto</div>
+                <div class="kpi-value" id="kpiDates">—</div>
+                <div class="kpi-sub" id="kpiBusinessDays">Dias úteis: —</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Valor Estimado</div>
+                <div class="kpi-value" id="kpiPrice">—</div>
+                <div class="kpi-sub" id="kpiCost">Custo base: —</div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Linha do Tempo (Gantt)</h2>
+                <div class="filters">
+                    <select id="filterRequirement" aria-label="Filtrar por requisito">
+                        <option value="">Todos os requisitos</option>
+                    </select>
+                    <select id="filterProfile" aria-label="Filtrar por perfil">
+                        <option value="">Todos os perfis</option>
+                    </select>
+                </div>
+            </div>
+            <div id="ganttContainer" class="gantt-wrap">
+                <div class="gantt-empty">Selecione um projeto para visualizar o cronograma Gantt.</div>
+            </div>
+            <div id="ganttLegend" class="legend"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Atividades Programadas</h2>
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>RQ</th>
+                            <th>Atividade</th>
+                            <th>Perfil Profissional</th>
+                            <th>Grupo</th>
+                            <th>Esforço (h)</th>
+                            <th>Início</th>
+                            <th>Término</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <tr><td colspan="7" style="text-align:center;color:#64748b;">Nenhum item de cronograma carregado.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="tooltip" class="tooltip hidden"></div>
+
+    <script src="atos_ScheduleAutomation.js"></script>
+    <script src="atos_FitGapEngine.js"></script>
+    <script src="atos_GanttSchedule.js"></script>
+    <script>
+        window.DynamicsFitGap.Gantt.onLoad();
+    </script>
+</body>
+</html>

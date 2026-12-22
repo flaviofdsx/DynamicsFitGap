@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{6aa1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}</formid>
+    <IntroducedVersion>1.6</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{6ba1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}" IsUserDefined="1">
+          <labels>
+            <label description="" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{6ca1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                  <labels>
+                    <label description="GERAL" languagecode="1046" />
+                    <label description="GENERAL" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{6da1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Nome do feriado" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nome" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_nome" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6ea1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Data do feriado" languagecode="1046" />
+                        </labels>
+                        <control id="atos_data" classid="{5b773807-9fb2-42db-97c3-7a91eff8adff}" datafieldname="atos_data" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6fa1b2c3-d4e5-4f60-8a71-8293a4b5c6d0}">
+                        <labels>
+                          <label description="Projeto (vazio = global)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_projeto" classid="{270bd3db-d9af-4782-9025-509e298dec0a}" datafieldname="atos_projeto" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Quick Create" languagecode="1033" />
+      <LocalizedName description="Criação Rápida" languagecode="1046" />
+    </LocalizedNames>
+  </systemform>
+</forms>

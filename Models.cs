@@ -39,7 +39,7 @@ public static class WorkCategories
 
 public sealed class ProjectDocument
 {
-    public int SchemaVersion { get; set; } = 4;
+    public int SchemaVersion { get; set; } = 5;
     public string Name { get; set; } = "Nova estimativa";
     public string Client { get; set; } = "";
     public string ProposalCode { get; set; } = "";
@@ -58,6 +58,8 @@ public sealed class ProposalDetails
     public bool UseDefaultObjective { get; set; } = true;
     public string Scope { get; set; } = "";
     public bool UseDefaultScope { get; set; } = true;
+    public string OutOfScope { get; set; } = "";
+    public bool UseDefaultOutOfScope { get; set; } = true;
     public string Assumptions { get; set; } = "";
     public bool UseDefaultAssumptions { get; set; } = true;
     public string Responsibilities { get; set; } = "";
@@ -95,6 +97,12 @@ public sealed class TaxParameter
 {
     public string Name { get; set; } = "";
     public decimal Percent { get; set; }
+}
+
+public sealed class HolidayItem
+{
+    public DateTime Date { get; set; } = DateTime.Today;
+    public string Name { get; set; } = "";
 }
 
 public sealed class Requirement
@@ -140,6 +148,7 @@ public sealed class ProjectSettings
     public List<ProfessionalProfile> ProfessionalProfiles { get; set; } = [];
     public List<TaxParameter> Taxes { get; set; } = [];
     public List<ComplexityRate> ComplexityRates { get; set; } = [];
+    public List<HolidayItem> Holidays { get; set; } = [];
 
     public static ProjectSettings CreateDefaults()
     {
@@ -228,6 +237,46 @@ public sealed class ProjectSettings
             Rate(WorkCategories.Report, "Muito Complexa", 24, 40),
             Rate(WorkCategories.Report, "Extremamente Complexa", 40, 80)
         ];
+    }
+
+    public static List<HolidayItem> CreateNationalHolidays(int year)
+    {
+        var easter = CalculateEasterSunday(year);
+        return
+        [
+            new() { Date = new DateTime(year, 1, 1), Name = "Confraternização Universal" },
+            new() { Date = easter.AddDays(-48), Name = "Segunda-feira de Carnaval" },
+            new() { Date = easter.AddDays(-47), Name = "Terça-feira de Carnaval" },
+            new() { Date = easter.AddDays(-2), Name = "Sexta-feira Santa" },
+            new() { Date = new DateTime(year, 4, 21), Name = "Tiradentes" },
+            new() { Date = new DateTime(year, 5, 1), Name = "Dia do Trabalho" },
+            new() { Date = easter.AddDays(60), Name = "Corpus Christi" },
+            new() { Date = new DateTime(year, 9, 7), Name = "Independência do Brasil" },
+            new() { Date = new DateTime(year, 10, 12), Name = "Nossa Senhora Aparecida" },
+            new() { Date = new DateTime(year, 11, 2), Name = "Finados" },
+            new() { Date = new DateTime(year, 11, 15), Name = "Proclamação da República" },
+            new() { Date = new DateTime(year, 11, 20), Name = "Dia Nacional de Zumbi e da Consciência Negra" },
+            new() { Date = new DateTime(year, 12, 25), Name = "Natal" }
+        ];
+    }
+
+    private static DateTime CalculateEasterSunday(int year)
+    {
+        var a = year % 19;
+        var b = year / 100;
+        var c = year % 100;
+        var d = b / 4;
+        var e = b % 4;
+        var f = (b + 8) / 25;
+        var g = (b - f + 1) / 3;
+        var h = (19 * a + b - d - g + 15) % 30;
+        var i = c / 4;
+        var k = c % 4;
+        var l = (32 + 2 * e + 2 * i - h - k) % 7;
+        var m = (a + 11 * h + 22 * l) / 451;
+        var month = (h + l - 7 * m + 114) / 31;
+        var day = (h + l - 7 * m + 114) % 31 + 1;
+        return new DateTime(year, month, day);
     }
 }
 

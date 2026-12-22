@@ -73,6 +73,13 @@ public static class ProposalExporter
         }
         else
         {
+            var ganttPng = GanttChartView.RenderToPng(schedule);
+            if (ganttPng.PngBytes.Length > 0)
+            {
+                html.Append("<div style=\"margin:12px 0 18px;\"><img alt=\"Cronograma Gantt\" style=\"max-width:100%;height:auto;border:1px solid #cbd5e1;\" src=\"data:image/png;base64,")
+                    .Append(Convert.ToBase64String(ganttPng.PngBytes))
+                    .Append("\"/></div>");
+            }
             html.Append("<table><thead><tr><th>RQ</th><th>Atividade</th><th>Perfil</th><th>Horas</th><th>Início</th><th>Término</th></tr></thead><tbody>");
             foreach (var activity in schedule.Activities)
             {

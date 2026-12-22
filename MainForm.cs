@@ -37,6 +37,9 @@ public sealed class MainForm : Form
     private readonly DataGridView _professionalProfilesGrid = new();
     private readonly DataGridView _taxesGrid = new();
     private readonly DataGridView _complexityRatesGrid = new();
+    private readonly DataGridView _holidaysGrid = new();
+    private readonly ComboBox _batchCategoryCombo = new();
+    private readonly ComboBox _batchComplexityCombo = new();
     private readonly DataGridView _summaryActivitiesGrid = new();
     private readonly DataGridView _summaryRequirementsGrid = new();
     private readonly GanttChartView _ganttChart = new();
@@ -53,6 +56,7 @@ public sealed class MainForm : Form
     private readonly TextBox _safetyInput = new();
     private readonly TextBox _objectiveInput = new();
     private readonly TextBox _scopeInput = new();
+    private readonly TextBox _outOfScopeInput = new();
     private readonly TextBox _assumptionsInput = new();
     private readonly TextBox _responsibilitiesInput = new();
     private readonly TextBox _deliverablesInput = new();
@@ -579,6 +583,26 @@ public sealed class MainForm : Form
         buttons.Controls.Add(CreateActionButton("Adicionar requisito", (_, _) => AddRequirement()));
         buttons.Controls.Add(CreateActionButton("Adicionar item", (_, _) => AddItem()));
         buttons.Controls.Add(CreateActionButton("Excluir selecionado", (_, _) => DeleteSelected()));
+        buttons.Controls.Add(new Label
+        {
+            Text = "Lote:",
+            AutoSize = true,
+            ForeColor = MutedColor,
+            Margin = new Padding(14, 8, 4, 0)
+        });
+        _batchCategoryCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+        _batchCategoryCombo.Width = 145;
+        _batchCategoryCombo.Margin = new Padding(0, 4, 6, 0);
+        _batchCategoryCombo.Items.AddRange(WorkCategories.All);
+        _batchCategoryCombo.SelectedItem = WorkCategories.Development;
+        buttons.Controls.Add(_batchCategoryCombo);
+        _batchComplexityCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+        _batchComplexityCombo.Width = 135;
+        _batchComplexityCombo.Margin = new Padding(0, 4, 6, 0);
+        _batchComplexityCombo.Items.AddRange(WorkCategories.Complexities);
+        _batchComplexityCombo.SelectedItem = "Média";
+        buttons.Controls.Add(_batchComplexityCombo);
+        buttons.Controls.Add(CreateActionButton("Gerar p/ RQs sem itens", (_, _) => GenerateBatchItems()));
         layout.Controls.Add(buttons, 0, 0);
 
         var requirementsGroup = CreateGroupBox("Requisitos");
@@ -717,7 +741,8 @@ public sealed class MainForm : Form
         var activitiesTab = CreateParameterTab("Atividades");
         var profilesTab = CreateParameterTab("Perfis profissionais");
         var complexityTab = CreateParameterTab("Complexidade");
-        tabs.TabPages.AddRange([financialTab, activitiesTab, profilesTab, complexityTab]);
+        var holidaysTab = CreateParameterTab("Feriados");
+        tabs.TabPages.AddRange([financialTab, activitiesTab, profilesTab, complexityTab, holidaysTab]);
 
         var globalGroup = CreateGroupBox("Parâmetros financeiros e de segurança");
         var fields = new TableLayoutPanel
@@ -836,6 +861,27 @@ public sealed class MainForm : Form
         };
         complexityGroup.Controls.Add(_complexityRatesGrid);
         complexityTab.Controls.Add(complexityGroup);
+
+        var holidaysGroup = CreateGroupBox("Calendário de feriados (dias não úteis no cronograma)");
+        var holidaysLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        holidaysLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        holidaysLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var holidayButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+        holidayButtons.Controls.Add(CreateActionButton("Adicionar feriado", (_, _) => AddHoliday()));
+        holidayButtons.Controls.Add(CreateActionButton("Excluir feriado", (_, _) => DeleteHoliday()));
+        holidayButtons.Controls.Add(CreateActionButton("Carregar feriados nacionais", (_, _) => LoadNationalHolidays()));
+        holidaysLayout.Controls.Add(holidayButtons, 0, 0);
+        ConfigureGrid(_holidaysGrid, readOnly: false);
+        AddTextColumn(_holidaysGrid, "Data", "Data (dd/MM/aaaa)", 160);
+        AddTextColumn(_holidaysGrid, "Feriado", "Descrição do feriado", 420);
+        _holidaysGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        _holidaysGrid.Columns[0].FillWeight = 28;
+        _holidaysGrid.Columns[1].FillWeight = 72;
+        _holidaysGrid.CellEndEdit += (_, _) => HolidayCellEnded();
+        holidaysLayout.Controls.Add(_holidaysGrid, 0, 1);
+        holidaysGroup.Controls.Add(holidaysLayout);
+        holidaysTab.Controls.Add(holidaysGroup);
+
         return tabs;
     }
 
@@ -865,6 +911,7 @@ public sealed class MainForm : Form
         AddProposalField(technicalLayout, "Entregáveis", "Deliverables", _deliverablesInput, 2, 0);
         AddProposalField(technicalLayout, "Riscos e dependências", "Risks", _risksInput, 2, 1);
         AddProposalField(technicalLayout, "Prazo estimado", "EstimatedDuration", _durationInput, 3, 0);
+        AddProposalField(technicalLayout, "Fora do escopo", "OutOfScope", _outOfScopeInput, 3, 1);
         technicalPage.Controls.Add(technicalLayout);
         tabs.TabPages.Add(technicalPage);
 
@@ -1136,6 +1183,10 @@ public sealed class MainForm : Form
         _complexityRatesGrid.Rows.Clear();
         foreach (var rate in _project.Settings.ComplexityRates)
             _complexityRatesGrid.Rows.Add(rate.Category, rate.Complexity, rate.OptimisticHours, rate.PessimisticHours);
+
+        _holidaysGrid.Rows.Clear();
+        foreach (var holiday in _project.Settings.Holidays.OrderBy(x => x.Date))
+            _holidaysGrid.Rows.Add(holiday.Date.ToString("dd/MM/yyyy", PtBr), holiday.Name);
     }
 
     private void PopulateGlobalSettings()
@@ -1320,9 +1371,10 @@ public sealed class MainForm : Form
         _taxesGrid.EndEdit();
         _professionalProfilesGrid.EndEdit();
         _requirementActivitiesGrid.EndEdit();
+        _holidaysGrid.EndEdit();
         if (!ReadGlobalSettings() || !ReadTaxes() || !ReadActivityParameters() ||
             !ReadProfessionalProfiles() || !ReadActivityAssignments() || !ReadComplexityRates() ||
-            !ReadProposalDetails())
+            !ReadHolidays() || !ReadProposalDetails())
             return;
 
         try
@@ -1376,9 +1428,10 @@ public sealed class MainForm : Form
         _taxesGrid.EndEdit();
         _professionalProfilesGrid.EndEdit();
         _requirementActivitiesGrid.EndEdit();
+        _holidaysGrid.EndEdit();
         if (!ReadGlobalSettings() || !ReadTaxes() || !ReadActivityParameters() ||
             !ReadProfessionalProfiles() || !ReadActivityAssignments() || !ReadComplexityRates() ||
-            !ReadProposalDetails())
+            !ReadHolidays() || !ReadProposalDetails())
             return;
 
         try
@@ -2066,6 +2119,105 @@ public sealed class MainForm : Form
         if (!ReadComplexityRates())
             return;
         RefreshSummary();
+    }
+
+    private void GenerateBatchItems()
+    {
+        if (_project.Requirements.Count == 0)
+        {
+            MessageBox.Show(this, "Adicione ao menos um requisito antes de gerar itens Fit-Gap em lote.",
+                "Sem requisitos", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var category = Convert.ToString(_batchCategoryCombo.SelectedItem) ?? WorkCategories.Development;
+        var complexity = Convert.ToString(_batchComplexityCombo.SelectedItem) ?? "Média";
+        var count = ProjectFactory.GenerateStandardItemsForRequirements(_project, category, complexity);
+        PopulateItemsGrid();
+        PopulateRequirementActivitiesGrid();
+        RefreshSummary();
+        SetStatus(count > 0
+            ? $"{count} item(ns) Fit-Gap gerado(s) automaticamente ({category} / {complexity})."
+            : "Todos os requisitos já possuem itens Fit-Gap cadastrados.");
+    }
+
+    private void AddHoliday()
+    {
+        var date = _project.ScheduleStartDate.Date;
+        _holidaysGrid.Rows.Add(date.ToString("dd/MM/yyyy", PtBr), "Novo feriado");
+        if (ReadHolidays())
+            RefreshSchedule();
+    }
+
+    private void DeleteHoliday()
+    {
+        if (_holidaysGrid.CurrentRow is null || _holidaysGrid.CurrentRow.Index < 0)
+            return;
+        _holidaysGrid.Rows.RemoveAt(_holidaysGrid.CurrentRow.Index);
+        if (ReadHolidays())
+            RefreshSchedule();
+    }
+
+    private void LoadNationalHolidays()
+    {
+        if (!ReadHolidays())
+            return;
+        var year = _project.ScheduleStartDate.Year;
+        var existingDates = _project.Settings.Holidays.Select(x => x.Date.Date).ToHashSet();
+        var added = 0;
+        foreach (var holiday in ProjectSettings.CreateNationalHolidays(year)
+                     .Concat(ProjectSettings.CreateNationalHolidays(year + 1)))
+        {
+            if (existingDates.Add(holiday.Date.Date))
+            {
+                _project.Settings.Holidays.Add(holiday);
+                added++;
+            }
+        }
+        PopulateSettingsGrids();
+        RefreshSchedule();
+        SetStatus($"{added} feriado(s) nacional(is) carregado(s) para {year}/{year + 1}.");
+    }
+
+    private void HolidayCellEnded()
+    {
+        if (!ReadHolidays())
+            return;
+        RefreshSchedule();
+    }
+
+    private bool ReadHolidays()
+    {
+        try
+        {
+            var holidays = new List<HolidayItem>();
+            var seen = new HashSet<DateTime>();
+            foreach (DataGridViewRow row in _holidaysGrid.Rows)
+            {
+                var dateText = Convert.ToString(row.Cells[0].Value)?.Trim() ?? "";
+                var name = Convert.ToString(row.Cells[1].Value)?.Trim() ?? "";
+                if (dateText.Length == 0 && name.Length == 0)
+                    continue;
+                if (!DateTime.TryParseExact(dateText, ["dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd"],
+                        PtBr, DateTimeStyles.None, out var date))
+                    throw new FormatException($"Feriado '{name}': informe a data no formato dd/MM/aaaa.");
+                if (seen.Add(date.Date))
+                {
+                    holidays.Add(new HolidayItem
+                    {
+                        Date = date.Date,
+                        Name = string.IsNullOrWhiteSpace(name) ? "Feriado" : name
+                    });
+                }
+            }
+            _project.Settings.Holidays = holidays.OrderBy(x => x.Date).ToList();
+            return true;
+        }
+        catch (FormatException ex)
+        {
+            SetStatus(ex.Message);
+            return false;
+        }
     }
 
     private static decimal ParsePercent(string value, string fieldName)

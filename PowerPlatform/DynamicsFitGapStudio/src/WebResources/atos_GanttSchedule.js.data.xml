@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{c2d3e4f5-6071-4b8c-9d0e-1f2a3b4c5d6e}</WebResourceId>
+  <Name>atos_GanttSchedule.js</Name>
+  <DisplayName>Dynamics FitGap - Gantt &amp; Dashboard Script</DisplayName>
+  <Description>Renders the interactive Gantt chart and project KPIs from Dataverse data.</Description>
+  <LanguageCode>1046</LanguageCode>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>1.5.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/atos_GanttSchedulejsC2D3E4F5-6071-4B8C-9D0E-1F2A3B4C5D6E</FileName>
+</WebResource>

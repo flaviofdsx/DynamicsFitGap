@@ -49,6 +49,7 @@ public static class SelfTests
         VerifyLegacyProjectDefaults();
         VerifyParallelScheduling();
         VerifySchedulePhaseAndWeekendRules();
+        VerifyHolidaysAndBatchGeneration();
 
         Console.WriteLine("Todos os testes do motor de estimativa passaram.");
     }
@@ -109,8 +110,9 @@ public static class SelfTests
             throw new InvalidOperationException("A proposta técnica deve escapar conteúdo do requisito em HTML.");
         if (!technical.Contains("Perfil profissional", StringComparison.Ordinal))
             throw new InvalidOperationException("A proposta técnica deve exportar os perfis profissionais.");
-        if (!technical.Contains("Cronograma preliminar", StringComparison.Ordinal))
-            throw new InvalidOperationException("A proposta técnica deve incluir o cronograma gerado.");
+        if (!technical.Contains("Cronograma preliminar", StringComparison.Ordinal) ||
+            !technical.Contains("data:image/png;base64,", StringComparison.Ordinal))
+            throw new InvalidOperationException("A proposta técnica deve incluir o cronograma gerado e imagem PNG do Gantt.");
         if (!commercial.Contains("seguran", StringComparison.Ordinal) ||
             !commercial.Contains("PIS", StringComparison.Ordinal) ||
             !commercial.Contains("Valor total com impostos", StringComparison.Ordinal))
@@ -126,12 +128,18 @@ public static class SelfTests
         if (!documentText.Contains("Proposta Técnica", StringComparison.Ordinal) ||
             !documentText.Contains("Requisito de teste", StringComparison.Ordinal) ||
             !documentText.Contains("Integração & validação", StringComparison.Ordinal) ||
-            !documentText.Contains("A definir", StringComparison.Ordinal))
+            !documentText.Contains("São Paulo", StringComparison.Ordinal))
             throw new InvalidOperationException("O DOCX deve manter o modelo e preencher o conteúdo do projeto.");
         if (archive.GetEntry("word/media/image1.png") is null ||
+            archive.GetEntry("word/media/gantt_schedule.png") is null ||
             archive.GetEntry("word/header1.xml") is null ||
             archive.GetEntry("word/footer1.xml") is null)
-            throw new InvalidOperationException("O DOCX exportado deve preservar os elementos visuais do modelo.");
+            throw new InvalidOperationException("O DOCX exportado deve preservar os elementos visuais do modelo e embutir o PNG do Gantt.");
+        using var relsStream = (archive.GetEntry("word/_rels/document.xml.rels")
+            ?? throw new InvalidOperationException("O DOCX técnico deve conter relacionamentos.")).Open();
+        var relsXml = new StreamReader(relsStream).ReadToEnd();
+        if (!relsXml.Contains("rIdGantt", StringComparison.Ordinal))
+            throw new InvalidOperationException("O DOCX técnico deve registrar o relacionamento da imagem do Gantt.");
         using var commercialStream = new MemoryStream(commercialDocx);
         using var commercialArchive = new ZipArchive(commercialStream, ZipArchiveMode.Read);
         var commercialEntry = commercialArchive.GetEntry("word/document.xml")
@@ -279,6 +287,38 @@ public static class SelfTests
             longTask.FinishAt.Date != new DateTime(2026, 12, 7))
             throw new InvalidOperationException("O cronograma deve pular o fim de semana.");
         AssertEqual(2m, schedule.ElapsedBusinessDays, "Duração em dias úteis cruzando fim de semana");
+    }
+
+    private static void VerifyHolidaysAndBatchGeneration()
+    {
+        var national2026 = ProjectSettings.CreateNationalHolidays(2026);
+        if (national2026.Count < 12 || !national2026.Any(h => h.Date == new DateTime(2026, 12, 25)))
+            throw new InvalidOperationException("Os feriados nacionais devem incluir Natal e datas móveis.");
+
+        var project = CreateScheduleFixture("RQ-01");
+        project.ActivityAssignments.RemoveAll(x => x.ActivityName != "Análise");
+        project.ActivityAssignments.Single().HoursOverride = 16m;
+        project.Settings.Holidays.Add(new HolidayItem
+        {
+            Date = new DateTime(2026, 12, 7),
+            Name = "Feriado Municipal"
+        });
+
+        var schedule = ScheduleGenerator.Generate(project);
+        var task = schedule.Activities.Single();
+        if (task.FinishAt.Date != new DateTime(2026, 12, 8))
+            throw new InvalidOperationException("O cronograma deve pular feriados cadastrados além do fim de semana.");
+        AssertEqual(2m, schedule.ElapsedBusinessDays, "Dias úteis descontando feriado na segunda-feira");
+
+        var batchProject = ProjectFactory.CreateNew();
+        batchProject.Requirements.Add(new Requirement { Code = "RQ-10", Name = "Integração ERP" });
+        batchProject.Requirements.Add(new Requirement { Code = "RQ-11", Name = "Portal Cliente" });
+        var created = ProjectFactory.GenerateStandardItemsForRequirements(
+            batchProject, WorkCategories.Development, "Complexa");
+        AssertEqual(2m, created, "Geração automática de itens por categoria e complexidade");
+        var batchEstimate = Estimator.Calculate(batchProject, EstimateScenario.Average);
+        if (batchEstimate.SubtotalHours <= 0)
+            throw new InvalidOperationException("A geração em lote deve calcular horas das atividades derivadas.");
     }
 
     private static ProjectDocument CreateScheduleFixture(params string[] requirementCodes)

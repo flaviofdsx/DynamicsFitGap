@@ -47,6 +47,15 @@
                       </cell>
                     </row>
                     <row>
+                      <cell id="{4f4aa0e7-9e2f-4f69-87f0-477aaa591f76}">
+                        <labels>
+                          <label description="Employee HR Number" languagecode="1046" />
+                          <label description="Employee HR Number" languagecode="1033" />
+                        </labels>
+                        <control id="atos_employeehrnumber" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_employeehrnumber" />
+                      </cell>
+                    </row>
+                    <row>
                       <cell id="{1d40afa5-b470-4ac1-86ed-e82ca887c857}">
                         <labels>
                           <label description="Custo por hora" languagecode="1046" />

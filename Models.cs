@@ -49,7 +49,40 @@ public sealed class ProjectDocument
     public List<Requirement> Requirements { get; set; } = [];
     public List<FitGapItem> Items { get; set; } = [];
     public List<RequirementActivityAssignment> ActivityAssignments { get; set; } = [];
+    public ProjectLifecycle Lifecycle { get; set; } = new();
     public ProposalDetails ProposalDetails { get; set; } = new();
+}
+
+public static class LifecycleStages
+{
+    public const string Estimating = "Em Estimativa";
+    public const string SdmReview = "Em Revisão SDM";
+    public const string SentToClient = "Enviada ao Cliente";
+    public const string Go = "Go";
+    public const string NoGo = "No-Go";
+
+    public static readonly string[] All =
+    [
+        Estimating,
+        SdmReview,
+        SentToClient,
+        Go,
+        NoGo
+    ];
+}
+
+public sealed class ProjectLifecycle
+{
+    public string Stage { get; set; } = LifecycleStages.Estimating;
+    public string EstimationStartedAt { get; set; } = "";
+    public string SentToSdmAt { get; set; } = "";
+    public string SdmName { get; set; } = "";
+    public string SentToClientAt { get; set; } = "";
+    public string ClientRecipientName { get; set; } = "";
+    public string ClientRecipientRole { get; set; } = "";
+    public string ClientRecipientEmail { get; set; } = "";
+    public string DecisionAt { get; set; } = "";
+    public string DecisionNotes { get; set; } = "";
 }
 
 public sealed class ProposalDetails
@@ -181,28 +214,30 @@ public sealed class ProjectSettings
             SafetyCoefficient = 0.40m,
             Activities =
             [
-                new() { Name = "Análise", Coefficient = 0.35m, HourlyRate = 132.30m },
-                new() { Name = "Funcional", Coefficient = 0m, HourlyRate = 132.30m },
-                new() { Name = "Desenvolvimento", Coefficient = 0m, HourlyRate = 132.30m },
-                new() { Name = "Testes", Coefficient = 0.20m, HourlyRate = 132.30m },
-                new() { Name = "Homologação", Coefficient = 0.30m, HourlyRate = 132.30m },
-                new() { Name = "Documentação", Coefficient = 0.20m, HourlyRate = 132.30m },
+                new() { Name = "Análise", Coefficient = 0.35m, HourlyRate = 115.68m },
+                new() { Name = "Funcional", Coefficient = 0m, HourlyRate = 115.68m },
+                new() { Name = "Desenvolvimento", Coefficient = 0m, HourlyRate = 65.32m },
+                new() { Name = "Testes", Coefficient = 0.20m, HourlyRate = 65.32m },
+                new() { Name = "Homologação", Coefficient = 0.30m, HourlyRate = 115.68m },
+                new() { Name = "Documentação", Coefficient = 0.20m, HourlyRate = 65.32m },
                 new() { Name = "Arquitetura", Coefficient = 0.20m, HourlyRate = 320.49m },
-                new() { Name = "Gerenciamento do projeto", Coefficient = 0.20m, HourlyRate = 245.64m },
-                new() { Name = "Instalação", Coefficient = 0m, HourlyRate = 132.30m }
+                new() { Name = "Gerenciamento do projeto", Coefficient = 0.20m, HourlyRate = 127.79m },
+                new() { Name = "Instalação", Coefficient = 0m, HourlyRate = 65.32m }
             ],
             ProfessionalProfiles =
             [
-                new() { Name = "Analista", HourlyRate = 132.30m },
-                new() { Name = "Consultor funcional", HourlyRate = 132.30m },
-                new() { Name = "Desenvolvedor", HourlyRate = 132.30m },
-                new() { Name = "Analista de testes", HourlyRate = 132.30m },
-                new() { Name = "Arquiteto", HourlyRate = 320.49m },
-                new() { Name = "Gerente de projeto", HourlyRate = 245.64m },
-                new() { Name = "Especialista de implantação", HourlyRate = 132.30m },
-                new() { Name = "Especialista em Power Platform", HourlyRate = 245.64m },
-                new() { Name = "Analista de testes (Especialista Fit-Gap)", HourlyRate = 132.30m },
-                new() { Name = "Key User (Negócios & Homologação)", HourlyRate = 132.30m }
+                new() { Name = "Junior AD02", HourlyRate = 44.15m },
+                new() { Name = "Pleno AD03", HourlyRate = 65.32m },
+                new() { Name = "Senior AD04", HourlyRate = 115.68m },
+                new() { Name = "Especialista AD05", HourlyRate = 190.11m },
+                new() { Name = "Arquiteto ARC05", HourlyRate = 175.57m },
+                new() { Name = "Arquiteto ARC06", HourlyRate = 320.49m },
+                new() { Name = "Gerente de Projetos Senior PM04", HourlyRate = 127.79m },
+                new() { Name = "Gerente de Projetos Especialista PM05", HourlyRate = 190.11m },
+                new() { Name = "Gerente de Projetos Padrao PM06", HourlyRate = 271.08m },
+                new() { Name = "Especialista em Power Platform", HourlyRate = 190.11m },
+                new() { Name = "Analista de testes (Especialista Fit-Gap)", HourlyRate = 115.68m },
+                new() { Name = "Key User (Negócios & Homologação)", HourlyRate = 115.68m }
             ],
             Taxes =
             [

@@ -60,6 +60,16 @@ public static class ProjectFactory
         project.Settings.ProfessionalProfiles ??= [];
         project.Settings.Taxes ??= [];
         project.Settings.Holidays ??= [];
+        project.Lifecycle ??= new ProjectLifecycle();
+        if (string.IsNullOrWhiteSpace(project.Lifecycle.Stage) ||
+            !LifecycleStages.All.Any(s => s.Equals(project.Lifecycle.Stage, StringComparison.OrdinalIgnoreCase)))
+        {
+            project.Lifecycle.Stage = LifecycleStages.Estimating;
+        }
+        if (string.IsNullOrWhiteSpace(project.Lifecycle.EstimationStartedAt))
+        {
+            project.Lifecycle.EstimationStartedAt = project.ScheduleStartDate.ToString("yyyy-MM-dd");
+        }
         project.ProposalDetails ??= new ProposalDetails();
         if (previousSchemaVersion < 4)
         {
@@ -85,13 +95,10 @@ public static class ProjectFactory
             {
                 var matchingActivity = profile.Name switch
                 {
-                    "Analista" => "Análise",
-                    "Consultor funcional" => "Funcional",
-                    "Desenvolvedor" => "Desenvolvimento",
-                    "Analista de testes" => "Testes",
-                    "Arquiteto" => "Arquitetura",
-                    "Gerente de projeto" => "Gerenciamento do projeto",
-                    "Especialista de implantação" => "Instalação",
+                    "Senior AD04" => "Análise",
+                    "Pleno AD03" => "Desenvolvimento",
+                    "Arquiteto ARC06" => "Arquitetura",
+                    "Gerente de Projetos Senior PM04" => "Gerenciamento do projeto",
                     _ => ""
                 };
                 var existingActivity = project.Settings.Activities.FirstOrDefault(x =>
@@ -185,13 +192,10 @@ public static class ProjectFactory
     private static string DefaultProfileName(string activityName) =>
         activityName switch
         {
-            "Análise" or "Documentação" => "Analista",
-            "Funcional" or "Homologação" => "Consultor funcional",
-            "Desenvolvimento" => "Desenvolvedor",
-            "Testes" => "Analista de testes",
-            "Arquitetura" => "Arquiteto",
-            "Gerenciamento do projeto" => "Gerente de projeto",
-            "Instalação" => "Especialista de implantação",
-            _ => ""
+            "Análise" or "Funcional" or "Homologação" => "Senior AD04",
+            "Desenvolvimento" or "Testes" or "Documentação" or "Instalação" => "Pleno AD03",
+            "Arquitetura" => "Arquiteto ARC06",
+            "Gerenciamento do projeto" => "Gerente de Projetos Senior PM04",
+            _ => "Senior AD04"
         };
 }

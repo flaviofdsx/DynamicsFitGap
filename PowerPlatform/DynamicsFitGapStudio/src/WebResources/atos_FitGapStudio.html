@@ -450,6 +450,151 @@
             font-weight: 700;
         }
 
+        .cell-textarea {
+            width: 100%;
+            min-width: 320px;
+            min-height: 54px;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 12.5px;
+            line-height: 1.4;
+            resize: vertical;
+        }
+
+        .fitgap-creator-grid {
+            display: grid;
+            grid-template-columns: 130px 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .fitgap-item-meta-grid {
+            display: grid;
+            grid-template-columns: 140px 1.3fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            margin-bottom: 10px;
+        }
+
+        .field-lbl {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .stage-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: var(--surface);
+            color: var(--brand);
+            border: 1px solid #d7c8ef;
+            white-space: nowrap;
+        }
+
+        .stage-badge.st-sdm { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+        .stage-badge.st-client { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+        .stage-badge.st-go { background: #dcfce7; color: #166534; border-color: #86efac; }
+        .stage-badge.st-nogo { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+        .stepper-bar {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(120px, 1fr));
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .step-pill {
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .step-pill.active {
+            background: var(--brand);
+            color: #fff;
+            border-color: var(--brand);
+        }
+
+        .step-pill.go.active { background: #15803d; border-color: #15803d; }
+        .step-pill.nogo.active { background: #b91c1c; border-color: #b91c1c; }
+
+        .lifecycle-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .kpi-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--brand);
+            border-radius: 4px;
+            padding: 12px 14px;
+        }
+
+        .kpi-card .kpi-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+        .kpi-card .kpi-val { font-size: 21px; font-weight: 700; color: var(--deep); margin: 4px 0; }
+        .kpi-card .kpi-sub { font-size: 12px; color: var(--muted); }
+
+        .funnel-row {
+            display: grid;
+            grid-template-columns: 180px 1fr 220px;
+            gap: 12px;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1ecf8;
+        }
+
+        .funnel-track {
+            height: 24px;
+            background: #f4f1fa;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .funnel-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #5a179a, #7f35fd);
+        }
+
+        .nlq-chip {
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 1px solid #d7c8ef;
+            background: var(--surface);
+            color: var(--brand);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .nlq-chip:hover { background: #e9dcff; }
+
         .action-bar {
             display: flex;
             flex-wrap: wrap;
@@ -550,12 +695,15 @@
                     <div class="brand-subtitle">DYNAMICS FIT-GAP STUDIO</div>
                 </div>
                 <nav class="nav-list" aria-label="Páginas do Studio">
+                    <button type="button" class="nav-btn" data-page="page-portfolio"><span class="nav-num">00</span><span>Orçamentos</span></button>
                     <button type="button" class="nav-btn active" data-page="page-overview"><span class="nav-num">01</span><span>Visão geral</span></button>
                     <button type="button" class="nav-btn" data-page="page-fitgap"><span class="nav-num">02</span><span>Fit-Gap</span></button>
                     <button type="button" class="nav-btn" data-page="page-team"><span class="nav-num">03</span><span>Equipe por RQ</span></button>
                     <button type="button" class="nav-btn" data-page="page-settings"><span class="nav-num">04</span><span>Parâmetros</span></button>
                     <button type="button" class="nav-btn" data-page="page-proposals"><span class="nav-num">05</span><span>Propostas</span></button>
                     <button type="button" class="nav-btn" data-page="page-schedule"><span class="nav-num">06</span><span>Cronograma</span></button>
+                    <button type="button" class="nav-btn" data-page="page-lifecycle"><span class="nav-num">07</span><span>Fluxo &amp; Funil</span></button>
+                    <button type="button" class="nav-btn" data-page="page-nlq"><span class="nav-num">08</span><span>Busca Natural</span></button>
                 </nav>
             </div>
             <div class="sidebar-footer">AI &nbsp;/&nbsp; CRM DYNAMICS</div>
@@ -563,11 +711,8 @@
 
         <main class="workspace">
             <div class="toolbar">
-                <select id="dataverseProjectSelect" title="Projetos salvos no Dataverse">
-                    <option value="">Carregando projetos do Dataverse...</option>
-                </select>
-                <button type="button" class="btn" id="btnNew">Novo</button>
-                <button type="button" class="btn" id="btnLoadMarketing">Exemplo Marketing</button>
+                <button type="button" class="btn" id="btnOpenPortfolioList">Lista de Orçamentos</button>
+                <button type="button" class="btn" id="btnNew">+ Novo Orçamento</button>
                 <button type="button" class="btn" id="btnOpenJson">Abrir JSON</button>
                 <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none">
                 <button type="button" class="btn" id="btnSaveDataverse">Salvar</button>
@@ -575,6 +720,7 @@
                 <button type="button" class="btn" id="btnExportJson">Baixar JSON</button>
                 <button type="button" class="btn" id="btnExportTechDocx">Exportar técnica</button>
                 <button type="button" class="btn primary" id="btnExportCommDocx">Exportar comercial</button>
+                <span id="activeStagePill" class="stage-badge">Em Estimativa</span>
                 <span id="statusLabel" class="status-text">Inicializando Studio...</span>
             </div>
 
@@ -601,6 +747,50 @@
                 <div id="personaInsightBar" class="persona-insight"></div>
             </section>
             <datalist id="d365PlatformsList"></datalist>
+
+            <!-- 00 ORÇAMENTOS (LISTA DE SELEÇÃO) -->
+            <section id="page-portfolio" class="page">
+                <div class="group-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                        <div>
+                            <h2 class="group-title" style="margin:0;">Carteira de Projetos e Orçamentos</h2>
+                            <div style="font-size:12px;color:var(--muted);">Selecione qualquer orçamento na lista abaixo para abrir seus requisitos, cronograma, propostas e etapa comercial.</div>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input id="portfolioSearchInput" class="input-box" type="text" placeholder="Pesquisar por código, projeto, cliente, SDM ou destinatário..." style="width:340px;">
+                            <select id="portfolioStageFilter" class="cell-select" style="width:185px;height:34px;">
+                                <option value="">Todas as etapas</option>
+                                <option value="Em Estimativa">Em Estimativa</option>
+                                <option value="Em Revisão SDM">Em Revisão SDM</option>
+                                <option value="Enviada ao Cliente">Enviada ao Cliente</option>
+                                <option value="Go">Go</option>
+                                <option value="No-Go">No-Go</option>
+                            </select>
+                            <button type="button" class="btn" id="btnRefreshPortfolio">Atualizar lista</button>
+                            <button type="button" class="btn primary" id="btnPortfolioNew">+ Novo Orçamento</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead>
+                                <tr>
+                                    <th style="width:115px;">Proposta</th>
+                                    <th>Projeto / Orçamento</th>
+                                    <th style="width:120px;">Cliente</th>
+                                    <th style="width:145px;">Etapa do Fluxo</th>
+                                    <th style="width:145px;">SDM</th>
+                                    <th style="width:180px;">Destinatário no Cliente</th>
+                                    <th style="width:105px;">Envio Cliente</th>
+                                    <th class="num" style="width:100px;">Média (h)</th>
+                                    <th class="num" style="width:130px;">Valor Estimado</th>
+                                    <th style="width:95px;">Seleção</th>
+                                </tr>
+                            </thead>
+                            <tbody id="portfolioListBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
             <!-- 01 VISÃO GERAL -->
             <section id="page-overview" class="page active">
@@ -665,13 +855,54 @@
 
             <!-- 02 FIT-GAP -->
             <section id="page-fitgap" class="page">
-                <div class="action-bar">
-                    <button type="button" class="btn primary" id="btnAddReq">Adicionar requisito</button>
-                    <button type="button" class="btn primary" id="btnAddItem">Adicionar item</button>
-                    <span style="color:var(--muted);margin-left:8px;">Lote:</span>
-                    <select id="batchCategorySelect" class="cell-select" style="width:170px;height:32px;"></select>
-                    <select id="batchComplexitySelect" class="cell-select" style="width:165px;height:32px;"></select>
-                    <button type="button" class="btn" id="btnBatchItems">Gerar p/ RQs sem itens</button>
+                <div class="group-card">
+                    <h2 class="group-title">Novo Requisito</h2>
+                    <div class="fitgap-creator-grid">
+                        <div>
+                            <label class="field-lbl" for="newReqCodeInput">Código RQ</label>
+                            <input id="newReqCodeInput" class="input-box" type="text" placeholder="RQ-01">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="newReqNameInput">Nome completo do requisito de negócio</label>
+                            <input id="newReqNameInput" class="input-box" type="text" placeholder="Ex.: Cancelamento em lote de Intenções de Compra na lista principal">
+                        </div>
+                        <button type="button" class="btn primary" id="btnAddReq" style="height:34px;">+ Adicionar Requisito</button>
+                    </div>
+                </div>
+
+                <div class="group-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                        <h2 class="group-title" style="margin:0;">Novo Item Fit-Gap (Preenchimento Detalhado)</h2>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="color:var(--muted);font-size:12px;">Geração em lote:</span>
+                            <select id="batchCategorySelect" class="cell-select" style="width:175px;height:30px;"></select>
+                            <select id="batchComplexitySelect" class="cell-select" style="width:175px;height:30px;"></select>
+                            <button type="button" class="btn" id="btnBatchItems" style="height:30px;">Gerar p/ RQs sem itens</button>
+                        </div>
+                    </div>
+                    <div class="fitgap-item-meta-grid">
+                        <div>
+                            <label class="field-lbl" for="newItemReqSelect">Requisito</label>
+                            <select id="newItemReqSelect" class="cell-select" style="height:34px;"></select>
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="newItemPlatformSelect">Plataforma (Dynamics 365 / Power Platform)</label>
+                            <select id="newItemPlatformSelect" class="cell-select" style="height:34px;"></select>
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="newItemCategorySelect">Categoria</label>
+                            <select id="newItemCategorySelect" class="cell-select" style="height:34px;"></select>
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="newItemComplexitySelect">Complexidade</label>
+                            <select id="newItemComplexitySelect" class="cell-select" style="height:34px;"></select>
+                        </div>
+                        <button type="button" class="btn primary" id="btnAddItem" style="height:34px;">+ Adicionar Item</button>
+                    </div>
+                    <div>
+                        <label class="field-lbl" for="newItemDescInput">Descrição funcional / técnica detalhada do item Fit-Gap</label>
+                        <textarea id="newItemDescInput" class="cell-textarea" rows="3" placeholder="Descreva aqui com amplitude a regra de negócio, tabela Dataverse, plugin C#, fluxo Power Automate ou customização de formulário/grid..."></textarea>
+                    </div>
                 </div>
 
                 <div class="group-card">
@@ -900,6 +1131,97 @@
                 <div class="group-card">
                     <h2 class="group-title">Cronograma Gantt — atividades, requisitos e perfis</h2>
                     <div id="detailedGanttHost" class="gantt-scroll"></div>
+                </div>
+            </section>
+
+            <!-- 07 FLUXO & FUNIL -->
+            <section id="page-lifecycle" class="page">
+                <div class="group-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                        <h2 class="group-title" style="margin:0;">Fluxo Comercial do Orçamento Ativo (Estimativa → SDM → Cliente → Go / No-Go)</h2>
+                        <span style="font-size:12px;color:var(--muted);">Clique em uma etapa para avançar e registrar a data automaticamente</span>
+                    </div>
+                    <div class="stepper-bar" id="lifecycleStepper">
+                        <button type="button" class="step-pill active" data-stage-btn="Em Estimativa">1. Em Estimativa</button>
+                        <button type="button" class="step-pill" data-stage-btn="Em Revisão SDM">2. Enviar p/ SDM</button>
+                        <button type="button" class="step-pill" data-stage-btn="Enviada ao Cliente">3. Enviada ao Cliente</button>
+                        <button type="button" class="step-pill go" data-stage-btn="Go">4A. Aprovado (GO)</button>
+                        <button type="button" class="step-pill nogo" data-stage-btn="No-Go">4B. Declinado (NO-GO)</button>
+                    </div>
+                    <div class="lifecycle-grid">
+                        <div>
+                            <label class="field-lbl" for="lcEstStartInput">Data de Início da Estimativa</label>
+                            <input id="lcEstStartInput" class="input-box" type="date">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcSdmNameInput">Service Delivery Manager (SDM)</label>
+                            <input id="lcSdmNameInput" class="input-box" type="text" placeholder="Nome / e-mail do SDM responsável">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcSentSdmInput">Data de Envio ao SDM</label>
+                            <input id="lcSentSdmInput" class="input-box" type="date">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcClientRecNameInput">Quem recebe no Cliente (Nome)</label>
+                            <input id="lcClientRecNameInput" class="input-box" type="text" placeholder="Ex.: Mariana Costa">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcClientRecRoleInput">Cargo / Área no Cliente</label>
+                            <input id="lcClientRecRoleInput" class="input-box" type="text" placeholder="Ex.: Gerente de Vendas Domésticas">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcClientRecEmailInput">E-mail do Destinatário no Cliente</label>
+                            <input id="lcClientRecEmailInput" class="input-box" type="email" placeholder="cliente@empresa.com.br">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcSentClientInput">Data de Envio da Proposta ao Cliente</label>
+                            <input id="lcSentClientInput" class="input-box" type="date">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcDecisionDateInput">Data da Resposta (Go / No-Go)</label>
+                            <input id="lcDecisionDateInput" class="input-box" type="date">
+                        </div>
+                        <div>
+                            <label class="field-lbl" for="lcDecisionNotesInput">Observações / Condições do Go ou Motivo do No-Go</label>
+                            <input id="lcDecisionNotesInput" class="input-box" type="text" placeholder="PO emitida, aprovação formal ou justificativa...">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-row" id="funnelKpiRow"></div>
+
+                <div class="group-card">
+                    <h2 class="group-title">Dashboard em Funil — Acompanhamento Consolidado da Carteira</h2>
+                    <div id="funnelBarsHost"></div>
+                </div>
+            </section>
+
+            <!-- 08 BUSCA EM LINGUAGEM NATURAL -->
+            <section id="page-nlq" class="page">
+                <div class="group-card">
+                    <h2 class="group-title">Consulta Inteligente em Linguagem Natural (Português)</h2>
+                    <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted);">Faça perguntas diretas sobre propostas enviadas, quem recebeu no cliente, SDM, etapas de Go/No-Go, requisitos ou custos oficiais dos perfis profissionais.</p>
+                    <div style="display:flex;gap:8px;margin-bottom:10px;">
+                        <input id="nlqInput" class="input-box" type="text" placeholder="Ex.: Quem recebeu a proposta AOD1922.26 no cliente? Quais orçamentos estão enviados ao cliente? Quais os custos de Arquiteto e PM?" style="flex:1;height:38px;font-size:13.5px;">
+                        <button type="button" class="btn primary" id="btnAskNlq" style="height:38px;padding:0 20px;">Perguntar</button>
+                    </div>
+                    <div class="action-bar" id="nlqChipsBar">
+                        <button type="button" class="nlq-chip" data-nlq="Qual o resumo geral do funil de orçamentos?">Resumo do funil</button>
+                        <button type="button" class="nlq-chip" data-nlq="Quais orçamentos foram enviados ao cliente?">Enviados ao cliente</button>
+                        <button type="button" class="nlq-chip" data-nlq="Quem recebeu a proposta no cliente e qual o SDM?">Destinatários no cliente &amp; SDM</button>
+                        <button type="button" class="nlq-chip" data-nlq="Quais são os custos oficiais dos perfis de Arquiteto, AD e Gerente PM?">Tabela oficial de custos ARC/AD/PM</button>
+                        <button type="button" class="nlq-chip" data-nlq="Qual requisito tem maior esforço neste orçamento?">Requisito de maior esforço</button>
+                    </div>
+                </div>
+
+                <div class="group-card">
+                    <div id="nlqAnswerBanner" class="persona-insight" style="margin-bottom:12px;font-size:13px;"></div>
+                    <div class="table-wrap">
+                        <table class="studio-grid">
+                            <thead id="nlqResultHead"></thead>
+                            <tbody id="nlqResultBody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
         </main>

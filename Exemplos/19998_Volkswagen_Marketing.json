@@ -1,0 +1,68 @@
+{
+  "SchemaVersion": 5,
+  "Name": "Marketing — Customer Insights & Dashboards",
+  "Client": "Volkswagen",
+  "ProposalCode": "19998",
+  "UpdatedAtUtc": "2026-12-03T12:00:00.000Z",
+  "ScheduleStartDate": "2026-12-03T00:00:00",
+  "Lifecycle": {
+    "Stage": "Em Estimativa",
+    "EstimationStartedAt": "2026-12-03",
+    "SentToSdmAt": "",
+    "SdmName": "Service Delivery Manager — Semantix",
+    "SentToClientAt": "",
+    "ClientRecipientName": "Gestor de CRM Marketing (VW)",
+    "ClientRecipientRole": "Marketing & CRM",
+    "ClientRecipientEmail": "crm.marketing@volkswagen.com.br",
+    "DecisionAt": "",
+    "DecisionNotes": "Em consolidação técnica antes do envio ao SDM."
+  },
+  "Settings": {
+    "MarginPercent": 0.35,
+    "TaxPercent": 0.1105,
+    "AdditionalChargePercent": 0.05,
+    "SafetyCoefficient": 0.4,
+    "WorkHoursPerDay": 8,
+    "Activities": [
+      { "Name": "Análise", "Coefficient": 0.35, "HourlyRate": 115.68 },
+      { "Name": "Funcional", "Coefficient": 0.0, "HourlyRate": 115.68 },
+      { "Name": "Desenvolvimento", "Coefficient": 0.0, "HourlyRate": 65.32 },
+      { "Name": "Testes", "Coefficient": 0.2, "HourlyRate": 65.32 },
+      { "Name": "Homologação", "Coefficient": 0.3, "HourlyRate": 115.68 },
+      { "Name": "Documentação", "Coefficient": 0.2, "HourlyRate": 65.32 },
+      { "Name": "Arquitetura", "Coefficient": 0.2, "HourlyRate": 320.49 },
+      { "Name": "Gerenciamento do projeto", "Coefficient": 0.2, "HourlyRate": 127.79 },
+      { "Name": "Instalação", "Coefficient": 0.0, "HourlyRate": 65.32 }
+    ],
+    "ProfessionalProfiles": [
+      { "Name": "Junior AD02", "HourlyRate": 44.15, "ParallelCapacity": 1 },
+      { "Name": "Pleno AD03", "HourlyRate": 65.32, "ParallelCapacity": 1 },
+      { "Name": "Senior AD04", "HourlyRate": 115.68, "ParallelCapacity": 1 },
+      { "Name": "Especialista AD05", "HourlyRate": 190.11, "ParallelCapacity": 1 },
+      { "Name": "Arquiteto ARC05", "HourlyRate": 175.57, "ParallelCapacity": 1 },
+      { "Name": "Arquiteto ARC06", "HourlyRate": 320.49, "ParallelCapacity": 1 },
+      { "Name": "Gerente de Projetos Senior PM04", "HourlyRate": 127.79, "ParallelCapacity": 1 },
+      { "Name": "Gerente de Projetos Especialista PM05", "HourlyRate": 190.11, "ParallelCapacity": 1 },
+      { "Name": "Gerente de Projetos Padrao PM06", "HourlyRate": 271.08, "ParallelCapacity": 1 }
+    ],
+    "Taxes": [
+      { "Name": "PIS", "Percent": 0.0065 },
+      { "Name": "COFINS", "Percent": 0.03 },
+      { "Name": "Tributos adicionais não detalhados", "Percent": 0.074 }
+    ]
+  },
+  "Requirements": [
+    { "Code": "RQ-01", "Name": "Setup" },
+    { "Code": "RQ-02", "Name": "Levantamento" },
+    { "Code": "RQ-03", "Name": "Oferta dev" }
+  ],
+  "Items": [
+    { "RequirementCode": "RQ-01", "Description": "Corrigir App Model-Driven e navegação principal", "PlatformOrFeature": "Power Apps (Model-Driven)", "Category": "Recursos padrão", "Complexity": "Média" },
+    { "RequirementCode": "RQ-01", "Description": "Implementar novo SiteMap para área de Marketing", "PlatformOrFeature": "Dynamics 365 Customer Insights / Marketing", "Category": "Recursos padrão", "Complexity": "Simples" },
+    { "RequirementCode": "RQ-01", "Description": "Dashboards executivos de campanhas e leads", "PlatformOrFeature": "Power BI", "Category": "Relatório", "Complexity": "Média" },
+    { "RequirementCode": "RQ-02", "Description": "Fluxos automatizados de regras de negócio", "PlatformOrFeature": "Power Automate", "Category": "Fluxo de trabalho", "Complexity": "Média" },
+    { "RequirementCode": "RQ-02", "Description": "Implementação de novos formulários e abas", "PlatformOrFeature": "Power Apps (Model-Driven)", "Category": "Personalização", "Complexity": "Complexa" },
+    { "RequirementCode": "RQ-03", "Description": "Criação das tabelas e relacionamentos no Dataverse", "PlatformOrFeature": "Microsoft Dataverse", "Category": "Personalização", "Complexity": "Simples" },
+    { "RequirementCode": "RQ-03", "Description": "Implementação de integração corporativa em C# / Plugins", "PlatformOrFeature": "Dynamics 365 & Power Platform", "Category": "Desenvolvimento", "Complexity": "Extremamente Complexa" }
+  ]
+}

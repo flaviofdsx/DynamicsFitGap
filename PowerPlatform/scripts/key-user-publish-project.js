@@ -9,8 +9,8 @@
  * Responsabilidades:
  * 1. Normaliza códigos RQ inconsistentes (ex.: "RQ-3" -> "RQ-03") e garante tecnologia Microsoft Dynamics 365 & Power Platform.
  * 2. Calcula e audita os 3 cenários (Otimista, Média e Pessimista) pelo motor oficial atos_FitGapEngine.js.
- * 3. Atualiza os blocos do Canvas App (App.fx.yaml e Screen1.fx.yaml) para que o usuário valide imediatamente no Canvas App.
- * 4. Salva/atualiza o projeto completo e cronograma no Dataverse (https://labce.crm2.dynamics.com/) e opcionalmente empacota/publica a solução.
+ * 3. Sincroniza toda a carteira de orçamentos (Exemplos/*.json) e os 9 perfis oficiais (ARC/AD/PM) para o Canvas App (App.fx.yaml).
+ * 4. Salva/atualiza o projeto completo e os 9 perfis no Dataverse (https://labce.crm2.dynamics.com/) e opcionalmente empacota/publica a solução.
  */
 
 const fs = require("node:fs");
@@ -22,7 +22,7 @@ const { execSync } = require("node:child_process");
 const repoRoot = path.resolve(__dirname, "..", "..");
 const webResDir = path.join(repoRoot, "PowerPlatform", "DynamicsFitGapStudio", "src", "WebResources");
 const appYamlPath = path.join(repoRoot, "PowerPlatform", "CanvasAppSrc", "Src", "App.fx.yaml");
-const screenYamlPath = path.join(repoRoot, "PowerPlatform", "CanvasAppSrc", "Src", "Screen1.fx.yaml");
+const exemplosDir = path.join(repoRoot, "Exemplos");
 
 function normalizeRqCode(code) {
     const raw = String(code || "").trim().toUpperCase();
@@ -33,7 +33,10 @@ function normalizeRqCode(code) {
 }
 
 function fxStr(text) {
-    const clean = String(text || "").replace(/\r?\n/g, " • ").replace(/\s+/g, " ").trim();
+    const clean = String(text == null ? "" : text)
+        .replace(/\r?\n/g, " • ")
+        .replace(/\s+/g, " ")
+        .trim();
     return "\"" + clean.replace(/"/g, "\"\"") + "\"";
 }
 
@@ -62,7 +65,7 @@ function loadEngine(authedFetch) {
 
 function sanitizeDocumentForKeyUser(rawDoc, engine) {
     const fixes = [];
-    const validPlatforms = new Set(engine.PLATFORMS.map((p) => p.toLowerCase()));
+    const validPlatforms = new Set(Array.from(engine.PLATFORMS, (p) => p.toLowerCase()));
 
     (rawDoc.Requirements || []).forEach((r) => {
         const norm = normalizeRqCode(r.Code);
@@ -91,144 +94,211 @@ function sanitizeDocumentForKeyUser(rawDoc, engine) {
     return { doc: engine.ensureProjectDefaults(rawDoc), fixes };
 }
 
-function updateCanvasAppSources(doc, engine) {
-    const settings = doc.Settings;
-    const details = doc.ProposalDetails || {};
-    const ratesNorm = settings.ComplexityRates.map((r) => ({
-        category: r.Category,
-        complexity: r.Complexity,
-        optimisticHours: r.OptimisticHours,
-        pessimisticHours: r.PessimisticHours
-    }));
+function loadAllPortfolioDocs(activeDoc, activePath, engine) {
+    const docsWithKeys = [];
+    const seenPaths = new Set();
+    if (activePath) seenPaths.add(path.resolve(activePath).toLowerCase());
+    docsWithKeys.push({ key: activeDoc.ProposalCode || "PROJ-1", doc: activeDoc });
 
-    const firstReq = (doc.Requirements[0] && doc.Requirements[0].Code) || "RQ-01";
-    const profileForAct = (actName) => {
-        const found = (doc.ActivityAssignments || []).find(
-            (a) => a.RequirementCode === firstReq && a.ActivityName.toLowerCase() === actName.toLowerCase()
-        );
-        return (found && found.ProfessionalProfile) || actName;
-    };
-
-    const actLines = settings.Activities.map((a, idx) => {
-        const lower = a.Name.toLowerCase();
-        const kind = lower === "funcional" ? "FUNC"
-            : (lower === "desenvolvimento" ? "DEV"
-                : (lower === "instalação" || lower === "instalacao" ? "INST" : "DERIVED"));
-        return `            { Order: ${idx + 1}, Name: ${fxStr(a.Name)}, Coeff: ${Number(a.Coefficient).toFixed(2)}, Profile: ${fxStr(profileForAct(a.Name))}, Rate: ${Number(a.HourlyRate).toFixed(2)}, Kind: "${kind}" }`;
-    }).join(",\n");
-
-    const reqLines = doc.Requirements.map((r) =>
-        `            { Code: ${fxStr(r.Code)}, Title: ${fxStr(r.Name)} }`
-    ).join(",\n");
-
-    const itemLines = doc.Items.map((it) => {
-        const sc = engine.getItemScenarioHours(ratesNorm, {
-            category: it.Category,
-            complexity: it.Complexity,
-            measuredOptimisticHours: it.MeasuredOptimisticHours,
-            measuredPessimisticHours: it.MeasuredPessimisticHours
+    if (fs.existsSync(exemplosDir)) {
+        const files = fs.readdirSync(exemplosDir).filter((f) => f.toLowerCase().endsWith(".json")).sort();
+        files.forEach((f, idx) => {
+            const full = path.resolve(exemplosDir, f);
+            if (seenPaths.has(full.toLowerCase())) return;
+            try {
+                const parsed = JSON.parse(fs.readFileSync(full, "utf8"));
+                const { doc } = sanitizeDocumentForKeyUser(parsed, engine);
+                docsWithKeys.push({ key: doc.ProposalCode || `PROJ-${idx + 2}`, doc });
+            } catch (_e) {}
         });
-        const catLow = String(it.Category || "").toLowerCase();
-        const bucket = catLow === "desenvolvimento" ? "DEV"
-            : (catLow.includes("instala") ? "INST" : "FUNC");
-        const shortDesc = String(it.Description || "").length > 140
-            ? String(it.Description).substring(0, 137) + "..."
-            : String(it.Description || "");
-        return `            { ReqCode: ${fxStr(it.RequirementCode)}, Description: ${fxStr(shortDesc)}, Feature: ${fxStr(it.PlatformOrFeature || "Dynamics 365 & Power Platform")}, Category: ${fxStr(it.Category)}, Complexity: ${fxStr(it.Complexity)}, Opt: ${sc.optimistic}, Avg: ${sc.probable}, Pess: ${sc.pessimistic}, Bucket: "${bucket}" }`;
+    }
+    return docsWithKeys;
+}
+
+function buildAppFxYaml(activeDoc, portfolioList, engine) {
+    const officialProfilesLines = Array.from(engine.DEFAULT_PROFILES).slice(0, 9).map((p, idx) => {
+        const codeMatch = String(p.name).match(/(ARC\d+|AD\d+|PM\d+)/i);
+        const code = codeMatch ? codeMatch[1].toUpperCase() : `P0${idx + 1}`;
+        return `            { Order: ${idx + 1}, Code: ${fxStr(code)}, Name: ${fxStr(p.name)}, Rate: ${Number(p.hourlyRate).toFixed(2)} }`;
     }).join(",\n");
 
-    const appHeaderBlock = [
-        "        // BEGIN_KEYUSER_PROJECT",
-        `        Set(varSeedCode, ${fxStr(doc.ProposalCode || "PROJETO")});`,
-        `        Set(varProjName, ${fxStr(doc.Name)});`,
-        `        Set(varClientName, ${fxStr(doc.Client)});`,
-        `        Set(varProposalCode, ${fxStr(doc.ProposalCode)});`,
-        `        Set(varValidityDays, ${Number(details.ValidityDays || 30)});`,
-        `        Set(varSafetyPct, ${Number((settings.SafetyCoefficient * 100).toFixed(2))});`,
-        `        Set(varMarginPct, ${Number((settings.MarginPercent * 100).toFixed(2))});`,
-        `        Set(varAdditionalPct, ${Number((settings.AdditionalChargePercent * 100).toFixed(2))});`,
-        `        Set(varTaxPct, ${Number((settings.TaxPercent * 100).toFixed(2))});`,
-        `        Set(varWorkHoursDay, ${Number(settings.WorkHoursPerDay || 8)});`,
-        `        Set(varObjective, ${fxStr(details.Objective || engine.defaultProposalText(doc, "Objective"))});`,
-        `        Set(varScope, ${fxStr(details.Scope || engine.defaultProposalText(doc, "Scope"))});`,
-        `        Set(varOutOfScope, ${fxStr(details.OutOfScope || engine.defaultProposalText(doc, "OutOfScope"))});`,
-        `        Set(varAssumptions, ${fxStr(details.Assumptions || engine.defaultProposalText(doc, "Assumptions"))});`,
-        `        Set(varResponsibilities, ${fxStr(details.Responsibilities || engine.defaultProposalText(doc, "Responsibilities"))});`,
-        `        Set(varDeliverables, ${fxStr(details.Deliverables || engine.defaultProposalText(doc, "Deliverables"))});`,
-        `        Set(varRisks, ${fxStr(details.Risks || engine.defaultProposalText(doc, "Risks"))});`,
-        `        Set(varPaymentTerms, ${fxStr(details.PaymentTerms || engine.defaultProposalText(doc, "PaymentTerms"))});`,
-        "        // END_KEYUSER_PROJECT"
-    ].join("\n");
+    const portfolioRows = [];
+    const allActRows = [];
+    const allReqRows = [];
+    const allItemRows = [];
 
-    const appColBlock = [
-        "        // BEGIN_KEYUSER_COLLECTIONS",
-        "        ClearCollect(",
-        "            colActivityDefs,",
-        actLines,
-        "        );",
-        "        ClearCollect(",
-        "            colHolidays,",
-        "            { DateStr: Text(Year(Today())) & \"-01-01\", Name: \"Confraternização Universal\" },",
-        "            { DateStr: Text(Year(Today())) & \"-04-21\", Name: \"Tiradentes\" },",
-        "            { DateStr: Text(Year(Today())) & \"-05-01\", Name: \"Dia do Trabalho\" },",
-        "            { DateStr: Text(Year(Today())) & \"-09-07\", Name: \"Independência do Brasil\" },",
-        "            { DateStr: Text(Year(Today())) & \"-10-12\", Name: \"Nossa Senhora Aparecida\" },",
-        "            { DateStr: Text(Year(Today())) & \"-11-02\", Name: \"Finados\" },",
-        "            { DateStr: Text(Year(Today())) & \"-11-15\", Name: \"Proclamação da República\" },",
-        "            { DateStr: Text(Year(Today())) & \"-11-20\", Name: \"Consciência Negra\" },",
-        "            { DateStr: Text(Year(Today())) & \"-12-25\", Name: \"Natal\" }",
-        "        );",
-        "        ClearCollect(",
-        "            colRequirements,",
-        reqLines,
-        "        );",
-        "        ClearCollect(",
-        "            colItems,",
-        itemLines,
-        "        );",
-        "        // END_KEYUSER_COLLECTIONS"
-    ].join("\n");
+    portfolioList.forEach(({ key, doc }) => {
+        const calc = engine.calculateProjectScenarios(doc);
+        const s = doc.Settings;
+        const d = doc.ProposalDetails || {};
+        const lc = doc.Lifecycle || engine.normalizeLifecycle({}, doc.ScheduleStartDate);
+        const disp = `${doc.ProposalCode || "S/C"} — ${doc.Name} (${doc.Client || "Cliente"})`;
 
-    let appYaml = fs.readFileSync(appYamlPath, "utf8");
-    if (appYaml.includes("// END_KEYUSER_PROJECT")) {
-        appYaml = appYaml.replace(/ {8}\/\/ BEGIN_KEYUSER_PROJECT[\s\S]*? {8}\/\/ END_KEYUSER_PROJECT/, appHeaderBlock);
-    } else {
-        appYaml = appYaml.replace(/ {8}\/\/ BEGIN_KEYUSER_PROJECT[\s\S]*?Set\(varPaymentTerms, [^\n]+\);/, appHeaderBlock);
-    }
-    appYaml = appYaml.replace(/ {8}\/\/ BEGIN_KEYUSER_COLLECTIONS[\s\S]*? {8}\/\/ END_KEYUSER_COLLECTIONS/, appColBlock);
-    fs.writeFileSync(appYamlPath, appYaml, "utf8");
+        portfolioRows.push(
+            `            { ProjectKey: ${fxStr(key)}, DisplayTitle: ${fxStr(disp)}, ProposalCode: ${fxStr(doc.ProposalCode || "—")}, Name: ${fxStr(doc.Name)}, Client: ${fxStr(doc.Client || "—")}, Stage: ${fxStr(lc.Stage)}, SdmName: ${fxStr(lc.SdmName)}, ClientRecipientName: ${fxStr(lc.ClientRecipientName)}, ClientRecipientRole: ${fxStr(lc.ClientRecipientRole)}, ClientRecipientEmail: ${fxStr(lc.ClientRecipientEmail)}, EstimationStartedAt: ${fxStr(lc.EstimationStartedAt)}, SentToSdmAt: ${fxStr(lc.SentToSdmAt)}, SentToClientAt: ${fxStr(lc.SentToClientAt)}, DecisionAt: ${fxStr(lc.DecisionAt)}, DecisionNotes: ${fxStr(lc.DecisionNotes)}, SafetyPct: ${Number((s.SafetyCoefficient * 100).toFixed(2))}, MarginPct: ${Number((s.MarginPercent * 100).toFixed(2))}, AdditionalPct: ${Number((s.AdditionalChargePercent * 100).toFixed(2))}, TaxPct: ${Number((s.TaxPercent * 100).toFixed(2))}, ValidityDays: ${Number(d.ValidityDays || 30)}, WorkHoursDay: ${Number(s.WorkHoursPerDay || 8)}, Objective: ${fxStr(d.Objective || engine.defaultProposalText(doc, "Objective"))}, Scope: ${fxStr(d.Scope || engine.defaultProposalText(doc, "Scope"))}, OutOfScope: ${fxStr(d.OutOfScope || engine.defaultProposalText(doc, "OutOfScope"))}, Assumptions: ${fxStr(d.Assumptions || engine.defaultProposalText(doc, "Assumptions"))}, Responsibilities: ${fxStr(d.Responsibilities || engine.defaultProposalText(doc, "Responsibilities"))}, Deliverables: ${fxStr(d.Deliverables || engine.defaultProposalText(doc, "Deliverables"))}, Risks: ${fxStr(d.Risks || engine.defaultProposalText(doc, "Risks"))}, PaymentTerms: ${fxStr(d.PaymentTerms || engine.defaultProposalText(doc, "PaymentTerms"))}, AverageHours: ${Number(calc.average.roundedTotalHours.toFixed(1))}, EstimatedPrice: ${Number(calc.average.estimatedPrice.toFixed(2))} }`
+        );
 
-    const indentScreen = (s) => s.split("\n").map((l) => "    " + l).join("\n");
-    const btnBlock = [
-        "            =// BEGIN_KEYUSER_BTN_LOAD",
-        `            Set(varProjName, ${fxStr(doc.Name)});`,
-        `            Set(varClientName, ${fxStr(doc.Client)});`,
-        `            Set(varProposalCode, ${fxStr(doc.ProposalCode)});`,
-        `            Set(varSafetyPct, ${Number((settings.SafetyCoefficient * 100).toFixed(2))});`,
-        `            Set(varMarginPct, ${Number((settings.MarginPercent * 100).toFixed(2))});`,
-        `            Set(varAdditionalPct, ${Number((settings.AdditionalChargePercent * 100).toFixed(2))});`,
-        `            Set(varTaxPct, ${Number((settings.TaxPercent * 100).toFixed(2))});`,
-        "            ClearCollect(",
-        "                colActivityDefs,",
-        indentScreen(actLines),
-        "            );",
-        "            ClearCollect(",
-        "                colRequirements,",
-        indentScreen(reqLines),
-        "            );",
-        "            ClearCollect(",
-        "                colItems,",
-        indentScreen(itemLines),
-        "            );",
-        "            Set(varTab, \"OVERVIEW\");",
-        "            Set(varPersona, \"KEY_USER\");",
-        `            Set(varStatus, ${fxStr(`Projeto ${doc.ProposalCode || doc.Name} (${doc.Client}) carregado pelo Key User.`)})`,
-        "            // END_KEYUSER_BTN_LOAD"
-    ].join("\n");
+        const firstReq = (doc.Requirements[0] && doc.Requirements[0].Code) || "RQ-01";
+        s.Activities.forEach((a, idx) => {
+            const lower = a.Name.toLowerCase();
+            const kind = lower === "funcional" ? "FUNC"
+                : (lower === "desenvolvimento" ? "DEV"
+                    : (lower === "instalação" || lower === "instalacao" ? "INST" : "DERIVED"));
+            const asg = (doc.ActivityAssignments || []).find(
+                (x) => x.RequirementCode === firstReq && x.ActivityName.toLowerCase() === lower
+            );
+            const prof = (asg && asg.ProfessionalProfile) || a.Name;
+            allActRows.push(
+                `            { ProjectKey: ${fxStr(key)}, Order: ${idx + 1}, Name: ${fxStr(a.Name)}, Coeff: ${Number(a.Coefficient).toFixed(2)}, Profile: ${fxStr(prof)}, Rate: ${Number(a.HourlyRate).toFixed(2)}, Kind: "${kind}" }`
+            );
+        });
 
-    let screenYaml = fs.readFileSync(screenYamlPath, "utf8");
-    screenYaml = screenYaml.replace(/ {12}=\/\/ BEGIN_KEYUSER_BTN_LOAD[\s\S]*? {12}\/\/ END_KEYUSER_BTN_LOAD/, btnBlock);
-    fs.writeFileSync(screenYamlPath, screenYaml, "utf8");
+        doc.Requirements.forEach((r) => {
+            allReqRows.push(`            { ProjectKey: ${fxStr(key)}, Code: ${fxStr(r.Code)}, Title: ${fxStr(r.Name)} }`);
+        });
+
+        const ratesNorm = s.ComplexityRates.map((r) => ({
+            category: r.Category,
+            complexity: r.Complexity,
+            optimisticHours: r.OptimisticHours,
+            pessimisticHours: r.PessimisticHours
+        }));
+        doc.Items.forEach((it) => {
+            const sc = engine.getItemScenarioHours(ratesNorm, {
+                category: it.Category,
+                complexity: it.Complexity,
+                measuredOptimisticHours: it.MeasuredOptimisticHours,
+                measuredPessimisticHours: it.MeasuredPessimisticHours
+            });
+            const catLow = String(it.Category || "").toLowerCase();
+            const bucket = catLow === "desenvolvimento" ? "DEV" : (catLow.includes("instala") ? "INST" : "FUNC");
+            allItemRows.push(
+                `            { ProjectKey: ${fxStr(key)}, ReqCode: ${fxStr(it.RequirementCode)}, Description: ${fxStr(it.Description)}, Feature: ${fxStr(it.PlatformOrFeature || "Dynamics 365 & Power Platform")}, Category: ${fxStr(it.Category)}, Complexity: ${fxStr(it.Complexity)}, Opt: ${sc.optimistic}, Avg: ${sc.probable}, Pess: ${sc.pessimistic}, Bucket: "${bucket}" }`
+            );
+        });
+    });
+
+    const activeKey = portfolioList[0].key;
+    const activeSettings = activeDoc.Settings;
+    const activeDetails = activeDoc.ProposalDetails || {};
+    const activeLc = activeDoc.Lifecycle || engine.normalizeLifecycle({}, activeDoc.ScheduleStartDate);
+
+    return `App As appinfo:
+    BackEnabled: =true
+    OnStart: |-
+        =Set(varTab, "OVERVIEW");
+        Set(varPersona, "KEY_USER");
+        Set(varStatus, "Key User: Orçamento ativo carregado. Acesse '00 Orçamentos' para selecionar qualquer projeto da carteira.");
+        Set(varActiveProjectKey, ${fxStr(activeKey)});
+        Set(varProjName, ${fxStr(activeDoc.Name)});
+        Set(varClientName, ${fxStr(activeDoc.Client)});
+        Set(varProposalCode, ${fxStr(activeDoc.ProposalCode)});
+        Set(varValidityDays, ${Number(activeDetails.ValidityDays || 30)});
+        Set(varSafetyPct, ${Number((activeSettings.SafetyCoefficient * 100).toFixed(2))});
+        Set(varMarginPct, ${Number((activeSettings.MarginPercent * 100).toFixed(2))});
+        Set(varAdditionalPct, ${Number((activeSettings.AdditionalChargePercent * 100).toFixed(2))});
+        Set(varTaxPct, ${Number((activeSettings.TaxPercent * 100).toFixed(2))});
+        Set(varWorkHoursDay, ${Number(activeSettings.WorkHoursPerDay || 8)});
+        Set(varStage, ${fxStr(activeLc.Stage)});
+        Set(varEstStartDate, ${fxStr(activeLc.EstimationStartedAt)});
+        Set(varSdmName, ${fxStr(activeLc.SdmName)});
+        Set(varSentSdmDate, ${fxStr(activeLc.SentToSdmAt)});
+        Set(varClientRecipientName, ${fxStr(activeLc.ClientRecipientName)});
+        Set(varClientRecipientRole, ${fxStr(activeLc.ClientRecipientRole)});
+        Set(varClientRecipientEmail, ${fxStr(activeLc.ClientRecipientEmail)});
+        Set(varSentClientDate, ${fxStr(activeLc.SentToClientAt)});
+        Set(varDecisionDate, ${fxStr(activeLc.DecisionAt)});
+        Set(varDecisionNotes, ${fxStr(activeLc.DecisionNotes)});
+        Set(varObjective, ${fxStr(activeDetails.Objective || engine.defaultProposalText(activeDoc, "Objective"))});
+        Set(varScope, ${fxStr(activeDetails.Scope || engine.defaultProposalText(activeDoc, "Scope"))});
+        Set(varOutOfScope, ${fxStr(activeDetails.OutOfScope || engine.defaultProposalText(activeDoc, "OutOfScope"))});
+        Set(varAssumptions, ${fxStr(activeDetails.Assumptions || engine.defaultProposalText(activeDoc, "Assumptions"))});
+        Set(varResponsibilities, ${fxStr(activeDetails.Responsibilities || engine.defaultProposalText(activeDoc, "Responsibilities"))});
+        Set(varDeliverables, ${fxStr(activeDetails.Deliverables || engine.defaultProposalText(activeDoc, "Deliverables"))});
+        Set(varRisks, ${fxStr(activeDetails.Risks || engine.defaultProposalText(activeDoc, "Risks"))});
+        Set(varPaymentTerms, ${fxStr(activeDetails.PaymentTerms || engine.defaultProposalText(activeDoc, "PaymentTerms"))});
+        Set(varNlQuery, "Qual o resumo geral do funil de orçamentos?");
+        Set(varJsonPayload, "");
+        ClearCollect(
+            colOfficialProfiles,
+${officialProfilesLines}
+        );
+        ClearCollect(
+            colComplexityRates,
+            { Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Pess: 2 },
+            { Category: "Recursos padrão", Complexity: "Média", Opt: 3, Pess: 6 },
+            { Category: "Recursos padrão", Complexity: "Complexa", Opt: 8, Pess: 12 },
+            { Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Pess: 2 },
+            { Category: "Configuração", Complexity: "Simples", Opt: 2, Pess: 4 },
+            { Category: "Configuração", Complexity: "Média", Opt: 4, Pess: 8 },
+            { Category: "Configuração", Complexity: "Complexa", Opt: 8, Pess: 12 },
+            { Category: "Configuração", Complexity: "Muito Complexa", Opt: 16, Pess: 24 },
+            { Category: "Fluxo de trabalho", Complexity: "Muito Simples", Opt: 1, Pess: 2 },
+            { Category: "Fluxo de trabalho", Complexity: "Simples", Opt: 2, Pess: 4 },
+            { Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Pess: 8 },
+            { Category: "Fluxo de trabalho", Complexity: "Complexa", Opt: 8, Pess: 12 },
+            { Category: "Fluxo de trabalho", Complexity: "Muito Complexa", Opt: 16, Pess: 24 },
+            { Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Pess: 2 },
+            { Category: "Personalização", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Personalização", Complexity: "Média", Opt: 8, Pess: 12 },
+            { Category: "Personalização", Complexity: "Complexa", Opt: 16, Pess: 24 },
+            { Category: "Personalização", Complexity: "Muito Complexa", Opt: 24, Pess: 36 },
+            { Category: "Desenvolvimento", Complexity: "Muito Simples", Opt: 2, Pess: 4 },
+            { Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Desenvolvimento", Complexity: "Média Baixa", Opt: 6, Pess: 12 },
+            { Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Pess: 16 },
+            { Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Pess: 24 },
+            { Category: "Desenvolvimento", Complexity: "Muito Complexa", Opt: 24, Pess: 40 },
+            { Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Pess: 80 },
+            { Category: "Instalação / Manutenção", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Instalação / Manutenção", Complexity: "Média", Opt: 8, Pess: 16 },
+            { Category: "Instalação / Manutenção", Complexity: "Complexa", Opt: 16, Pess: 32 },
+            { Category: "Relatório", Complexity: "Simples", Opt: 4, Pess: 8 },
+            { Category: "Relatório", Complexity: "Média", Opt: 8, Pess: 16 },
+            { Category: "Relatório", Complexity: "Complexa", Opt: 16, Pess: 24 },
+            { Category: "Relatório", Complexity: "Muito Complexa", Opt: 24, Pess: 40 },
+            { Category: "Relatório", Complexity: "Extremamente Complexa", Opt: 40, Pess: 80 }
+        );
+        ClearCollect(
+            colPortfolio,
+${portfolioRows.join(",\n")}
+        );
+        ClearCollect(
+            colAllActivities,
+${allActRows.join(",\n")}
+        );
+        ClearCollect(
+            colAllRequirements,
+${allReqRows.join(",\n")}
+        );
+        ClearCollect(
+            colAllItems,
+${allItemRows.join(",\n")}
+        );
+        ClearCollect(colActivityDefs, Filter(colAllActivities, ProjectKey = varActiveProjectKey));
+        ClearCollect(colRequirements, Filter(colAllRequirements, ProjectKey = varActiveProjectKey));
+        ClearCollect(colItems, Filter(colAllItems, ProjectKey = varActiveProjectKey));
+        ClearCollect(
+            colHolidays,
+            { DateStr: Text(Year(Today())) & "-01-01", Name: "Confraternização Universal" },
+            { DateStr: Text(Year(Today())) & "-04-21", Name: "Tiradentes" },
+            { DateStr: Text(Year(Today())) & "-05-01", Name: "Dia do Trabalho" },
+            { DateStr: Text(Year(Today())) & "-09-07", Name: "Independência do Brasil" },
+            { DateStr: Text(Year(Today())) & "-10-12", Name: "Nossa Senhora Aparecida" },
+            { DateStr: Text(Year(Today())) & "-11-02", Name: "Finados" },
+            { DateStr: Text(Year(Today())) & "-11-15", Name: "Proclamação da República" },
+            { DateStr: Text(Year(Today())) & "-11-20", Name: "Consciência Negra" },
+            { DateStr: Text(Year(Today())) & "-12-25", Name: "Natal" }
+        );
+    Theme: =PowerAppsTheme
+
+    Host As hostControl.DefaultHostControlVariant:
+        OnCancel: =false
+        OnEdit: =false
+        OnNew: =false
+        OnSave: =false
+        OnView: =false
+`;
 }
 
 async function main() {
@@ -263,7 +333,9 @@ async function main() {
     const calc = DFG.Engine.calculateProjectScenarios(doc);
 
     fs.writeFileSync(absJsonPath, JSON.stringify(doc, null, 2) + "\n", "utf8");
-    updateCanvasAppSources(doc, DFG.Engine);
+    const portfolioList = loadAllPortfolioDocs(doc, absJsonPath, DFG.Engine);
+    const appYamlContent = buildAppFxYaml(doc, portfolioList, DFG.Engine);
+    fs.writeFileSync(appYamlPath, appYamlContent, "utf8");
 
     let projectId = "";
     if (!offlineOnly) {
@@ -272,16 +344,31 @@ async function main() {
             "atos_projeto",
             "?$select=atos_projetoid,atos_nomedoprojeto,atos_detalhesproposta&$filter=statecode eq 0&$top=500"
         );
-        for (const p of existingRes.entities || []) {
-            const pName = String(p.atos_nomedoprojeto || "");
-            const pDet = String(p.atos_detalhesproposta || "");
-            if ((doc.ProposalCode && pDet.includes(doc.ProposalCode)) || pName === doc.Name) {
-                projectId = String(p.atos_projetoid || "").replace(/[{}]/g, "").toLowerCase();
-                break;
+
+        // Sync official 9 cost profiles + all portfolio projects into Dataverse
+        for (const entry of portfolioList) {
+            let matchId = "";
+            for (const p of existingRes.entities || []) {
+                const pName = String(p.atos_nomedoprojeto || "");
+                const pDet = String(p.atos_detalhesproposta || "");
+                if ((entry.doc.ProposalCode && pDet.includes(entry.doc.ProposalCode)) || pName === entry.doc.Name) {
+                    matchId = String(p.atos_projetoid || "").replace(/[{}]/g, "").toLowerCase();
+                    break;
+                }
+            }
+            const savedEntry = await DFG.Engine.importDesktopJsonToDataverse(xrm, entry.doc, matchId);
+            if (entry.doc === doc) {
+                projectId = savedEntry.projectId;
             }
         }
-        const saved = await DFG.Engine.importDesktopJsonToDataverse(xrm, doc, projectId);
-        projectId = saved.projectId;
+
+        // Re-touch the primary doc last so modifiedon desc places it at #1 if desired
+        if (projectId && portfolioList.length > 1) {
+            await xrm.WebApi.updateRecord("atos_projeto", projectId, {
+                atos_nomedoprojeto: doc.Name
+            });
+        }
+
         const verifyReload = await DFG.Engine.exportProjectToDesktopJson(xrm, projectId);
         const verifyCalc = DFG.Engine.calculateProjectScenarios(verifyReload);
         assert.equal(verifyCalc.average.roundedTotalHours, calc.average.roundedTotalHours);
@@ -304,9 +391,11 @@ async function main() {
     console.log(JSON.stringify({
         persona: "key-user-fitgap",
         projectId: projectId || "(offline-only)",
+        portfolioCount: portfolioList.length,
         proposalCode: doc.ProposalCode,
         name: doc.Name,
         client: doc.Client,
+        stage: doc.Lifecycle.Stage,
         fixesApplied: fixes,
         requirementsCount: doc.Requirements.length,
         itemsCount: doc.Items.length,

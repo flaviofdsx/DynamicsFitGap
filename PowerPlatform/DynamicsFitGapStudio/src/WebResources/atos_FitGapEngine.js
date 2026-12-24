@@ -25,16 +25,24 @@ DynamicsFitGap.Engine = (function () {
         "Extremamente Complexa"
     ];
 
+    var LIFECYCLE_STAGES = [
+        "Em Estimativa",
+        "Em Revisão SDM",
+        "Enviada ao Cliente",
+        "Go",
+        "No-Go"
+    ];
+
     var DEFAULT_ACTIVITIES = [
-        { name: "Análise", coefficient: 0.35, hourlyRate: 132.30, defaultProfile: "Analista", order: 1, choice: 685300000 },
-        { name: "Funcional", coefficient: 0.0, hourlyRate: 132.30, defaultProfile: "Consultor funcional", order: 2, choice: 685300002 },
-        { name: "Arquitetura", coefficient: 0.20, hourlyRate: 320.49, defaultProfile: "Arquiteto", order: 3, choice: null },
-        { name: "Desenvolvimento", coefficient: 0.0, hourlyRate: 132.30, defaultProfile: "Desenvolvedor", order: 4, choice: 685300001 },
-        { name: "Testes", coefficient: 0.20, hourlyRate: 132.30, defaultProfile: "Analista de testes", order: 5, choice: 685300003 },
-        { name: "Homologação", coefficient: 0.30, hourlyRate: 132.30, defaultProfile: "Consultor funcional", order: 6, choice: null },
-        { name: "Documentação", coefficient: 0.20, hourlyRate: 132.30, defaultProfile: "Analista", order: 7, choice: null },
-        { name: "Gerenciamento do projeto", coefficient: 0.20, hourlyRate: 245.64, defaultProfile: "Gerente de projeto", order: 8, choice: null },
-        { name: "Instalação", coefficient: 0.0, hourlyRate: 132.30, defaultProfile: "Especialista de implantação", order: 9, choice: 685300004 }
+        { name: "Análise", coefficient: 0.35, hourlyRate: 115.68, defaultProfile: "Senior AD04", order: 1, choice: 685300000 },
+        { name: "Funcional", coefficient: 0.0, hourlyRate: 115.68, defaultProfile: "Senior AD04", order: 2, choice: 685300002 },
+        { name: "Arquitetura", coefficient: 0.20, hourlyRate: 320.49, defaultProfile: "Arquiteto ARC06", order: 3, choice: null },
+        { name: "Desenvolvimento", coefficient: 0.0, hourlyRate: 65.32, defaultProfile: "Pleno AD03", order: 4, choice: 685300001 },
+        { name: "Testes", coefficient: 0.20, hourlyRate: 65.32, defaultProfile: "Pleno AD03", order: 5, choice: 685300003 },
+        { name: "Homologação", coefficient: 0.30, hourlyRate: 115.68, defaultProfile: "Senior AD04", order: 6, choice: null },
+        { name: "Documentação", coefficient: 0.20, hourlyRate: 65.32, defaultProfile: "Pleno AD03", order: 7, choice: null },
+        { name: "Gerenciamento do projeto", coefficient: 0.20, hourlyRate: 127.79, defaultProfile: "Gerente de Projetos Senior PM04", order: 8, choice: null },
+        { name: "Instalação", coefficient: 0.0, hourlyRate: 65.32, defaultProfile: "Pleno AD03", order: 9, choice: 685300004 }
     ];
 
     var PLATFORMS = [
@@ -71,16 +79,18 @@ DynamicsFitGap.Engine = (function () {
     ];
 
     var DEFAULT_PROFILES = [
-        { name: "Analista", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Consultor funcional", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Desenvolvedor", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Analista de testes", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Arquiteto", hourlyRate: 320.49, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Gerente de projeto", hourlyRate: 245.64, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Especialista de implantação", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Especialista em Power Platform", hourlyRate: 245.64, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Analista de testes (Especialista Fit-Gap)", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Key User (Negócios & Homologação)", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 }
+        { name: "Junior AD02", hourlyRate: 44.15, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Pleno AD03", hourlyRate: 65.32, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Senior AD04", hourlyRate: 115.68, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Especialista AD05", hourlyRate: 190.11, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Arquiteto ARC05", hourlyRate: 175.57, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Arquiteto ARC06", hourlyRate: 320.49, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Gerente de Projetos Senior PM04", hourlyRate: 127.79, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Gerente de Projetos Especialista PM05", hourlyRate: 190.11, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Gerente de Projetos Padrao PM06", hourlyRate: 271.08, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Especialista em Power Platform", hourlyRate: 190.11, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Analista de testes (Especialista Fit-Gap)", hourlyRate: 115.68, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Key User (Negócios & Homologação)", hourlyRate: 115.68, parallelCapacity: 1, dailyHours: 8 }
     ];
 
     var DEFAULT_COMPLEXITY_RATES = [
@@ -208,14 +218,30 @@ DynamicsFitGap.Engine = (function () {
 
     function defaultProfileForActivity(activityName) {
         var name = String(activityName || "").trim().toLowerCase();
-        if (name === "análise" || name === "analise" || name === "documentação" || name === "documentacao") return "Analista";
-        if (name === "funcional" || name === "homologação" || name === "homologacao") return "Consultor funcional";
-        if (name === "desenvolvimento") return "Desenvolvedor";
-        if (name === "testes") return "Analista de testes";
-        if (name === "arquitetura") return "Arquiteto";
-        if (name === "gerenciamento do projeto") return "Gerente de projeto";
-        if (name === "instalação" || name === "instalacao") return "Especialista de implantação";
-        return "Analista";
+        if (name === "análise" || name === "analise" || name === "funcional" || name === "homologação" || name === "homologacao") return "Senior AD04";
+        if (name === "arquitetura") return "Arquiteto ARC06";
+        if (name === "gerenciamento do projeto") return "Gerente de Projetos Senior PM04";
+        if (name === "desenvolvimento" || name === "testes" || name === "documentação" || name === "documentacao" || name === "instalação" || name === "instalacao") return "Pleno AD03";
+        return "Senior AD04";
+    }
+
+    function normalizeLifecycle(rawLifecycle, fallbackStartDate) {
+        var lc = rawLifecycle || {};
+        var rawStage = String(lc.Stage || lc.stage || "Em Estimativa").trim();
+        var validStage = LIFECYCLE_STAGES.find(function (s) { return s.toLowerCase() === rawStage.toLowerCase(); }) || "Em Estimativa";
+        var estStart = lc.EstimationStartedAt || lc.estimationStartedAt || "";
+        return {
+            Stage: validStage,
+            EstimationStartedAt: estStart ? isoDateOnly(estStart) : isoDateOnly(fallbackStartDate),
+            SentToSdmAt: (lc.SentToSdmAt || lc.sentToSdmAt) ? isoDateOnly(lc.SentToSdmAt || lc.sentToSdmAt) : "",
+            SdmName: String(lc.SdmName || lc.sdmName || ""),
+            SentToClientAt: (lc.SentToClientAt || lc.sentToClientAt) ? isoDateOnly(lc.SentToClientAt || lc.sentToClientAt) : "",
+            ClientRecipientName: String(lc.ClientRecipientName || lc.clientRecipientName || ""),
+            ClientRecipientRole: String(lc.ClientRecipientRole || lc.clientRecipientRole || ""),
+            ClientRecipientEmail: String(lc.ClientRecipientEmail || lc.clientRecipientEmail || ""),
+            DecisionAt: (lc.DecisionAt || lc.decisionAt) ? isoDateOnly(lc.DecisionAt || lc.decisionAt) : "",
+            DecisionNotes: String(lc.DecisionNotes || lc.decisionNotes || "")
+        };
     }
 
     function choiceForActivity(activityName) {
@@ -430,6 +456,7 @@ DynamicsFitGap.Engine = (function () {
             Requirements: requirements,
             Items: items,
             ActivityAssignments: assignments,
+            Lifecycle: normalizeLifecycle(proposal.lifecycle, proj.startDate),
             ProposalDetails: {
                 Objective: details.objective || "",
                 UseDefaultObjective: !details.objective,
@@ -947,13 +974,25 @@ DynamicsFitGap.Engine = (function () {
             };
         });
 
+        var normalizedDoc = ensureProjectDefaults(doc);
+        var calcForCache = calculateProjectScenarios(normalizedDoc);
+
         var proposalConfig = {
-            schemaVersion: 2,
+            schemaVersion: 3,
             code: doc.ProposalCode || doc.proposalCode || "",
             version: "1.0",
             validityDays: numberValue(details.ValidityDays !== undefined ? details.ValidityDays : details.validityDays, 30),
             additionalChargePercent: additional,
             workHoursPerDay: workHoursPerDay,
+            lifecycle: normalizedDoc.Lifecycle,
+            cachedSummary: {
+                averageHours: calcForCache.average.roundedTotalHours,
+                optimisticHours: calcForCache.optimistic.roundedTotalHours,
+                pessimisticHours: calcForCache.pessimistic.roundedTotalHours,
+                estimatedPrice: round2(calcForCache.average.estimatedPrice),
+                requirementsCount: normalizedDoc.Requirements.length,
+                itemsCount: normalizedDoc.Items.length
+            },
             activities: activitiesConfig,
             profiles: (settings.ProfessionalProfiles || settings.professionalProfiles || DEFAULT_PROFILES).map(function (p) {
                 return {
@@ -1318,13 +1357,15 @@ DynamicsFitGap.Engine = (function () {
         });
 
         var rawDetails = doc.ProposalDetails || doc.proposalDetails || {};
+        var normStart = isoDateOnly(doc.ScheduleStartDate || doc.scheduleStartDate || new Date());
         return {
             SchemaVersion: 5,
             Name: doc.Name || doc.name || "Nova estimativa",
             Client: doc.Client || doc.client || "",
             ProposalCode: doc.ProposalCode || doc.proposalCode || "",
             UpdatedAtUtc: doc.UpdatedAtUtc || new Date().toISOString(),
-            ScheduleStartDate: isoDateOnly(doc.ScheduleStartDate || doc.scheduleStartDate || new Date()) + "T00:00:00",
+            ScheduleStartDate: normStart + "T00:00:00",
+            Lifecycle: normalizeLifecycle(doc.Lifecycle || doc.lifecycle, normStart),
             Settings: {
                 MarginPercent: percentFraction(settings.MarginPercent !== undefined ? settings.MarginPercent : 0.35),
                 TaxPercent: taxPercent,
@@ -1634,11 +1675,238 @@ DynamicsFitGap.Engine = (function () {
         };
     }
 
+    function stripAccents(str) {
+        return String(str || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+    }
+
+    function fmtBrl(value) {
+        var n = numberValue(value, 0);
+        var parts = n.toFixed(2).split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        return "R$ " + parts[0] + "," + parts[1];
+    }
+
+    function fmtHrs(value) {
+        return numberValue(value, 0).toFixed(1).replace(".", ",") + " h";
+    }
+
+    function computePortfolioFunnel(portfolioItems) {
+        var list = Array.isArray(portfolioItems) ? portfolioItems : [];
+        var stageMap = {};
+        LIFECYCLE_STAGES.forEach(function (st) {
+            stageMap[st] = { stage: st, count: 0, hours: 0, value: 0, sharePercent: 0 };
+        });
+
+        var totalHours = 0;
+        var totalValue = 0;
+        list.forEach(function (item) {
+            var rawSt = String((item && (item.stage || (item.Lifecycle && item.Lifecycle.Stage))) || "Em Estimativa").trim();
+            var st = LIFECYCLE_STAGES.find(function (s) { return s.toLowerCase() === rawSt.toLowerCase(); }) || "Em Estimativa";
+            var hrs = numberValue(item.averageHours, 0);
+            var val = numberValue(item.estimatedPrice, 0);
+            stageMap[st].count += 1;
+            stageMap[st].hours = round2(stageMap[st].hours + hrs);
+            stageMap[st].value = round2(stageMap[st].value + val);
+            totalHours = round2(totalHours + hrs);
+            totalValue = round2(totalValue + val);
+        });
+
+        var stages = LIFECYCLE_STAGES.map(function (st) {
+            var entry = stageMap[st];
+            entry.sharePercent = totalValue > 0 ? round2((entry.value / totalValue) * 100) : (list.length > 0 ? round2((entry.count / list.length) * 100) : 0);
+            return entry;
+        });
+
+        var goEntry = stageMap["Go"];
+        var noGoEntry = stageMap["No-Go"];
+        var waitingEntry = stageMap["Enviada ao Cliente"];
+        var decidedCount = goEntry.count + noGoEntry.count;
+        var conversionRatePercent = decidedCount > 0 ? round2((goEntry.count / decidedCount) * 100) : 0;
+
+        return {
+            totalCount: list.length,
+            totalHours: totalHours,
+            totalValue: totalValue,
+            waitingClientCount: waitingEntry.count,
+            waitingClientValue: waitingEntry.value,
+            goCount: goEntry.count,
+            goValue: goEntry.value,
+            noGoCount: noGoEntry.count,
+            noGoValue: noGoEntry.value,
+            conversionRatePercent: conversionRatePercent,
+            stages: stages
+        };
+    }
+
+    function answerNaturalQuery(queryText, portfolioItems, activeDoc) {
+        var q = stripAccents(queryText);
+        var portfolio = Array.isArray(portfolioItems) ? portfolioItems : [];
+        var doc = ensureProjectDefaults(activeDoc || {});
+        var calc = calculateProjectScenarios(doc);
+
+        function normPort(p) {
+            var lc = (p && p.Lifecycle) || {};
+            return {
+                proposalCode: String(p.proposalCode || p.ProposalCode || "—"),
+                name: String(p.name || p.Name || "Orçamento"),
+                client: String(p.client || p.Client || "—"),
+                stage: String(p.stage || lc.Stage || "Em Estimativa"),
+                sdmName: String(p.sdmName || lc.SdmName || "Não informado"),
+                clientRecipientName: String(p.clientRecipientName || lc.ClientRecipientName || "Não informado"),
+                clientRecipientRole: String(p.clientRecipientRole || lc.ClientRecipientRole || ""),
+                clientRecipientEmail: String(p.clientRecipientEmail || lc.ClientRecipientEmail || ""),
+                estimationStartedAt: String(p.estimationStartedAt || lc.EstimationStartedAt || "—"),
+                sentToSdmAt: String(p.sentToSdmAt || lc.SentToSdmAt || "—"),
+                sentToClientAt: String(p.sentToClientAt || lc.SentToClientAt || "—"),
+                decisionAt: String(p.decisionAt || lc.DecisionAt || "—"),
+                averageHours: numberValue(p.averageHours, 0),
+                estimatedPrice: numberValue(p.estimatedPrice, 0)
+            };
+        }
+
+        var normalizedPortfolio = portfolio.length
+            ? portfolio.map(normPort)
+            : [normPort({
+                proposalCode: doc.ProposalCode,
+                name: doc.Name,
+                client: doc.Client,
+                Lifecycle: doc.Lifecycle,
+                averageHours: calc.average.roundedTotalHours,
+                estimatedPrice: calc.average.estimatedPrice
+            })];
+
+        // 1. Cost / Rate / Professional Profiles intent
+        if (/(custo|custos|tarifa|tarifas|hora|valor hora|perfil|perfis|profissiona|arquiteto|arc0|ad0|pm0|junior|pleno|senior|especialista|gerente)/.test(q) &&
+            !/(quem recebeu|enviad|etapa|funil|go|no-go|nogo)/.test(q)) {
+            var catalog = DEFAULT_PROFILES.slice(0, 9);
+            var matchedProfiles = catalog.filter(function (prof) {
+                var pn = stripAccents(prof.name);
+                var tokens = pn.split(/\s+/);
+                return tokens.some(function (tk) { return tk.length >= 3 && q.indexOf(tk) !== -1; });
+            });
+            var selected = matchedProfiles.length ? matchedProfiles : catalog;
+            return {
+                matchedIntent: "profile_costs",
+                answerText: matchedProfiles.length
+                    ? "Encontrei " + selected.length + " perfil(is) oficial(is) correspondente(s) à sua consulta na tabela de custos Semantix."
+                    : "Tabela oficial vigente dos 9 perfis profissionais (ARC05/06, AD02..05 e PM04..06), variando de " + fmtBrl(44.15) + "/h (Junior AD02) a " + fmtBrl(320.49) + "/h (Arquiteto ARC06).",
+                headers: ["Perfil Profissional", "Código", "Custo / Hora"],
+                rows: selected.map(function (p) {
+                    var codeMatch = p.name.match(/(ARC\d+|AD\d+|PM\d+)/i);
+                    return { columns: [p.name, codeMatch ? codeMatch[1].toUpperCase() : "—", fmtBrl(p.hourlyRate)] };
+                })
+            };
+        }
+
+        // 2. Recipient / SDM / Dates intent
+        if (/(quem recebe|destinatario|contato no cliente|pessoa no cliente|recebeu|sdm|service delivery|quando envi|quando inici|data de envio|data da resposta)/.test(q)) {
+            var targetItems = normalizedPortfolio.filter(function (item) {
+                var codeLow = stripAccents(item.proposalCode);
+                var clientLow = stripAccents(item.client);
+                var nameLow = stripAccents(item.name);
+                return (codeLow && codeLow !== "—" && q.indexOf(codeLow) !== -1) ||
+                    (clientLow && clientLow !== "—" && q.indexOf(clientLow) !== -1) ||
+                    (nameLow && nameLow.length > 4 && q.indexOf(nameLow) !== -1);
+            });
+            var listRec = targetItems.length ? targetItems : normalizedPortfolio;
+            var first = listRec[0];
+            var summaryMsg = listRec.length === 1
+                ? "Proposta " + first.proposalCode + " (" + first.name + " — " + first.client + "): destinatário no cliente é " +
+                    first.clientRecipientName + (first.clientRecipientRole ? " (" + first.clientRecipientRole + ")" : "") +
+                    (first.clientRecipientEmail ? " <" + first.clientRecipientEmail + ">" : "") +
+                    " • SDM: " + first.sdmName + " • Etapa: " + first.stage + " (Início: " + first.estimationStartedAt + ", Envio Cliente: " + (first.sentToClientAt || "pendente") + ")."
+                : "Relação de responsáveis (SDM), destinatários no cliente e datas de controle dos " + listRec.length + " orçamento(s) da carteira.";
+            return {
+                matchedIntent: "recipient_and_dates",
+                answerText: summaryMsg,
+                headers: ["Proposta", "Cliente", "Etapa", "SDM", "Destinatário no Cliente", "Envio Cliente"],
+                rows: listRec.map(function (it) {
+                    var recLabel = it.clientRecipientName + (it.clientRecipientEmail ? " (" + it.clientRecipientEmail + ")" : "");
+                    return { columns: [it.proposalCode, it.client, it.stage, it.sdmName, recLabel, it.sentToClientAt || "—"] };
+                })
+            };
+        }
+
+        // 3. Requirement / Effort inside active project intent
+        if (/(requisito|rq|maior esforco|mais horas|complex|item|itens|homologacao)/.test(q)) {
+            var sortedReqs = calc.summaryRequirements.slice().sort(function (a, b) { return b.averageHours - a.averageHours; });
+            var topReq = sortedReqs[0];
+            var ansReq = topReq
+                ? "No orçamento ativo '" + doc.Name + "' (" + (doc.ProposalCode || "sem código") + "), o requisito de maior esforço direto é " +
+                    topReq.code + " (" + topReq.name + ") com " + fmtHrs(topReq.averageHours) + " médias (" + fmtBrl(topReq.estimatedPrice) + "). Total do projeto com segurança: " + fmtHrs(calc.average.roundedTotalHours) + "."
+                : "O orçamento ativo ainda não possui requisitos cadastrados.";
+            return {
+                matchedIntent: "project_requirements",
+                answerText: ansReq,
+                headers: ["RQ", "Requisito", "Otimista", "Média", "Pessimista", "Preço Estimado"],
+                rows: sortedReqs.map(function (r) {
+                    return {
+                        columns: [r.code, r.name, fmtHrs(r.optimisticHours), fmtHrs(r.averageHours), fmtHrs(r.pessimisticHours), fmtBrl(r.estimatedPrice)]
+                    };
+                })
+            };
+        }
+
+        // 4. Specific stage filter intent (No-Go checked BEFORE Go!)
+        var stageFilter = "";
+        if (/(no-go|nogo|no go|perdido|recusad|reprovad|declinad)/.test(q)) {
+            stageFilter = "No-Go";
+        } else if (/\bgo\b|aprovad|fechad|ganh/.test(q)) {
+            stageFilter = "Go";
+        } else if (/(enviad|aguardando cliente|com o cliente|no cliente)/.test(q)) {
+            stageFilter = "Enviada ao Cliente";
+        } else if (/(revisao sdm|com sdm|no sdm)/.test(q)) {
+            stageFilter = "Em Revisão SDM";
+        } else if (/(em estimativa|elaboracao|estimando)/.test(q)) {
+            stageFilter = "Em Estimativa";
+        }
+
+        if (stageFilter) {
+            var filtered = normalizedPortfolio.filter(function (it) {
+                return stripAccents(it.stage) === stripAccents(stageFilter);
+            });
+            var sumVal = filtered.reduce(function (s, i) { return s + i.estimatedPrice; }, 0);
+            var sumHrs = filtered.reduce(function (s, i) { return s + i.averageHours; }, 0);
+            return {
+                matchedIntent: "stage_filter",
+                answerText: filtered.length
+                    ? "Encontrei " + filtered.length + " orçamento(s) na etapa '" + stageFilter + "', somando " + fmtHrs(sumHrs) + " e " + fmtBrl(sumVal) + "."
+                    : "Nenhum orçamento encontrado atualmente na etapa '" + stageFilter + "'.",
+                headers: ["Proposta", "Projeto / Orçamento", "Cliente", "Destinatário no Cliente", "Horas (Média)", "Valor Estimado"],
+                rows: filtered.map(function (it) {
+                    return {
+                        columns: [it.proposalCode, it.name, it.client, it.clientRecipientName, fmtHrs(it.averageHours), fmtBrl(it.estimatedPrice)]
+                    };
+                })
+            };
+        }
+
+        // 5. Default: Portfolio Funnel & Overview
+        var funnel = computePortfolioFunnel(normalizedPortfolio);
+        return {
+            matchedIntent: "portfolio_funnel",
+            answerText: "Resumo da carteira: " + funnel.totalCount + " orçamento(s) totalizando " + fmtHrs(funnel.totalHours) + " e " + fmtBrl(funnel.totalValue) +
+                " • Aguardando cliente: " + funnel.waitingClientCount + " (" + fmtBrl(funnel.waitingClientValue) + ")" +
+                " • Aprovados em Go: " + funnel.goCount + " (" + fmtBrl(funnel.goValue) + ", conversão " + funnel.conversionRatePercent.toFixed(1).replace(".", ",") + "%).",
+            headers: ["Etapa do Funil", "Qtd Orçamentos", "Horas (Média)", "Valor Total", "% Carteira"],
+            rows: funnel.stages.map(function (st) {
+                return {
+                    columns: [st.stage, String(st.count), fmtHrs(st.hours), fmtBrl(st.value), st.sharePercent.toFixed(1).replace(".", ",") + "%"]
+                };
+            })
+        };
+    }
+
     return {
         CATEGORIES: CATEGORIES,
         COMPLEXITIES: COMPLEXITIES,
         PLATFORMS: PLATFORMS,
         PERSONAS: PERSONAS,
+        LIFECYCLE_STAGES: LIFECYCLE_STAGES,
         DEFAULT_ACTIVITIES: DEFAULT_ACTIVITIES,
         DEFAULT_PROFILES: DEFAULT_PROFILES,
         DEFAULT_COMPLEXITY_RATES: DEFAULT_COMPLEXITY_RATES,
@@ -1653,7 +1921,10 @@ DynamicsFitGap.Engine = (function () {
         exportProjectToDesktopJson: exportProjectToDesktopJson,
         importDesktopJsonToDataverse: importDesktopJsonToDataverse,
         ensureProjectDefaults: ensureProjectDefaults,
+        normalizeLifecycle: normalizeLifecycle,
         defaultProposalText: defaultProposalText,
-        calculateProjectScenarios: calculateProjectScenarios
+        calculateProjectScenarios: calculateProjectScenarios,
+        computePortfolioFunnel: computePortfolioFunnel,
+        answerNaturalQuery: answerNaturalQuery
     };
 }());

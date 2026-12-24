@@ -1,90 +1,82 @@
 # Dynamics FitGap Studio | Semantix AI
 
-O **Dynamics FitGap Studio** estima projetos de CRM Dynamics por requisito, atividade e perfil profissional, gerando automaticamente o cronograma executivo/Gantt e as propostas técnica e comercial no padrão oficial **Semantix AI**. O software possui paridade visual e funcional completa entre o **Aplicativo Windows Desktop** e a **Power Platform (Model-Driven App e Canvas App)**.
+O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power Platform** por requisito, atividade e perfil profissional, acompanha o ciclo comercial da proposta (**Estimativa → Service Delivery Manager → Cliente → Go / No-Go**) em um **Dashboard em Funil**, responde perguntas sobre toda a carteira via **Busca em Linguagem Natural** e exporta propostas técnicas e comerciais no padrão oficial **Semantix AI** (`.docx` e `.pdf`).
 
-## Visão Visual das Aplicações
+📚 **[Acesse a Wiki Completa da Aplicação (`docs/wiki/Home.md`)](docs/wiki/Home.md)**:
+- [Guia de Uso e Navegação pelas 9 Abas (`00` a `08`)](docs/wiki/Guia-de-Uso-e-Abas.md)
+- [Metodologia Fit-Gap, Fórmulas e Custos Oficiais Semantix (`ARC / AD / PM`)](docs/wiki/Metodologia-FitGap-e-Custos.md)
+- [Fluxo Comercial (SDM / Cliente / Go-NoGo), Funil e Busca Natural](docs/wiki/Fluxo-Comercial-Funil-e-Busca-Natural.md)
+- [Arquitetura Multicanal e as 3 Personas Oficiais](docs/wiki/Arquitetura-e-Personas.md)
 
-### 01 Visão Geral — Aplicativo Windows Desktop
+---
+
+## Visão Visual das Aplicações (`v2.1.0`)
+
+### `00 Orçamentos` — Lista Limpa para Seleção de Orçamentos Existentes
+![Lista de Orçamentos](docs/images/orcamentos-lista.png)
+
+### `01 Visão Geral` — Aplicativo Windows Desktop e Power Platform
 ![Visão Geral no Aplicativo Windows](docs/images/desktop-visao-geral.png)
 
-### 01 Visão Geral — Power Platform (`FitGap Studio`)
-![Visão Geral na Power Platform](docs/images/powerplatform-visao-geral.png)
+### `02 Fit-Gap` — Cadastro Separado e Amplo de Requisitos e Itens Multilinha
+![Formulário Amplo Fit-Gap](docs/images/fitgap-formulario-amplo.png)
 
-### 02 Fit-Gap — Requisitos e Itens por Categoria e Complexidade
-![Aba Fit-Gap na Power Platform](docs/images/powerplatform-fitgap.png)
+### `07 Fluxo & Funil` — Governança SDM, Destinatário no Cliente e Conversão Go / No-Go
+![Fluxo Comercial e Funil](docs/images/fluxo-e-funil.png)
 
-### 06 Cronograma — Cronograma Macro Executivo e Gantt por Perfil
+### `08 Busca Natural` — Perguntas em Português sobre Propostas, Destinatários e Custos
+![Busca em Linguagem Natural](docs/images/busca-linguagem-natural.png)
+
+### `06 Cronograma` e Entregáveis Oficiais (`.docx`)
 ![Aba Cronograma na Power Platform](docs/images/powerplatform-cronograma.png)
-
-### Seção 2.7 Entregáveis da Proposta Técnica — Os 2 Gráficos de Cronograma (Gantt + Macro)
-![Entregáveis da Proposta Técnica](docs/images/proposta-entregaveis-cronogramas.png)
 
 ---
 
 ## Personas Especialistas e Tecnologia Padrão Fit-Gap
 
 - **Tecnologia da Fit-Gap**: sempre **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Microsoft Dataverse`, `Power Pages`, `Power BI` e `Copilot Studio`).
-- **Persona 1 — Especialista em Power Platform** (`.agents/skills/especialista-power-platform` e seletor nos apps): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e alocação por requisito.
-- **Persona 2 — Analista de Testes • Especialista Fit-Gap** (`.agents/skills/analista-testes-fitgap` e seletor nos apps): estimativas Otimista/Média/Pessimista, homologação, testes e conformidade das propostas Semantix.
-- **Persona 3 — Key User** (`.agents/skills/key-user-fitgap`, script `PowerPlatform/scripts/key-user-publish-project.js` e seletor nos apps): toda vez que uma planilha de estimativa (`.xlsx`) e uma proposta técnica (`.docx`/`.pdf`) são enviadas, cadastra o projeto completo no FitGap Studio (Dataverse) e publica no Canvas App para validação funcional pelo usuário.
+- **Persona 1 — Especialista em Power Platform** (`.agents/skills/especialista-power-platform`): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e alocação por requisito.
+- **Persona 2 — Analista de Testes • Especialista Fit-Gap** (`.agents/skills/analista-testes-fitgap`): estimativas Otimista/Média/Pessimista, homologação, testes e conformidade das propostas Semantix.
+- **Persona 3 — Key User** (`.agents/skills/key-user-fitgap` e `PowerPlatform/scripts/key-user-publish-project.js`): toda vez que uma planilha de estimativa (`.xlsx`) e uma proposta técnica (`.docx`/`.pdf`) são enviadas, cadastra o orçamento completo no FitGap Studio (Dataverse) e publica na carteira do Canvas App para validação funcional pelo usuário.
 
 ---
 
-## Edições
+## Tabela Oficial de Custos de Profissionais (`ARC / AD / PM`)
 
-| Recurso | Windows Desktop | Power Platform (Model-Driven & Canvas) |
+| Perfil Profissional | Custo / Hora |
+|---|---:|
+| `Junior AD02` | `R$ 44,15` |
+| `Pleno AD03` | `R$ 65,32` |
+| `Senior AD04` | `R$ 115,68` |
+| `Especialista AD05` | `R$ 190,11` |
+| `Arquiteto ARC05` | `R$ 175,57` |
+| `Arquiteto ARC06` | `R$ 320,49` |
+| `Gerente de Projetos Senior PM04` | `R$ 127,79` |
+| `Gerente de Projetos Especialista PM05` | `R$ 190,11` |
+| `Gerente de Projetos Padrao PM06` | `R$ 271,08` |
+
+---
+
+## Edições e Execução
+
+| Recurso | Windows Desktop | Power Platform (`v2.1.0` — Model-Driven & Canvas) |
 |---|---|---|
 | Execução | Aplicativo Windows com .NET 10 | Solução Dataverse (`FitGap Admin` + `Dynamics FitGap Studio Canvas`) |
-| Identidade Visual | Paleta oficial Semantix AI | Paleta oficial Semantix AI (`#12042A`, `#5A179A`, `#7F35FD`, `#7FF0FF`) |
-| Abas do Studio | `01 Visão geral` a `06 Cronograma` | `01 Visão geral` a `06 Cronograma` em ambos os apps |
-| Dados | Arquivos `.json` locais (`ProjectDocument` v5) | Tabelas nativas do Dataverse + importação/exportação `.json` compatível |
-| Cronograma | Cronograma Macro em PNG + Gantt interativo | Cronograma Macro em PNG + Gantt interativo + Plug-in C# no servidor |
-| Propostas | Modelos oficiais Word (`.docx`) e PDF | Modelos oficiais Word Semantix de 13 páginas (`.docx`) direto no navegador + PDF |
+| Abas do Studio | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` em ambos os apps |
+| Fluxo Comercial & Funil | Nativo em JSON Schema v5 (`Lifecycle`) | Sincronizado no Dataverse (`atos_detalhesproposta`) e no Canvas App (`colPortfolio`) |
+| Busca em Linguagem Natural | Motor PT-BR embutido (`NaturalSearchEngine.cs`) | Motor PT-BR embutido (`answerNaturalQuery` + Power Fx) |
 
-### Power Platform (`v2.0.3`)
-
-A solução `DynamicsFitGapStudio` contempla o **Model-Driven App (`FitGap Admin`)**, o workspace completo **`atos_FitGapStudio.html`**, o **Canvas App (`Dynamics FitGap Studio - Canvas`)** e o **Plug-in C# de servidor (`DynamicsFitGap.Plugins`)**:
-- **`01 Visão geral` completa**: cartões de cenário Otimista, Média e Pessimista com arredondamento oficial de meia hora, quadro *Esforço e custo por atividade* e quadro *Esforço direto por requisito*.
-- **Motor de cálculo unificado**: paridade ao centavo entre Windows Desktop, Model-Driven App e Canvas App (`atos_FitGapEngine.js`).
-- **Exportação oficial Word (`.docx`) de 13 páginas**: preenchimento nativo no navegador dos modelos oficiais da Semantix (`atos_SemantixDocxExporter.js`), incluindo tabela estilizada `SUB | RQ | Nome` na seção `2.2`, horas em `HH:MM` na seção `2.3`, *Fora do Escopo* em `2.4`, *Matriz de Responsabilidades* com nome do cliente em `2.6` e imagem PNG do *Macro Cronograma* em `2.7`.
-- **Sincronização completa com o Dataverse**: gravação de projetos, requisitos, itens Fit-Gap, estimativas por atividade, perfis profissionais, matriz de complexidade, feriados e itens de cronograma.
-
-O pacote unmanaged gerado fica em `PowerPlatform/artifacts/DynamicsFitGapStudio_unmanaged.zip` (ignorado pelo Git).
-
-## Requisitos
-
-- Windows e .NET 10 SDK para a edição Desktop
-- Microsoft Word instalado para exportar propostas em PDF no Desktop
-- Power Platform CLI (`pac`) para empacotar e Node.js para executar os testes automatizados da Power Platform
-
-## Executar o Desktop
+### Executar e Testar
 
 ```powershell
-dotnet restore
-dotnet run --project DynamicsFitGap.csproj
-```
-
-## Testes
-
-Teste do Desktop:
-```powershell
+# Testes automatizados Desktop (.NET 10):
 dotnet run --project DynamicsFitGap.csproj -- --self-test
-```
 
-Testes da Power Platform (motor Fit-Gap, OData Dataverse, propostas, cronograma e Gantt):
-```powershell
+# Testes automatizados Power Platform (26 testes: motor, funil, busca natural, propostas e Gantt):
 Set-Location PowerPlatform
 node --test
-```
 
-## Empacotar a solução Power Platform
-
-Na raiz do repositório, gere o pacote unmanaged a partir dos arquivos da solução:
-```powershell
-pac solution pack --folder PowerPlatform\DynamicsFitGapStudio\src --zipfile PowerPlatform\artifacts\DynamicsFitGapStudio_unmanaged.zip --packagetype Unmanaged
-```
-
-Depois, importe e publique o ZIP no ambiente Dataverse de destino com:
-```powershell
-pac solution import --path PowerPlatform\artifacts\DynamicsFitGapStudio_unmanaged.zip --force-overwrite --publish-changes --async
+# Empacotar Canvas App e Solução Power Platform:
+pac canvas pack --sources PowerPlatform\CanvasAppSrc --msapp PowerPlatform\DynamicsFitGapStudio\src\CanvasApps\atos_canvasapp_ed7e5_DocumentUri.msapp --overwrite
+pac solution pack --folder PowerPlatform\DynamicsFitGapStudio\src --zipfile PowerPlatform\artifacts\DynamicsFitGapStudio_unmanaged.zip --packagetype Unmanaged --allowWrite
 ```

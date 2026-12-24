@@ -50,6 +50,7 @@ public static class SelfTests
         VerifyParallelScheduling();
         VerifySchedulePhaseAndWeekendRules();
         VerifyHolidaysAndBatchGeneration();
+        VerifyOfficialProfilesLifecycleAndNaturalSearch();
 
         Console.WriteLine("Todos os testes do motor de estimativa passaram.");
     }
@@ -67,18 +68,19 @@ public static class SelfTests
         ProjectFactory.EnsureDefaults(project);
         var development = project.ActivityAssignments.Single(x =>
             x.RequirementCode == "RQ-01" && x.ActivityName == "Desenvolvimento");
-        project.Settings.ProfessionalProfiles.Single(x => x.Name == development.ProfessionalProfile).HourlyRate = 250m;
+        development.ProfessionalProfile = "Arquiteto ARC05";
+        project.Settings.ProfessionalProfiles.Single(x => x.Name == "Arquiteto ARC05").HourlyRate = 250m;
 
         var estimate = Estimator.Calculate(project, EstimateScenario.Average);
         AssertEqual(12m, estimate.RequirementActivityHours["RQ-01\0Desenvolvimento"],
             "Horas de desenvolvimento por requisito");
-        AssertEqual(12m, estimate.ProfileHours["Desenvolvedor"], "Horas por perfil");
-        AssertEqual(3000m, estimate.ProfileCosts["Desenvolvedor"], "Custo pelo perfil designado");
+        AssertEqual(12m, estimate.ProfileHours["Arquiteto ARC05"], "Horas por perfil");
+        AssertEqual(3000m, estimate.ProfileCosts["Arquiteto ARC05"], "Custo pelo perfil designado");
 
         development.HoursOverride = 14m;
         estimate = Estimator.Calculate(project, EstimateScenario.Average);
         AssertEqual(31.4m, estimate.SubtotalHours, "Ajuste manual de horas da atividade");
-        AssertEqual(3500m, estimate.ProfileCosts["Desenvolvedor"], "Custo após ajuste de horas");
+        AssertEqual(3500m, estimate.ProfileCosts["Arquiteto ARC05"], "Custo após ajuste de horas");
     }
 
     private static void VerifyProposalExports()
@@ -239,7 +241,7 @@ public static class SelfTests
 
         ProjectFactory.EnsureDefaults(project);
         AssertEqual(0.17m, project.Settings.Taxes.Sum(x => x.Percent), "Migração do imposto total legado");
-        AssertEqual(200m, project.Settings.ProfessionalProfiles.Single(x => x.Name == "Desenvolvedor").HourlyRate,
+        AssertEqual(200m, project.Settings.ProfessionalProfiles.Single(x => x.Name == "Pleno AD03").HourlyRate,
             "Preservação da tarifa de atividade legada");
         _ = Estimator.Calculate(project, EstimateScenario.Average);
     }
@@ -254,7 +256,7 @@ public static class SelfTests
             analysis.HoursOverride = 4m;
         }
 
-        var analyst = project.Settings.ProfessionalProfiles.Single(x => x.Name == "Analista");
+        var analyst = project.Settings.ProfessionalProfiles.Single(x => x.Name == "Senior AD04");
         var schedule = ScheduleGenerator.Generate(project);
         AssertEqual(9m, (decimal)schedule.Activities[0].StartAt.TimeOfDay.TotalHours,
             "Horário de início do cronograma");
@@ -323,6 +325,52 @@ public static class SelfTests
         var batchEstimate = Estimator.Calculate(batchProject, EstimateScenario.Average);
         if (batchEstimate.SubtotalHours <= 0)
             throw new InvalidOperationException("A geração em lote deve calcular horas das atividades derivadas.");
+    }
+
+    private static void VerifyOfficialProfilesLifecycleAndNaturalSearch()
+    {
+        var defaults = ProjectSettings.CreateDefaults();
+        var rates = defaults.ProfessionalProfiles.ToDictionary(x => x.Name, x => x.HourlyRate);
+        AssertEqual(44.15m, rates["Junior AD02"], "Custo Junior AD02");
+        AssertEqual(65.32m, rates["Pleno AD03"], "Custo Pleno AD03");
+        AssertEqual(115.68m, rates["Senior AD04"], "Custo Senior AD04");
+        AssertEqual(190.11m, rates["Especialista AD05"], "Custo Especialista AD05");
+        AssertEqual(175.57m, rates["Arquiteto ARC05"], "Custo Arquiteto ARC05");
+        AssertEqual(320.49m, rates["Arquiteto ARC06"], "Custo Arquiteto ARC06");
+        AssertEqual(127.79m, rates["Gerente de Projetos Senior PM04"], "Custo PM04");
+        AssertEqual(190.11m, rates["Gerente de Projetos Especialista PM05"], "Custo PM05");
+        AssertEqual(271.08m, rates["Gerente de Projetos Padrao PM06"], "Custo PM06");
+
+        var project = ProjectFactory.CreateNew();
+        project.Name = "Cancelamento de IC";
+        project.Client = "VWCO";
+        project.ProposalCode = "AOD1922.26";
+        project.Lifecycle.Stage = LifecycleStages.SentToClient;
+        project.Lifecycle.SdmName = "Carlos Mendes";
+        project.Lifecycle.ClientRecipientName = "Mariana Costa";
+        project.Lifecycle.ClientRecipientEmail = "mariana.costa@vwco.com.br";
+        project.Requirements.Add(new Requirement { Code = "RQ-01", Name = "IC pertence à equipe" });
+        project.Items.Add(new FitGapItem { RequirementCode = "RQ-01", Category = WorkCategories.Development, Complexity = "Complexa" });
+        ProjectFactory.EnsureDefaults(project);
+
+        var portfolio = new List<PortfolioSummaryItem>
+        {
+            new("", "AOD1922.26", "Cancelamento de IC", "VWCO", LifecycleStages.SentToClient, "Carlos Mendes", "Mariana Costa", "2026-11-01", "2026-11-04", 227m, 39135.68m),
+            new("", "19998", "Marketing", "Volkswagen", LifecycleStages.Estimating, "Fernanda Lima", "Roberto Alves", "2026-12-03", "", 377.5m, 94346.88m)
+        };
+
+        var funnel = NaturalSearchEngine.ComputeFunnel(portfolio);
+        AssertEqual(2m, funnel.TotalCount, "Total de orçamentos no funil");
+        AssertEqual(1m, funnel.WaitingClientCount, "Aguardando cliente");
+        AssertEqual(0m, funnel.ConversionRatePercent, "Conversão zero sem NaN");
+
+        var recAnswer = NaturalSearchEngine.Answer("quem recebeu a proposta aod1922.26?", portfolio, project);
+        if (!recAnswer.AnswerText.Contains("Mariana Costa", StringComparison.Ordinal))
+            throw new InvalidOperationException("A busca natural deve retornar o destinatário no cliente.");
+
+        var costAnswer = NaturalSearchEngine.Answer("quais os custos de arquiteto e gerente pm06?", portfolio, project);
+        if (costAnswer.Rows.Count < 2)
+            throw new InvalidOperationException("A busca natural deve listar os perfis filtrados de custo.");
     }
 
     private static ProjectDocument CreateScheduleFixture(params string[] requirementCodes)

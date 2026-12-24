@@ -77,12 +77,43 @@ test("calculateProjectScenarios matches Windows Marketing.json totals to the exa
             AdditionalChargePercent: 0.05,
             SafetyCoefficient: 0.40,
             WorkHoursPerDay: 8,
+            Activities: [
+                { Name: "Análise", Coefficient: 0.35, HourlyRate: 132.30 },
+                { Name: "Funcional", Coefficient: 0.00, HourlyRate: 132.30 },
+                { Name: "Arquitetura", Coefficient: 0.20, HourlyRate: 320.49 },
+                { Name: "Desenvolvimento", Coefficient: 0.00, HourlyRate: 132.30 },
+                { Name: "Testes", Coefficient: 0.20, HourlyRate: 132.30 },
+                { Name: "Homologação", Coefficient: 0.30, HourlyRate: 132.30 },
+                { Name: "Documentação", Coefficient: 0.20, HourlyRate: 132.30 },
+                { Name: "Gerenciamento do projeto", Coefficient: 0.20, HourlyRate: 245.64 },
+                { Name: "Instalação", Coefficient: 0.00, HourlyRate: 132.30 }
+            ],
+            ProfessionalProfiles: [
+                { Name: "Analista", HourlyRate: 132.30, ParallelCapacity: 1 },
+                { Name: "Consultor funcional", HourlyRate: 132.30, ParallelCapacity: 1 },
+                { Name: "Desenvolvedor", HourlyRate: 132.30, ParallelCapacity: 1 },
+                { Name: "Analista de testes", HourlyRate: 132.30, ParallelCapacity: 1 },
+                { Name: "Arquiteto", HourlyRate: 320.49, ParallelCapacity: 1 },
+                { Name: "Gerente de projeto", HourlyRate: 245.64, ParallelCapacity: 1 },
+                { Name: "Especialista de implantação", HourlyRate: 132.30, ParallelCapacity: 1 }
+            ],
             Taxes: [
                 { Name: "PIS", Percent: 0.0065 },
                 { Name: "COFINS", Percent: 0.03 },
                 { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
             ]
         },
+        ActivityAssignments: ["RQ-01", "RQ-02", "RQ-03"].flatMap((rq) => [
+            { RequirementCode: rq, ActivityName: "Análise", ProfessionalProfile: "Analista", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Funcional", ProfessionalProfile: "Consultor funcional", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Arquitetura", ProfessionalProfile: "Arquiteto", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Desenvolvimento", ProfessionalProfile: "Desenvolvedor", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Testes", ProfessionalProfile: "Analista de testes", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Homologação", ProfessionalProfile: "Consultor funcional", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Documentação", ProfessionalProfile: "Analista", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Gerenciamento do projeto", ProfessionalProfile: "Gerente de projeto", HoursOverride: null },
+            { RequirementCode: rq, ActivityName: "Instalação", ProfessionalProfile: "Especialista de implantação", HoursOverride: null }
+        ]),
         Requirements: [
             { Code: "RQ-01", Name: "Setup" },
             { Code: "RQ-02", Name: "Levantamento" },
@@ -256,4 +287,52 @@ test("PERSONAS includes all 3 official personas including key-user-fitgap and no
     assert.equal(sanitized.doc.Items[0].RequirementCode, "RQ-03");
     assert.equal(sanitized.doc.Items[0].PlatformOrFeature, "Dynamics 365 & Power Platform");
     assert.ok(sanitized.fixes.length >= 2);
+});
+
+test("DEFAULT_PROFILES contains the 9 official Semantix ARC/AD/PM cost tiers and Lifecycle round-trips cleanly", () => {
+    const rateByProfile = Object.fromEntries(
+        Array.from(engine.DEFAULT_PROFILES, (p) => [p.name, p.hourlyRate])
+    );
+    assert.equal(rateByProfile["Junior AD02"], 44.15);
+    assert.equal(rateByProfile["Pleno AD03"], 65.32);
+    assert.equal(rateByProfile["Senior AD04"], 115.68);
+    assert.equal(rateByProfile["Especialista AD05"], 190.11);
+    assert.equal(rateByProfile["Arquiteto ARC05"], 175.57);
+    assert.equal(rateByProfile["Arquiteto ARC06"], 320.49);
+    assert.equal(rateByProfile["Gerente de Projetos Senior PM04"], 127.79);
+    assert.equal(rateByProfile["Gerente de Projetos Especialista PM05"], 190.11);
+    assert.equal(rateByProfile["Gerente de Projetos Padrao PM06"], 271.08);
+
+    const legacyDoc = engine.ensureProjectDefaults({
+        Name: "Orçamento Legado",
+        ScheduleStartDate: "2026-11-04T00:00:00",
+        Requirements: [{ Code: "RQ-01", Name: "Fluxo" }]
+    });
+    assert.equal(legacyDoc.Lifecycle.Stage, "Em Estimativa");
+    assert.equal(legacyDoc.Lifecycle.EstimationStartedAt, "2026-11-04");
+
+    const bundleDoc = engine.buildDesktopJsonFromBundle({
+        project: { name: "Cancelamento IC", client: "VWCO", startDate: "2026-11-04" },
+        proposal: {
+            code: "AOD1922.26",
+            lifecycle: {
+                Stage: "Enviada ao Cliente",
+                EstimationStartedAt: "2026-11-01",
+                SentToSdmAt: "2026-11-03",
+                SdmName: "Carlos Mendes",
+                SentToClientAt: "2026-11-04",
+                ClientRecipientName: "Mariana Costa",
+                ClientRecipientRole: "Gerente Vendas Domésticas",
+                ClientRecipientEmail: "mariana.costa@vwco.com.br",
+                DecisionAt: "",
+                DecisionNotes: ""
+            }
+        },
+        requirements: [{ code: "RQ-01", title: "IC pertence à equipe" }],
+        items: [{ requirementCode: "RQ-01", description: "Campo Equipe", category: "Desenvolvimento", complexity: "Complexa" }]
+    });
+    assert.equal(bundleDoc.Lifecycle.Stage, "Enviada ao Cliente");
+    assert.equal(bundleDoc.Lifecycle.SdmName, "Carlos Mendes");
+    assert.equal(bundleDoc.Lifecycle.ClientRecipientName, "Mariana Costa");
+    assert.equal(bundleDoc.Lifecycle.ClientRecipientEmail, "mariana.costa@vwco.com.br");
 });

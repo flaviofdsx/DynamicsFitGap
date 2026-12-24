@@ -70,8 +70,31 @@ public sealed class MainForm : Form
     private readonly NumericUpDown _scheduleHoursPerDayInput = new();
     private readonly Label _scheduleSummaryLabel = new();
     private readonly Label _scheduleHelpLabel = new();
+    private readonly DataGridView _portfolioGrid = new();
+    private readonly TextBox _portfolioSearchInput = new();
+    private readonly ComboBox _portfolioStageFilter = new();
+    private readonly List<PortfolioSummaryItem> _portfolioItems = [];
+    private string? _portfolioFolderPath;
+    private readonly ComboBox _lcStageCombo = new();
+    private readonly TextBox _lcEstStartInput = new();
+    private readonly TextBox _lcSdmNameInput = new();
+    private readonly TextBox _lcSentSdmInput = new();
+    private readonly TextBox _lcClientRecNameInput = new();
+    private readonly TextBox _lcClientRecRoleInput = new();
+    private readonly TextBox _lcClientRecEmailInput = new();
+    private readonly TextBox _lcSentClientInput = new();
+    private readonly TextBox _lcDecisionDateInput = new();
+    private readonly TextBox _lcDecisionNotesInput = new();
+    private readonly Label _funnelKpiLabel = new();
+    private readonly Panel _funnelBarsPanel = new();
+    private readonly TextBox _nlqInput = new();
+    private readonly Label _nlqAnswerLabel = new();
+    private readonly DataGridView _nlqResultsGrid = new();
+    private Control? _portfolioPageControl;
+    private Control? _overviewPageControl;
     private bool _updatingProposalEditor;
     private bool _updatingRequirementActivitiesGrid;
+    private bool _updatingLifecycleFields;
 
     public MainForm()
     {
@@ -137,8 +160,14 @@ public sealed class MainForm : Form
             WrapContents = false
         };
 
+        toolbar.Controls.Add(CreateToolbarButton("Lista de Orçamentos", (_, _) =>
+        {
+            RefreshPortfolioList();
+            if (_portfolioPageControl is not null && _navigationButtons.Count > 0)
+                ShowPage(_navigationButtons[0], _portfolioPageControl);
+        }));
         toolbar.Controls.Add(CreateToolbarButton("Novo", (_, _) => NewProject()));
-        toolbar.Controls.Add(CreateToolbarButton("Abrir", (_, _) => OpenProject()));
+        toolbar.Controls.Add(CreateToolbarButton("Abrir arquivo", (_, _) => OpenProject()));
         toolbar.Controls.Add(CreateToolbarButton("Salvar", (_, _) => SaveProject(false)));
         toolbar.Controls.Add(CreateToolbarButton("Salvar como", (_, _) => SaveProject(true)));
         toolbar.Controls.Add(CreateToolbarButton("Exportar técnica", (_, _) => ExportProposal(commercial: false)));
@@ -319,14 +348,19 @@ public sealed class MainForm : Form
         };
         sidebar.Controls.Add(nav, 0, 1);
 
+        _portfolioPageControl = BuildPortfolioPage();
+        _overviewPageControl = BuildSummaryPage();
         (string Number, string Title, Control Page)[] pages =
         [
-            ("01", "Visão geral", BuildSummaryPage()),
+            ("00", "Orçamentos", _portfolioPageControl),
+            ("01", "Visão geral", _overviewPageControl),
             ("02", "Fit-Gap", BuildFitGapPage()),
             ("03", "Equipe por RQ", BuildRequirementActivitiesPage()),
             ("04", "Parâmetros", BuildSettingsPage()),
             ("05", "Propostas", BuildProposalPage()),
-            ("06", "Cronograma", BuildSchedulePage())
+            ("06", "Cronograma", BuildSchedulePage()),
+            ("07", "Fluxo & Funil", BuildLifecyclePage()),
+            ("08", "Busca Natural", BuildNaturalSearchPage())
         ];
         foreach (var (_, _, page) in pages)
         {
@@ -341,9 +375,14 @@ public sealed class MainForm : Form
             var button = CreateNavigationButton(number, title);
             _navigationButtons.Add(button);
             nav.Controls.Add(button);
-            button.Click += (_, _) => ShowPage(button, page);
+            button.Click += (_, _) =>
+            {
+                if (ReferenceEquals(page, _portfolioPageControl))
+                    RefreshPortfolioList();
+                ShowPage(button, page);
+            };
         }
-        ShowPage(_navigationButtons[0], pages[0].Page);
+        ShowPage(_navigationButtons[1], _overviewPageControl);
 
         sidebar.Controls.Add(new Label
         {
@@ -369,13 +408,13 @@ public sealed class MainForm : Form
         {
             Text = $"{number}     {title}",
             Width = 184,
-            Height = 44,
+            Height = 36,
             TextAlign = ContentAlignment.MiddleLeft,
             FlatStyle = FlatStyle.Flat,
             BackColor = DeepestPurpleColor,
             ForeColor = Color.FromArgb(201, 169, 255),
             Font = new Font("Segoe UI Semibold", 9F),
-            Margin = new Padding(0, 0, 0, 6),
+            Margin = new Padding(0, 0, 0, 4),
             Padding = new Padding(10, 0, 4, 0),
             Cursor = Cursors.Hand
         };
@@ -641,13 +680,15 @@ public sealed class MainForm : Form
         requirementsGroup.Controls.Add(_requirementsGrid);
         layout.Controls.Add(requirementsGroup, 0, 1);
 
-        var itemsGroup = CreateGroupBox("Itens Fit-Gap");
+        var itemsGroup = CreateGroupBox("Itens Fit-Gap (quebra automática de linha habilitada)");
         ConfigureGrid(_itemsGrid, readOnly: false);
-        AddTextColumn(_itemsGrid, "Código do requisito", "Requisito", 120);
-        AddTextColumn(_itemsGrid, "Detalhamento", "Item / funcionalidade", 330);
-        AddTextColumn(_itemsGrid, "Plataforma ou feature", "Plataforma / feature", 205);
-        AddComboColumn(_itemsGrid, "Categoria", "Categoria", WorkCategories.All, 170);
-        AddComboColumn(_itemsGrid, "Complexidade", "Complexidade", WorkCategories.Complexities, 165);
+        _itemsGrid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        _itemsGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+        AddTextColumn(_itemsGrid, "Código do requisito", "Requisito", 110);
+        AddTextColumn(_itemsGrid, "Detalhamento", "Item / funcionalidade (descrição detalhada)", 420);
+        AddTextColumn(_itemsGrid, "Plataforma ou feature", "Plataforma (D365 / PP)", 220);
+        AddComboColumn(_itemsGrid, "Categoria", "Categoria", WorkCategories.All, 195);
+        AddComboColumn(_itemsGrid, "Complexidade", "Complexidade", WorkCategories.Complexities, 195);
         AddTextColumn(_itemsGrid, "Padrão otimista (h)", "Padrão otimista (h)", 130, readOnly: true, "N1");
         AddTextColumn(_itemsGrid, "Média (h)", "Média (h)", 90, readOnly: true, "N1");
         AddTextColumn(_itemsGrid, "Padrão pessimista (h)", "Padrão pessimista (h)", 140, readOnly: true, "N1");
@@ -1155,8 +1196,11 @@ public sealed class MainForm : Form
         _scheduleStartPicker.Value = project.ScheduleStartDate.Date;
         _scheduleHoursPerDayInput.Value = project.Settings.WorkHoursPerDay;
         PopulateProposalDetails();
+        PopulateLifecycleControls();
         PopulateRequirementActivitiesGrid();
         RefreshSummary();
+        RefreshPortfolioList();
+        RunNaturalQuery();
         Text = string.IsNullOrWhiteSpace(project.Name)
             ? "Dynamics FitGap Studio"
             : $"Dynamics FitGap Studio | {project.Name}";
@@ -1436,6 +1480,7 @@ public sealed class MainForm : Form
             var json = JsonSerializer.Serialize(_project, JsonOptions);
             File.WriteAllText(path!, json);
             _currentFilePath = path;
+            RefreshPortfolioList();
             SetStatus($"Salvo em {path}");
         }
         catch (IOException ex)
@@ -2290,6 +2335,453 @@ public sealed class MainForm : Form
     }
 
     private sealed record ProposalVariableEditor(string FieldName, TextBox Input, CheckBox UseDefault);
+
+    private Control BuildPortfolioPage()
+    {
+        var group = CreateGroupBox("Carteira de Projetos e Orçamentos (duplo-clique ou clique em Abrir selecionado)");
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.White };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+        _portfolioSearchInput.Width = 280;
+        _portfolioSearchInput.PlaceholderText = "Pesquisar por proposta, nome, cliente ou destinatário...";
+        _portfolioSearchInput.Margin = new Padding(0, 6, 8, 0);
+        _portfolioSearchInput.TextChanged += (_, _) => PopulatePortfolioGrid();
+        bar.Controls.Add(_portfolioSearchInput);
+
+        _portfolioStageFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+        _portfolioStageFilter.Width = 175;
+        _portfolioStageFilter.Margin = new Padding(0, 6, 8, 0);
+        _portfolioStageFilter.Items.Add("Todas as etapas");
+        _portfolioStageFilter.Items.AddRange(LifecycleStages.All);
+        _portfolioStageFilter.SelectedIndex = 0;
+        _portfolioStageFilter.SelectedIndexChanged += (_, _) => PopulatePortfolioGrid();
+        bar.Controls.Add(_portfolioStageFilter);
+
+        bar.Controls.Add(CreateActionButton("Abrir selecionado", (_, _) => OpenSelectedPortfolioRow()));
+        bar.Controls.Add(CreateActionButton("Escolher pasta...", (_, _) => ChoosePortfolioFolder()));
+        bar.Controls.Add(CreateActionButton("Atualizar lista", (_, _) => RefreshPortfolioList()));
+        layout.Controls.Add(bar, 0, 0);
+
+        ConfigureGrid(_portfolioGrid, readOnly: true);
+        _portfolioGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        _portfolioGrid.MultiSelect = false;
+        AddTextColumn(_portfolioGrid, "Proposta", "Proposta", 115, readOnly: true);
+        AddTextColumn(_portfolioGrid, "Orcamento", "Projeto / Orçamento", 280, readOnly: true);
+        AddTextColumn(_portfolioGrid, "Cliente", "Cliente", 120, readOnly: true);
+        AddTextColumn(_portfolioGrid, "Etapa", "Etapa do Fluxo", 145, readOnly: true);
+        AddTextColumn(_portfolioGrid, "SDM", "SDM", 140, readOnly: true);
+        AddTextColumn(_portfolioGrid, "Destinatario", "Destinatário no Cliente", 170, readOnly: true);
+        AddTextColumn(_portfolioGrid, "EnvioCliente", "Envio Cliente", 105, readOnly: true);
+        AddTextColumn(_portfolioGrid, "Horas", "Média (h)", 95, readOnly: true, "N1");
+        AddTextColumn(_portfolioGrid, "Valor", "Valor Estimado", 135, readOnly: true, "C2");
+        _portfolioGrid.CellDoubleClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0) OpenSelectedPortfolioRow();
+        };
+        layout.Controls.Add(_portfolioGrid, 0, 1);
+        group.Controls.Add(layout);
+        return group;
+    }
+
+    private void ChoosePortfolioFolder()
+    {
+        using var dlg = new FolderBrowserDialog { Description = "Selecione a pasta com os arquivos .json de orçamentos" };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        _portfolioFolderPath = dlg.SelectedPath;
+        RefreshPortfolioList();
+    }
+
+    private void RefreshPortfolioList()
+    {
+        _portfolioItems.Clear();
+        var dirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(_portfolioFolderPath) && Directory.Exists(_portfolioFolderPath))
+            dirs.Add(_portfolioFolderPath);
+        if (!string.IsNullOrWhiteSpace(_currentFilePath))
+        {
+            var curDir = Path.GetDirectoryName(_currentFilePath);
+            if (!string.IsNullOrWhiteSpace(curDir) && Directory.Exists(curDir))
+                dirs.Add(curDir);
+        }
+
+        var probe = AppContext.BaseDirectory;
+        for (var i = 0; i < 5 && !string.IsNullOrEmpty(probe); i++)
+        {
+            var exDir = Path.Combine(probe, "Exemplos");
+            if (Directory.Exists(exDir)) dirs.Add(exDir);
+            probe = Directory.GetParent(probe)?.FullName ?? "";
+        }
+        var cwdEx = Path.Combine(Environment.CurrentDirectory, "Exemplos");
+        if (Directory.Exists(cwdEx)) dirs.Add(cwdEx);
+
+        foreach (var dir in dirs)
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
+            {
+                try
+                {
+                    var doc = JsonSerializer.Deserialize<ProjectDocument>(File.ReadAllText(file), JsonOptions);
+                    if (doc is null) continue;
+                    ProjectFactory.EnsureDefaults(doc);
+                    var avg = Estimator.Calculate(doc, EstimateScenario.Average);
+                    _portfolioItems.Add(new PortfolioSummaryItem(
+                        file,
+                        doc.ProposalCode,
+                        doc.Name,
+                        doc.Client,
+                        doc.Lifecycle.Stage,
+                        doc.Lifecycle.SdmName,
+                        doc.Lifecycle.ClientRecipientName,
+                        doc.Lifecycle.EstimationStartedAt,
+                        doc.Lifecycle.SentToClientAt,
+                        avg.RoundedTotalHours,
+                        avg.EstimatedPrice));
+                }
+                catch { }
+            }
+        }
+
+        if (_currentFilePath is null || !_portfolioItems.Any(x => x.FilePath.Equals(_currentFilePath, StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                var avg = Estimator.Calculate(_project, EstimateScenario.Average);
+                _portfolioItems.Insert(0, new PortfolioSummaryItem(
+                    "",
+                    _project.ProposalCode,
+                    _project.Name,
+                    _project.Client,
+                    _project.Lifecycle.Stage,
+                    _project.Lifecycle.SdmName,
+                    _project.Lifecycle.ClientRecipientName,
+                    _project.Lifecycle.EstimationStartedAt,
+                    _project.Lifecycle.SentToClientAt,
+                    avg.RoundedTotalHours,
+                    avg.EstimatedPrice));
+            }
+            catch { }
+        }
+
+        PopulatePortfolioGrid();
+        RefreshFunnelVisuals();
+    }
+
+    private void PopulatePortfolioGrid()
+    {
+        if (_portfolioGrid.Columns.Count == 0) return;
+        _portfolioGrid.Rows.Clear();
+        var q = _portfolioSearchInput.Text.Trim();
+        var stageSel = _portfolioStageFilter.SelectedIndex > 0 ? Convert.ToString(_portfolioStageFilter.SelectedItem) ?? "" : "";
+
+        foreach (var item in _portfolioItems)
+        {
+            if (stageSel.Length > 0 && !item.Stage.Equals(stageSel, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (q.Length > 0)
+            {
+                var hay = $"{item.ProposalCode} {item.Name} {item.Client} {item.SdmName} {item.ClientRecipientName}";
+                if (!hay.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    continue;
+            }
+            var rowIdx = _portfolioGrid.Rows.Add(
+                string.IsNullOrWhiteSpace(item.ProposalCode) ? "—" : item.ProposalCode,
+                item.Name,
+                string.IsNullOrWhiteSpace(item.Client) ? "—" : item.Client,
+                item.Stage,
+                string.IsNullOrWhiteSpace(item.SdmName) ? "—" : item.SdmName,
+                string.IsNullOrWhiteSpace(item.ClientRecipientName) ? "Não informado" : item.ClientRecipientName,
+                string.IsNullOrWhiteSpace(item.SentToClientAt) ? "—" : item.SentToClientAt,
+                item.AverageHours,
+                item.EstimatedPrice);
+            _portfolioGrid.Rows[rowIdx].Tag = item;
+        }
+    }
+
+    private void OpenSelectedPortfolioRow()
+    {
+        if (_portfolioGrid.CurrentRow?.Tag is not PortfolioSummaryItem item)
+            return;
+        if (string.IsNullOrWhiteSpace(item.FilePath))
+        {
+            if (_overviewPageControl is not null && _navigationButtons.Count > 1)
+                ShowPage(_navigationButtons[1], _overviewPageControl);
+            return;
+        }
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<ProjectDocument>(File.ReadAllText(item.FilePath), JsonOptions);
+            if (loaded is null) return;
+            _currentFilePath = item.FilePath;
+            SetProject(loaded);
+            if (_overviewPageControl is not null && _navigationButtons.Count > 1)
+                ShowPage(_navigationButtons[1], _overviewPageControl);
+            SetStatus($"Orçamento '{loaded.Name}' carregado da lista.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Erro ao abrir orçamento: {ex.Message}");
+        }
+    }
+
+    private Control BuildLifecyclePage()
+    {
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = CanvasColor };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 255));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var topGroup = CreateGroupBox("Fluxo Comercial do Orçamento (Estimativa → SDM → Cliente → Go / No-Go)");
+        var topInner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.White };
+        topInner.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        topInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var stageBtns = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+        foreach (var st in LifecycleStages.All)
+        {
+            var captured = st;
+            stageBtns.Controls.Add(CreateActionButton($"Etapa: {st}", (_, _) => TransitionLifecycleStage(captured)));
+        }
+        topInner.Controls.Add(stageBtns, 0, 0);
+
+        var formGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 4, Padding = new Padding(4) };
+        for (var c = 0; c < 3; c++)
+        {
+            formGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155));
+            formGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+        }
+        for (var r = 0; r < 4; r++)
+            formGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+
+        _lcStageCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+        _lcStageCombo.Items.AddRange(LifecycleStages.All);
+        _lcStageCombo.Dock = DockStyle.Fill;
+        _lcStageCombo.SelectedIndexChanged += (_, _) => ReadLifecycleFromControls();
+        formGrid.Controls.Add(new Label { Text = "Etapa Atual", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = MutedColor }, 0, 0);
+        formGrid.Controls.Add(_lcStageCombo, 1, 0);
+
+        AddLifecycleTextField(formGrid, "Início Estimativa", _lcEstStartInput, 2, 0);
+        AddLifecycleTextField(formGrid, "SDM Responsável", _lcSdmNameInput, 4, 0);
+        AddLifecycleTextField(formGrid, "Data Envio SDM", _lcSentSdmInput, 0, 1);
+        AddLifecycleTextField(formGrid, "Quem recebe (Cliente)", _lcClientRecNameInput, 2, 1);
+        AddLifecycleTextField(formGrid, "Cargo no Cliente", _lcClientRecRoleInput, 4, 1);
+        AddLifecycleTextField(formGrid, "E-mail no Cliente", _lcClientRecEmailInput, 0, 2);
+        AddLifecycleTextField(formGrid, "Data Envio Cliente", _lcSentClientInput, 2, 2);
+        AddLifecycleTextField(formGrid, "Data Resposta Go/No-Go", _lcDecisionDateInput, 4, 2);
+        AddLifecycleTextField(formGrid, "Observações / Motivo", _lcDecisionNotesInput, 0, 3, colSpan: 5);
+
+        topInner.Controls.Add(formGrid, 0, 1);
+        topGroup.Controls.Add(topInner);
+        layout.Controls.Add(topGroup, 0, 0);
+
+        var funnelGroup = CreateGroupBox("Dashboard em Funil — Acompanhamento da Carteira");
+        var funnelLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Color.White };
+        funnelLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        funnelLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _funnelKpiLabel.Dock = DockStyle.Fill;
+        _funnelKpiLabel.Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold);
+        _funnelKpiLabel.ForeColor = DeepPurpleColor;
+        _funnelKpiLabel.TextAlign = ContentAlignment.MiddleLeft;
+        funnelLayout.Controls.Add(_funnelKpiLabel, 0, 0);
+
+        _funnelBarsPanel.Dock = DockStyle.Fill;
+        _funnelBarsPanel.BackColor = Color.White;
+        _funnelBarsPanel.Paint += PaintFunnelBars;
+        _funnelBarsPanel.Resize += (_, _) => _funnelBarsPanel.Invalidate();
+        funnelLayout.Controls.Add(_funnelBarsPanel, 0, 1);
+        funnelGroup.Controls.Add(funnelLayout);
+        layout.Controls.Add(funnelGroup, 0, 1);
+        return layout;
+    }
+
+    private void AddLifecycleTextField(TableLayoutPanel grid, string caption, TextBox input, int col, int row, int colSpan = 1)
+    {
+        grid.Controls.Add(new Label { Text = caption, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = MutedColor }, col, row);
+        input.Dock = DockStyle.Fill;
+        input.Margin = new Padding(3, 5, 10, 5);
+        input.TextChanged += (_, _) => ReadLifecycleFromControls();
+        grid.Controls.Add(input, col + 1, row);
+        if (colSpan > 1) grid.SetColumnSpan(input, colSpan);
+    }
+
+    private void TransitionLifecycleStage(string nextStage)
+    {
+        var today = DateTime.Today.ToString("yyyy-MM-dd");
+        var lc = _project.Lifecycle;
+        lc.Stage = nextStage;
+        if (string.IsNullOrWhiteSpace(lc.EstimationStartedAt)) lc.EstimationStartedAt = today;
+        if (nextStage == LifecycleStages.SdmReview && string.IsNullOrWhiteSpace(lc.SentToSdmAt)) lc.SentToSdmAt = today;
+        if (nextStage == LifecycleStages.SentToClient)
+        {
+            if (string.IsNullOrWhiteSpace(lc.SentToSdmAt)) lc.SentToSdmAt = today;
+            if (string.IsNullOrWhiteSpace(lc.SentToClientAt)) lc.SentToClientAt = today;
+        }
+        if ((nextStage == LifecycleStages.Go || nextStage == LifecycleStages.NoGo) && string.IsNullOrWhiteSpace(lc.DecisionAt))
+            lc.DecisionAt = today;
+        PopulateLifecycleControls();
+        RefreshPortfolioList();
+        RunNaturalQuery();
+        SetStatus($"Etapa comercial alterada para '{nextStage}'.");
+    }
+
+    private void PopulateLifecycleControls()
+    {
+        _updatingLifecycleFields = true;
+        try
+        {
+            var lc = _project.Lifecycle;
+            _lcStageCombo.SelectedItem = LifecycleStages.All.FirstOrDefault(s => s.Equals(lc.Stage, StringComparison.OrdinalIgnoreCase)) ?? LifecycleStages.Estimating;
+            _lcEstStartInput.Text = lc.EstimationStartedAt;
+            _lcSdmNameInput.Text = lc.SdmName;
+            _lcSentSdmInput.Text = lc.SentToSdmAt;
+            _lcClientRecNameInput.Text = lc.ClientRecipientName;
+            _lcClientRecRoleInput.Text = lc.ClientRecipientRole;
+            _lcClientRecEmailInput.Text = lc.ClientRecipientEmail;
+            _lcSentClientInput.Text = lc.SentToClientAt;
+            _lcDecisionDateInput.Text = lc.DecisionAt;
+            _lcDecisionNotesInput.Text = lc.DecisionNotes;
+        }
+        finally
+        {
+            _updatingLifecycleFields = false;
+        }
+    }
+
+    private void ReadLifecycleFromControls()
+    {
+        if (_updatingLifecycleFields) return;
+        var lc = _project.Lifecycle;
+        lc.Stage = Convert.ToString(_lcStageCombo.SelectedItem) ?? LifecycleStages.Estimating;
+        lc.EstimationStartedAt = _lcEstStartInput.Text.Trim();
+        lc.SdmName = _lcSdmNameInput.Text.Trim();
+        lc.SentToSdmAt = _lcSentSdmInput.Text.Trim();
+        lc.ClientRecipientName = _lcClientRecNameInput.Text.Trim();
+        lc.ClientRecipientRole = _lcClientRecRoleInput.Text.Trim();
+        lc.ClientRecipientEmail = _lcClientRecEmailInput.Text.Trim();
+        lc.SentToClientAt = _lcSentClientInput.Text.Trim();
+        lc.DecisionAt = _lcDecisionDateInput.Text.Trim();
+        lc.DecisionNotes = _lcDecisionNotesInput.Text.Trim();
+        RefreshFunnelVisuals();
+    }
+
+    private void RefreshFunnelVisuals()
+    {
+        var funnel = NaturalSearchEngine.ComputeFunnel(_portfolioItems);
+        _funnelKpiLabel.Text =
+            $"Carteira: {funnel.TotalCount} orç. ({funnel.TotalHours.ToString("N1", PtBr)} h • {funnel.TotalValue.ToString("C2", PtBr)})   |   " +
+            $"Com Cliente: {funnel.WaitingClientCount} ({funnel.WaitingClientValue.ToString("C2", PtBr)})   |   " +
+            $"GO: {funnel.GoCount} ({funnel.GoValue.ToString("C2", PtBr)})   |   Conversão GO: {funnel.ConversionRatePercent.ToString("N1", PtBr)}%";
+        _funnelBarsPanel.Invalidate();
+    }
+
+    private void PaintFunnelBars(object? sender, PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(Color.White);
+        var funnel = NaturalSearchEngine.ComputeFunnel(_portfolioItems);
+        var maxCount = Math.Max(1, funnel.Stages.Max(s => s.Count));
+        var y = 10;
+        var labelW = 165;
+        var rightW = 240;
+        var barMaxW = Math.Max(80, _funnelBarsPanel.Width - labelW - rightW - 24);
+        using var fontBold = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
+        using var fontReg = new Font("Segoe UI", 9F);
+        using var trackBrush = new SolidBrush(SurfaceColor);
+
+        foreach (var st in funnel.Stages)
+        {
+            TextRenderer.DrawText(g, st.Stage, fontBold, new Rectangle(8, y + 3, labelW, 24), DeepPurpleColor, TextFormatFlags.Left);
+            g.FillRectangle(trackBrush, labelW + 8, y + 2, barMaxW, 22);
+            if (st.Count > 0)
+            {
+                var fillW = Math.Max(14, (int)Math.Round((double)st.Count / maxCount * barMaxW));
+                var color = st.Stage == LifecycleStages.Go
+                    ? Color.FromArgb(22, 163, 74)
+                    : (st.Stage == LifecycleStages.NoGo ? Color.FromArgb(220, 38, 38) : BrandColor);
+                using var fillBrush = new SolidBrush(color);
+                g.FillRectangle(fillBrush, labelW + 8, y + 2, fillW, 22);
+            }
+            var summary = $"{st.Count} orç. • {st.Hours.ToString("N1", PtBr)} h • {st.Value.ToString("C2", PtBr)}";
+            TextRenderer.DrawText(g, summary, fontReg, new Rectangle(labelW + barMaxW + 16, y + 3, rightW, 24), InkColor, TextFormatFlags.Right);
+            y += 34;
+        }
+    }
+
+    private Control BuildNaturalSearchPage()
+    {
+        var group = CreateGroupBox("Consulta Inteligente em Linguagem Natural (Português)");
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = Color.White };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var askBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+        askBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        askBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+        _nlqInput.Dock = DockStyle.Fill;
+        _nlqInput.PlaceholderText = "Pergunte sobre funil, propostas enviadas, quem recebeu no cliente, SDM, requisitos ou tabela oficial de custos...";
+        _nlqInput.Text = "Qual o resumo geral do funil de orçamentos?";
+        _nlqInput.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                RunNaturalQuery();
+            }
+        };
+        askBar.Controls.Add(_nlqInput, 0, 0);
+        askBar.Controls.Add(CreateToolbarButton("Perguntar", (_, _) => RunNaturalQuery(), primary: true), 1, 0);
+        layout.Controls.Add(askBar, 0, 0);
+
+        var chips = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+        (string Label, string Query)[] suggestions =
+        [
+            ("Resumo do funil", "Qual o resumo geral do funil de orçamentos?"),
+            ("Enviados ao cliente", "Quais orçamentos foram enviados ao cliente?"),
+            ("Destinatários & SDM", "Quem recebeu a proposta no cliente e qual o SDM?"),
+            ("Custos ARC/AD/PM", "Quais são os custos oficiais dos perfis Arquiteto, AD e PM?"),
+            ("Maior requisito", "Qual requisito tem maior esforço neste orçamento?")
+        ];
+        foreach (var (lbl, qText) in suggestions)
+        {
+            var capturedQ = qText;
+            chips.Controls.Add(CreateActionButton(lbl, (_, _) =>
+            {
+                _nlqInput.Text = capturedQ;
+                RunNaturalQuery();
+            }));
+        }
+        layout.Controls.Add(chips, 0, 1);
+
+        _nlqAnswerLabel.Dock = DockStyle.Fill;
+        _nlqAnswerLabel.BackColor = SurfaceColor;
+        _nlqAnswerLabel.ForeColor = DeepPurpleColor;
+        _nlqAnswerLabel.Font = new Font("Segoe UI Semibold", 9.5F);
+        _nlqAnswerLabel.Padding = new Padding(10, 6, 10, 6);
+        _nlqAnswerLabel.TextAlign = ContentAlignment.MiddleLeft;
+        layout.Controls.Add(_nlqAnswerLabel, 0, 2);
+
+        ConfigureGrid(_nlqResultsGrid, readOnly: true);
+        _nlqResultsGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        layout.Controls.Add(_nlqResultsGrid, 0, 3);
+        group.Controls.Add(layout);
+        return group;
+    }
+
+    private void RunNaturalQuery()
+    {
+        if (_nlqAnswerLabel.IsDisposed) return;
+        var q = string.IsNullOrWhiteSpace(_nlqInput.Text) ? "Qual o resumo geral do funil de orçamentos?" : _nlqInput.Text.Trim();
+        var ans = NaturalSearchEngine.Answer(q, _portfolioItems, _project);
+        _nlqAnswerLabel.Text = ans.AnswerText;
+        _nlqResultsGrid.Columns.Clear();
+        _nlqResultsGrid.Rows.Clear();
+        foreach (var hdr in ans.Headers)
+            AddTextColumn(_nlqResultsGrid, hdr, hdr, 160, readOnly: true);
+        foreach (var row in ans.Rows)
+            _nlqResultsGrid.Rows.Add(row.Cast<object>().ToArray());
+    }
 
     private void SetStatus(string message) => _statusLabel.Text = message;
 }

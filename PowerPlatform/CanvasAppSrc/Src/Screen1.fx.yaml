@@ -11,8 +11,8 @@
 
     htmlBrandHeader As htmlViewer:
         HtmlText: |-
-            ="<div style='text-align:center;font-family:Segoe UI,Arial,sans-serif;color:#fff;padding:8px 0 0;'>" &
-            "<svg width='68' height='64' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'>" &
+            ="<div style='text-align:center;font-family:Segoe UI,Arial,sans-serif;color:#fff;padding:6px 0 0;'>" &
+            "<svg width='60' height='56' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'>" &
             "<polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#ffffff' stroke-width='5' fill='none'/>" &
             "<line x1='22' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3.5'/>" &
             "<line x1='78' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3.5'/>" &
@@ -22,13 +22,34 @@
             "<line x1='50' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3'/>" &
             "<line x1='50' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3'/>" &
             "</svg>" &
-            "<div style='font-size:21px;font-weight:700;letter-spacing:3px;margin-top:6px;'>SEMANTIX</div>" &
-            "<div style='font-size:10.5px;font-weight:700;letter-spacing:0.8px;color:#e9dcff;margin-top:5px;'>DYNAMICS FIT-GAP STUDIO</div>" &
+            "<div style='font-size:20px;font-weight:700;letter-spacing:3px;margin-top:4px;'>SEMANTIX</div>" &
+            "<div style='font-size:10px;font-weight:700;letter-spacing:0.8px;color:#e9dcff;margin-top:4px;'>DYNAMICS FIT-GAP STUDIO</div>" &
             "</div>"
         X: =8
-        Y: =12
+        Y: =10
         Width: =220
-        Height: =148
+        Height: =136
+
+    btnNav00 As button:
+        Text: ="00     Orçamentos"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "PORTFOLIO", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "PORTFOLIO", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "PORTFOLIO")
+        X: =18
+        Y: =152
+        Width: =200
+        Height: =37
 
     btnNav01 As button:
         Text: ="01     Visão geral"
@@ -43,13 +64,13 @@
         RadiusTopRight: =4
         RadiusBottomLeft: =4
         RadiusBottomRight: =4
-        Size: =10.5
+        Size: =10
         FontWeight: =FontWeight.Semibold
         OnSelect: =Set(varTab, "OVERVIEW")
         X: =18
-        Y: =174
+        Y: =194
         Width: =200
-        Height: =44
+        Height: =37
 
     btnNav02 As button:
         Text: ="02     Fit-Gap"
@@ -64,13 +85,13 @@
         RadiusTopRight: =4
         RadiusBottomLeft: =4
         RadiusBottomRight: =4
-        Size: =10.5
+        Size: =10
         FontWeight: =FontWeight.Semibold
         OnSelect: =Set(varTab, "FITGAP")
         X: =18
-        Y: =224
+        Y: =236
         Width: =200
-        Height: =44
+        Height: =37
 
     btnNav03 As button:
         Text: ="03     Equipe por RQ"
@@ -85,13 +106,13 @@
         RadiusTopRight: =4
         RadiusBottomLeft: =4
         RadiusBottomRight: =4
-        Size: =10.5
+        Size: =10
         FontWeight: =FontWeight.Semibold
         OnSelect: =Set(varTab, "TEAM")
         X: =18
-        Y: =274
+        Y: =278
         Width: =200
-        Height: =44
+        Height: =37
 
     btnNav04 As button:
         Text: ="04     Parâmetros"
@@ -106,13 +127,13 @@
         RadiusTopRight: =4
         RadiusBottomLeft: =4
         RadiusBottomRight: =4
-        Size: =10.5
+        Size: =10
         FontWeight: =FontWeight.Semibold
         OnSelect: =Set(varTab, "SETTINGS")
         X: =18
-        Y: =324
+        Y: =320
         Width: =200
-        Height: =44
+        Height: =37
 
     btnNav05 As button:
         Text: ="05     Propostas"
@@ -127,13 +148,13 @@
         RadiusTopRight: =4
         RadiusBottomLeft: =4
         RadiusBottomRight: =4
-        Size: =10.5
+        Size: =10
         FontWeight: =FontWeight.Semibold
         OnSelect: =Set(varTab, "PROPOSAL")
         X: =18
-        Y: =374
+        Y: =362
         Width: =200
-        Height: =44
+        Height: =37
 
     btnNav06 As button:
         Text: ="06     Cronograma"
@@ -148,13 +169,55 @@
         RadiusTopRight: =4
         RadiusBottomLeft: =4
         RadiusBottomRight: =4
-        Size: =10.5
+        Size: =10
         FontWeight: =FontWeight.Semibold
         OnSelect: =Set(varTab, "SCHEDULE")
         X: =18
-        Y: =424
+        Y: =404
         Width: =200
-        Height: =44
+        Height: =37
+
+    btnNav07 As button:
+        Text: ="07     Fluxo & Funil"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "LIFECYCLE", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "LIFECYCLE", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "LIFECYCLE")
+        X: =18
+        Y: =446
+        Width: =200
+        Height: =37
+
+    btnNav08 As button:
+        Text: ="08     Busca Natural"
+        Align: =Align.Left
+        PaddingLeft: =16
+        Fill: =If(varTab = "NLQ", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varTab = "NLQ", RGBA(255, 255, 255, 1), RGBA(201, 169, 255, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =10
+        FontWeight: =FontWeight.Semibold
+        OnSelect: =Set(varTab, "NLQ")
+        X: =18
+        Y: =488
+        Width: =200
+        Height: =37
 
     lblSidebarFooter As label:
         Text: ="AI  /  CRM DYNAMICS"
@@ -167,11 +230,12 @@
         Width: =236
         Height: =32
 
-    btnTopNew As button:
-        Text: ="Novo"
-        Fill: =RGBA(255, 255, 255, 1)
+    btnTopPortfolio As button:
+        Text: ="Orçamentos (" & CountRows(colPortfolio) & ")"
+        Fill: =If(varTab = "PORTFOLIO", RGBA(90, 23, 154, 1), RGBA(255, 255, 255, 1))
         HoverFill: =RGBA(244, 241, 250, 1)
-        Color: =RGBA(90, 23, 154, 1)
+        Color: =If(varTab = "PORTFOLIO", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+        HoverColor: =RGBA(90, 23, 154, 1)
         BorderColor: =RGBA(230, 223, 239, 1)
         BorderThickness: =1
         RadiusTopLeft: =4
@@ -180,20 +244,14 @@
         RadiusBottomRight: =4
         Size: =9.5
         FontWeight: =FontWeight.Semibold
-        OnSelect: |-
-            =Set(varProjName, "Nova estimativa");
-            Set(varClientName, "");
-            Set(varProposalCode, "");
-            Clear(colRequirements);
-            Clear(colItems);
-            Set(varStatus, "Novo projeto criado.")
+        OnSelect: =Set(varTab, "PORTFOLIO")
         X: =254
         Y: =10
-        Width: =68
+        Width: =142
         Height: =32
 
-    btnTopLoadVwco As button:
-        Text: ="Projeto " & Coalesce(varSeedCode, "AOD1922.26")
+    btnTopNew As button:
+        Text: ="+ Novo orçamento"
         Fill: =RGBA(255, 255, 255, 1)
         HoverFill: =RGBA(244, 241, 250, 1)
         Color: =RGBA(90, 23, 154, 1)
@@ -206,104 +264,44 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: |-
-            =// BEGIN_KEYUSER_BTN_LOAD
-            Set(varProjName, "ONE Dynamics - Vendas Domésticas - Cancelamento de IC (RR24368649)");
-            Set(varClientName, "VWCO");
-            Set(varProposalCode, "AOD1922.26");
-            Set(varSafetyPct, 40);
-            Set(varMarginPct, 35);
-            Set(varAdditionalPct, 5);
-            Set(varTaxPct, 11.05);
-            ClearCollect(
-                colActivityDefs,
-                { Order: 1, Name: "Análise", Coeff: 0.15, Profile: "Analista SR", Rate: 115.68, Kind: "DERIVED" },
-                { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Analista SR", Rate: 115.68, Kind: "FUNC" },
-                { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DEV" },
-                { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
-                { Order: 5, Name: "Homologação", Coeff: 0.10, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
-                { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
-                { Order: 7, Name: "Arquitetura", Coeff: 0.15, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
-                { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "PM", Rate: 127.79, Kind: "DERIVED" },
-                { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Analista 1 PL", Rate: 82.91, Kind: "INST" }
-            );
-            ClearCollect(
-                colRequirements,
-                { Code: "RQ-01", Title: "IC pertence à equipe responsável" },
-                { Code: "RQ-02", Title: "Permissões das equipes" },
-                { Code: "RQ-03", Title: "Botão ""Cancelar IC"" no formulário e na lista principal" },
-                { Code: "RQ-04", Title: "Reativação de IC cancelada" }
-            );
-            ClearCollect(
-                colItems,
-                { ReqCode: "RQ-01", Description: "Criar na tabela Intenção de Compra o campo ""Equipe de Origem"" (pesquisa para a tabela Equipe) - Armazena a equipe responsável pela IC na ...", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-                { ReqCode: "RQ-01", Description: "Ajustar no arquivo IntencaoCompraController.cs (SAP.Atos.Plugins) os métodos DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultor...", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-                { ReqCode: "RQ-01", Description: "Ajustar no arquivo IntencaoCompraController.cs (SAP.Atos.Plugins) o método DefineProprietarioAtualizacaoBpf: na regressão para Rascunho, ...", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-                { ReqCode: "RQ-02", Description: "Ajustar as permissões das equipes responsáveis pela IC: no direito de acesso ""Direito de Acesso de Equipe Dealers"", alterar o privilégio ...", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-                { ReqCode: "RQ-03", Description: "Ajustar no arquivo atos_intencao_compra_domestico.js os métodos habilitarBotaoCancelarIC e handleButtonCancelarIC (botão ""Cancelar IC"" do...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
-                { ReqCode: "RQ-03", Description: "Criar na lista principal (grid) da Intenção de Compra o botão ""Cancelar IC"" e, no arquivo atos_intencao_compra_domestico.js, a regra de e...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-                { ReqCode: "RQ-04", Description: "Ajustar no ribbon da Intenção de Compra (formulário e lista principal) o comando do botão padrão ""Ativar"" e criar no arquivo atos_intenca...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
-            );
-            Set(varTab, "OVERVIEW");
-            Set(varPersona, "KEY_USER");
-            Set(varStatus, "Projeto AOD1922.26 (VWCO) carregado pelo Key User.")
-            // END_KEYUSER_BTN_LOAD
-        X: =328
-        Y: =10
-        Width: =146
-        Height: =32
-
-    btnTopLoadMarketing As button:
-        Text: ="Exemplo Marketing"
-        Fill: =RGBA(255, 255, 255, 1)
-        HoverFill: =RGBA(244, 241, 250, 1)
-        Color: =RGBA(90, 23, 154, 1)
-        BorderColor: =RGBA(230, 223, 239, 1)
-        BorderThickness: =1
-        RadiusTopLeft: =4
-        RadiusTopRight: =4
-        RadiusBottomLeft: =4
-        RadiusBottomRight: =4
-        Size: =9.5
-        FontWeight: =FontWeight.Semibold
-        OnSelect: |-
-            =Set(varProjName, "Marketing");
-            Set(varClientName, "Volkwagen");
-            Set(varProposalCode, "19998");
-            Set(varSafetyPct, 40);
-            Set(varMarginPct, 35);
-            Set(varAdditionalPct, 5);
-            Set(varTaxPct, 11.05);
-            ClearCollect(
-                colActivityDefs,
-                { Order: 1, Name: "Análise", Coeff: 0.35, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
-                { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Consultor funcional", Rate: 132.30, Kind: "FUNC" },
-                { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Desenvolvedor", Rate: 132.30, Kind: "DEV" },
-                { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista de testes", Rate: 132.30, Kind: "DERIVED" },
-                { Order: 5, Name: "Homologação", Coeff: 0.30, Profile: "Consultor funcional", Rate: 132.30, Kind: "DERIVED" },
-                { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
-                { Order: 7, Name: "Arquitetura", Coeff: 0.20, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
-                { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "Gerente de projeto", Rate: 245.64, Kind: "DERIVED" },
-                { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Especialista de implantação", Rate: 132.30, Kind: "INST" }
-            );
-            ClearCollect(
-                colRequirements,
-                { Code: "RQ-01", Title: "Setup" },
-                { Code: "RQ-02", Title: "Levantamento" },
-                { Code: "RQ-03", Title: "Oferta dev" }
-            );
-            ClearCollect(
-                colItems,
-                { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "Power Apps (Model-Driven)", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
-                { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "Dynamics 365 Customer Insights / Marketing", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-                { ReqCode: "RQ-01", Description: "Dashboards", Feature: "Power BI", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
-                { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-                { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "Power Apps (Model-Driven)", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
-                { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-                { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
-            );
-            Set(varTab, "OVERVIEW");
-            Set(varStatus, "Projeto Marketing carregado.")
-        X: =480
+            =With(
+                { newKey: "NOVO-" & Text(CountRows(colPortfolio) + 1) },
+                Set(varActiveProjectKey, newKey);
+                Set(varProjName, "Nova estimativa Dynamics 365");
+                Set(varClientName, "");
+                Set(varProposalCode, "AOD" & Text(1000 + CountRows(colPortfolio) + 1) & ".26");
+                Set(varSafetyPct, 20);
+                Set(varMarginPct, 35);
+                Set(varAdditionalPct, 5);
+                Set(varTaxPct, 11.05);
+                Set(varStage, "Em Estimativa");
+                Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+                Set(varSdmName, "");
+                Set(varSentSdmDate, "");
+                Set(varClientRecipientName, "");
+                Set(varClientRecipientRole, "");
+                Set(varClientRecipientEmail, "");
+                Set(varSentClientDate, "");
+                Set(varDecisionDate, "");
+                Set(varDecisionNotes, "");
+                ClearCollect(
+                    colActivityDefs,
+                    { ProjectKey: newKey, Order: 1, Name: "Análise", Coeff: 0.15, Profile: "Senior AD04", Rate: 115.68, Kind: "DERIVED" },
+                    { ProjectKey: newKey, Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Senior AD04", Rate: 115.68, Kind: "FUNC" },
+                    { ProjectKey: newKey, Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Pleno AD03", Rate: 65.32, Kind: "DEV" },
+                    { ProjectKey: newKey, Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Pleno AD03", Rate: 65.32, Kind: "DERIVED" },
+                    { ProjectKey: newKey, Order: 5, Name: "Homologação", Coeff: 0.10, Profile: "Senior AD04", Rate: 115.68, Kind: "DERIVED" },
+                    { ProjectKey: newKey, Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Pleno AD03", Rate: 65.32, Kind: "DERIVED" },
+                    { ProjectKey: newKey, Order: 7, Name: "Arquitetura", Coeff: 0.15, Profile: "Arquiteto ARC06", Rate: 320.49, Kind: "DERIVED" },
+                    { ProjectKey: newKey, Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "Gerente de Projetos Senior PM04", Rate: 127.79, Kind: "DERIVED" },
+                    { ProjectKey: newKey, Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Pleno AD03", Rate: 65.32, Kind: "INST" }
+                );
+                ClearCollect(colRequirements, { ProjectKey: newKey, Code: "RQ-01", Title: "Requisito Inicial" });
+                Clear(colItems);
+                Set(varTab, "FITGAP");
+                Set(varStatus, "Novo orçamento criado com a tabela oficial de custos Semantix (ARC/AD/PM).")
+            )
+        X: =402
         Y: =10
         Width: =132
         Height: =32
@@ -322,7 +320,7 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
-        X: =618
+        X: =540
         Y: =10
         Width: =146
         Height: =32
@@ -341,9 +339,9 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
-        X: =770
+        X: =692
         Y: =10
-        Width: =120
+        Width: =118
         Height: =32
 
     btnTopExportComm As button:
@@ -359,18 +357,49 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
-        X: =896
+        X: =816
         Y: =10
-        Width: =132
+        Width: =130
+        Height: =32
+
+    btnTopStagePill As button:
+        Text: ="Fluxo: " & Coalesce(varStage, "Em Estimativa")
+        Fill: |-
+            =If(
+                varStage = "Go", RGBA(220, 252, 231, 1),
+                varStage = "No-Go", RGBA(254, 226, 226, 1),
+                varStage = "Enviada ao Cliente", RGBA(224, 242, 254, 1),
+                RGBA(244, 241, 250, 1)
+            )
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: |-
+            =If(
+                varStage = "Go", RGBA(22, 101, 52, 1),
+                varStage = "No-Go", RGBA(153, 27, 27, 1),
+                varStage = "Enviada ao Cliente", RGBA(7, 89, 133, 1),
+                RGBA(90, 23, 154, 1)
+            )
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8.5
+        FontWeight: =FontWeight.Bold
+        OnSelect: =Set(varTab, "LIFECYCLE")
+        X: =952
+        Y: =10
+        Width: =176
         Height: =32
 
     lblTopStatus As label:
         Text: =varStatus
         Color: =RGBA(105, 98, 116, 1)
-        Size: =9
-        X: =1036
+        Size: =8.5
+        X: =1134
         Y: =10
-        Width: =312
+        Width: =214
         Height: =32
 
     lblHeaderCardBg As label:
@@ -378,6 +407,7 @@
         BorderColor: =RGBA(230, 223, 239, 1)
         BorderThickness: =1
         Text: =""
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         X: =254
         Y: =50
         Width: =1094
@@ -388,6 +418,7 @@
         Color: =RGBA(90, 23, 154, 1)
         FontWeight: =FontWeight.Bold
         Size: =9.5
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         X: =270
         Y: =56
         Width: =416
@@ -406,6 +437,7 @@
         RadiusBottomRight: =12
         Size: =8.5
         FontWeight: =FontWeight.Semibold
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         OnSelect: |-
             =Set(varPersona, "POWER_PLATFORM");
             Set(varStatus, "Persona ativa: Especialista em Power Platform — arquitetura Dynamics 365 & Power Platform.")
@@ -427,6 +459,7 @@
         RadiusBottomRight: =12
         Size: =8.5
         FontWeight: =FontWeight.Semibold
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         OnSelect: |-
             =Set(varPersona, "QA_FITGAP");
             Set(varStatus, "Persona ativa: Analista de Testes • Especialista Fit-Gap — estimativa e QA Dynamics 365.")
@@ -448,9 +481,10 @@
         RadiusBottomRight: =12
         Size: =8.5
         FontWeight: =FontWeight.Semibold
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         OnSelect: |-
             =Set(varPersona, "KEY_USER");
-            Set(varStatus, "Persona ativa: Key User — conferência funcional do projeto cadastrado a partir da planilha e proposta técnica.")
+            Set(varStatus, "Persona ativa: Key User — conferência funcional do orçamento cadastrado a partir da planilha e proposta.")
         X: =1120
         Y: =55
         Width: =214
@@ -460,6 +494,7 @@
         Text: ="Projeto"
         Color: =RGBA(105, 98, 116, 1)
         Size: =9.5
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         X: =270
         Y: =86
         Width: =58
@@ -472,6 +507,7 @@
         Color: =RGBA(22, 18, 31, 1)
         FontWeight: =FontWeight.Semibold
         Size: =10
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         OnChange: =Set(varProjName, Self.Text)
         X: =330
         Y: =86
@@ -482,6 +518,7 @@
         Text: ="Cliente"
         Color: =RGBA(105, 98, 116, 1)
         Size: =9.5
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         X: =688
         Y: =86
         Width: =56
@@ -494,6 +531,7 @@
         Color: =RGBA(22, 18, 31, 1)
         FontWeight: =FontWeight.Semibold
         Size: =10
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         OnChange: =Set(varClientName, Self.Text)
         X: =746
         Y: =86
@@ -504,6 +542,7 @@
         Text: ="Proposta"
         Color: =RGBA(105, 98, 116, 1)
         Size: =9.5
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         X: =1034
         Y: =86
         Width: =66
@@ -516,11 +555,176 @@
         Color: =RGBA(22, 18, 31, 1)
         FontWeight: =FontWeight.Semibold
         Size: =10
+        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         OnChange: =Set(varProposalCode, Self.Text)
         X: =1102
         Y: =86
         Width: =230
         Height: =32
+
+    lblPortFilterBg As label:
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        Text: =""
+        Visible: =varTab = "PORTFOLIO"
+        X: =254
+        Y: =52
+        Width: =1094
+        Height: =92
+
+    lblPortTitle As label:
+        Text: ="CARTEIRA DE ORÇAMENTOS EXISTENTES  •  LISTA PARA SELEÇÃO"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Bold
+        Size: =10
+        Visible: =varTab = "PORTFOLIO"
+        X: =270
+        Y: =58
+        Width: =680
+        Height: =24
+
+    txtPortSearch As text:
+        Default: =""
+        HintText: ="Filtrar por código, projeto, cliente, SDM ou destinatário..."
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        Size: =10
+        Visible: =varTab = "PORTFOLIO"
+        X: =270
+        Y: =92
+        Width: =326
+        Height: =38
+
+    ddPortStage As dropdown:
+        Items: =["Todas as etapas", "Em Estimativa", "Em Revisão SDM", "Enviada ao Cliente", "Go", "No-Go"]
+        Size: =10
+        Visible: =varTab = "PORTFOLIO"
+        X: =604
+        Y: =92
+        Width: =188
+        Height: =38
+
+    ddSelectBudget As dropdown:
+        Items: |-
+            =Filter(
+                colPortfolio,
+                (ddPortStage.Selected.Value = "Todas as etapas" || Stage = ddPortStage.Selected.Value) &&
+                (IsBlank(txtPortSearch.Text) || Lower(txtPortSearch.Text) in Lower(DisplayTitle & " " & SdmName & " " & ClientRecipientName))
+            ).DisplayTitle
+        Size: =10
+        Visible: =varTab = "PORTFOLIO"
+        X: =800
+        Y: =92
+        Width: =366
+        Height: =38
+
+    btnOpenSelectedBudget As button:
+        Text: ="Abrir selecionado"
+        Fill: =RGBA(90, 23, 154, 1)
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "PORTFOLIO"
+        OnSelect: |-
+            =With(
+                { selProj: LookUp(colPortfolio, DisplayTitle = ddSelectBudget.Selected.DisplayTitle) },
+                If(
+                    !IsBlank(selProj),
+                    Set(varActiveProjectKey, selProj.ProjectKey);
+                    Set(varProjName, selProj.Name);
+                    Set(varClientName, selProj.Client);
+                    Set(varProposalCode, selProj.ProposalCode);
+                    Set(varValidityDays, selProj.ValidityDays);
+                    Set(varSafetyPct, selProj.SafetyPct);
+                    Set(varMarginPct, selProj.MarginPct);
+                    Set(varAdditionalPct, selProj.AdditionalPct);
+                    Set(varTaxPct, selProj.TaxPct);
+                    Set(varWorkHoursDay, selProj.WorkHoursDay);
+                    Set(varStage, selProj.Stage);
+                    Set(varEstStartDate, selProj.EstimationStartedAt);
+                    Set(varSdmName, selProj.SdmName);
+                    Set(varSentSdmDate, selProj.SentToSdmAt);
+                    Set(varClientRecipientName, selProj.ClientRecipientName);
+                    Set(varClientRecipientRole, selProj.ClientRecipientRole);
+                    Set(varClientRecipientEmail, selProj.ClientRecipientEmail);
+                    Set(varSentClientDate, selProj.SentToClientAt);
+                    Set(varDecisionDate, selProj.DecisionAt);
+                    Set(varDecisionNotes, selProj.DecisionNotes);
+                    Set(varObjective, selProj.Objective);
+                    Set(varScope, selProj.Scope);
+                    Set(varOutOfScope, selProj.OutOfScope);
+                    Set(varAssumptions, selProj.Assumptions);
+                    Set(varResponsibilities, selProj.Responsibilities);
+                    Set(varDeliverables, selProj.Deliverables);
+                    Set(varRisks, selProj.Risks);
+                    Set(varPaymentTerms, selProj.PaymentTerms);
+                    ClearCollect(colActivityDefs, Filter(colAllActivities, ProjectKey = selProj.ProjectKey));
+                    ClearCollect(colRequirements, Filter(colAllRequirements, ProjectKey = selProj.ProjectKey));
+                    ClearCollect(colItems, Filter(colAllItems, ProjectKey = selProj.ProjectKey));
+                    Set(varTab, "OVERVIEW");
+                    Set(varStatus, "Orçamento " & selProj.ProposalCode & " (" & selProj.Client & ") aberto para validação.")
+                )
+            )
+        X: =1174
+        Y: =92
+        Width: =160
+        Height: =38
+
+    htmlPortfolioTable As htmlViewer:
+        Visible: =varTab = "PORTFOLIO"
+        HtmlText: |-
+            =With(
+                {
+                    filteredPort: Filter(
+                        colPortfolio,
+                        (ddPortStage.Selected.Value = "Todas as etapas" || Stage = ddPortStage.Selected.Value) &&
+                        (IsBlank(txtPortSearch.Text) || Lower(txtPortSearch.Text) in Lower(DisplayTitle & " " & SdmName & " " & ClientRecipientName))
+                    )
+                },
+                "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:14px;'>" &
+                "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" &
+                "<div style='font-size:13.5px;font-weight:700;color:#5a179a;'>Orçamentos Cadastrados (" & CountRows(filteredPort) & " de " & CountRows(colPortfolio) & ")</div>" &
+                "<div style='font-size:12px;color:#696274;'>Orçamento em edição: <b style='color:#25084a;'>" & varProposalCode & " — " & varProjName & "</b></div></div>" &
+                "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+                "<thead><tr style='background:#25084a;color:#ffffff;text-align:left;'>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>Código</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>Projeto / Orçamento</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>Cliente</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>Etapa do Fluxo</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>SDM</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>Destinatário no Cliente</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;'>Envio Cliente</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;text-align:right;'>Média (h)</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;text-align:right;'>Valor Estimado</th>" &
+                "<th style='padding:8px 10px;border:1px solid #3c1372;text-align:center;'>Status</th></tr></thead><tbody>" &
+                Concat(
+                    filteredPort,
+                    "<tr style='background:" & If(ProjectKey = varActiveProjectKey, "#f3ebff", DisplayTitle = ddSelectBudget.Selected.DisplayTitle, "#fbf7ff", "#ffffff") & ";'>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & ProposalCode & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;font-weight:600;'>" & Name & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;'>" & Client & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;'><span style='padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px;background:" &
+                    If(Stage = "Go", "#dcfce7;color:#166534", Stage = "No-Go", "#fee2e2;color:#991b1b", Stage = "Enviada ao Cliente", "#e0f2fe;color:#075985", "#f4f1fa;color:#5a179a") & ";'>" & Stage & "</span></td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;'>" & If(IsBlank(SdmName), "—", SdmName) & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;'>" & If(IsBlank(ClientRecipientName), "—", ClientRecipientName & If(IsBlank(ClientRecipientRole), "", " (" & ClientRecipientRole & ")")) & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;'>" & If(IsBlank(SentToClientAt), "—", SentToClientAt) & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>" & Text(AverageHours, "0.0", "pt-BR") & " h</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;text-align:right;font-weight:700;color:#25084a;'>R$ " & Text(EstimatedPrice, "#,##0.00", "pt-BR") & "</td>" &
+                    "<td style='padding:8px 10px;border:1px solid #e6dfef;text-align:center;font-weight:700;color:" & If(ProjectKey = varActiveProjectKey, "#5a179a", "#696274") & ";'>" & If(ProjectKey = varActiveProjectKey, "ATIVO", "Disponível") & "</td></tr>"
+                ) &
+                "</tbody></table></div>"
+            )
+        X: =254
+        Y: =152
+        Width: =1094
+        Height: =604
 
     htmlOverviewPage As htmlViewer:
         Visible: =varTab = "OVERVIEW"
@@ -542,9 +746,9 @@
                         dirOpt: fOpt + dOpt,
                         dirAvg: fAvg + dAvg,
                         dirPess: fPess + dPess,
-                        funcRate: Coalesce(LookUp(colActivityDefs, Kind = "FUNC").Rate, 132.30),
-                        devRate: Coalesce(LookUp(colActivityDefs, Kind = "DEV").Rate, 132.30),
-                        instRate: Coalesce(LookUp(colActivityDefs, Kind = "INST").Rate, 132.30),
+                        funcRate: Coalesce(LookUp(colActivityDefs, Kind = "FUNC").Rate, 115.68),
+                        devRate: Coalesce(LookUp(colActivityDefs, Kind = "DEV").Rate, 65.32),
+                        instRate: Coalesce(LookUp(colActivityDefs, Kind = "INST").Rate, 65.32),
                         derivedCoeffSum: Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff),
                         derivedCostFactor: Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff * Rate)
                     },
@@ -572,7 +776,7 @@
                             "<div style='background:#f4f1fa;border:1px solid #d7c8ef;border-left:4px solid #5a179a;border-radius:4px;padding:8px 12px;margin-bottom:10px;font-size:12px;'>" &
                             If(
                                 varPersona = "KEY_USER",
-                                "<b style='color:#25084a;'>Parecer — Key User (Cadastro via Planilha/Proposta &amp; Validação no Canvas App):</b> Proposta <b>" & varProposalCode & "</b> (" & varClientName & ") • " & CountRows(colRequirements) & " RQ(s) e " & CountRows(colItems) & " item(ns) Fit-Gap • Homologação: <b>" & Text(dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Homologação").Coeff, 0.1), "0.0", "pt-BR") & " h</b> • Pronto para validação.",
+                                "<b style='color:#25084a;'>Parecer — Key User (Cadastro via Planilha/Proposta &amp; Validação no Canvas App):</b> Proposta <b>" & varProposalCode & "</b> (" & varClientName & ") • Etapa: <b>" & Coalesce(varStage, "Em Estimativa") & "</b> • " & CountRows(colRequirements) & " RQ(s) e " & CountRows(colItems) & " item(ns) Fit-Gap • Homologação: <b>" & Text(dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Homologação").Coeff, 0.1), "0.0", "pt-BR") & " h</b>.",
                                 varPersona = "QA_FITGAP",
                                 "<b style='color:#25084a;'>Parecer — Analista de Testes • Especialista Fit-Gap:</b> " & CountRows(colItems) & " item(ns) avaliados em Dynamics 365 &amp; Power Platform • Faixa total com segurança (" & Text(varSafetyPct) & "%): <b>" & Substitute(Text(totOpt, "0.0"), ".", ",") & " h → " & Substitute(Text(totPess, "0.0"), ".", ",") & " h</b>.",
                                 "<b style='color:#25084a;'>Parecer — Especialista em Power Platform:</b> " & CountRows(colRequirements) & " requisito(s) mapeado(s) no ecossistema Microsoft Dynamics 365 &amp; Power Platform • Arquitetura + Construção direta: <b>" & Text(fAvg + dAvg + dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Arquitetura").Coeff, 0.15), "0.0", "pt-BR") & " h</b>."
@@ -596,6 +800,7 @@
                             "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
                             "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
                             "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Atividade</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Perfil alocado</th>" &
                             "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Otimista (h)</th>" &
                             "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Média (h)</th>" &
                             "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Pessimista (h)</th>" &
@@ -612,6 +817,7 @@
                                     },
                                     "<tr style='background:" & If(Mod(Order, 2) = 0, "#fbfafd", "#ffffff") & ";'>" &
                                     "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td>" &
+                                    "<td style='padding:5px 8px;border:1px solid #e6dfef;color:#5a179a;font-weight:600;'>" & Profile & "</td>" &
                                     "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(aOpt, "0.0", "pt-BR") & "</td>" &
                                     "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(aAvg, "0.0", "pt-BR") & "</td>" &
                                     "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(aPess, "0.0", "pt-BR") & "</td>" &
@@ -620,7 +826,8 @@
                                     "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'></td></tr>"
                                 )
                             ) &
-                            "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>Coeficiente de segurança</td>" &
+                            "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>Coeficiente de segurança (" & Text(varSafetyPct) & "%)</td>" &
+                            "<td style='padding:5px 8px;border:1px solid #e6dfef;'>—</td>" &
                             "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(safOpt, "0.0", "pt-BR") & "</td>" &
                             "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(safAvg, "0.0", "pt-BR") & "</td>" &
                             "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(safPess, "0.0", "pt-BR") & "</td>" &
@@ -629,6 +836,7 @@
                             "<td style='padding:5px 8px;border:1px solid #e6dfef;'></td></tr>" &
                             "<tr style='background:#f4f1fa;font-weight:700;color:#25084a;'>" &
                             "<td style='padding:6px 8px;border:1px solid #e6dfef;'>TOTAL FINAL (arredondado)</td>" &
+                            "<td style='padding:6px 8px;border:1px solid #e6dfef;'>—</td>" &
                             "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(totOpt, "0.0", "pt-BR") & "</td>" &
                             "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(totAvg, "0.0", "pt-BR") & "</td>" &
                             "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(totPess, "0.0", "pt-BR") & "</td>" &
@@ -664,88 +872,127 @@
         Width: =1094
         Height: =618
 
+    lblReqFormBg As label:
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        Text: =""
+        Visible: =varTab = "FITGAP"
+        X: =254
+        Y: =138
+        Width: =1094
+        Height: =48
+
+    lblReqFormTag As label:
+        Text: ="NOVO REQUISITO"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Bold
+        Size: =9
+        Visible: =varTab = "FITGAP"
+        X: =266
+        Y: =148
+        Width: =118
+        Height: =28
+
     txtNewReqCode As text:
-        Default: ="RQ-0" & Text(CountRows(colRequirements) + 1)
+        Default: ="RQ-" & Text(CountRows(colRequirements) + 1, "00")
         HintText: ="Código RQ"
         Visible: =varTab = "FITGAP"
-        Fill: =RGBA(255, 255, 255, 1)
-        BorderColor: =RGBA(230, 223, 239, 1)
-        X: =254
-        Y: =142
-        Width: =95
-        Height: =34
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        Size: =10.5
+        FontWeight: =FontWeight.Semibold
+        X: =388
+        Y: =144
+        Width: =112
+        Height: =36
 
     txtNewReqTitle As text:
-        Default: ="Novo requisito"
-        HintText: ="Nome do requisito"
+        Default: =""
+        HintText: ="Digite o título amplo do requisito funcional ou evolutivo..."
         Visible: =varTab = "FITGAP"
-        Fill: =RGBA(255, 255, 255, 1)
-        BorderColor: =RGBA(230, 223, 239, 1)
-        X: =356
-        Y: =142
-        Width: =195
-        Height: =34
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        Size: =10.5
+        X: =508
+        Y: =144
+        Width: =662
+        Height: =36
 
     btnAddReqCanvas As button:
-        Text: ="+ Requisito"
+        Text: ="+ Adicionar Requisito"
         Fill: =RGBA(90, 23, 154, 1)
         HoverFill: =RGBA(127, 53, 253, 1)
         Color: =RGBA(255, 255, 255, 1)
         Visible: =varTab = "FITGAP"
         Size: =9.5
+        FontWeight: =FontWeight.Semibold
         OnSelect: |-
             =If(
                 IsBlank(LookUp(colRequirements, Code = txtNewReqCode.Text)),
-                Collect(colRequirements, { Code: txtNewReqCode.Text, Title: txtNewReqTitle.Text });
+                Collect(colRequirements, { ProjectKey: varActiveProjectKey, Code: txtNewReqCode.Text, Title: If(IsBlank(txtNewReqTitle.Text), "Novo requisito", txtNewReqTitle.Text) });
                 Set(varStatus, "Requisito " & txtNewReqCode.Text & " adicionado.")
             )
-        X: =558
-        Y: =142
-        Width: =105
-        Height: =34
+        X: =1178
+        Y: =144
+        Width: =158
+        Height: =36
+
+    lblItemFormBg As label:
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        Text: =""
+        Visible: =varTab = "FITGAP"
+        X: =254
+        Y: =192
+        Width: =1094
+        Height: =122
 
     ddItemReq As dropdown:
         Items: =colRequirements.Code
         Visible: =varTab = "FITGAP"
-        X: =674
-        Y: =142
-        Width: =95
-        Height: =34
+        Size: =10
+        X: =266
+        Y: =200
+        Width: =130
+        Height: =36
 
-    txtItemDesc As text:
-        Default: ="Novo item Fit-Gap"
-        HintText: ="Item / funcionalidade"
+    ddItemFeature As dropdown:
+        Items: =["Dynamics 365 & Power Platform", "Microsoft Dataverse", "Power Apps (Model-Driven)", "Power Apps (Canvas)", "Power Automate", "Dynamics 365 Sales", "Dynamics 365 Customer Service", "Dynamics 365 Customer Insights / Marketing", "Dynamics 365 Field Service", "Power Pages", "Power BI", "Copilot Studio"]
         Visible: =varTab = "FITGAP"
-        Fill: =RGBA(255, 255, 255, 1)
-        BorderColor: =RGBA(230, 223, 239, 1)
-        X: =776
-        Y: =142
-        Width: =190
-        Height: =34
+        Size: =10
+        X: =404
+        Y: =200
+        Width: =296
+        Height: =36
 
     ddCategory As dropdown:
         Items: =["Desenvolvimento", "Personalização", "Configuração", "Fluxo de trabalho", "Recursos padrão", "Instalação / Manutenção", "Relatório"]
         Visible: =varTab = "FITGAP"
-        X: =973
-        Y: =142
-        Width: =145
-        Height: =34
+        Size: =10
+        X: =708
+        Y: =200
+        Width: =220
+        Height: =36
 
     ddComplexity As dropdown:
         Items: =["Muito Simples", "Simples", "Média Baixa", "Média", "Complexa", "Muito Complexa", "Extremamente Complexa"]
         Visible: =varTab = "FITGAP"
-        X: =1125
-        Y: =142
-        Width: =125
-        Height: =34
+        Size: =10
+        X: =936
+        Y: =200
+        Width: =234
+        Height: =36
 
     btnAddItemCanvas As button:
-        Text: ="+ Item"
+        Text: ="+ Incluir Item Fit-Gap"
         Fill: =RGBA(127, 53, 253, 1)
         HoverFill: =RGBA(90, 23, 154, 1)
         Color: =RGBA(255, 255, 255, 1)
         Visible: =varTab = "FITGAP"
         Size: =9.5
+        FontWeight: =FontWeight.Semibold
         OnSelect: |-
             =With(
                 {
@@ -759,9 +1006,10 @@
                 Collect(
                     colItems,
                     {
+                        ProjectKey: varActiveProjectKey,
                         ReqCode: Coalesce(ddItemReq.Selected.Code, First(colRequirements).Code, "RQ-01"),
-                        Description: txtItemDesc.Text,
-                        Feature: "Dynamics 365 & Power Platform",
+                        Description: If(IsBlank(txtItemDesc.Text), "Novo item Fit-Gap", txtItemDesc.Text),
+                        Feature: Coalesce(ddItemFeature.Selected.Value, "Dynamics 365 & Power Platform"),
                         Category: ddCategory.Selected.Value,
                         Complexity: ddComplexity.Selected.Value,
                         Opt: rateRow.Opt,
@@ -772,10 +1020,24 @@
                 );
                 Set(varStatus, "Item Fit-Gap incluído e atividades recalculadas.")
             )
-        X: =1257
-        Y: =142
-        Width: =91
-        Height: =34
+        X: =1178
+        Y: =200
+        Width: =158
+        Height: =36
+
+    txtItemDesc As text:
+        Default: =""
+        HintText: |-
+            ="Descreva detalhadamente o novo item Fit-Gap (regra de negócio, tabela Dataverse, plugin C#, WebResource ou fluxo Power Automate)..."
+        Mode: =TextMode.MultiLine
+        Visible: =varTab = "FITGAP"
+        Fill: =RGBA(251, 250, 253, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        Size: =10.5
+        X: =266
+        Y: =244
+        Width: =1070
+        Height: =62
 
     htmlFitGapTables As htmlViewer:
         Visible: =varTab = "FITGAP"
@@ -783,40 +1045,40 @@
             ="<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
             "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px 14px;margin-bottom:12px;'>" &
             "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Requisitos (" & CountRows(colRequirements) & ")</div>" &
-            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e6dfef;'>" &
             "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;width:120px;'>Código</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Nome do requisito</th></tr></thead><tbody>" &
-            Concat(colRequirements, "<tr><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;'>" & Code & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Title & "</td></tr>") &
+            "<th style='padding:7px 10px;border:1px solid #e6dfef;width:120px;'>Código</th>" &
+            "<th style='padding:7px 10px;border:1px solid #e6dfef;'>Nome do requisito</th></tr></thead><tbody>" &
+            Concat(colRequirements, "<tr><td style='padding:7px 10px;border:1px solid #e6dfef;font-weight:700;'>" & Code & "</td><td style='padding:7px 10px;border:1px solid #e6dfef;'>" & Title & "</td></tr>") &
             "</tbody></table></div>" &
             "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px 14px;'>" &
             "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Itens Fit-Gap (" & CountRows(colItems) & ")</div>" &
-            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e6dfef;'>" &
             "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Requisito</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Item / funcionalidade</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Plataforma (D365 / PP)</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Categoria</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Complexidade</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Padrão otim. (h)</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Média (h)</th>" &
-            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>Padrão pess. (h)</th></tr></thead><tbody>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;width:76px;'>RQ</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;'>Descrição completa do item / funcionalidade</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;width:170px;'>Plataforma (D365 / PP)</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;width:130px;'>Categoria</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;width:130px;'>Complexidade</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;text-align:right;width:72px;'>Otim.</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;text-align:right;width:72px;'>Média</th>" &
+            "<th style='padding:7px 8px;border:1px solid #e6dfef;text-align:right;width:72px;'>Pess.</th></tr></thead><tbody>" &
             Concat(
                 colItems,
-                "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;font-weight:600;'>" & ReqCode & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Description & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;color:#5a179a;font-weight:600;'>" & Coalesce(Feature, "Dynamics 365 & Power Platform") & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Category & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Complexity & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Opt, "0.0", "pt-BR") & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>" & Text(Avg, "0.0", "pt-BR") & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Pess, "0.0", "pt-BR") & "</td></tr>"
+                "<tr><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;'>" & ReqCode & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;line-height:1.4;'>" & Description & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;color:#5a179a;font-weight:600;'>" & Coalesce(Feature, "Dynamics 365 & Power Platform") & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Category & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Complexity & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Opt, "0.0", "pt-BR") & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>" & Text(Avg, "0.0", "pt-BR") & "</td>" &
+                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Pess, "0.0", "pt-BR") & "</td></tr>"
             ) &
             "</tbody></table></div></div>"
         X: =254
-        Y: =184
+        Y: =320
         Width: =1094
-        Height: =570
+        Height: =436
 
     htmlTeamPage As htmlViewer:
         Visible: =varTab = "TEAM"
@@ -938,29 +1200,39 @@
         HtmlText: |-
             ="<div style='font-family:Segoe UI,Arial,sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:14px;'>" &
             "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px;'>" &
-            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Coeficientes e Perfis Padrão das 9 Atividades</div>" &
+            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Tabela Oficial de Custos de Profissionais Semantix (ARC / AD / PM)</div>" &
             "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
-            "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
-            "<th style='padding:5px 8px;border:1px solid #e6dfef;'>Atividade</th>" &
-            "<th style='padding:5px 8px;border:1px solid #e6dfef;'>Perfil</th>" &
-            "<th style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>Coef.</th>" &
-            "<th style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>Tarifa/h</th></tr></thead><tbody>" &
+            "<thead><tr style='background:#25084a;color:#fff;text-align:left;'>" &
+            "<th style='padding:5px 8px;border:1px solid #3c1372;'>Código</th>" &
+            "<th style='padding:5px 8px;border:1px solid #3c1372;'>Perfil Profissional</th>" &
+            "<th style='padding:5px 8px;border:1px solid #3c1372;text-align:right;'>Custo Hora</th></tr></thead><tbody>" &
             Concat(
-                colActivityDefs,
-                "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Profile & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>" & If(Coeff > 0, Text(Coeff * 100, "0") & "%", "Direto") & "</td>" &
-                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(Rate, "#,##0.00", "pt-BR") & "</td></tr>"
+                colOfficialProfiles,
+                "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & Code & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td>" &
+                "<td style='padding:5px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>R$ " & Text(Rate, "#,##0.00", "pt-BR") & "</td></tr>"
             ) &
             "</tbody></table></div>" &
+            "<div style='display:flex;flex-direction:column;gap:12px;'>" &
             "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:12px;'>" &
-            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Calendário de Feriados (" & CountRows(colHolidays) & ")</div>" &
-            "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+            "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Coeficientes e Tarifas deste Orçamento</div>" &
+            "<table style='width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid #e6dfef;'>" &
             "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
-            "<th style='padding:5px 8px;border:1px solid #e6dfef;width:120px;'>Data</th>" &
-            "<th style='padding:5px 8px;border:1px solid #e6dfef;'>Feriado</th></tr></thead><tbody>" &
-            Concat(colHolidays, "<tr><td style='padding:5px 8px;border:1px solid #e6dfef;'>" & DateStr & "</td><td style='padding:5px 8px;border:1px solid #e6dfef;'>" & Name & "</td></tr>") &
-            "</tbody></table></div></div>"
+            "<th style='padding:4px 8px;border:1px solid #e6dfef;'>Atividade</th>" &
+            "<th style='padding:4px 8px;border:1px solid #e6dfef;'>Perfil</th>" &
+            "<th style='padding:4px 8px;border:1px solid #e6dfef;text-align:right;'>Coef.</th>" &
+            "<th style='padding:4px 8px;border:1px solid #e6dfef;text-align:right;'>Tarifa/h</th></tr></thead><tbody>" &
+            Concat(
+                colActivityDefs,
+                "<tr><td style='padding:4px 8px;border:1px solid #e6dfef;'>" & Name & "</td>" &
+                "<td style='padding:4px 8px;border:1px solid #e6dfef;'>" & Profile & "</td>" &
+                "<td style='padding:4px 8px;border:1px solid #e6dfef;text-align:right;'>" & If(Coeff > 0, Text(Coeff * 100, "0") & "%", "Direto") & "</td>" &
+                "<td style='padding:4px 8px;border:1px solid #e6dfef;text-align:right;'>R$ " & Text(Rate, "#,##0.00", "pt-BR") & "</td></tr>"
+            ) &
+            "</tbody></table></div>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
+            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Feriados Nacionais Considerados (" & CountRows(colHolidays) & ")</div>" &
+            "<div style='font-size:11.5px;color:#696274;'>" & Concat(colHolidays, DateStr & " (" & Name & ")", "  •  ") & "</div></div></div></div>"
         X: =254
         Y: =186
         Width: =1094
@@ -1040,7 +1312,7 @@
         Height: =36
 
     btnOpenOfficialDocx As button:
-        Text: ="Baixar Proposta Oficial Semantix (.docx 13 págs. / .pdf)"
+        Text: ="Baixar Proposta Oficial Semantix (.docx / .pdf)"
         Fill: =RGBA(37, 8, 74, 1)
         HoverFill: =RGBA(90, 23, 154, 1)
         Color: =RGBA(127, 240, 255, 1)
@@ -1097,8 +1369,8 @@
             "<div style='font-size:13.5px;font-weight:700;color:#5a179a;margin-bottom:10px;'>Cronograma Macro (Semanas / Meses por RQ e Homologação — Padrão Proposta Semantix)</div>" &
             "<table style='width:100%;border-collapse:collapse;font-size:12px;'>" &
             "<thead><tr style='background:#bfbfbf;color:#111827;font-weight:700;'>" &
-            "<th style='padding:6px 10px;text-align:left;width:180px;'>REQUISITO</th>" &
-            "<th style='padding:6px;width:40px;'>%</th>" &
+            "<th style='padding:6px 10px;text-align:left;width:220px;'>REQUISITO</th>" &
+            "<th style='padding:6px;width:54px;'>HORAS</th>" &
             "<th colspan='4' style='padding:6px;border-left:1px solid #9ca3af;'>MÊS 1 (Sem 1–4)</th>" &
             "<th colspan='4' style='padding:6px;border-left:1px solid #9ca3af;'>MÊS 2 (Sem 5–8)</th>" &
             "<th colspan='4' style='padding:6px;border-left:1px solid #9ca3af;'>MÊS 3 (Sem 9–12)</th></tr></thead><tbody>" &
@@ -1110,7 +1382,7 @@
                     "<td style='padding:7px 10px;font-weight:700;'>" & Code & " — " & Title & "</td>" &
                     "<td style='padding:7px 6px;text-align:center;color:#696274;'>" & Text(Round(rHours, 0)) & "h</td>" &
                     "<td colspan='12' style='padding:6px 10px;background:#fbfafd;'>" &
-                    "<div style='width:" & Text(Min(92, Max(12, Round(rHours / 3, 0)))) & "%;background:#5a179a;height:20px;border-radius:3px;'></div>" &
+                    "<div style='width:" & Text(Min(92, Max(12, Round(rHours / 5, 0)))) & "%;background:#5a179a;height:20px;border-radius:3px;'></div>" &
                     "</td></tr>"
                 )
             ) &
@@ -1123,3 +1395,550 @@
         Y: =142
         Width: =1094
         Height: =612
+
+    btnStageEst As button:
+        Text: ="1 • Em Estimativa"
+        Fill: =If(varStage = "Em Estimativa", RGBA(90, 23, 154, 1), RGBA(255, 255, 255, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varStage = "Em Estimativa", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        Size: =9
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        OnSelect: |-
+            =Set(varStage, "Em Estimativa");
+            If(IsBlank(varEstStartDate), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Em Estimativa", EstimationStartedAt: varEstStartDate });
+            Set(varStatus, "Etapa alterada para Em Estimativa.")
+        X: =254
+        Y: =138
+        Width: =180
+        Height: =34
+
+    btnStageSdm As button:
+        Text: ="2 • Em Revisão SDM"
+        Fill: =If(varStage = "Em Revisão SDM", RGBA(90, 23, 154, 1), RGBA(255, 255, 255, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varStage = "Em Revisão SDM", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        Size: =9
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        OnSelect: |-
+            =Set(varStage, "Em Revisão SDM");
+            If(IsBlank(varSentSdmDate), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Em Revisão SDM", SentToSdmAt: varSentSdmDate, SdmName: varSdmName });
+            Set(varStatus, "Proposta encaminhada ao Service Delivery Manager (SDM).")
+        X: =440
+        Y: =138
+        Width: =190
+        Height: =34
+
+    btnStageClient As button:
+        Text: ="3 • Enviada ao Cliente"
+        Fill: =If(varStage = "Enviada ao Cliente", RGBA(2, 132, 199, 1), RGBA(255, 255, 255, 1))
+        HoverFill: =RGBA(3, 105, 161, 1)
+        Color: =If(varStage = "Enviada ao Cliente", RGBA(255, 255, 255, 1), RGBA(7, 89, 133, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(186, 230, 253, 1)
+        BorderThickness: =1
+        Size: =9
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        OnSelect: |-
+            =Set(varStage, "Enviada ao Cliente");
+            If(IsBlank(varSentClientDate), Set(varSentClientDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Enviada ao Cliente", SentToClientAt: varSentClientDate, SdmName: varSdmName, ClientRecipientName: varClientRecipientName });
+            Set(varStatus, "Envio da proposta ao cliente registrado.")
+        X: =636
+        Y: =138
+        Width: =196
+        Height: =34
+
+    btnStageGo As button:
+        Text: ="4 • Go (Aprovada)"
+        Fill: =If(varStage = "Go", RGBA(22, 163, 74, 1), RGBA(255, 255, 255, 1))
+        HoverFill: =RGBA(21, 128, 61, 1)
+        Color: =If(varStage = "Go", RGBA(255, 255, 255, 1), RGBA(22, 101, 52, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(187, 247, 208, 1)
+        BorderThickness: =1
+        Size: =9
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        OnSelect: |-
+            =Set(varStage, "Go");
+            If(IsBlank(varDecisionDate), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Go", DecisionAt: varDecisionDate });
+            Set(varStatus, "Decisão GO registrada para a proposta " & varProposalCode & "!")
+        X: =838
+        Y: =138
+        Width: =170
+        Height: =34
+
+    btnStageNoGo As button:
+        Text: ="5 • No-Go"
+        Fill: =If(varStage = "No-Go", RGBA(220, 38, 38, 1), RGBA(255, 255, 255, 1))
+        HoverFill: =RGBA(185, 28, 28, 1)
+        Color: =If(varStage = "No-Go", RGBA(255, 255, 255, 1), RGBA(153, 27, 27, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(254, 202, 202, 1)
+        BorderThickness: =1
+        Size: =9
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        OnSelect: |-
+            =Set(varStage, "No-Go");
+            If(IsBlank(varDecisionDate), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "No-Go", DecisionAt: varDecisionDate });
+            Set(varStatus, "Decisão No-Go registrada para a proposta " & varProposalCode & ".")
+        X: =1014
+        Y: =138
+        Width: =148
+        Height: =34
+
+    btnSaveLifecycle As button:
+        Text: ="Salvar no Funil"
+        Fill: =RGBA(37, 8, 74, 1)
+        HoverFill: =RGBA(90, 23, 154, 1)
+        Color: =RGBA(127, 240, 255, 1)
+        BorderThickness: =0
+        Size: =9
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        OnSelect: |-
+            =UpdateIf(
+                colPortfolio,
+                ProjectKey = varActiveProjectKey,
+                {
+                    Stage: varStage,
+                    EstimationStartedAt: txtLcEstStart.Text,
+                    SdmName: txtLcSdmName.Text,
+                    SentToSdmAt: txtLcSentSdm.Text,
+                    ClientRecipientName: txtLcClientRecName.Text,
+                    ClientRecipientRole: txtLcClientRecRole.Text,
+                    ClientRecipientEmail: txtLcClientRecEmail.Text,
+                    SentToClientAt: txtLcSentClient.Text,
+                    DecisionAt: txtLcDecisionDate.Text
+                }
+            );
+            Set(varStatus, "Dados de SDM, destinatário no cliente e datas sincronizados no funil.")
+        X: =1168
+        Y: =138
+        Width: =180
+        Height: =34
+
+    lblLcFormBg As label:
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        Text: =""
+        Visible: =varTab = "LIFECYCLE"
+        X: =254
+        Y: =178
+        Width: =1094
+        Height: =86
+
+    lblLcEstStart As label:
+        Text: ="Início Estimativa"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =264
+        Y: =184
+        Width: =104
+        Height: =32
+
+    txtLcEstStart As text:
+        Default: =varEstStartDate
+        HintText: ="AAAA-MM-DD"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varEstStartDate, Self.Text)
+        X: =370
+        Y: =184
+        Width: =132
+        Height: =32
+
+    lblLcSdm As label:
+        Text: ="SDM Responsável"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =512
+        Y: =184
+        Width: =108
+        Height: =32
+
+    txtLcSdmName As text:
+        Default: =varSdmName
+        HintText: ="Service Delivery Manager"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varSdmName, Self.Text)
+        X: =622
+        Y: =184
+        Width: =228
+        Height: =32
+
+    lblLcSentSdm As label:
+        Text: ="Envio SDM"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =860
+        Y: =184
+        Width: =74
+        Height: =32
+
+    txtLcSentSdm As text:
+        Default: =varSentSdmDate
+        HintText: ="AAAA-MM-DD"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varSentSdmDate, Self.Text)
+        X: =936
+        Y: =184
+        Width: =132
+        Height: =32
+
+    lblLcSentClient As label:
+        Text: ="Envio Cliente"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =1078
+        Y: =184
+        Width: =88
+        Height: =32
+
+    txtLcSentClient As text:
+        Default: =varSentClientDate
+        HintText: ="AAAA-MM-DD"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varSentClientDate, Self.Text)
+        X: =1168
+        Y: =184
+        Width: =168
+        Height: =32
+
+    lblLcRecName As label:
+        Text: ="Pessoa no Cliente"
+        Color: =RGBA(90, 23, 154, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "LIFECYCLE"
+        X: =264
+        Y: =224
+        Width: =104
+        Height: =32
+
+    txtLcClientRecName As text:
+        Default: =varClientRecipientName
+        HintText: ="Quem recebe a proposta no cliente"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varClientRecipientName, Self.Text)
+        X: =370
+        Y: =224
+        Width: =248
+        Height: =32
+
+    lblLcRecRole As label:
+        Text: ="Cargo"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =628
+        Y: =224
+        Width: =46
+        Height: =32
+
+    txtLcClientRecRole As text:
+        Default: =varClientRecipientRole
+        HintText: ="Cargo / Área"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varClientRecipientRole, Self.Text)
+        X: =676
+        Y: =224
+        Width: =174
+        Height: =32
+
+    lblLcRecEmail As label:
+        Text: ="E-mail"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =860
+        Y: =224
+        Width: =48
+        Height: =32
+
+    txtLcClientRecEmail As text:
+        Default: =varClientRecipientEmail
+        HintText: ="nome@cliente.com"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varClientRecipientEmail, Self.Text)
+        X: =910
+        Y: =224
+        Width: =188
+        Height: =32
+
+    lblLcDecDate As label:
+        Text: ="Data Go/No-Go"
+        Color: =RGBA(105, 98, 116, 1)
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "LIFECYCLE"
+        X: =1106
+        Y: =224
+        Width: =92
+        Height: =32
+
+    txtLcDecisionDate As text:
+        Default: =varDecisionDate
+        HintText: ="AAAA-MM-DD"
+        Size: =9.5
+        Visible: =varTab = "LIFECYCLE"
+        OnChange: =Set(varDecisionDate, Self.Text)
+        X: =1200
+        Y: =224
+        Width: =136
+        Height: =32
+
+    htmlFunnelDashboard As htmlViewer:
+        Visible: =varTab = "LIFECYCLE"
+        HtmlText: |-
+            =With(
+                {
+                    totalCount: Max(1, CountRows(colPortfolio)),
+                    cEst: CountRows(Filter(colPortfolio, Stage = "Em Estimativa")),
+                    cSdm: CountRows(Filter(colPortfolio, Stage = "Em Revisão SDM")),
+                    cCli: CountRows(Filter(colPortfolio, Stage = "Enviada ao Cliente")),
+                    cGo: CountRows(Filter(colPortfolio, Stage = "Go")),
+                    cNoGo: CountRows(Filter(colPortfolio, Stage = "No-Go")),
+                    vEst: Sum(Filter(colPortfolio, Stage = "Em Estimativa"), EstimatedPrice),
+                    vSdm: Sum(Filter(colPortfolio, Stage = "Em Revisão SDM"), EstimatedPrice),
+                    vCli: Sum(Filter(colPortfolio, Stage = "Enviada ao Cliente"), EstimatedPrice),
+                    vGo: Sum(Filter(colPortfolio, Stage = "Go"), EstimatedPrice),
+                    vNoGo: Sum(Filter(colPortfolio, Stage = "No-Go"), EstimatedPrice),
+                    hEst: Sum(Filter(colPortfolio, Stage = "Em Estimativa"), AverageHours),
+                    hSdm: Sum(Filter(colPortfolio, Stage = "Em Revisão SDM"), AverageHours),
+                    hCli: Sum(Filter(colPortfolio, Stage = "Enviada ao Cliente"), AverageHours),
+                    hGo: Sum(Filter(colPortfolio, Stage = "Go"), AverageHours),
+                    hNoGo: Sum(Filter(colPortfolio, Stage = "No-Go"), AverageHours),
+                    totalValue: Sum(colPortfolio, EstimatedPrice)
+                },
+                With(
+                    {
+                        decidedCount: cGo + cNoGo,
+                        convPct: If(cGo + cNoGo > 0, (cGo / (cGo + cNoGo)) * 100, 0)
+                    },
+                    "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
+                    "<div style='display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px;'>" &
+                    "<div style='background:#fff;border:1px solid #e6dfef;border-top:3px solid #5a179a;padding:10px 12px;'><div style='font-size:10.5px;color:#696274;font-weight:700;'>CARTEIRA TOTAL</div><div style='font-size:22px;font-weight:700;color:#25084a;margin:3px 0;'>" & CountRows(colPortfolio) & "</div><div style='font-size:11px;color:#5a179a;'>R$ " & Text(totalValue, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='background:#fff;border:1px solid #e6dfef;border-top:3px solid #0284c7;padding:10px 12px;'><div style='font-size:10.5px;color:#696274;font-weight:700;'>ENVIADAS AO CLIENTE</div><div style='font-size:22px;font-weight:700;color:#075985;margin:3px 0;'>" & cCli & "</div><div style='font-size:11px;color:#0284c7;'>R$ " & Text(vCli, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='background:#fff;border:1px solid #e6dfef;border-top:3px solid #16a34a;padding:10px 12px;'><div style='font-size:10.5px;color:#696274;font-weight:700;'>PROJETOS GO</div><div style='font-size:22px;font-weight:700;color:#166534;margin:3px 0;'>" & cGo & "</div><div style='font-size:11px;color:#16a34a;'>R$ " & Text(vGo, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='background:#fff;border:1px solid #e6dfef;border-top:3px solid #dc2626;padding:10px 12px;'><div style='font-size:10.5px;color:#696274;font-weight:700;'>PROJETOS NO-GO</div><div style='font-size:22px;font-weight:700;color:#991b1b;margin:3px 0;'>" & cNoGo & "</div><div style='font-size:11px;color:#dc2626;'>R$ " & Text(vNoGo, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='background:#25084a;border:1px solid #5a179a;border-top:3px solid #7ff0ff;padding:10px 12px;color:#fff;'><div style='font-size:10.5px;color:#7ff0ff;font-weight:700;'>TAXA CONVERSÃO GO</div><div style='font-size:22px;font-weight:700;margin:3px 0;'>" & Text(convPct, "0.0", "pt-BR") & "%</div><div style='font-size:11px;color:#e9dcff;'>" & decidedCount & " decisão(ões) finalizada(s)</div></div>" &
+                    "</div>" &
+                    "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:14px;'>" &
+                    "<div style='font-size:13.5px;font-weight:700;color:#5a179a;margin-bottom:10px;'>Dashboard em Funil — Acompanhamento Comercial das Propostas (SDM → Cliente → Go / No-Go)</div>" &
+                    "<div style='display:flex;flex-direction:column;gap:9px;'>" &
+                    "<div style='display:grid;grid-template-columns:185px 1fr 250px;align-items:center;gap:12px;'><div style='font-weight:700;font-size:12px;color:#5a179a;'>1. Em Estimativa (" & cEst & ")</div><div style='background:#f4f1fa;height:24px;border-radius:12px;overflow:hidden;'><div style='width:" & Text(Max(8, Round((cEst / totalCount) * 100, 0))) & "%;background:linear-gradient(90deg,#5a179a,#7f35fd);height:24px;border-radius:12px;'></div></div><div style='text-align:right;font-size:12px;'><b>" & Text(hEst, "0.0", "pt-BR") & " h</b>  •  R$ " & Text(vEst, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='display:grid;grid-template-columns:185px 1fr 250px;align-items:center;gap:12px;'><div style='font-weight:700;font-size:12px;color:#6d28d9;'>2. Em Revisão SDM (" & cSdm & ")</div><div style='background:#f4f1fa;height:24px;border-radius:12px;overflow:hidden;'><div style='width:" & Text(Max(8, Round((cSdm / totalCount) * 100, 0))) & "%;background:#7c3aed;height:24px;border-radius:12px;'></div></div><div style='text-align:right;font-size:12px;'><b>" & Text(hSdm, "0.0", "pt-BR") & " h</b>  •  R$ " & Text(vSdm, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='display:grid;grid-template-columns:185px 1fr 250px;align-items:center;gap:12px;'><div style='font-weight:700;font-size:12px;color:#075985;'>3. Enviada ao Cliente (" & cCli & ")</div><div style='background:#f4f1fa;height:24px;border-radius:12px;overflow:hidden;'><div style='width:" & Text(Max(8, Round((cCli / totalCount) * 100, 0))) & "%;background:#0284c7;height:24px;border-radius:12px;'></div></div><div style='text-align:right;font-size:12px;'><b>" & Text(hCli, "0.0", "pt-BR") & " h</b>  •  R$ " & Text(vCli, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='display:grid;grid-template-columns:185px 1fr 250px;align-items:center;gap:12px;'><div style='font-weight:700;font-size:12px;color:#166534;'>4. Go — Aprovada (" & cGo & ")</div><div style='background:#f4f1fa;height:24px;border-radius:12px;overflow:hidden;'><div style='width:" & Text(Max(8, Round((cGo / totalCount) * 100, 0))) & "%;background:#16a34a;height:24px;border-radius:12px;'></div></div><div style='text-align:right;font-size:12px;'><b>" & Text(hGo, "0.0", "pt-BR") & " h</b>  •  R$ " & Text(vGo, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "<div style='display:grid;grid-template-columns:185px 1fr 250px;align-items:center;gap:12px;'><div style='font-weight:700;font-size:12px;color:#991b1b;'>5. No-Go (" & cNoGo & ")</div><div style='background:#f4f1fa;height:24px;border-radius:12px;overflow:hidden;'><div style='width:" & Text(Max(8, Round((cNoGo / totalCount) * 100, 0))) & "%;background:#dc2626;height:24px;border-radius:12px;'></div></div><div style='text-align:right;font-size:12px;'><b>" & Text(hNoGo, "0.0", "pt-BR") & " h</b>  •  R$ " & Text(vNoGo, "#,##0.00", "pt-BR") & "</div></div>" &
+                    "</div>" &
+                    "<div style='margin-top:12px;padding-top:10px;border-top:1px solid #e6dfef;font-size:12px;color:#25084a;'>" &
+                    "<b>Rastreabilidade da Proposta Ativa (" & varProposalCode & "):</b> Início Estimativa: <b>" & If(IsBlank(varEstStartDate), "—", varEstStartDate) & "</b>  •  SDM: <b>" & If(IsBlank(varSdmName), "A definir", varSdmName) & "</b>  •  Destinatário no Cliente: <b>" & If(IsBlank(varClientRecipientName), "A definir", varClientRecipientName & If(IsBlank(varClientRecipientRole), "", " (" & varClientRecipientRole & ")")) & "</b>  •  Envio Cliente: <b>" & If(IsBlank(varSentClientDate), "Pendente", varSentClientDate) & "</b></div></div></div>"
+                )
+            )
+        X: =254
+        Y: =270
+        Width: =1094
+        Height: =486
+
+    txtNlQuery As text:
+        Default: =varNlQuery
+        HintText: ="Pergunte em português sobre propostas, quem recebeu no cliente, datas de envio, Go/No-Go ou custos de profissionais..."
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(90, 23, 154, 1)
+        BorderThickness: =2
+        Size: =10.5
+        Visible: =varTab = "NLQ"
+        OnChange: =Set(varNlQuery, Self.Text)
+        X: =254
+        Y: =54
+        Width: =928
+        Height: =40
+
+    btnRunNlQuery As button:
+        Text: ="Perguntar aos Dados"
+        Fill: =RGBA(90, 23, 154, 1)
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =RGBA(255, 255, 255, 1)
+        Size: =9.5
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "NLQ"
+        OnSelect: =Set(varNlQuery, txtNlQuery.Text)
+        X: =1190
+        Y: =54
+        Width: =158
+        Height: =40
+
+    btnChipFunnel As button:
+        Text: ="Resumo do funil"
+        Fill: =RGBA(244, 241, 250, 1)
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "NLQ"
+        OnSelect: =Set(varNlQuery, "Qual o resumo geral do funil de orçamentos?")
+        X: =254
+        Y: =100
+        Width: =176
+        Height: =30
+
+    btnChipRecipient As button:
+        Text: ="Quem recebeu no cliente?"
+        Fill: =RGBA(244, 241, 250, 1)
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "NLQ"
+        OnSelect: =Set(varNlQuery, "Quem recebeu cada proposta no cliente e quando foi enviada?")
+        X: =438
+        Y: =100
+        Width: =220
+        Height: =30
+
+    btnChipGoNoGo As button:
+        Text: ="Status Go / No-Go"
+        Fill: =RGBA(244, 241, 250, 1)
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "NLQ"
+        OnSelect: =Set(varNlQuery, "Quais propostas receberam Go ou No-Go?")
+        X: =666
+        Y: =100
+        Width: =188
+        Height: =30
+
+    btnChipRates As button:
+        Text: ="Custos de profissionais"
+        Fill: =RGBA(244, 241, 250, 1)
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "NLQ"
+        OnSelect: =Set(varNlQuery, "Quais os custos de profissionais ARC, AD e PM?")
+        X: =862
+        Y: =100
+        Width: =218
+        Height: =30
+
+    btnChipReqs As button:
+        Text: ="Requisitos e esforço"
+        Fill: =RGBA(244, 241, 250, 1)
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "NLQ"
+        OnSelect: =Set(varNlQuery, "Quais os requisitos e horas do orçamento ativo?")
+        X: =1088
+        Y: =100
+        Width: =210
+        Height: =30
+
+    htmlNlqResults As htmlViewer:
+        Visible: =varTab = "NLQ"
+        HtmlText: |-
+            =With(
+                { q: Lower(Coalesce(txtNlQuery.Text, varNlQuery, "")) },
+                "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:16px;'>" &
+                If(
+                    "custo" in q || "tarifa" in q || "profissiona" in q || "arquiteto" in q || "arc0" in q || "ad0" in q || "pm0" in q,
+                    "<div style='background:#f4f1fa;border-left:4px solid #5a179a;padding:10px 14px;margin-bottom:12px;font-size:13px;'>" &
+                    "<b style='color:#25084a;'>Resposta — Tabela Oficial de Custos de Profissionais Semantix:</b> Existem <b>" & CountRows(colOfficialProfiles) & " perfis oficiais</b> cadastrados (variação de <b>R$ " & Text(Min(colOfficialProfiles, Rate), "#,##0.00", "pt-BR") & "/h</b> em Junior AD02 até <b>R$ " & Text(Max(colOfficialProfiles, Rate), "#,##0.00", "pt-BR") & "/h</b> em Arquiteto ARC06).</div>" &
+                    "<table style='width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e6dfef;'>" &
+                    "<thead><tr style='background:#25084a;color:#fff;text-align:left;'><th style='padding:7px 10px;'>Código</th><th style='padding:7px 10px;'>Perfil Profissional</th><th style='padding:7px 10px;text-align:right;'>Custo / Hora</th></tr></thead><tbody>" &
+                    Concat(colOfficialProfiles, "<tr><td style='padding:6px 10px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & Code & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;'>" & Name & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>R$ " & Text(Rate, "#,##0.00", "pt-BR") & "</td></tr>") &
+                    "</tbody></table>",
+                    "quem" in q || "recebe" in q || "destinat" in q || "pessoa no cliente" in q || "sdm" in q || "enviad" in q || "quando" in q,
+                    "<div style='background:#f4f1fa;border-left:4px solid #0284c7;padding:10px 14px;margin-bottom:12px;font-size:13px;'>" &
+                    "<b style='color:#25084a;'>Resposta — Rastreamento de SDM, Envio e Destinatário no Cliente:</b> A carteira possui <b>" & CountRows(colPortfolio) & " orçamento(s)</b>, sendo <b>" & CountRows(Filter(colPortfolio, !IsBlank(SentToClientAt))) & "</b> já enviados ao cliente.</div>" &
+                    "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+                    "<thead><tr style='background:#25084a;color:#fff;text-align:left;'><th style='padding:7px 8px;'>Código</th><th style='padding:7px 8px;'>Cliente</th><th style='padding:7px 8px;'>SDM</th><th style='padding:7px 8px;'>Pessoa que Recebe no Cliente</th><th style='padding:7px 8px;'>Início Estimativa</th><th style='padding:7px 8px;'>Envio Cliente</th><th style='padding:7px 8px;'>Etapa</th></tr></thead><tbody>" &
+                    Concat(colPortfolio, "<tr><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & ProposalCode & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Client & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & If(IsBlank(SdmName), "—", SdmName) & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:600;'>" & If(IsBlank(ClientRecipientName), "Não informado", ClientRecipientName & If(IsBlank(ClientRecipientRole), "", " (" & ClientRecipientRole & ")") & If(IsBlank(ClientRecipientEmail), "", " • " & ClientRecipientEmail)) & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & If(IsBlank(EstimationStartedAt), "—", EstimationStartedAt) & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & If(IsBlank(SentToClientAt), "Pendente", SentToClientAt) & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;'>" & Stage & "</td></tr>") &
+                    "</tbody></table>",
+                    "requisito" in q || "rq" in q || "fit" in q || "item" in q || "hora" in q,
+                    "<div style='background:#f4f1fa;border-left:4px solid #5a179a;padding:10px 14px;margin-bottom:12px;font-size:13px;'>" &
+                    "<b style='color:#25084a;'>Resposta — Requisitos e Itens Fit-Gap (" & varProposalCode & " — " & varProjName & "):</b> Este orçamento possui <b>" & CountRows(colRequirements) & " requisito(s)</b> e <b>" & CountRows(colItems) & " item(ns) Fit-Gap</b> somando <b>" & Text(Sum(colItems, Avg), "0.0", "pt-BR") & " h diretas</b>.</div>" &
+                    "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+                    "<thead><tr style='background:#25084a;color:#fff;text-align:left;'><th style='padding:7px 10px;'>RQ</th><th style='padding:7px 10px;'>Requisito</th><th style='padding:7px 10px;text-align:right;'>Itens</th><th style='padding:7px 10px;text-align:right;'>Otimista (h)</th><th style='padding:7px 10px;text-align:right;'>Média Direta (h)</th><th style='padding:7px 10px;text-align:right;'>Pessimista (h)</th></tr></thead><tbody>" &
+                    Concat(colRequirements, "<tr><td style='padding:6px 10px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & Code & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;'>" & Title & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;text-align:right;'>" & CountRows(Filter(colItems, ReqCode = Code)) & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Opt), "0.0", "pt-BR") & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Avg), "0.0", "pt-BR") & "</td><td style='padding:6px 10px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Pess), "0.0", "pt-BR") & "</td></tr>") &
+                    "</tbody></table>",
+                    "<div style='background:#f4f1fa;border-left:4px solid #5a179a;padding:10px 14px;margin-bottom:12px;font-size:13px;'>" &
+                    "<b style='color:#25084a;'>Resposta — Panorama do Funil e Carteira de Orçamentos:</b> Total de <b>" & CountRows(colPortfolio) & " orçamento(s)</b> somando <b>" & Text(Sum(colPortfolio, AverageHours), "0.0", "pt-BR") & " h</b> e <b>R$ " & Text(Sum(colPortfolio, EstimatedPrice), "#,##0.00", "pt-BR") & "</b> (Em Estimativa: <b>" & CountRows(Filter(colPortfolio, Stage = "Em Estimativa")) & "</b> • Revisão SDM: <b>" & CountRows(Filter(colPortfolio, Stage = "Em Revisão SDM")) & "</b> • Enviada ao Cliente: <b>" & CountRows(Filter(colPortfolio, Stage = "Enviada ao Cliente")) & "</b> • Go: <b>" & CountRows(Filter(colPortfolio, Stage = "Go")) & "</b> • No-Go: <b>" & CountRows(Filter(colPortfolio, Stage = "No-Go")) & "</b>).</div>" &
+                    "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
+                    "<thead><tr style='background:#25084a;color:#fff;text-align:left;'><th style='padding:7px 8px;'>Código</th><th style='padding:7px 8px;'>Projeto</th><th style='padding:7px 8px;'>Cliente</th><th style='padding:7px 8px;'>Etapa</th><th style='padding:7px 8px;'>Destinatário no Cliente</th><th style='padding:7px 8px;text-align:right;'>Horas (Média)</th><th style='padding:7px 8px;text-align:right;'>Valor Estimado</th></tr></thead><tbody>" &
+                    Concat(colPortfolio, "<tr><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & ProposalCode & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Name & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Client & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;'>" & Stage & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;'>" & If(IsBlank(ClientRecipientName), "—", ClientRecipientName) & "</td><td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(AverageHours, "0.0", "pt-BR") & " h</td><td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>R$ " & Text(EstimatedPrice, "#,##0.00", "pt-BR") & "</td></tr>") &
+                    "</tbody></table>"
+                ) &
+                "</div>"
+            )
+        X: =254
+        Y: =138
+        Width: =1094
+        Height: =618

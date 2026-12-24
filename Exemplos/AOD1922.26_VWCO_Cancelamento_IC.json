@@ -5,6 +5,18 @@
   "ProposalCode": "AOD1922.26",
   "UpdatedAtUtc": "2026-11-04T12:00:00.000Z",
   "ScheduleStartDate": "2026-11-04T00:00:00",
+  "Lifecycle": {
+    "Stage": "Enviada ao Cliente",
+    "EstimationStartedAt": "2026-11-02",
+    "SentToSdmAt": "2026-11-03",
+    "SdmName": "Service Delivery Manager — Semantix",
+    "SentToClientAt": "2026-11-04",
+    "ClientRecipientName": "Key User Vendas Domésticas (VWCO)",
+    "ClientRecipientRole": "Gestão ONE Dynamics — Mercado Doméstico",
+    "ClientRecipientEmail": "vendas.domesticas@vwco.com.br",
+    "DecisionAt": "",
+    "DecisionNotes": "Aguardando retorno Go / No-Go da VWCO após validação da proposta técnica."
+  },
   "Settings": {
     "MarginPercent": 0.35,
     "TaxPercent": 0.11049999999999999,

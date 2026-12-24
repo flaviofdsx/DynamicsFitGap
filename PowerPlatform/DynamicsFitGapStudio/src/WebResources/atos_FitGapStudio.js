@@ -26,10 +26,23 @@ DynamicsFitGap.Studio = (function () {
     var state = {
         currentProjectId: "",
         projects: [],
+        portfolio: [],
+        localDocsById: {},
         doc: null,
         busy: false,
-        activePersona: "especialista-power-platform"
+        activePersona: "especialista-power-platform",
+        lastNlqQuery: "Qual o resumo geral do funil de orçamentos?"
     };
+
+    function activatePage(pageId) {
+        var btn = document.querySelector(".nav-btn[data-page=\"" + pageId + "\"]");
+        var target = document.getElementById(pageId);
+        if (!btn || !target) return;
+        Array.from(document.querySelectorAll(".nav-btn")).forEach(function (b) { b.classList.remove("active"); });
+        Array.from(document.querySelectorAll(".page")).forEach(function (p) { p.classList.remove("active"); });
+        btn.classList.add("active");
+        target.classList.add("active");
+    }
 
     var MARKETING_SAMPLE = {
         Name: "Marketing",
@@ -79,25 +92,20 @@ DynamicsFitGap.Studio = (function () {
         bindEvents();
         renderAll();
 
-        if (typeof window !== "undefined" && window.location && window.location.protocol === "file:") {
-            setStatus("Projeto aberto.", false);
+        if (typeof window !== "undefined" && window.location && window.location.protocol === "file:" && !window.Xrm) {
+            seedLocalPortfolioFallback();
+            renderPortfolioAndLifecycle();
+            setStatus("Orçamento aberto. Use '00 Orçamentos' para selecionar outro item da carteira.", false);
         } else {
             loadDataverseProjects().catch(function (err) {
+                seedLocalPortfolioFallback();
+                renderPortfolioAndLifecycle();
                 setStatus("Modo offline/local: " + err.message, true);
             });
         }
     }
 
     function setupNavigation() {
-        function activatePage(pageId) {
-            var btn = document.querySelector(".nav-btn[data-page=\"" + pageId + "\"]");
-            var target = document.getElementById(pageId);
-            if (!btn || !target) return;
-            Array.from(document.querySelectorAll(".nav-btn")).forEach(function (b) { b.classList.remove("active"); });
-            Array.from(document.querySelectorAll(".page")).forEach(function (p) { p.classList.remove("active"); });
-            btn.classList.add("active");
-            target.classList.add("active");
-        }
 
         Array.from(document.querySelectorAll(".nav-btn")).forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -128,20 +136,34 @@ DynamicsFitGap.Studio = (function () {
 
     function setupBatchCombos() {
         var engine = DynamicsFitGap.Engine;
-        var catSel = document.getElementById("batchCategorySelect");
-        engine.CATEGORIES.forEach(function (c) {
-            var o = document.createElement("option");
-            o.value = c; o.textContent = c;
-            if (c === "Desenvolvimento") o.selected = true;
-            catSel.appendChild(o);
+        ["batchCategorySelect", "newItemCategorySelect"].forEach(function (selId) {
+            var el = document.getElementById(selId);
+            if (!el) return;
+            engine.CATEGORIES.forEach(function (c) {
+                var o = document.createElement("option");
+                o.value = c; o.textContent = c;
+                if (c === "Desenvolvimento") o.selected = true;
+                el.appendChild(o);
+            });
         });
-        var compSel = document.getElementById("batchComplexitySelect");
-        engine.COMPLEXITIES.forEach(function (c) {
-            var o = document.createElement("option");
-            o.value = c; o.textContent = c;
-            if (c === "Média") o.selected = true;
-            compSel.appendChild(o);
+        ["batchComplexitySelect", "newItemComplexitySelect"].forEach(function (selId) {
+            var el = document.getElementById(selId);
+            if (!el) return;
+            engine.COMPLEXITIES.forEach(function (c) {
+                var o = document.createElement("option");
+                o.value = c; o.textContent = c;
+                if (c === "Média") o.selected = true;
+                el.appendChild(o);
+            });
         });
+        var newPlatSel = document.getElementById("newItemPlatformSelect");
+        if (newPlatSel && Array.isArray(engine.PLATFORMS)) {
+            engine.PLATFORMS.forEach(function (p) {
+                var o = document.createElement("option");
+                o.value = p; o.textContent = p;
+                newPlatSel.appendChild(o);
+            });
+        }
 
         var dlist = document.getElementById("d365PlatformsList");
         if (dlist && Array.isArray(engine.PLATFORMS)) {
@@ -201,34 +223,50 @@ DynamicsFitGap.Studio = (function () {
     }
 
     function bindEvents() {
-        document.getElementById("dataverseProjectSelect").addEventListener("change", function (ev) {
-            var id = ev.target.value;
-            if (id) loadProjectFromDataverse(id);
-        });
-
-        document.getElementById("btnNew").addEventListener("click", function () {
-            state.currentProjectId = "";
-            document.getElementById("dataverseProjectSelect").value = "";
-            state.doc = DynamicsFitGap.Engine.ensureProjectDefaults({
-                Name: "Nova estimativa",
-                Client: "",
-                ProposalCode: "",
-                ScheduleStartDate: new Date().toISOString().substring(0, 10)
-            });
-            renderAll();
-            setStatus("Novo projeto iniciado. Preencha os requisitos e clique em Salvar para gravar no Dataverse.", false);
-        });
-
-        var mktBtn = document.getElementById("btnLoadMarketing");
-        if (mktBtn) {
-            mktBtn.addEventListener("click", function () {
-                state.currentProjectId = "";
-                document.getElementById("dataverseProjectSelect").value = "";
-                state.doc = DynamicsFitGap.Engine.ensureProjectDefaults(JSON.parse(JSON.stringify(MARKETING_SAMPLE)));
-                renderAll();
-                setStatus("Projeto Marketing (Volkwagen — 19998) carregado. Clique em Salvar para persistir no Dataverse.", false);
+        var openPortBtn = document.getElementById("btnOpenPortfolioList");
+        if (openPortBtn) {
+            openPortBtn.addEventListener("click", function () {
+                renderPortfolioTable();
+                activatePage("page-portfolio");
             });
         }
+
+        function startNewBudget() {
+            var todayIso = new Date().toISOString().substring(0, 10);
+            state.currentProjectId = "";
+            state.doc = DynamicsFitGap.Engine.ensureProjectDefaults({
+                Name: "Novo orçamento",
+                Client: "",
+                ProposalCode: "",
+                ScheduleStartDate: todayIso,
+                Lifecycle: {
+                    Stage: "Em Estimativa",
+                    EstimationStartedAt: todayIso
+                }
+            });
+            renderAll();
+            activatePage("page-overview");
+            setStatus("Novo orçamento iniciado em 'Em Estimativa'. Preencha os requisitos e clique em Salvar.", false);
+        }
+
+        document.getElementById("btnNew").addEventListener("click", startNewBudget);
+        var portNewBtn = document.getElementById("btnPortfolioNew");
+        if (portNewBtn) portNewBtn.addEventListener("click", startNewBudget);
+
+        var portRefreshBtn = document.getElementById("btnRefreshPortfolio");
+        if (portRefreshBtn) {
+            portRefreshBtn.addEventListener("click", function () {
+                loadDataverseProjects().catch(function (err) {
+                    renderPortfolioTable();
+                    setStatus("Lista local exibida: " + err.message, true);
+                });
+            });
+        }
+
+        var portSearch = document.getElementById("portfolioSearchInput");
+        if (portSearch) portSearch.addEventListener("input", renderPortfolioTable);
+        var portStage = document.getElementById("portfolioStageFilter");
+        if (portStage) portStage.addEventListener("change", renderPortfolioTable);
 
         document.getElementById("btnOpenJson").addEventListener("click", function () {
             document.getElementById("jsonFileInput").click();
@@ -278,25 +316,35 @@ DynamicsFitGap.Studio = (function () {
         document.getElementById("projectNameInput").addEventListener("input", function (ev) {
             state.doc.Name = ev.target.value;
             renderProposalValues();
+            syncActiveDocIntoPortfolio();
         });
         document.getElementById("clientNameInput").addEventListener("input", function (ev) {
             state.doc.Client = ev.target.value;
             renderProposalValues();
+            syncActiveDocIntoPortfolio();
         });
         document.getElementById("proposalCodeInput").addEventListener("input", function (ev) {
             state.doc.ProposalCode = ev.target.value;
+            syncActiveDocIntoPortfolio();
         });
 
         document.getElementById("btnAddReq").addEventListener("click", function () {
+            var codeInp = document.getElementById("newReqCodeInput");
+            var nameInp = document.getElementById("newReqNameInput");
             var maxNum = state.doc.Requirements.reduce(function (m, r) {
                 var n = parseInt(String(r.Code || "").replace(/RQ-/i, ""), 10);
                 return Number.isFinite(n) && n > m ? n : m;
             }, 0);
-            var code = "RQ-" + String(maxNum + 1).padStart(2, "0");
-            state.doc.Requirements.push({ Code: code, Name: "Novo requisito" });
+            var rawCode = codeInp && codeInp.value.trim() ? codeInp.value.trim().toUpperCase() : ("RQ-" + String(maxNum + 1).padStart(2, "0"));
+            if (state.doc.Requirements.some(function (r) { return r.Code.toLowerCase() === rawCode.toLowerCase(); })) {
+                rawCode = "RQ-" + String(maxNum + 1).padStart(2, "0");
+            }
+            var reqTitle = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : "Novo requisito";
+            state.doc.Requirements.push({ Code: rawCode, Name: reqTitle });
+            if (nameInp) nameInp.value = "";
             state.doc = DynamicsFitGap.Engine.ensureProjectDefaults(state.doc);
             renderAll();
-            setStatus("Requisito " + code + " adicionado.", false);
+            setStatus("Requisito " + rawCode + " ('" + reqTitle + "') adicionado.", false);
         });
 
         document.getElementById("btnAddItem").addEventListener("click", function () {
@@ -304,17 +352,87 @@ DynamicsFitGap.Studio = (function () {
                 setStatus("Adicione ao menos um requisito antes de incluir itens Fit-Gap.", true);
                 return;
             }
+            var reqSel = document.getElementById("newItemReqSelect");
+            var platSel = document.getElementById("newItemPlatformSelect");
+            var catSel = document.getElementById("newItemCategorySelect");
+            var compSel = document.getElementById("newItemComplexitySelect");
+            var descInp = document.getElementById("newItemDescInput");
+            var descText = (descInp && descInp.value.trim()) ? descInp.value.trim() : "Novo item Fit-Gap";
             state.doc.Items.push({
-                RequirementCode: state.doc.Requirements[0].Code,
-                Description: "Novo item Fit-Gap",
-                PlatformOrFeature: "Dynamics 365 & Power Platform",
-                Category: "Desenvolvimento",
-                Complexity: "Média",
+                RequirementCode: (reqSel && reqSel.value) || state.doc.Requirements[0].Code,
+                Description: descText,
+                PlatformOrFeature: (platSel && platSel.value) || "Dynamics 365 & Power Platform",
+                Category: (catSel && catSel.value) || "Desenvolvimento",
+                Complexity: (compSel && compSel.value) || "Média",
                 MeasuredOptimisticHours: null,
                 MeasuredPessimisticHours: null
             });
+            if (descInp) descInp.value = "";
             renderAll();
-            setStatus("Item Fit-Gap adicionado.", false);
+            setStatus("Item Fit-Gap adicionado com sucesso.", false);
+        });
+
+        Array.from(document.querySelectorAll("[data-stage-btn]")).forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var nextStage = btn.getAttribute("data-stage-btn");
+                var today = new Date().toISOString().substring(0, 10);
+                var lc = state.doc.Lifecycle;
+                lc.Stage = nextStage;
+                if (!lc.EstimationStartedAt) lc.EstimationStartedAt = today;
+                if (nextStage === "Em Revisão SDM" && !lc.SentToSdmAt) lc.SentToSdmAt = today;
+                if (nextStage === "Enviada ao Cliente") {
+                    if (!lc.SentToSdmAt) lc.SentToSdmAt = today;
+                    if (!lc.SentToClientAt) lc.SentToClientAt = today;
+                }
+                if ((nextStage === "Go" || nextStage === "No-Go") && !lc.DecisionAt) {
+                    lc.DecisionAt = today;
+                }
+                syncActiveDocIntoPortfolio();
+                renderPortfolioAndLifecycle();
+                setStatus("Etapa do orçamento atualizada para '" + nextStage + "'. Clique em Salvar para gravar no Dataverse.", false);
+            });
+        });
+
+        function bindLifecycleField(id, prop) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener("input", function () {
+                state.doc.Lifecycle[prop] = el.value;
+                syncActiveDocIntoPortfolio();
+                renderPortfolioAndLifecycle();
+            });
+        }
+        bindLifecycleField("lcEstStartInput", "EstimationStartedAt");
+        bindLifecycleField("lcSdmNameInput", "SdmName");
+        bindLifecycleField("lcSentSdmInput", "SentToSdmAt");
+        bindLifecycleField("lcClientRecNameInput", "ClientRecipientName");
+        bindLifecycleField("lcClientRecRoleInput", "ClientRecipientRole");
+        bindLifecycleField("lcClientRecEmailInput", "ClientRecipientEmail");
+        bindLifecycleField("lcSentClientInput", "SentToClientAt");
+        bindLifecycleField("lcDecisionDateInput", "DecisionAt");
+        bindLifecycleField("lcDecisionNotesInput", "DecisionNotes");
+
+        var askBtn = document.getElementById("btnAskNlq");
+        var nlqInp = document.getElementById("nlqInput");
+        if (askBtn && nlqInp) {
+            askBtn.addEventListener("click", function () {
+                state.lastNlqQuery = nlqInp.value.trim() || "Qual o resumo geral do funil de orçamentos?";
+                renderNaturalSearch();
+            });
+            nlqInp.addEventListener("keydown", function (ev) {
+                if (ev.key === "Enter") {
+                    state.lastNlqQuery = nlqInp.value.trim() || "Qual o resumo geral do funil de orçamentos?";
+                    renderNaturalSearch();
+                }
+            });
+        }
+        Array.from(document.querySelectorAll("[data-nlq]")).forEach(function (chip) {
+            chip.addEventListener("click", function () {
+                var q = chip.getAttribute("data-nlq");
+                state.lastNlqQuery = q;
+                if (nlqInp) nlqInp.value = q;
+                renderNaturalSearch();
+            });
         });
 
         document.getElementById("btnBatchItems").addEventListener("click", function () {
@@ -404,46 +522,143 @@ DynamicsFitGap.Studio = (function () {
         });
     }
 
+    function parsePortfolioRowFromEntity(p) {
+        var id = String(p.atos_projetoid || "").replace(/[{}]/g, "").toLowerCase();
+        var cfg = {};
+        if (p.atos_detalhesproposta) {
+            try { cfg = JSON.parse(p.atos_detalhesproposta) || {}; } catch (_e) { cfg = {}; }
+        }
+        var lc = DynamicsFitGap.Engine.normalizeLifecycle(cfg.lifecycle || cfg.Lifecycle, p.atos_datadeinicio);
+        var cached = cfg.cachedSummary || {};
+        return {
+            id: id,
+            proposalCode: cfg.code || cfg.ProposalCode || "—",
+            name: p.atos_nomedoprojeto || "Orçamento",
+            client: p.atos_cliente || "—",
+            stage: lc.Stage,
+            sdmName: lc.SdmName || "",
+            clientRecipientName: lc.ClientRecipientName || "",
+            clientRecipientRole: lc.ClientRecipientRole || "",
+            clientRecipientEmail: lc.ClientRecipientEmail || "",
+            estimationStartedAt: lc.EstimationStartedAt || "",
+            sentToSdmAt: lc.SentToSdmAt || "",
+            sentToClientAt: lc.SentToClientAt || "",
+            decisionAt: lc.DecisionAt || "",
+            averageHours: Number(cached.averageHours || 0),
+            estimatedPrice: Number(cached.estimatedPrice || 0),
+            isLocalOnly: false
+        };
+    }
+
+    function seedLocalPortfolioFallback() {
+        var mktDoc = DynamicsFitGap.Engine.ensureProjectDefaults(JSON.parse(JSON.stringify(MARKETING_SAMPLE)));
+        mktDoc.Lifecycle = DynamicsFitGap.Engine.normalizeLifecycle({
+            Stage: "Em Estimativa",
+            EstimationStartedAt: "2026-12-03",
+            SdmName: "Fernanda Lima",
+            ClientRecipientName: "Roberto Alves",
+            ClientRecipientRole: "Head CRM Marketing",
+            ClientRecipientEmail: "roberto.alves@vw.com.br"
+        }, "2026-12-03");
+        var mktCalc = DynamicsFitGap.Engine.calculateProjectScenarios(mktDoc);
+        state.localDocsById["local-mkt"] = mktDoc;
+        if (!state.currentProjectId) {
+            state.currentProjectId = "local-mkt";
+        }
+        state.portfolio = [{
+            id: "local-mkt",
+            proposalCode: mktDoc.ProposalCode,
+            name: mktDoc.Name,
+            client: mktDoc.Client,
+            stage: mktDoc.Lifecycle.Stage,
+            sdmName: mktDoc.Lifecycle.SdmName,
+            clientRecipientName: mktDoc.Lifecycle.ClientRecipientName,
+            clientRecipientRole: mktDoc.Lifecycle.ClientRecipientRole,
+            clientRecipientEmail: mktDoc.Lifecycle.ClientRecipientEmail,
+            estimationStartedAt: mktDoc.Lifecycle.EstimationStartedAt,
+            sentToSdmAt: mktDoc.Lifecycle.SentToSdmAt,
+            sentToClientAt: mktDoc.Lifecycle.SentToClientAt,
+            decisionAt: mktDoc.Lifecycle.DecisionAt,
+            averageHours: mktCalc.average.roundedTotalHours,
+            estimatedPrice: mktCalc.average.estimatedPrice,
+            isLocalOnly: true
+        }];
+        syncActiveDocIntoPortfolio();
+    }
+
+    function syncActiveDocIntoPortfolio() {
+        if (!state.doc) return;
+        var calc = DynamicsFitGap.Engine.calculateProjectScenarios(state.doc);
+        var lc = state.doc.Lifecycle || DynamicsFitGap.Engine.normalizeLifecycle({}, state.doc.ScheduleStartDate);
+        var activeId = state.currentProjectId || "local-active";
+        if (!state.currentProjectId) {
+            state.localDocsById["local-active"] = state.doc;
+        }
+        var summaryObj = {
+            id: activeId,
+            proposalCode: state.doc.ProposalCode || "—",
+            name: state.doc.Name || "Orçamento atual",
+            client: state.doc.Client || "—",
+            stage: lc.Stage,
+            sdmName: lc.SdmName || "",
+            clientRecipientName: lc.ClientRecipientName || "",
+            clientRecipientRole: lc.ClientRecipientRole || "",
+            clientRecipientEmail: lc.ClientRecipientEmail || "",
+            estimationStartedAt: lc.EstimationStartedAt || "",
+            sentToSdmAt: lc.SentToSdmAt || "",
+            sentToClientAt: lc.SentToClientAt || "",
+            decisionAt: lc.DecisionAt || "",
+            averageHours: calc.average.roundedTotalHours,
+            estimatedPrice: calc.average.estimatedPrice,
+            isLocalOnly: !state.currentProjectId
+        };
+        var idx = state.portfolio.findIndex(function (p) { return p.id === activeId; });
+        if (idx >= 0) state.portfolio[idx] = summaryObj;
+        else state.portfolio.unshift(summaryObj);
+    }
+
     async function loadDataverseProjects() {
         var xrm = DynamicsFitGap.getXrm();
         var res = await xrm.WebApi.retrieveMultipleRecords(
             "atos_projeto",
-            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000"
+            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente,atos_datadeinicio,atos_detalhesproposta,modifiedon&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000"
         );
         state.projects = res.entities || [];
-        var sel = document.getElementById("dataverseProjectSelect");
-        sel.innerHTML = "<option value=\"\">Selecionar projeto salvo no Dataverse...</option>";
-        state.projects.forEach(function (p) {
-            var id = String(p.atos_projetoid || "").replace(/[{}]/g, "").toLowerCase();
-            var o = document.createElement("option");
-            o.value = id;
-            o.textContent = (p.atos_nomedoprojeto || "Projeto") + (p.atos_cliente ? " — " + p.atos_cliente : "");
-            sel.appendChild(o);
-        });
+        state.portfolio = state.projects.map(parsePortfolioRowFromEntity);
 
         var formCtx = DynamicsFitGap.detectFormContext ? DynamicsFitGap.detectFormContext() : { id: "" };
         var initialId = formCtx.id || (state.projects.length ? String(state.projects[0].atos_projetoid || "").replace(/[{}]/g, "").toLowerCase() : "");
         if (initialId) {
-            sel.value = initialId;
             await loadProjectFromDataverse(initialId);
         } else {
-            setStatus("Nenhum projeto cadastrado ainda. Crie aqui ou clique em Abrir JSON.", false);
+            renderPortfolioAndLifecycle();
+            setStatus("Nenhum orçamento salvo ainda no Dataverse. Crie aqui ou clique em Abrir JSON.", false);
         }
     }
 
     async function loadProjectFromDataverse(projectId) {
         if (!projectId) return;
+        if (state.localDocsById[projectId]) {
+            state.currentProjectId = "";
+            state.doc = DynamicsFitGap.Engine.ensureProjectDefaults(JSON.parse(JSON.stringify(state.localDocsById[projectId])));
+            renderAll();
+            activatePage("page-overview");
+            setStatus("Orçamento '" + state.doc.Name + "' aberto da lista.", false);
+            return;
+        }
         setBusy(true);
-        setStatus("Carregando projeto do Dataverse...", false);
+        setStatus("Carregando orçamento do Dataverse...", false);
         try {
             var xrm = DynamicsFitGap.getXrm();
             var exported = await DynamicsFitGap.Engine.exportProjectToDesktopJson(xrm, projectId);
             state.currentProjectId = projectId;
             state.doc = DynamicsFitGap.Engine.ensureProjectDefaults(exported);
+            syncActiveDocIntoPortfolio();
             renderAll();
-            setStatus("Projeto '" + state.doc.Name + "' carregado do Dataverse.", false);
+            activatePage("page-overview");
+            setStatus("Orçamento '" + state.doc.Name + "' carregado do Dataverse.", false);
         } catch (err) {
-            setStatus("Erro ao carregar projeto: " + err.message, true);
+            setStatus("Erro ao carregar orçamento: " + err.message, true);
         } finally {
             setBusy(false);
         }
@@ -452,14 +667,15 @@ DynamicsFitGap.Studio = (function () {
     async function saveCurrentProject(saveAsNew) {
         if (state.busy) return;
         setBusy(true);
-        setStatus("Gravando projeto, requisitos, itens Fit-Gap, atividades e cronograma no Dataverse...", false);
+        setStatus("Gravando orçamento, fluxo comercial, requisitos, itens Fit-Gap e cronograma no Dataverse...", false);
         try {
             var xrm = DynamicsFitGap.getXrm();
             var targetId = saveAsNew ? "" : state.currentProjectId;
             var res = await DynamicsFitGap.Engine.importDesktopJsonToDataverse(xrm, state.doc, targetId);
             state.currentProjectId = res.projectId;
             await refreshProjectDropdownOnly(res.projectId);
-            setStatus("Salvo com sucesso no Dataverse (" + res.requirementCount + " requisito(s) e cronograma atualizado).", false);
+            renderPortfolioAndLifecycle();
+            setStatus("Salvo com sucesso no Dataverse (" + res.requirementCount + " requisito(s), funil e cronograma atualizados).", false);
         } catch (err) {
             setStatus("Falha ao salvar no Dataverse: " + err.message, true);
         } finally {
@@ -467,23 +683,15 @@ DynamicsFitGap.Studio = (function () {
         }
     }
 
-    async function refreshProjectDropdownOnly(selectedId) {
+    async function refreshProjectDropdownOnly(_selectedId) {
         var xrm = DynamicsFitGap.getXrm();
         var res = await xrm.WebApi.retrieveMultipleRecords(
             "atos_projeto",
-            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000"
+            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente,atos_datadeinicio,atos_detalhesproposta,modifiedon&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000"
         );
         state.projects = res.entities || [];
-        var sel = document.getElementById("dataverseProjectSelect");
-        sel.innerHTML = "<option value=\"\">Selecionar projeto salvo no Dataverse...</option>";
-        state.projects.forEach(function (p) {
-            var id = String(p.atos_projetoid || "").replace(/[{}]/g, "").toLowerCase();
-            var o = document.createElement("option");
-            o.value = id;
-            o.textContent = (p.atos_nomedoprojeto || "Projeto") + (p.atos_cliente ? " — " + p.atos_cliente : "");
-            if (id === selectedId) o.selected = true;
-            sel.appendChild(o);
-        });
+        state.portfolio = state.projects.map(parsePortfolioRowFromEntity);
+        syncActiveDocIntoPortfolio();
     }
 
     async function exportOfficialDocx(commercial) {
@@ -563,6 +771,8 @@ DynamicsFitGap.Studio = (function () {
         renderTeamMatrix(calc);
         renderScheduleViews(calc);
         renderPersonaInsight(calc);
+        syncActiveDocIntoPortfolio();
+        renderPortfolioAndLifecycle();
     }
 
     function renderPersonaInsight(calc) {
@@ -603,6 +813,25 @@ DynamicsFitGap.Studio = (function () {
     }
 
     function renderFitGapTables() {
+        var maxNum = state.doc.Requirements.reduce(function (m, r) {
+            var n = parseInt(String(r.Code || "").replace(/RQ-/i, ""), 10);
+            return Number.isFinite(n) && n > m ? n : m;
+        }, 0);
+        var nextReqInp = document.getElementById("newReqCodeInput");
+        if (nextReqInp) {
+            nextReqInp.value = "RQ-" + String(maxNum + 1).padStart(2, "0");
+        }
+        var newItemReqSel = document.getElementById("newItemReqSelect");
+        if (newItemReqSel) {
+            var prevVal = newItemReqSel.value;
+            newItemReqSel.innerHTML = state.doc.Requirements.map(function (r) {
+                return "<option value=\"" + escapeAttr(r.Code) + "\">" + escapeHtml(r.Code + " — " + (r.Name || "")) + "</option>";
+            }).join("");
+            if (prevVal && state.doc.Requirements.some(function (r) { return r.Code === prevVal; })) {
+                newItemReqSel.value = prevVal;
+            }
+        }
+
         var reqBody = document.getElementById("requirementsBody");
         reqBody.innerHTML = "";
         state.doc.Requirements.forEach(function (req, idx) {
@@ -669,7 +898,7 @@ DynamicsFitGap.Studio = (function () {
             var tr = document.createElement("tr");
             tr.innerHTML =
                 "<td><select class=\"cell-select\" data-it-req=\"" + idx + "\">" + reqOptions + "</select></td>" +
-                "<td><input class=\"cell-input\" data-it-desc=\"" + idx + "\" value=\"" + escapeAttr(it.Description) + "\"></td>" +
+                "<td><textarea class=\"cell-textarea\" rows=\"2\" data-it-desc=\"" + idx + "\">" + escapeHtml(it.Description) + "</textarea></td>" +
                 "<td><input class=\"cell-input\" list=\"d365PlatformsList\" data-it-feat=\"" + idx + "\" value=\"" + escapeAttr(it.PlatformOrFeature) + "\"></td>" +
                 "<td><select class=\"cell-select\" data-it-cat=\"" + idx + "\">" + catOptions + "</select></td>" +
                 "<td><select class=\"cell-select\" data-it-comp=\"" + idx + "\">" + compOptions + "</select></td>" +
@@ -1042,9 +1271,134 @@ DynamicsFitGap.Studio = (function () {
         return count;
     }
 
+    function stageBadgeClass(stage) {
+        var s = String(stage || "").toLowerCase();
+        if (s.indexOf("sdm") !== -1) return "stage-badge st-sdm";
+        if (s.indexOf("cliente") !== -1) return "stage-badge st-client";
+        if (s === "go") return "stage-badge st-go";
+        if (s === "no-go" || s === "nogo") return "stage-badge st-nogo";
+        return "stage-badge";
+    }
+
+    function renderPortfolioTable() {
+        var body = document.getElementById("portfolioListBody");
+        if (!body) return;
+        var q = String((document.getElementById("portfolioSearchInput") || {}).value || "").trim().toLowerCase();
+        var stFilter = String((document.getElementById("portfolioStageFilter") || {}).value || "").trim().toLowerCase();
+        var activeId = state.currentProjectId || "local-active";
+
+        var rows = state.portfolio.filter(function (item) {
+            if (stFilter && String(item.stage || "").toLowerCase() !== stFilter) return false;
+            if (!q) return true;
+            var hay = [item.proposalCode, item.name, item.client, item.sdmName, item.clientRecipientName, item.stage].join(" ").toLowerCase();
+            return hay.indexOf(q) !== -1;
+        });
+
+        if (!rows.length) {
+            body.innerHTML = "<tr><td colspan=\"10\" style=\"text-align:center;color:var(--muted);padding:18px;\">Nenhum orçamento encontrado para os filtros selecionados.</td></tr>";
+            return;
+        }
+
+        body.innerHTML = rows.map(function (it) {
+            var isCurrent = it.id === activeId;
+            var recStr = it.clientRecipientName
+                ? (escapeHtml(it.clientRecipientName) + (it.clientRecipientRole ? "<br><span style=\"font-size:11px;color:var(--muted);\">" + escapeHtml(it.clientRecipientRole) + "</span>" : ""))
+                : "<span style=\"color:var(--muted);\">Não informado</span>";
+            return "<tr style=\"" + (isCurrent ? "background:var(--sel-bg);" : "") + "\">" +
+                "<td style=\"font-weight:700;\">" + escapeHtml(it.proposalCode || "—") + "</td>" +
+                "<td style=\"font-weight:600;\">" + escapeHtml(it.name) + (isCurrent ? " <span class=\"stage-badge\" style=\"margin-left:6px;\">Ativo</span>" : "") + "</td>" +
+                "<td>" + escapeHtml(it.client || "—") + "</td>" +
+                "<td><span class=\"" + stageBadgeClass(it.stage) + "\">" + escapeHtml(it.stage || "Em Estimativa") + "</span></td>" +
+                "<td>" + (it.sdmName ? escapeHtml(it.sdmName) : "<span style=\"color:var(--muted);\">—</span>") + "</td>" +
+                "<td>" + recStr + "</td>" +
+                "<td>" + escapeHtml(it.sentToClientAt || "—") + "</td>" +
+                "<td class=\"num\">" + (it.averageHours > 0 ? fmtNum(it.averageHours, 1) + " h" : "—") + "</td>" +
+                "<td class=\"num\" style=\"font-weight:600;\">" + (it.estimatedPrice > 0 ? fmtMoney(it.estimatedPrice) : "—") + "</td>" +
+                "<td><button type=\"button\" class=\"btn primary\" style=\"height:28px;padding:0 12px;\" data-open-proj=\"" + escapeAttr(it.id) + "\">Abrir</button></td>" +
+                "</tr>";
+        }).join("");
+
+        Array.from(body.querySelectorAll("[data-open-proj]")).forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                loadProjectFromDataverse(btn.getAttribute("data-open-proj"));
+            });
+        });
+    }
+
+    function renderPortfolioAndLifecycle() {
+        var lc = state.doc.Lifecycle || DynamicsFitGap.Engine.normalizeLifecycle({}, state.doc.ScheduleStartDate);
+        var pill = document.getElementById("activeStagePill");
+        if (pill) {
+            pill.className = stageBadgeClass(lc.Stage);
+            pill.textContent = lc.Stage;
+        }
+
+        Array.from(document.querySelectorAll("[data-stage-btn]")).forEach(function (btn) {
+            btn.classList.toggle("active", btn.getAttribute("data-stage-btn") === lc.Stage);
+        });
+
+        var setVal = function (id, val) {
+            var el = document.getElementById(id);
+            if (el && document.activeElement !== el) el.value = val || "";
+        };
+        setVal("lcEstStartInput", lc.EstimationStartedAt);
+        setVal("lcSdmNameInput", lc.SdmName);
+        setVal("lcSentSdmInput", lc.SentToSdmAt);
+        setVal("lcClientRecNameInput", lc.ClientRecipientName);
+        setVal("lcClientRecRoleInput", lc.ClientRecipientRole);
+        setVal("lcClientRecEmailInput", lc.ClientRecipientEmail);
+        setVal("lcSentClientInput", lc.SentToClientAt);
+        setVal("lcDecisionDateInput", lc.DecisionAt);
+        setVal("lcDecisionNotesInput", lc.DecisionNotes);
+
+        var funnel = DynamicsFitGap.Engine.computePortfolioFunnel(state.portfolio);
+        var kpiHost = document.getElementById("funnelKpiRow");
+        if (kpiHost) {
+            kpiHost.innerHTML =
+                "<div class=\"kpi-card\"><div class=\"kpi-title\">Orçamentos na Carteira</div><div class=\"kpi-val\">" + funnel.totalCount + "</div><div class=\"kpi-sub\">" + fmtNum(funnel.totalHours, 1) + " h • " + fmtMoney(funnel.totalValue) + "</div></div>" +
+                "<div class=\"kpi-card\"><div class=\"kpi-title\">Com Cliente (Aguardando)</div><div class=\"kpi-val\">" + funnel.waitingClientCount + "</div><div class=\"kpi-sub\">" + fmtMoney(funnel.waitingClientValue) + "</div></div>" +
+                "<div class=\"kpi-card\" style=\"border-top-color:#15803d;\"><div class=\"kpi-title\">Aprovados (GO)</div><div class=\"kpi-val\" style=\"color:#15803d;\">" + funnel.goCount + "</div><div class=\"kpi-sub\">" + fmtMoney(funnel.goValue) + "</div></div>" +
+                "<div class=\"kpi-card\"><div class=\"kpi-title\">Conversão GO / Decididos</div><div class=\"kpi-val\">" + fmtNum(funnel.conversionRatePercent, 1) + "%</div><div class=\"kpi-sub\">No-Go: " + funnel.noGoCount + " (" + fmtMoney(funnel.noGoValue) + ")</div></div>";
+        }
+
+        var barsHost = document.getElementById("funnelBarsHost");
+        if (barsHost) {
+            var maxCount = Math.max(1, funnel.stages.reduce(function (m, s) { return Math.max(m, s.count); }, 0));
+            barsHost.innerHTML = funnel.stages.map(function (st) {
+                var pctW = st.count > 0 ? Math.max(8, Math.round((st.count / maxCount) * 100)) : 0;
+                var fillStyle = st.stage === "Go"
+                    ? "background:#16a34a;"
+                    : (st.stage === "No-Go" ? "background:#dc2626;" : (st.stage === "Enviada ao Cliente" ? "background:#0284c7;" : ""));
+                return "<div class=\"funnel-row\">" +
+                    "<div><span class=\"" + stageBadgeClass(st.stage) + "\">" + escapeHtml(st.stage) + "</span></div>" +
+                    "<div class=\"funnel-track\"><div class=\"funnel-fill\" style=\"width:" + pctW + "%;" + fillStyle + "\"></div></div>" +
+                    "<div class=\"num\" style=\"font-size:12.5px;\"><strong>" + st.count + "</strong> orç. • " + fmtNum(st.hours, 1) + " h • <strong>" + fmtMoney(st.value) + "</strong></div>" +
+                    "</div>";
+            }).join("");
+        }
+
+        renderPortfolioTable();
+        renderNaturalSearch();
+    }
+
+    function renderNaturalSearch() {
+        var ans = DynamicsFitGap.Engine.answerNaturalQuery(state.lastNlqQuery, state.portfolio, state.doc);
+        var banner = document.getElementById("nlqAnswerBanner");
+        var head = document.getElementById("nlqResultHead");
+        var body = document.getElementById("nlqResultBody");
+        if (!banner || !head || !body) return;
+        banner.innerHTML = "<strong>Pergunta:</strong> " + escapeHtml(state.lastNlqQuery) + "<br><strong>Resposta:</strong> " + escapeHtml(ans.answerText);
+        head.innerHTML = "<tr>" + (ans.headers || []).map(function (h) { return "<th>" + escapeHtml(h) + "</th>"; }).join("") + "</tr>";
+        body.innerHTML = (ans.rows || []).length
+            ? ans.rows.map(function (r) {
+                return "<tr>" + r.columns.map(function (c) { return "<td>" + escapeHtml(c) + "</td>"; }).join("") + "</tr>";
+            }).join("")
+            : "<tr><td colspan=\"" + Math.max(1, (ans.headers || []).length) + "\" style=\"text-align:center;color:var(--muted);\">Nenhum registro correspondente.</td></tr>";
+    }
+
     function setBusy(b) {
         state.busy = b;
-        ["btnNew", "btnLoadMarketing", "btnOpenJson", "btnSaveDataverse", "btnSaveAsNew", "btnExportJson", "btnExportTechDocx", "btnExportCommDocx"].forEach(function (id) {
+        ["btnOpenPortfolioList", "btnNew", "btnOpenJson", "btnSaveDataverse", "btnSaveAsNew", "btnExportJson", "btnExportTechDocx", "btnExportCommDocx"].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.disabled = b;
         });

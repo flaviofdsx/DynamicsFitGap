@@ -30,7 +30,6 @@ DynamicsFitGap.Studio = (function () {
         localDocsById: {},
         doc: null,
         busy: false,
-        activePersona: "especialista-power-platform",
         lastNlqQuery: "Qual o resumo geral do funil de orçamentos?"
     };
 
@@ -171,16 +170,6 @@ DynamicsFitGap.Studio = (function () {
                 return "<option value=\"" + escapeAttr(p) + "\"></option>";
             }).join("");
         }
-
-        Array.from(document.querySelectorAll("[data-persona]")).forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                state.activePersona = btn.getAttribute("data-persona");
-                Array.from(document.querySelectorAll("[data-persona]")).forEach(function (b) {
-                    b.classList.toggle("active", b === btn);
-                });
-                renderSummaryAndSchedule();
-            });
-        });
     }
 
     function buildProposalEditors() {
@@ -770,46 +759,8 @@ DynamicsFitGap.Studio = (function () {
 
         renderTeamMatrix(calc);
         renderScheduleViews(calc);
-        renderPersonaInsight(calc);
         syncActiveDocIntoPortfolio();
         renderPortfolioAndLifecycle();
-    }
-
-    function renderPersonaInsight(calc) {
-        var bar = document.getElementById("personaInsightBar");
-        if (!bar) return;
-        var items = state.doc.Items || [];
-        var fitCount = items.filter(function (i) {
-            var c = String(i.Category || "").toLowerCase();
-            return c === "recursos padrão" || c === "configuração";
-        }).length;
-        var gapCount = Math.max(0, items.length - fitCount);
-
-        if (state.activePersona === "analista-testes-fitgap") {
-            var qaHrs = (calc.average.activityHours["Testes"] || 0) + (calc.average.activityHours["Homologação"] || 0);
-            bar.innerHTML =
-                "<strong>Parecer — Analista de Testes • Especialista Fit-Gap (Dynamics 365 &amp; Power Platform):</strong> " +
-                items.length + " item(ns) avaliados (" + fitCount + " Fit nativo / " + gapCount + " Gap customizado) • " +
-                "Esforço QA + Homologação: <strong>" + fmtNum(qaHrs, 1) + " h</strong> • " +
-                "Faixa total com segurança (" + fmtNum(state.doc.Settings.SafetyCoefficient * 100, 0) + "%): <strong>" +
-                fmtNum(calc.optimistic.roundedTotalHours, 1) + " h → " + fmtNum(calc.pessimistic.roundedTotalHours, 1) + " h</strong>.";
-        } else if (state.activePersona === "key-user-fitgap") {
-            var uatHrs = calc.average.activityHours["Homologação"] || 0;
-            var customSecs = ["Objective", "Scope", "OutOfScope", "Assumptions", "Responsibilities", "Deliverables", "Risks"]
-                .filter(function (k) { return state.doc.ProposalDetails && state.doc.ProposalDetails["UseDefault" + k] === false; }).length;
-            bar.innerHTML =
-                "<strong>Parecer — Key User (Cadastro via Planilha/Proposta &amp; Validação no Canvas App):</strong> " +
-                "Proposta <strong>" + escapeHtml(state.doc.ProposalCode || "—") + "</strong> (" + escapeHtml(state.doc.Client || "Cliente") + ") • " +
-                state.doc.Requirements.length + " RQ(s) e " + items.length + " item(ns) Fit-Gap importados (" + customSecs + "/7 seções da proposta preenchidas) • " +
-                "Homologação de negócio: <strong>" + fmtNum(uatHrs, 1) + " h</strong> • Pronto para validação no Canvas App.";
-        } else {
-            var archDevHrs = (calc.average.activityHours["Arquitetura"] || 0) + (calc.average.activityHours["Funcional"] || 0) + (calc.average.activityHours["Desenvolvimento"] || 0);
-            bar.innerHTML =
-                "<strong>Parecer — Especialista em Power Platform (Dynamics 365 &amp; Power Platform):</strong> " +
-                state.doc.Requirements.length + " requisito(s) mapeado(s) no ecossistema Microsoft Dynamics 365 &amp; Power Platform (" +
-                fitCount + " Fit / " + gapCount + " extensões Model-Driven, Canvas, Dataverse, Power Automate e Plugins) • " +
-                "Arquitetura + Construção direta: <strong>" + fmtNum(archDevHrs, 1) + " h</strong>.";
-        }
     }
 
     function renderFitGapTables() {

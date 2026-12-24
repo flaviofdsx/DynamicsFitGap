@@ -20,7 +20,7 @@ Substitui seletores apertados ou botões soltos na barra superior por uma **list
 
 Apresenta a fotografia consolidada do orçamento ativo:
 
-- **Cabeçalho da proposta e seletor das 3 Personas:** alterna o parecer contextual entre *Especialista em Power Platform*, *Analista de Testes Fit-Gap* e *Key User*.
+- **Cabeçalho da proposta:** identificação limpa de Projeto, Cliente e Código da Proposta com foco exclusivo em Dynamics 365 & Power Platform.
 - **3 Cartões Executivos (`Otimista`, `Média` e `Pessimista`):** horas totais arredondadas em múltiplos de `0,5 h` e preço final estimado com impostos, margem, adicional e coeficiente de segurança.
 - **Quadro Esforço e Custo por Atividade:** detalha as 9 atividades oficiais (`Análise`, `Funcional`, `Desenvolvimento`, `Testes`, `Homologação`, `Documentação`, `Arquitetura`, `Gerenciamento do projeto` e `Instalação`) mais a linha de `Coeficiente de segurança` e `TOTAL FINAL (arredondado)`.
 - **Quadro Esforço Direto por Requisito:** soma direta por `RQ-01`, `RQ-02`, ..., facilitando a conferência com a planilha de estimativa.

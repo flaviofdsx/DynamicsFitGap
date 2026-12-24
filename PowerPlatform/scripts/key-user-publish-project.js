@@ -198,8 +198,7 @@ function buildAppFxYaml(activeDoc, portfolioList, engine) {
     BackEnabled: =true
     OnStart: |-
         =Set(varTab, "OVERVIEW");
-        Set(varPersona, "KEY_USER");
-        Set(varStatus, "Key User: Orçamento ativo carregado. Acesse '00 Orçamentos' para selecionar qualquer projeto da carteira.");
+        Set(varStatus, "Orçamento ativo carregado. Acesse '00 Orçamentos' para selecionar qualquer projeto da carteira.");
         Set(varActiveProjectKey, ${fxStr(activeKey)});
         Set(varProjName, ${fxStr(activeDoc.Name)});
         Set(varClientName, ${fxStr(activeDoc.Client)});

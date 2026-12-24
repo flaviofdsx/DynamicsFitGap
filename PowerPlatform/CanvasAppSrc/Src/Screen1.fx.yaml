@@ -421,74 +421,8 @@
         Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
         X: =270
         Y: =56
-        Width: =416
+        Width: =680
         Height: =24
-
-    btnPersonaPowerPlatform As button:
-        Text: ="1 • Especialista Power Platform"
-        Fill: =If(varPersona = "POWER_PLATFORM", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
-        HoverFill: =RGBA(127, 53, 253, 1)
-        Color: =If(varPersona = "POWER_PLATFORM", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
-        HoverColor: =RGBA(255, 255, 255, 1)
-        BorderThickness: =0
-        RadiusTopLeft: =12
-        RadiusTopRight: =12
-        RadiusBottomLeft: =12
-        RadiusBottomRight: =12
-        Size: =8.5
-        FontWeight: =FontWeight.Semibold
-        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
-        OnSelect: |-
-            =Set(varPersona, "POWER_PLATFORM");
-            Set(varStatus, "Persona ativa: Especialista em Power Platform — arquitetura Dynamics 365 & Power Platform.")
-        X: =694
-        Y: =55
-        Width: =204
-        Height: =25
-
-    btnPersonaQaFitGap As button:
-        Text: ="2 • Analista Testes Fit-Gap"
-        Fill: =If(varPersona = "QA_FITGAP", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
-        HoverFill: =RGBA(127, 53, 253, 1)
-        Color: =If(varPersona = "QA_FITGAP", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
-        HoverColor: =RGBA(255, 255, 255, 1)
-        BorderThickness: =0
-        RadiusTopLeft: =12
-        RadiusTopRight: =12
-        RadiusBottomLeft: =12
-        RadiusBottomRight: =12
-        Size: =8.5
-        FontWeight: =FontWeight.Semibold
-        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
-        OnSelect: |-
-            =Set(varPersona, "QA_FITGAP");
-            Set(varStatus, "Persona ativa: Analista de Testes • Especialista Fit-Gap — estimativa e QA Dynamics 365.")
-        X: =904
-        Y: =55
-        Width: =210
-        Height: =25
-
-    btnPersonaKeyUser As button:
-        Text: ="3 • Key User (Validação)"
-        Fill: =If(varPersona = "KEY_USER", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
-        HoverFill: =RGBA(127, 53, 253, 1)
-        Color: =If(varPersona = "KEY_USER", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
-        HoverColor: =RGBA(255, 255, 255, 1)
-        BorderThickness: =0
-        RadiusTopLeft: =12
-        RadiusTopRight: =12
-        RadiusBottomLeft: =12
-        RadiusBottomRight: =12
-        Size: =8.5
-        FontWeight: =FontWeight.Semibold
-        Visible: =varTab <> "PORTFOLIO" && varTab <> "NLQ"
-        OnSelect: |-
-            =Set(varPersona, "KEY_USER");
-            Set(varStatus, "Persona ativa: Key User — conferência funcional do orçamento cadastrado a partir da planilha e proposta.")
-        X: =1120
-        Y: =55
-        Width: =214
-        Height: =25
 
     lblHdrProj As label:
         Text: ="Projeto"
@@ -773,14 +707,6 @@
                                 adjCostAvg: baseCostAvg * (1 + varSafetyPct / 100) * (1 + varAdditionalPct / 100)
                             },
                             "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
-                            "<div style='background:#f4f1fa;border:1px solid #d7c8ef;border-left:4px solid #5a179a;border-radius:4px;padding:8px 12px;margin-bottom:10px;font-size:12px;'>" &
-                            If(
-                                varPersona = "KEY_USER",
-                                "<b style='color:#25084a;'>Parecer — Key User (Cadastro via Planilha/Proposta &amp; Validação no Canvas App):</b> Proposta <b>" & varProposalCode & "</b> (" & varClientName & ") • Etapa: <b>" & Coalesce(varStage, "Em Estimativa") & "</b> • " & CountRows(colRequirements) & " RQ(s) e " & CountRows(colItems) & " item(ns) Fit-Gap • Homologação: <b>" & Text(dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Homologação").Coeff, 0.1), "0.0", "pt-BR") & " h</b>.",
-                                varPersona = "QA_FITGAP",
-                                "<b style='color:#25084a;'>Parecer — Analista de Testes • Especialista Fit-Gap:</b> " & CountRows(colItems) & " item(ns) avaliados em Dynamics 365 &amp; Power Platform • Faixa total com segurança (" & Text(varSafetyPct) & "%): <b>" & Substitute(Text(totOpt, "0.0"), ".", ",") & " h → " & Substitute(Text(totPess, "0.0"), ".", ",") & " h</b>.",
-                                "<b style='color:#25084a;'>Parecer — Especialista em Power Platform:</b> " & CountRows(colRequirements) & " requisito(s) mapeado(s) no ecossistema Microsoft Dynamics 365 &amp; Power Platform • Arquitetura + Construção direta: <b>" & Text(fAvg + dAvg + dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Arquitetura").Coeff, 0.15), "0.0", "pt-BR") & " h</b>."
-                            ) & "</div>" &
                             "<div style='display:flex;gap:14px;margin-bottom:14px;'>" &
                             "<div style='flex:1;background:#ffffff;border:1px solid #e6dfef;border-top:4px solid #5a179a;padding:14px 18px;'>" &
                             "<div style='font-size:11.5px;font-weight:700;color:#696274;'>OTIMISTA</div>" &
@@ -1339,12 +1265,12 @@
         Width: =1094
         Height: =324
 
-    htmlProposalKeyUserReview As htmlViewer:
+    htmlProposalSectionsReview As htmlViewer:
         Visible: =varTab = "PROPOSAL" && IsBlank(varJsonPayload)
         HtmlText: |-
             ="<div style='font-family:Segoe UI,Arial,sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#16121f;'>" &
             "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
-            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Premissas (importadas pelo Key User)</div>" &
+            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Premissas e Condições</div>" &
             "<div style='font-size:11.5px;line-height:1.45;'>" & Coalesce(varAssumptions, "Conforme parâmetros do projeto.") & "</div></div>" &
             "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
             "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Responsabilidades &amp; Validade (" & Text(Coalesce(varValidityDays, 30)) & " dias)</div>" &

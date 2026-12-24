@@ -14,8 +14,8 @@ Bem-vindo à documentação oficial do **Dynamics FitGap Studio**, plataforma un
    - Matriz de complexidade, coeficientes derivados, cálculo dos cenários **Otimista / Média / Pessimista**, arredondamento de meia hora, formação de preço e **Tabela Oficial de Custos de Profissionais (`ARC05`, `ARC06`, `AD02`..`AD05`, `PM04`..`PM06`)**.
 3. **[Fluxo Comercial (SDM / Cliente / Go-NoGo), Funil e Busca Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)**
    - Governança da proposta após a estimativa, rastreamento do **Service Delivery Manager (SDM)** e da **pessoa que recebe a proposta no cliente**, métricas de conversão do funil e exemplos de consultas em português.
-4. **[Arquitetura Multicanal e as 3 Personas Oficiais](Arquitetura-e-Personas.md)**
-   - Paridade entre **Windows Desktop (.NET 10)**, **Model-Driven App / Studio Web (`atos_FitGapStudio.html`)** e **Canvas App**, modelo de dados Dataverse, Plug-in C# de servidor e atuação integrada das personas **Especialista Power Platform**, **Analista de Testes Fit-Gap** e **Key User**.
+4. **[Arquitetura Multicanal e Subagentes da Sessão](Arquitetura-e-Personas.md)**
+   - Paridade entre **Windows Desktop (.NET 10)**, **Model-Driven App / Studio Web (`atos_FitGapStudio.html`)** e **Canvas App**, modelo de dados Dataverse, Plug-in C# de servidor e atuação nos bastidores dos subagentes **Especialista Power Platform**, **Analista de Testes Fit-Gap** e **Key User** (fora da interface dos aplicativos).
 
 ---
 

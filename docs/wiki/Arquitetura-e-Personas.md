@@ -1,16 +1,16 @@
-# Arquitetura Multicanal e as 3 Personas Oficiais
+# Arquitetura Multicanal e Subagentes da Sessão
 
 ## 1. Visão Arquitetural Unificada
 
 ```mermaid
 flowchart TD
-    subgraph Personas["3 Personas Oficiais (.agents/skills & Seletor nos Apps)"]
-        P1["1 • Especialista em Power Platform"]
-        P2["2 • Analista de Testes • Fit-Gap"]
-        P3["3 • Key User (Planilha .xlsx + Proposta .docx)"]
+    subgraph Subagents["Subagentes da Sessão (.agents/agents — Fora da Interface do App)"]
+        P1["Especialista em Power Platform"]
+        P2["Analista de Testes • Fit-Gap"]
+        P3["Key User (Planilha .xlsx + Proposta .docx)"]
     end
 
-    subgraph Apps["3 Edições com Paridade Visual Semantix AI"]
+    subgraph Apps["3 Edições Limpas com Paridade Visual Semantix AI"]
         W["Aplicativo Windows Desktop (.NET 10 / WinForms)"]
         M["Model-Driven App (FitGap Admin + atos_FitGapStudio.html)"]
         C["Canvas App (Dynamics FitGap Studio - Canvas)"]
@@ -23,8 +23,8 @@ flowchart TD
 
     P3 -->|"key-user-publish-project.js"| DV
     P3 -->|"Sincroniza colPortfolio + Perfis"| C
-    P1 --> Apps
-    P2 --> Apps
+    P1 -.->|"Arquitetura & Revisão"| Apps
+    P2 -.->|"Auditoria Matemática & Testes"| Apps
     W <-->|"JSON Schema v5"| DV
     M <-->|"OData v9.2 / Xrm.WebApi"| DV
     DV --> PL
@@ -32,7 +32,9 @@ flowchart TD
 
 ---
 
-## 2. As 3 Personas Oficiais Obrigatórias
+## 2. Subagentes da Sessão (Exclusivos de Engenharia e Automação)
+
+> **Importante:** As 3 personas abaixo são **subagentes da sessão do Antigravity** para apoiar o desenvolvimento, os testes e a carga automatizada de dados — elas **não aparecem na interface do usuário** em nenhuma das edições do aplicativo.
 
 | Persona | Identificador / Skill | Papel no Ciclo de Vida |
 |---|---|---|

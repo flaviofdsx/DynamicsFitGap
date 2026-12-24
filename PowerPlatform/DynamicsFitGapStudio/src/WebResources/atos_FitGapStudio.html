@@ -245,33 +245,7 @@
             letter-spacing: 0.3px;
         }
 
-        .persona-switch {
-            display: inline-flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        .persona-pill {
-            height: 28px;
-            padding: 0 11px;
-            border-radius: 999px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--deep);
-            font: inherit;
-            font-size: 11.5px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.15s, color 0.15s, border-color 0.15s;
-        }
-
-        .persona-pill.active {
-            background: var(--brand);
-            border-color: var(--brand);
-            color: #fff;
-        }
-
-        .persona-insight {
+        .nlq-answer-banner {
             margin-top: 9px;
             padding: 7px 12px;
             border-radius: 4px;
@@ -730,11 +704,6 @@
                         <span>CONFIGURAÇÃO DA PROPOSTA</span>
                         <span class="tech-badge">Tecnologia Fit-Gap: Dynamics 365 &amp; Power Platform</span>
                     </div>
-                    <div class="persona-switch" id="personaSwitch">
-                        <button type="button" class="persona-pill active" data-persona="especialista-power-platform">Persona 1: Especialista em Power Platform</button>
-                        <button type="button" class="persona-pill" data-persona="analista-testes-fitgap">Persona 2: Analista de Testes • Fit-Gap</button>
-                        <button type="button" class="persona-pill" data-persona="key-user-fitgap">Persona 3: Key User</button>
-                    </div>
                 </div>
                 <div class="proposal-header-grid">
                     <label for="projectNameInput">Projeto</label>
@@ -744,7 +713,6 @@
                     <label for="proposalCodeInput">Proposta</label>
                     <input id="proposalCodeInput" class="input-box" type="text" placeholder="Código (ex.: AOD1922.26)">
                 </div>
-                <div id="personaInsightBar" class="persona-insight"></div>
             </section>
             <datalist id="d365PlatformsList"></datalist>
 
@@ -1215,7 +1183,7 @@
                 </div>
 
                 <div class="group-card">
-                    <div id="nlqAnswerBanner" class="persona-insight" style="margin-bottom:12px;font-size:13px;"></div>
+                    <div id="nlqAnswerBanner" class="nlq-answer-banner" style="margin-bottom:12px;font-size:13px;"></div>
                     <div class="table-wrap">
                         <table class="studio-grid">
                             <thead id="nlqResultHead"></thead>

@@ -60,24 +60,6 @@ DynamicsFitGap.Engine = (function () {
         "Copilot Studio"
     ];
 
-    var PERSONAS = [
-        {
-            id: "especialista-power-platform",
-            title: "Especialista em Power Platform",
-            role: "Arquitetura & Solução Fit-Gap (Dynamics 365 e Power Platform)"
-        },
-        {
-            id: "analista-testes-fitgap",
-            title: "Analista de Testes • Especialista Fit-Gap",
-            role: "Estimativas Fit-Gap, Homologação e Qualidade de Propostas (Dynamics 365 e Power Platform)"
-        },
-        {
-            id: "key-user-fitgap",
-            title: "Key User • Cadastro & Validação",
-            role: "Criação de Projetos via Planilha/Proposta Técnica & Validação Funcional no Canvas App"
-        }
-    ];
-
     var DEFAULT_PROFILES = [
         { name: "Junior AD02", hourlyRate: 44.15, parallelCapacity: 1, dailyHours: 8 },
         { name: "Pleno AD03", hourlyRate: 65.32, parallelCapacity: 1, dailyHours: 8 },
@@ -1906,7 +1888,6 @@ DynamicsFitGap.Engine = (function () {
         CATEGORIES: CATEGORIES,
         COMPLEXITIES: COMPLEXITIES,
         PLATFORMS: PLATFORMS,
-        PERSONAS: PERSONAS,
         LIFECYCLE_STAGES: LIFECYCLE_STAGES,
         DEFAULT_ACTIVITIES: DEFAULT_ACTIVITIES,
         DEFAULT_PROFILES: DEFAULT_PROFILES,

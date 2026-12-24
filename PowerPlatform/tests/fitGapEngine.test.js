@@ -268,18 +268,16 @@ test("buildDesktopJsonFromBundle preserves custom activity coefficients without 
     assert.equal(instAsg.ProfessionalProfile, "Analista 1 PL");
 });
 
-test("PERSONAS includes all 3 official personas including key-user-fitgap and normalizes RQ codes", () => {
-    const personaIds = Array.from(engine.PERSONAS, (p) => p.id);
-    assert.deepEqual(personaIds, [
-        "especialista-power-platform",
-        "analista-testes-fitgap",
-        "key-user-fitgap"
-    ]);
+test("PLATFORMS enforces Microsoft Dynamics 365 & Power Platform ecosystem without exposing personas in the app engine", () => {
+    assert.equal(engine.PERSONAS, undefined);
+    assert.ok(engine.PLATFORMS.includes("Dynamics 365 & Power Platform"));
+    assert.ok(engine.PLATFORMS.includes("Microsoft Dataverse"));
+    assert.ok(engine.PLATFORMS.includes("Power Apps (Canvas)"));
     const { normalizeRqCode, sanitizeDocumentForKeyUser } = require("../scripts/key-user-publish-project.js");
     assert.equal(normalizeRqCode("RQ-3"), "RQ-03");
     assert.equal(normalizeRqCode("rq 1"), "RQ-01");
     const sanitized = sanitizeDocumentForKeyUser({
-        Name: "Teste Key User",
+        Name: "Teste Sanitização",
         Requirements: [{ Code: "RQ-3", Name: "Cancelar IC" }],
         Items: [{ RequirementCode: "RQ-3", Description: "Grid button", PlatformOrFeature: "ERP Externo", Category: "Desenvolvimento", Complexity: "Complexa" }]
     }, engine);

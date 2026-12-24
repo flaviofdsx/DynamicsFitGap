@@ -235,27 +235,6 @@ public sealed class MainForm : Form
             AutoSize = true,
             Margin = new Padding(0, 2, 16, 0)
         });
-        var personaCombo = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 310,
-            Font = new Font("Segoe UI Semibold", 9F),
-            Margin = new Padding(0, 0, 8, 0)
-        };
-        personaCombo.Items.Add("Persona: Especialista em Power Platform");
-        personaCombo.Items.Add("Persona: Analista de Testes • Especialista Fit-Gap");
-        personaCombo.Items.Add("Persona: Key User • Cadastro & Validação");
-        personaCombo.SelectedIndex = 0;
-        personaCombo.SelectedIndexChanged += (_, _) =>
-        {
-            SetStatus(personaCombo.SelectedIndex switch
-            {
-                0 => "Persona ativa: Especialista em Power Platform — arquitetura e solução Fit-Gap em Dynamics 365 e Power Platform.",
-                1 => "Persona ativa: Analista de Testes • Especialista Fit-Gap — validação de estimativas, homologação e propostas Dynamics 365.",
-                _ => "Persona ativa: Key User — criação de projetos a partir de planilha/proposta técnica e validação funcional no Canvas App."
-            });
-        };
-        topBar.Controls.Add(personaCombo);
         header.Controls.Add(topBar, 0, 0);
         header.SetColumnSpan(topBar, 6);
 

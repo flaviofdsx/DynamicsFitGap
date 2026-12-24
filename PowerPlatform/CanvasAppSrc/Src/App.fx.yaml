@@ -2,8 +2,7 @@ App As appinfo:
     BackEnabled: =true
     OnStart: |-
         =Set(varTab, "OVERVIEW");
-        Set(varPersona, "KEY_USER");
-        Set(varStatus, "Key User: Orçamento ativo carregado. Acesse '00 Orçamentos' para selecionar qualquer projeto da carteira.");
+        Set(varStatus, "Orçamento ativo carregado. Acesse '00 Orçamentos' para selecionar qualquer projeto da carteira.");
         Set(varActiveProjectKey, "AODXXXX.26");
         Set(varProjName, "Processo de Automações – Vendas Exportação (Phoenix)");
         Set(varClientName, "Volkswagen do Brasil");

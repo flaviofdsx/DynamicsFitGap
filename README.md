@@ -6,7 +6,7 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 - [Guia de Uso e Navegação pelas 9 Abas (`00` a `08`)](docs/wiki/Guia-de-Uso-e-Abas.md)
 - [Metodologia Fit-Gap, Fórmulas e Custos Oficiais Semantix (`ARC / AD / PM`)](docs/wiki/Metodologia-FitGap-e-Custos.md)
 - [Fluxo Comercial (SDM / Cliente / Go-NoGo), Funil e Busca Natural](docs/wiki/Fluxo-Comercial-Funil-e-Busca-Natural.md)
-- [Arquitetura Multicanal e as 3 Personas Oficiais](docs/wiki/Arquitetura-e-Personas.md)
+- [Arquitetura Multicanal e Subagentes da Sessão](docs/wiki/Arquitetura-e-Personas.md)
 
 ---
 
@@ -32,12 +32,13 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 
 ---
 
-## Personas Especialistas e Tecnologia Padrão Fit-Gap
+## Subagentes de Engenharia e Operação (Fora da Interface do Aplicativo)
 
 - **Tecnologia da Fit-Gap**: sempre **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Microsoft Dataverse`, `Power Pages`, `Power BI` e `Copilot Studio`).
-- **Persona 1 — Especialista em Power Platform** (`.agents/skills/especialista-power-platform`): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e alocação por requisito.
-- **Persona 2 — Analista de Testes • Especialista Fit-Gap** (`.agents/skills/analista-testes-fitgap`): estimativas Otimista/Média/Pessimista, homologação, testes e conformidade das propostas Semantix.
-- **Persona 3 — Key User** (`.agents/skills/key-user-fitgap` e `PowerPlatform/scripts/key-user-publish-project.js`): toda vez que uma planilha de estimativa (`.xlsx`) e uma proposta técnica (`.docx`/`.pdf`) são enviadas, cadastra o orçamento completo no FitGap Studio (Dataverse) e publica na carteira do Canvas App para validação funcional pelo usuário.
+- As 3 personas atuam **exclusivamente como subagentes da sessão de engenharia/operação** (`.agents/agents/` e `.agents/skills/`), nunca dentro da interface do aplicativo:
+  - **Subagente 1 — Especialista em Power Platform** (`especialista-power-platform`): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e revisão de pacotes.
+  - **Subagente 2 — Analista de Testes • Especialista Fit-Gap** (`analista-testes-fitgap`): auditoria matemática Otimista/Média/Pessimista, testes automatizados e conformidade das propostas Semantix.
+  - **Subagente 3 — Key User** (`key-user-fitgap` e `PowerPlatform/scripts/key-user-publish-project.js`): extrai planilhas (`.xlsx`) e propostas técnicas (`.docx`/`.pdf`), grava no Dataverse e publica na carteira do Canvas App.
 
 ---
 
@@ -59,7 +60,7 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 
 ## Edições e Execução
 
-| Recurso | Windows Desktop | Power Platform (`v2.1.0` — Model-Driven & Canvas) |
+| Recurso | Windows Desktop | Power Platform (`v2.1.1` — Model-Driven & Canvas) |
 |---|---|---|
 | Execução | Aplicativo Windows com .NET 10 | Solução Dataverse (`FitGap Admin` + `Dynamics FitGap Studio Canvas`) |
 | Abas do Studio | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` em ambos os apps |

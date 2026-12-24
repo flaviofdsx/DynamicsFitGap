@@ -189,7 +189,64 @@
             Set(varStatus, "Novo projeto criado.")
         X: =254
         Y: =10
-        Width: =74
+        Width: =68
+        Height: =32
+
+    btnTopLoadVwco As button:
+        Text: ="Projeto AOD1922.26"
+        Fill: =RGBA(255, 255, 255, 1)
+        HoverFill: =RGBA(244, 241, 250, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =9.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: |-
+            =Set(varProjName, "ONE Dynamics - Vendas Domésticas - Cancelamento de IC (RR24368649)");
+            Set(varClientName, "VWCO");
+            Set(varProposalCode, "AOD1922.26");
+            Set(varSafetyPct, 40);
+            Set(varMarginPct, 35);
+            Set(varAdditionalPct, 5);
+            Set(varTaxPct, 11.05);
+            ClearCollect(
+                colActivityDefs,
+                { Order: 1, Name: "Análise", Coeff: 0.15, Profile: "Analista SR", Rate: 115.68, Kind: "DERIVED" },
+                { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Analista SR", Rate: 115.68, Kind: "FUNC" },
+                { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DEV" },
+                { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
+                { Order: 5, Name: "Homologação", Coeff: 0.10, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
+                { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
+                { Order: 7, Name: "Arquitetura", Coeff: 0.15, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
+                { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "PM", Rate: 127.79, Kind: "DERIVED" },
+                { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Analista 1 PL", Rate: 82.91, Kind: "INST" }
+            );
+            ClearCollect(
+                colRequirements,
+                { Code: "RQ-01", Title: "IC pertence à equipe responsável" },
+                { Code: "RQ-02", Title: "Permissões das equipes" },
+                { Code: "RQ-03", Title: "Botão Cancelar IC no formulário e na lista principal" },
+                { Code: "RQ-04", Title: "Reativação de IC cancelada" }
+            );
+            ClearCollect(
+                colItems,
+                { ReqCode: "RQ-01", Description: "Criar campo Equipe de Origem na tabela Intenção de Compra e incluir em preImageIC", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+                { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultorRegional em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+                { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioAtualizacaoBpf na regressão para Rascunho em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+                { ReqCode: "RQ-02", Description: "Ajustar Direito de Acesso de Equipe Dealers (Gravar nível Usuário) e membros da equipe [IC] - Analista csp", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+                { ReqCode: "RQ-03", Description: "Ajustar habilitarBotaoCancelarIC e handleButtonCancelarIC no formulário em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
+                { ReqCode: "RQ-03", Description: "Criar botão Cancelar IC na lista principal (grid) com cancelamento em lote em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+                { ReqCode: "RQ-04", Description: "Ajustar comando Ribbon do botão Ativar no formulário e na grid (somente criador e Admin)", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
+            );
+            Set(varTab, "OVERVIEW");
+            Set(varStatus, "Projeto AOD1922.26 (VWCO — Cancelamento de IC) carregado.")
+        X: =328
+        Y: =10
+        Width: =146
         Height: =32
 
     btnTopLoadMarketing As button:
@@ -214,6 +271,18 @@
             Set(varAdditionalPct, 5);
             Set(varTaxPct, 11.05);
             ClearCollect(
+                colActivityDefs,
+                { Order: 1, Name: "Análise", Coeff: 0.35, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
+                { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Consultor funcional", Rate: 132.30, Kind: "FUNC" },
+                { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Desenvolvedor", Rate: 132.30, Kind: "DEV" },
+                { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista de testes", Rate: 132.30, Kind: "DERIVED" },
+                { Order: 5, Name: "Homologação", Coeff: 0.30, Profile: "Consultor funcional", Rate: 132.30, Kind: "DERIVED" },
+                { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
+                { Order: 7, Name: "Arquitetura", Coeff: 0.20, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
+                { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "Gerente de projeto", Rate: 245.64, Kind: "DERIVED" },
+                { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Especialista de implantação", Rate: 132.30, Kind: "INST" }
+            );
+            ClearCollect(
                 colRequirements,
                 { Code: "RQ-01", Title: "Setup" },
                 { Code: "RQ-02", Title: "Levantamento" },
@@ -231,9 +300,9 @@
             );
             Set(varTab, "OVERVIEW");
             Set(varStatus, "Projeto Marketing carregado.")
-        X: =335
+        X: =480
         Y: =10
-        Width: =142
+        Width: =132
         Height: =32
 
     btnTopOpenStudioWeb As button:
@@ -250,9 +319,9 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
-        X: =484
+        X: =618
         Y: =10
-        Width: =156
+        Width: =146
         Height: =32
 
     btnTopExportTech As button:
@@ -269,9 +338,9 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
-        X: =647
+        X: =770
         Y: =10
-        Width: =128
+        Width: =120
         Height: =32
 
     btnTopExportComm As button:
@@ -287,18 +356,18 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
-        X: =782
+        X: =896
         Y: =10
-        Width: =142
+        Width: =132
         Height: =32
 
     lblTopStatus As label:
         Text: =varStatus
         Color: =RGBA(105, 98, 116, 1)
         Size: =9
-        X: =934
+        X: =1036
         Y: =10
-        Width: =414
+        Width: =312
         Height: =32
 
     lblHeaderCardBg As label:
@@ -449,6 +518,9 @@
                         dirOpt: fOpt + dOpt,
                         dirAvg: fAvg + dAvg,
                         dirPess: fPess + dPess,
+                        funcRate: Coalesce(LookUp(colActivityDefs, Kind = "FUNC").Rate, 132.30),
+                        devRate: Coalesce(LookUp(colActivityDefs, Kind = "DEV").Rate, 132.30),
+                        instRate: Coalesce(LookUp(colActivityDefs, Kind = "INST").Rate, 132.30),
                         derivedCoeffSum: Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff),
                         derivedCostFactor: Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff * Rate)
                     },
@@ -457,9 +529,9 @@
                             subOpt: dirOpt * (1 + derivedCoeffSum) + iOpt,
                             subAvg: dirAvg * (1 + derivedCoeffSum) + iAvg,
                             subPess: dirPess * (1 + derivedCoeffSum) + iPess,
-                            baseCostOpt: (fOpt + dOpt + iOpt) * 132.30 + dirOpt * derivedCostFactor,
-                            baseCostAvg: (fAvg + dAvg + iAvg) * 132.30 + dirAvg * derivedCostFactor,
-                            baseCostPess: (fPess + dPess + iPess) * 132.30 + dirPess * derivedCostFactor
+                            baseCostOpt: fOpt * funcRate + dOpt * devRate + iOpt * instRate + dirOpt * derivedCostFactor,
+                            baseCostAvg: fAvg * funcRate + dAvg * devRate + iAvg * instRate + dirAvg * derivedCostFactor,
+                            baseCostPess: fPess * funcRate + dPess * devRate + iPess * instRate + dirPess * derivedCostFactor
                         },
                         With(
                             {
@@ -979,7 +1051,7 @@
             Concat(
                 colRequirements,
                 With(
-                    { rHours: Sum(Filter(colItems, ReqCode = Code), Avg) * 2.45 },
+                    { rHours: Sum(Filter(colItems, ReqCode = Code), Avg) * (1 + Sum(Filter(colActivityDefs, Kind = "DERIVED"), Coeff)) * (1 + varSafetyPct / 100) },
                     "<tr style='border-bottom:1px solid #e6dfef;'>" &
                     "<td style='padding:7px 10px;font-weight:700;'>" & Code & " — " & Title & "</td>" &
                     "<td style='padding:7px 6px;text-align:center;color:#696274;'>" & Text(Round(rHours, 0)) & "h</td>" &

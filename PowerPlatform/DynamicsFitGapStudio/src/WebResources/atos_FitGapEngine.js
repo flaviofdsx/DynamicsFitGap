@@ -246,13 +246,33 @@ DynamicsFitGap.Engine = (function () {
             ];
         var taxSum = taxes.reduce(function (acc, t) { return acc + t.Percent; }, 0);
 
-        var profiles = (bundle.profiles && bundle.profiles.length ? bundle.profiles : DEFAULT_PROFILES).map(function (p) {
-            return {
-                Name: p.name,
-                HourlyRate: numberValue(p.saleRate !== undefined ? p.saleRate : p.hourlyRate, 132.30),
-                ParallelCapacity: Math.max(1, Math.floor(numberValue(p.parallelCapacity, 1)))
-            };
-        });
+        var profiles = Array.isArray(proposal.profiles) && proposal.profiles.length
+            ? proposal.profiles.map(function (p) {
+                return {
+                    Name: p.Name || p.name,
+                    HourlyRate: numberValue(p.HourlyRate !== undefined ? p.HourlyRate : (p.saleRate !== undefined ? p.saleRate : p.hourlyRate), 132.30),
+                    ParallelCapacity: Math.max(1, Math.floor(numberValue(p.ParallelCapacity !== undefined ? p.ParallelCapacity : p.parallelCapacity, 1)))
+                };
+            })
+            : (bundle.profiles && bundle.profiles.length ? bundle.profiles : DEFAULT_PROFILES).map(function (p) {
+                return {
+                    Name: p.name,
+                    HourlyRate: numberValue(p.saleRate !== undefined ? p.saleRate : p.hourlyRate, 132.30),
+                    ParallelCapacity: Math.max(1, Math.floor(numberValue(p.parallelCapacity, 1)))
+                };
+            });
+        if (Array.isArray(bundle.profiles)) {
+            bundle.profiles.forEach(function (bp) {
+                var bpName = String(bp.name || "").trim();
+                if (bpName && !profiles.some(function (p) { return String(p.Name || "").toLowerCase() === bpName.toLowerCase(); })) {
+                    profiles.push({
+                        Name: bpName,
+                        HourlyRate: numberValue(bp.saleRate !== undefined ? bp.saleRate : bp.hourlyRate, 132.30),
+                        ParallelCapacity: Math.max(1, Math.floor(numberValue(bp.parallelCapacity, 1)))
+                    });
+                }
+            });
+        }
 
         var rates = (bundle.complexityRates && bundle.complexityRates.length ? bundle.complexityRates : DEFAULT_COMPLEXITY_RATES).map(function (r) {
             return {
@@ -301,21 +321,52 @@ DynamicsFitGap.Engine = (function () {
             });
         });
 
+        var activitiesCfg = Array.isArray(proposal.activities) && proposal.activities.length
+            ? proposal.activities.map(function (a) {
+                return {
+                    Name: a.Name || a.name,
+                    Coefficient: numberValue(a.Coefficient !== undefined ? a.Coefficient : a.coefficient, 0),
+                    HourlyRate: numberValue(a.HourlyRate !== undefined ? a.HourlyRate : a.hourlyRate, 132.30)
+                };
+            })
+            : DEFAULT_ACTIVITIES.map(function (a) {
+                return { Name: a.name, Coefficient: a.coefficient, HourlyRate: a.hourlyRate };
+            });
+
+        var activitiesForCalc = activitiesCfg.map(function (a, idx) {
+            return {
+                name: a.Name,
+                coefficient: a.Coefficient,
+                hourlyRate: a.HourlyRate,
+                defaultProfile: defaultProfileForActivity(a.Name),
+                order: idx + 1,
+                choice: choiceForActivity(a.Name)
+            };
+        });
+
+        var savedAssignments = Array.isArray(proposal.assignments) ? proposal.assignments : [];
+
         var assignments = [];
         requirements.forEach(function (req) {
             var reqKey = req.Code.toLowerCase();
             var reqEstimates = (bundle.estimates || []).filter(function (e) {
                 return String(e.requirementCode || "").toLowerCase() === reqKey;
             });
-            var computed = calculateRequirementActivities(itemsByReq[reqKey] || [], bundle.complexityRates || DEFAULT_COMPLEXITY_RATES, DEFAULT_ACTIVITIES);
+            var computed = calculateRequirementActivities(itemsByReq[reqKey] || [], bundle.complexityRates || DEFAULT_COMPLEXITY_RATES, activitiesForCalc);
 
-            DEFAULT_ACTIVITIES.forEach(function (act) {
+            activitiesForCalc.forEach(function (act) {
                 var actLower = act.name.toLowerCase();
                 var est = reqEstimates.find(function (e) {
                     return String(e.activityName || "").trim().toLowerCase() === actLower;
                 });
+                var savedAsg = savedAssignments.find(function (sa) {
+                    return String(sa.RequirementCode || sa.requirementCode || "").toLowerCase() === reqKey &&
+                        String(sa.ActivityName || sa.activityName || "").trim().toLowerCase() === actLower;
+                });
                 var comp = computed.find(function (c) { return c.activityName.toLowerCase() === actLower; });
-                var profileName = (est && est.profileName) || act.defaultProfile;
+                var profileName = (est && est.profileName) ||
+                    (savedAsg && (savedAsg.ProfessionalProfile || savedAsg.professionalProfile)) ||
+                    act.defaultProfile;
                 if (profileName && !profiles.some(function (p) { return p.Name.toLowerCase() === profileName.toLowerCase(); })) {
                     profiles.push({
                         Name: profileName,
@@ -333,6 +384,8 @@ DynamicsFitGap.Engine = (function () {
                     } else if (comp && Math.abs((est.hours || 0) - comp.probableHours) > 0.05) {
                         hoursOverride = est.hours;
                     }
+                } else if (savedAsg && savedAsg.HoursOverride !== null && savedAsg.HoursOverride !== undefined) {
+                    hoursOverride = numberOrNull(savedAsg.HoursOverride);
                 }
 
                 assignments.push({
@@ -343,18 +396,6 @@ DynamicsFitGap.Engine = (function () {
                 });
             });
         });
-
-        var activitiesCfg = Array.isArray(proposal.activities) && proposal.activities.length
-            ? proposal.activities.map(function (a) {
-                return {
-                    Name: a.Name || a.name,
-                    Coefficient: numberValue(a.Coefficient !== undefined ? a.Coefficient : a.coefficient, 0),
-                    HourlyRate: numberValue(a.HourlyRate !== undefined ? a.HourlyRate : a.hourlyRate, 132.30)
-                };
-            })
-            : DEFAULT_ACTIVITIES.map(function (a) {
-                return { Name: a.name, Coefficient: a.coefficient, HourlyRate: a.hourlyRate };
-            });
 
         var workHoursPerDay = numberValue(proposal.workHoursPerDay || proj.workHoursPerDay, 8);
         if (workHoursPerDay <= 0 || workHoursPerDay > 12) {
@@ -908,6 +949,21 @@ DynamicsFitGap.Engine = (function () {
             additionalChargePercent: additional,
             workHoursPerDay: workHoursPerDay,
             activities: activitiesConfig,
+            profiles: (settings.ProfessionalProfiles || settings.professionalProfiles || DEFAULT_PROFILES).map(function (p) {
+                return {
+                    Name: p.Name || p.name,
+                    HourlyRate: numberValue(p.HourlyRate !== undefined ? p.HourlyRate : p.hourlyRate, 132.30),
+                    ParallelCapacity: Math.max(1, Math.floor(numberValue(p.ParallelCapacity !== undefined ? p.ParallelCapacity : p.parallelCapacity, 1)))
+                };
+            }),
+            assignments: (doc.ActivityAssignments || doc.activityAssignments || []).map(function (a) {
+                return {
+                    RequirementCode: a.RequirementCode || a.requirementCode,
+                    ActivityName: a.ActivityName || a.activityName,
+                    ProfessionalProfile: a.ProfessionalProfile || a.professionalProfile || "",
+                    HoursOverride: numberOrNull(a.HoursOverride !== undefined ? a.HoursOverride : a.hoursOverride)
+                };
+            }),
             taxes: taxes.length ? taxes : [{ name: "Impostos", percent: taxTotal }],
             details: {
                 objective: details.UseDefaultObjective === false ? (details.Objective || "") : (details.objective || ""),

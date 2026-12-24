@@ -408,7 +408,7 @@ DynamicsFitGap.Studio = (function () {
         var xrm = DynamicsFitGap.getXrm();
         var res = await xrm.WebApi.retrieveMultipleRecords(
             "atos_projeto",
-            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=atos_nomedoprojeto asc&$top=5000"
+            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000"
         );
         state.projects = res.entities || [];
         var sel = document.getElementById("dataverseProjectSelect");
@@ -471,7 +471,7 @@ DynamicsFitGap.Studio = (function () {
         var xrm = DynamicsFitGap.getXrm();
         var res = await xrm.WebApi.retrieveMultipleRecords(
             "atos_projeto",
-            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=atos_nomedoprojeto asc&$top=5000"
+            "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000"
         );
         state.projects = res.entities || [];
         var sel = document.getElementById("dataverseProjectSelect");

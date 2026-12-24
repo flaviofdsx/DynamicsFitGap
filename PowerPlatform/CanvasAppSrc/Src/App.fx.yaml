@@ -4,21 +4,21 @@ App As appinfo:
         =Set(varTab, "OVERVIEW");
         Set(varPersona, "POWER_PLATFORM");
         Set(varStatus, "Tecnologia Fit-Gap: Dynamics 365 & Power Platform • Totais arredondados para 30 min.");
-        Set(varProjName, "Marketing");
-        Set(varClientName, "Volkwagen");
-        Set(varProposalCode, "19998");
+        Set(varProjName, "ONE Dynamics - Vendas Domésticas - Cancelamento de IC (RR24368649)");
+        Set(varClientName, "VWCO");
+        Set(varProposalCode, "AOD1922.26");
         Set(varValidityDays, 30);
         Set(varSafetyPct, 40);
         Set(varMarginPct, 35);
         Set(varAdditionalPct, 5);
         Set(varTaxPct, 11.05);
         Set(varWorkHoursDay, 8);
-        Set(varObjective, "Apresentar os serviços técnicos e estimativas em Microsoft Dynamics 365 e Power Platform do projeto Marketing para Volkwagen com base nos requisitos Fit-Gap cadastrados.");
-        Set(varScope, "O escopo compreende os itens Fit-Gap em Dynamics 365 e Power Platform e as 9 atividades padrão estimadas por requisito neste projeto.");
-        Set(varOutOfScope, "Qualquer outra solicitação não descrita nesta proposta; atuação em feriados e finais de semana; tecnologias fora de Dynamics 365 e Power Platform.");
-        Set(varAssumptions, "A estimativa considera os requisitos, categorias, complexidades, perfis e parâmetros registrados neste projeto.");
-        Set(varRisks, "Atrasos em acessos, dados ou validações de homologação podem impactar a data de conclusão prevista.");
-        Set(varPaymentTerms, "Conforme condições comerciais formalizadas entre o Cliente e a Semantix.");
+        Set(varObjective, "Descrever tecnicamente a alteração da regra de cancelamento de Intenções de Compra (IC) do mercado Doméstico no ONE Dynamics, para que o cancelamento passe a ser feito pela equipe responsável pela IC e permita cancelar várias ICs em lote pela lista principal.");
+        Set(varScope, "Implementação evolutiva no Microsoft Dynamics 365 e Power Platform (ONE Dynamics - Vendas Domésticas): campo Equipe de Origem no Dataverse, plugins C# (IntencaoCompraController.cs), direitos de acesso/equipe [IC] - Analista csp e Ribbon/JS (atos_intencao_compra_domestico.js).");
+        Set(varOutOfScope, "Qualquer solicitação não descrita nesta proposta; geração de massa de dados; atuação em feriados e finais de semana; consultoria SAP e/ou qualquer tecnologia fora de Dynamics 365 e Power Platform; alteração das regras de alocação/desalocação de Pedidos na PNE.");
+        Set(varAssumptions, "Validação em ambiente QA da VW com disponibilidade dos key-users em até 24h úteis e aprovação formal dos documentos de testes antes da entrada em produção.");
+        Set(varRisks, "Atraso no cronograma das atividades; indisponibilidade de rede, servidores ou ambiente de homologação; alteração de escopo; indisponibilidade dos key-users.");
+        Set(varPaymentTerms, "Conforme condições comerciais formalizadas entre a VWCO e a Semantix (validade de 30 dias).");
         ClearCollect(
             colComplexityRates,
             { Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Pess: 2 },
@@ -57,15 +57,15 @@ App As appinfo:
         );
         ClearCollect(
             colActivityDefs,
-            { Order: 1, Name: "Análise", Coeff: 0.35, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
-            { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Consultor funcional", Rate: 132.30, Kind: "FUNC" },
-            { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Desenvolvedor", Rate: 132.30, Kind: "DEV" },
-            { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista de testes", Rate: 132.30, Kind: "DERIVED" },
-            { Order: 5, Name: "Homologação", Coeff: 0.30, Profile: "Consultor funcional", Rate: 132.30, Kind: "DERIVED" },
-            { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista", Rate: 132.30, Kind: "DERIVED" },
-            { Order: 7, Name: "Arquitetura", Coeff: 0.20, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
-            { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "Gerente de projeto", Rate: 245.64, Kind: "DERIVED" },
-            { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Especialista de implantação", Rate: 132.30, Kind: "INST" }
+            { Order: 1, Name: "Análise", Coeff: 0.15, Profile: "Analista SR", Rate: 115.68, Kind: "DERIVED" },
+            { Order: 2, Name: "Funcional", Coeff: 0.00, Profile: "Analista SR", Rate: 115.68, Kind: "FUNC" },
+            { Order: 3, Name: "Desenvolvimento", Coeff: 0.00, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DEV" },
+            { Order: 4, Name: "Testes", Coeff: 0.20, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
+            { Order: 5, Name: "Homologação", Coeff: 0.10, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
+            { Order: 6, Name: "Documentação", Coeff: 0.20, Profile: "Analista 1 PL", Rate: 82.91, Kind: "DERIVED" },
+            { Order: 7, Name: "Arquitetura", Coeff: 0.15, Profile: "Arquiteto", Rate: 320.49, Kind: "DERIVED" },
+            { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, Profile: "PM", Rate: 127.79, Kind: "DERIVED" },
+            { Order: 9, Name: "Instalação", Coeff: 0.00, Profile: "Analista 1 PL", Rate: 82.91, Kind: "INST" }
         );
         ClearCollect(
             colHolidays,
@@ -81,19 +81,20 @@ App As appinfo:
         );
         ClearCollect(
             colRequirements,
-            { Code: "RQ-01", Title: "Setup" },
-            { Code: "RQ-02", Title: "Levantamento" },
-            { Code: "RQ-03", Title: "Oferta dev" }
+            { Code: "RQ-01", Title: "IC pertence à equipe responsável" },
+            { Code: "RQ-02", Title: "Permissões das equipes" },
+            { Code: "RQ-03", Title: "Botão Cancelar IC no formulário e na lista principal" },
+            { Code: "RQ-04", Title: "Reativação de IC cancelada" }
         );
         ClearCollect(
             colItems,
-            { ReqCode: "RQ-01", Description: "Corrigir App", Feature: "Power Apps (Model-Driven)", Category: "Recursos padrão", Complexity: "Média", Opt: 3, Avg: 4.5, Pess: 6, Bucket: "FUNC" },
-            { ReqCode: "RQ-01", Description: "Implementar novo site map", Feature: "Dynamics 365 Customer Insights / Marketing", Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-            { ReqCode: "RQ-01", Description: "Dashboards", Feature: "Power BI", Category: "Relatório", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "FUNC" },
-            { ReqCode: "RQ-02", Description: "Regra de Negocios", Feature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-            { ReqCode: "RQ-02", Description: "Implementacap de movos forms", Feature: "Power Apps (Model-Driven)", Category: "Personalização", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "FUNC" },
-            { ReqCode: "RQ-03", Description: "Criacao das entidades", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "FUNC" },
-            { ReqCode: "RQ-03", Description: "Implementacao de integracao", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Extremamente Complexa", Opt: 40, Avg: 60, Pess: 80, Bucket: "DEV" }
+            { ReqCode: "RQ-01", Description: "Criar campo Equipe de Origem na tabela Intenção de Compra e incluir em preImageIC", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+            { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultorRegional em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+            { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioAtualizacaoBpf na regressão para Rascunho em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+            { ReqCode: "RQ-02", Description: "Ajustar Direito de Acesso de Equipe Dealers (Gravar nível Usuário) e membros da equipe [IC] - Analista csp", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+            { ReqCode: "RQ-03", Description: "Ajustar habilitarBotaoCancelarIC e handleButtonCancelarIC no formulário em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
+            { ReqCode: "RQ-03", Description: "Criar botão Cancelar IC na lista principal (grid) com cancelamento em lote em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+            { ReqCode: "RQ-04", Description: "Ajustar comando Ribbon do botão Ativar no formulário e na grid (somente criador e Admin)", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
         );
         Set(varJsonPayload, "");
     Theme: =PowerAppsTheme

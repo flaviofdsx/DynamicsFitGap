@@ -169,3 +169,70 @@ test("importDesktopJsonToDataverse uses exact case-sensitive NavigationPropertyN
     assert.ok(createdRecords.some((r) => r.entityName === "atos_fitgapitem" && r.payload["atos_Requisito@odata.bind"]));
     assert.ok(createdRecords.some((r) => r.entityName === "atos_estimativadeatividade" && r.payload["atos_PerfilProfissional@odata.bind"]));
 });
+
+test("buildDesktopJsonFromBundle preserves custom activity coefficients without spurious HoursOverride", () => {
+    const customActivities = [
+        { Name: "Análise", Coefficient: 0.15, HourlyRate: 115.68 },
+        { Name: "Funcional", Coefficient: 0.00, HourlyRate: 115.68 },
+        { Name: "Desenvolvimento", Coefficient: 0.00, HourlyRate: 82.91 },
+        { Name: "Testes", Coefficient: 0.20, HourlyRate: 82.91 },
+        { Name: "Homologação", Coefficient: 0.10, HourlyRate: 82.91 },
+        { Name: "Documentação", Coefficient: 0.20, HourlyRate: 82.91 },
+        { Name: "Arquitetura", Coefficient: 0.15, HourlyRate: 320.49 },
+        { Name: "Gerenciamento do projeto", Coefficient: 0.20, HourlyRate: 127.79 },
+        { Name: "Instalação", Coefficient: 0.00, HourlyRate: 82.91 }
+    ];
+    const customProfiles = [
+        { Name: "Analista SR", HourlyRate: 115.68, ParallelCapacity: 1 },
+        { Name: "Analista 1 PL", HourlyRate: 82.91, ParallelCapacity: 1 },
+        { Name: "Arquiteto", HourlyRate: 320.49, ParallelCapacity: 1 },
+        { Name: "PM", HourlyRate: 127.79, ParallelCapacity: 1 }
+    ];
+    // RQ-01 has 1.5h Personalização + 40h Desenvolvimento = 41.5h probable direct effort
+    const doc = engine.buildDesktopJsonFromBundle({
+        project: {
+            name: "ONE Dynamics - Cancelamento de IC",
+            client: "VWCO",
+            startDate: "2026-11-04",
+            safety: 0.40,
+            margin: 0.35,
+            additional: 0.05
+        },
+        proposal: {
+            code: "AOD1922.26",
+            validityDays: 30,
+            activities: customActivities,
+            profiles: customProfiles,
+            assignments: customActivities.map((a) => ({
+                RequirementCode: "RQ-01",
+                ActivityName: a.Name,
+                ProfessionalProfile: a.Name === "Análise" || a.Name === "Funcional"
+                    ? "Analista SR"
+                    : (a.Name === "Arquitetura" ? "Arquiteto" : (a.Name === "Gerenciamento do projeto" ? "PM" : "Analista 1 PL")),
+                HoursOverride: null
+            }))
+        },
+        requirements: [{ code: "RQ-01", title: "IC pertence à equipe responsável" }],
+        items: [
+            { requirementCode: "RQ-01", description: "Campo Equipe de Origem", category: "Personalização", complexity: "Muito Simples" },
+            { requirementCode: "RQ-01", description: "DefineProprietarioCriacaoIc", category: "Desenvolvimento", complexity: "Complexa" },
+            { requirementCode: "RQ-01", description: "DefineProprietarioAtualizacaoBpf", category: "Desenvolvimento", complexity: "Complexa" }
+        ],
+        estimates: [
+            { requirementCode: "RQ-01", activityName: "Análise", profileName: "Analista SR", hours: 6.23, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Funcional", profileName: "Analista SR", hours: 1.50, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Desenvolvimento", profileName: "Analista 1 PL", hours: 40.00, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Testes", profileName: "Analista 1 PL", hours: 8.30, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Homologação", profileName: "Analista 1 PL", hours: 4.15, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Documentação", profileName: "Analista 1 PL", hours: 8.30, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Arquitetura", profileName: "Arquiteto", hours: 6.23, adjustedHours: null },
+            { requirementCode: "RQ-01", activityName: "Gerenciamento do projeto", profileName: "PM", hours: 8.30, adjustedHours: null }
+        ]
+    });
+
+    for (const asg of doc.ActivityAssignments) {
+        assert.equal(asg.HoursOverride, null, `Expected null HoursOverride for ${asg.ActivityName}`);
+    }
+    const instAsg = doc.ActivityAssignments.find((a) => a.ActivityName === "Instalação");
+    assert.equal(instAsg.ProfessionalProfile, "Analista 1 PL");
+});

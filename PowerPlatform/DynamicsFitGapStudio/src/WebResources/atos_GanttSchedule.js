@@ -102,7 +102,7 @@ DynamicsFitGap.Gantt = (function () {
         try {
             var result = await getXrm().WebApi.retrieveMultipleRecords(
                 "atos_projeto",
-                "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=atos_nomedoprojeto asc&$top=5000");
+                "?$select=atos_projetoid,atos_nomedoprojeto,atos_cliente&$filter=statecode eq 0&$orderby=modifiedon desc&$top=5000");
             state.projects = result.entities || [];
 
             var select = document.getElementById("projectSelect");
@@ -114,7 +114,7 @@ DynamicsFitGap.Gantt = (function () {
                 select.appendChild(option);
             });
 
-            if (state.projects.length === 1) {
+            if (state.projects.length >= 1) {
                 select.value = normalizeGuid(state.projects[0].atos_projetoid);
                 state.projectId = select.value;
                 await loadAndRenderProject(state.projectId);

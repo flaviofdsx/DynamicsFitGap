@@ -7,91 +7,379 @@
   "ScheduleStartDate": "2026-11-04T00:00:00",
   "Settings": {
     "MarginPercent": 0.35,
-    "TaxPercent": 0.1105,
+    "TaxPercent": 0.11049999999999999,
     "AdditionalChargePercent": 0.05,
     "SafetyCoefficient": 0.4,
     "WorkHoursPerDay": 8,
     "Activities": [
-      { "Name": "Análise", "Coefficient": 0.15, "HourlyRate": 115.68 },
-      { "Name": "Funcional", "Coefficient": 0.0, "HourlyRate": 115.68 },
-      { "Name": "Desenvolvimento", "Coefficient": 0.0, "HourlyRate": 82.91 },
-      { "Name": "Testes", "Coefficient": 0.2, "HourlyRate": 82.91 },
-      { "Name": "Homologação", "Coefficient": 0.1, "HourlyRate": 82.91 },
-      { "Name": "Documentação", "Coefficient": 0.2, "HourlyRate": 82.91 },
-      { "Name": "Arquitetura", "Coefficient": 0.15, "HourlyRate": 320.49 },
-      { "Name": "Gerenciamento do projeto", "Coefficient": 0.2, "HourlyRate": 127.79 },
-      { "Name": "Instalação", "Coefficient": 0.0, "HourlyRate": 82.91 }
+      {
+        "Name": "Análise",
+        "Coefficient": 0.15,
+        "HourlyRate": 115.68
+      },
+      {
+        "Name": "Funcional",
+        "Coefficient": 0,
+        "HourlyRate": 115.68
+      },
+      {
+        "Name": "Desenvolvimento",
+        "Coefficient": 0,
+        "HourlyRate": 82.91
+      },
+      {
+        "Name": "Testes",
+        "Coefficient": 0.2,
+        "HourlyRate": 82.91
+      },
+      {
+        "Name": "Homologação",
+        "Coefficient": 0.1,
+        "HourlyRate": 82.91
+      },
+      {
+        "Name": "Documentação",
+        "Coefficient": 0.2,
+        "HourlyRate": 82.91
+      },
+      {
+        "Name": "Arquitetura",
+        "Coefficient": 0.15,
+        "HourlyRate": 320.49
+      },
+      {
+        "Name": "Gerenciamento do projeto",
+        "Coefficient": 0.2,
+        "HourlyRate": 127.79
+      },
+      {
+        "Name": "Instalação",
+        "Coefficient": 0,
+        "HourlyRate": 82.91
+      }
     ],
     "ProfessionalProfiles": [
-      { "Name": "Analista SR", "HourlyRate": 115.68, "ParallelCapacity": 1 },
-      { "Name": "Analista 1 PL", "HourlyRate": 82.91, "ParallelCapacity": 1 },
-      { "Name": "Arquiteto", "HourlyRate": 320.49, "ParallelCapacity": 1 },
-      { "Name": "PM", "HourlyRate": 127.79, "ParallelCapacity": 1 },
-      { "Name": "Especialista em Power Platform", "HourlyRate": 245.64, "ParallelCapacity": 1 },
-      { "Name": "Analista de testes (Especialista Fit-Gap)", "HourlyRate": 132.3, "ParallelCapacity": 1 }
+      {
+        "Name": "Analista SR",
+        "HourlyRate": 115.68,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Analista 1 PL",
+        "HourlyRate": 82.91,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Arquiteto",
+        "HourlyRate": 320.49,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "PM",
+        "HourlyRate": 127.79,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Especialista em Power Platform",
+        "HourlyRate": 245.64,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Analista de testes (Especialista Fit-Gap)",
+        "HourlyRate": 132.3,
+        "ParallelCapacity": 1
+      }
     ],
     "Taxes": [
-      { "Name": "PIS", "Percent": 0.0065 },
-      { "Name": "COFINS", "Percent": 0.03 },
-      { "Name": "Tributos adicionais não detalhados", "Percent": 0.074 }
+      {
+        "Name": "PIS",
+        "Percent": 0.0065
+      },
+      {
+        "Name": "COFINS",
+        "Percent": 0.03
+      },
+      {
+        "Name": "Tributos adicionais não detalhados",
+        "Percent": 0.074
+      }
     ],
     "ComplexityRates": [
-      { "Category": "Recursos padrão", "Complexity": "Simples", "OptimisticHours": 1, "PessimisticHours": 2 },
-      { "Category": "Recursos padrão", "Complexity": "Média", "OptimisticHours": 3, "PessimisticHours": 6 },
-      { "Category": "Recursos padrão", "Complexity": "Complexa", "OptimisticHours": 8, "PessimisticHours": 12 },
-      { "Category": "Configuração", "Complexity": "Muito Simples", "OptimisticHours": 1, "PessimisticHours": 2 },
-      { "Category": "Configuração", "Complexity": "Simples", "OptimisticHours": 2, "PessimisticHours": 4 },
-      { "Category": "Configuração", "Complexity": "Média", "OptimisticHours": 4, "PessimisticHours": 8 },
-      { "Category": "Configuração", "Complexity": "Complexa", "OptimisticHours": 8, "PessimisticHours": 12 },
-      { "Category": "Configuração", "Complexity": "Muito Complexa", "OptimisticHours": 16, "PessimisticHours": 24 },
-      { "Category": "Fluxo de trabalho", "Complexity": "Muito Simples", "OptimisticHours": 1, "PessimisticHours": 2 },
-      { "Category": "Fluxo de trabalho", "Complexity": "Simples", "OptimisticHours": 2, "PessimisticHours": 4 },
-      { "Category": "Fluxo de trabalho", "Complexity": "Média", "OptimisticHours": 4, "PessimisticHours": 8 },
-      { "Category": "Fluxo de trabalho", "Complexity": "Complexa", "OptimisticHours": 8, "PessimisticHours": 12 },
-      { "Category": "Fluxo de trabalho", "Complexity": "Muito Complexa", "OptimisticHours": 16, "PessimisticHours": 24 },
-      { "Category": "Personalização", "Complexity": "Muito Simples", "OptimisticHours": 1, "PessimisticHours": 2 },
-      { "Category": "Personalização", "Complexity": "Simples", "OptimisticHours": 4, "PessimisticHours": 8 },
-      { "Category": "Personalização", "Complexity": "Média", "OptimisticHours": 8, "PessimisticHours": 12 },
-      { "Category": "Personalização", "Complexity": "Complexa", "OptimisticHours": 16, "PessimisticHours": 24 },
-      { "Category": "Personalização", "Complexity": "Muito Complexa", "OptimisticHours": 24, "PessimisticHours": 36 },
-      { "Category": "Desenvolvimento", "Complexity": "Muito Simples", "OptimisticHours": 2, "PessimisticHours": 4 },
-      { "Category": "Desenvolvimento", "Complexity": "Simples", "OptimisticHours": 4, "PessimisticHours": 8 },
-      { "Category": "Desenvolvimento", "Complexity": "Média Baixa", "OptimisticHours": 6, "PessimisticHours": 12 },
-      { "Category": "Desenvolvimento", "Complexity": "Média", "OptimisticHours": 8, "PessimisticHours": 16 },
-      { "Category": "Desenvolvimento", "Complexity": "Complexa", "OptimisticHours": 16, "PessimisticHours": 24 },
-      { "Category": "Desenvolvimento", "Complexity": "Muito Complexa", "OptimisticHours": 24, "PessimisticHours": 40 },
-      { "Category": "Desenvolvimento", "Complexity": "Extremamente Complexa", "OptimisticHours": 40, "PessimisticHours": 80 },
-      { "Category": "Instalação / Manutenção", "Complexity": "Simples", "OptimisticHours": 4, "PessimisticHours": 8 },
-      { "Category": "Instalação / Manutenção", "Complexity": "Média", "OptimisticHours": 8, "PessimisticHours": 16 },
-      { "Category": "Instalação / Manutenção", "Complexity": "Complexa", "OptimisticHours": 16, "PessimisticHours": 32 },
-      { "Category": "Relatório", "Complexity": "Simples", "OptimisticHours": 4, "PessimisticHours": 8 },
-      { "Category": "Relatório", "Complexity": "Média", "OptimisticHours": 8, "PessimisticHours": 16 },
-      { "Category": "Relatório", "Complexity": "Complexa", "OptimisticHours": 16, "PessimisticHours": 24 },
-      { "Category": "Relatório", "Complexity": "Muito Complexa", "OptimisticHours": 24, "PessimisticHours": 40 },
-      { "Category": "Relatório", "Complexity": "Extremamente Complexa", "OptimisticHours": 40, "PessimisticHours": 80 }
+      {
+        "Category": "Recursos padrão",
+        "Complexity": "Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Recursos padrão",
+        "Complexity": "Média",
+        "OptimisticHours": 3,
+        "PessimisticHours": 6
+      },
+      {
+        "Category": "Recursos padrão",
+        "Complexity": "Complexa",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Simples",
+        "OptimisticHours": 2,
+        "PessimisticHours": 4
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Média",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Complexa",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Simples",
+        "OptimisticHours": 2,
+        "PessimisticHours": 4
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Média",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Complexa",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 24,
+        "PessimisticHours": 36
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 2,
+        "PessimisticHours": 4
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Média Baixa",
+        "OptimisticHours": 6,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 16
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 24,
+        "PessimisticHours": 40
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Extremamente Complexa",
+        "OptimisticHours": 40,
+        "PessimisticHours": 80
+      },
+      {
+        "Category": "Instalação / Manutenção",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Instalação / Manutenção",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 16
+      },
+      {
+        "Category": "Instalação / Manutenção",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 32
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 16
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 24,
+        "PessimisticHours": 40
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Extremamente Complexa",
+        "OptimisticHours": 40,
+        "PessimisticHours": 80
+      }
     ],
     "Holidays": [
-      { "Date": "2026-01-01T00:00:00", "Name": "Confraternização Universal" },
-      { "Date": "2026-02-16T00:00:00", "Name": "Carnaval" },
-      { "Date": "2026-02-17T00:00:00", "Name": "Carnaval" },
-      { "Date": "2026-04-03T00:00:00", "Name": "Sexta-Feira Santa" },
-      { "Date": "2026-04-21T00:00:00", "Name": "Tiradentes" },
-      { "Date": "2026-05-01T00:00:00", "Name": "Dia do Trabalho" },
-      { "Date": "2026-06-04T00:00:00", "Name": "Corpus Christi" },
-      { "Date": "2026-09-07T00:00:00", "Name": "Independência do Brasil" },
-      { "Date": "2026-10-12T00:00:00", "Name": "Nossa Senhora Aparecida" },
-      { "Date": "2026-11-02T00:00:00", "Name": "Finados" },
-      { "Date": "2026-11-15T00:00:00", "Name": "Proclamação da República" },
-      { "Date": "2026-11-20T00:00:00", "Name": "Dia da Consciência Negra" },
-      { "Date": "2026-12-25T00:00:00", "Name": "Natal" },
-      { "Date": "2027-01-01T00:00:00", "Name": "Confraternização Universal" }
+      {
+        "Date": "2026-01-01T00:00:00",
+        "Name": "Confraternização Universal"
+      },
+      {
+        "Date": "2026-02-16T00:00:00",
+        "Name": "Carnaval"
+      },
+      {
+        "Date": "2026-02-17T00:00:00",
+        "Name": "Carnaval"
+      },
+      {
+        "Date": "2026-04-03T00:00:00",
+        "Name": "Sexta-Feira Santa"
+      },
+      {
+        "Date": "2026-04-21T00:00:00",
+        "Name": "Tiradentes"
+      },
+      {
+        "Date": "2026-05-01T00:00:00",
+        "Name": "Dia do Trabalho"
+      },
+      {
+        "Date": "2026-06-04T00:00:00",
+        "Name": "Corpus Christi"
+      },
+      {
+        "Date": "2026-09-07T00:00:00",
+        "Name": "Independência do Brasil"
+      },
+      {
+        "Date": "2026-10-12T00:00:00",
+        "Name": "Nossa Senhora Aparecida"
+      },
+      {
+        "Date": "2026-11-02T00:00:00",
+        "Name": "Finados"
+      },
+      {
+        "Date": "2026-11-15T00:00:00",
+        "Name": "Proclamação da República"
+      },
+      {
+        "Date": "2026-11-20T00:00:00",
+        "Name": "Dia da Consciência Negra"
+      },
+      {
+        "Date": "2026-12-25T00:00:00",
+        "Name": "Natal"
+      },
+      {
+        "Date": "2027-01-01T00:00:00",
+        "Name": "Confraternização Universal"
+      }
     ]
   },
   "Requirements": [
-    { "Code": "RQ-01", "Name": "IC pertence à equipe responsável" },
-    { "Code": "RQ-02", "Name": "Permissões das equipes" },
-    { "Code": "RQ-03", "Name": "Botão \"Cancelar IC\" no formulário e na lista principal" },
-    { "Code": "RQ-04", "Name": "Reativação de IC cancelada" }
+    {
+      "Code": "RQ-01",
+      "Name": "IC pertence à equipe responsável"
+    },
+    {
+      "Code": "RQ-02",
+      "Name": "Permissões das equipes"
+    },
+    {
+      "Code": "RQ-03",
+      "Name": "Botão \"Cancelar IC\" no formulário e na lista principal"
+    },
+    {
+      "Code": "RQ-04",
+      "Name": "Reativação de IC cancelada"
+    }
   ],
   "Items": [
     {
@@ -159,42 +447,222 @@
     }
   ],
   "ActivityAssignments": [
-    { "RequirementCode": "RQ-01", "ActivityName": "Análise", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Funcional", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Desenvolvimento", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Testes", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Homologação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Documentação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Arquitetura", "ProfessionalProfile": "Arquiteto", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Gerenciamento do projeto", "ProfessionalProfile": "PM", "HoursOverride": null },
-    { "RequirementCode": "RQ-01", "ActivityName": "Instalação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Análise", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Funcional", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Desenvolvimento", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Testes", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Homologação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Documentação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Arquitetura", "ProfessionalProfile": "Arquiteto", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Gerenciamento do projeto", "ProfessionalProfile": "PM", "HoursOverride": null },
-    { "RequirementCode": "RQ-02", "ActivityName": "Instalação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Análise", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Funcional", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Desenvolvimento", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Testes", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Homologação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Documentação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Arquitetura", "ProfessionalProfile": "Arquiteto", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Gerenciamento do projeto", "ProfessionalProfile": "PM", "HoursOverride": null },
-    { "RequirementCode": "RQ-03", "ActivityName": "Instalação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Análise", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Funcional", "ProfessionalProfile": "Analista SR", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Desenvolvimento", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Testes", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Homologação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Documentação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Arquitetura", "ProfessionalProfile": "Arquiteto", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Gerenciamento do projeto", "ProfessionalProfile": "PM", "HoursOverride": null },
-    { "RequirementCode": "RQ-04", "ActivityName": "Instalação", "ProfessionalProfile": "Analista 1 PL", "HoursOverride": null }
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "PM",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "PM",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "PM",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Analista SR",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "PM",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Analista 1 PL",
+      "HoursOverride": null
+    }
   ],
   "ProposalDetails": {
     "Objective": "Esta proposta tem por objetivo descrever tecnicamente a alteração da regra de cancelamento de Intenções de Compra (IC) do mercado Doméstico no ONE Dynamics, para que o cancelamento passe a ser feito pela equipe responsável pela IC, e não apenas pelo usuário que a criou, e para que seja possível cancelar várias ICs ao mesmo tempo pela lista principal.\nAtualmente, a IC em Rascunho fica no nome de quem a criou, e somente esse usuário consegue editá-la ou cancelá-la. Com isso, quando o criador está ausente, os demais colaboradores da mesma concessionária, Regional ou Central Sales não conseguem dar andamento. Além disso, o cancelamento só pode ser feito pelo formulário, uma IC por vez.\nA nova regra foi definida com a área de negócio:\n• Ao ser criada, a IC passa a pertencer à equipe de quem a criou: concessionária (equipe do DN), consultor (equipe da Regional) ou analista de Central Sales (equipe de Central Sales).\n• Enquanto a IC estiver em Rascunho, qualquer usuário dessa equipe poderá editá-la e cancelá-la. Nas demais etapas, o botão \"Cancelar IC\" não será exibido.\n• Na lista principal haverá o botão \"Cancelar IC\", exibido somente quando todas as ICs selecionadas estiverem em Rascunho e pertencerem à equipe do usuário.\n• Se a IC voltar para Rascunho, ela retorna para a equipe responsável.\n• O Administrador do Sistema mantém a regra atual.\n• Somente o criador da IC e o Administrador poderão reativar uma IC cancelada.\n• As regras valem para as ICs criadas após a implementação.",

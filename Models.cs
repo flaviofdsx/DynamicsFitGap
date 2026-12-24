@@ -201,7 +201,8 @@ public sealed class ProjectSettings
                 new() { Name = "Gerente de projeto", HourlyRate = 245.64m },
                 new() { Name = "Especialista de implantação", HourlyRate = 132.30m },
                 new() { Name = "Especialista em Power Platform", HourlyRate = 245.64m },
-                new() { Name = "Analista de testes (Especialista Fit-Gap)", HourlyRate = 132.30m }
+                new() { Name = "Analista de testes (Especialista Fit-Gap)", HourlyRate = 132.30m },
+                new() { Name = "Key User (Negócios & Homologação)", HourlyRate = 132.30m }
             ],
             Taxes =
             [

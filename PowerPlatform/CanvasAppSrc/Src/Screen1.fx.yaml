@@ -193,7 +193,7 @@
         Height: =32
 
     btnTopLoadVwco As button:
-        Text: ="Projeto AOD1922.26"
+        Text: ="Projeto " & Coalesce(varSeedCode, "AOD1922.26")
         Fill: =RGBA(255, 255, 255, 1)
         HoverFill: =RGBA(244, 241, 250, 1)
         Color: =RGBA(90, 23, 154, 1)
@@ -206,7 +206,8 @@
         Size: =9.5
         FontWeight: =FontWeight.Semibold
         OnSelect: |-
-            =Set(varProjName, "ONE Dynamics - Vendas Domésticas - Cancelamento de IC (RR24368649)");
+            =// BEGIN_KEYUSER_BTN_LOAD
+            Set(varProjName, "ONE Dynamics - Vendas Domésticas - Cancelamento de IC (RR24368649)");
             Set(varClientName, "VWCO");
             Set(varProposalCode, "AOD1922.26");
             Set(varSafetyPct, 40);
@@ -229,21 +230,23 @@
                 colRequirements,
                 { Code: "RQ-01", Title: "IC pertence à equipe responsável" },
                 { Code: "RQ-02", Title: "Permissões das equipes" },
-                { Code: "RQ-03", Title: "Botão Cancelar IC no formulário e na lista principal" },
+                { Code: "RQ-03", Title: "Botão ""Cancelar IC"" no formulário e na lista principal" },
                 { Code: "RQ-04", Title: "Reativação de IC cancelada" }
             );
             ClearCollect(
                 colItems,
-                { ReqCode: "RQ-01", Description: "Criar campo Equipe de Origem na tabela Intenção de Compra e incluir em preImageIC", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-                { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultorRegional em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-                { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioAtualizacaoBpf na regressão para Rascunho em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-                { ReqCode: "RQ-02", Description: "Ajustar Direito de Acesso de Equipe Dealers (Gravar nível Usuário) e membros da equipe [IC] - Analista csp", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-                { ReqCode: "RQ-03", Description: "Ajustar habilitarBotaoCancelarIC e handleButtonCancelarIC no formulário em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
-                { ReqCode: "RQ-03", Description: "Criar botão Cancelar IC na lista principal (grid) com cancelamento em lote em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-                { ReqCode: "RQ-04", Description: "Ajustar comando Ribbon do botão Ativar no formulário e na grid (somente criador e Admin)", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
+                { ReqCode: "RQ-01", Description: "Criar na tabela Intenção de Compra o campo ""Equipe de Origem"" (pesquisa para a tabela Equipe) - Armazena a equipe responsável pela IC na ...", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+                { ReqCode: "RQ-01", Description: "Ajustar no arquivo IntencaoCompraController.cs (SAP.Atos.Plugins) os métodos DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultor...", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+                { ReqCode: "RQ-01", Description: "Ajustar no arquivo IntencaoCompraController.cs (SAP.Atos.Plugins) o método DefineProprietarioAtualizacaoBpf: na regressão para Rascunho, ...", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+                { ReqCode: "RQ-02", Description: "Ajustar as permissões das equipes responsáveis pela IC: no direito de acesso ""Direito de Acesso de Equipe Dealers"", alterar o privilégio ...", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+                { ReqCode: "RQ-03", Description: "Ajustar no arquivo atos_intencao_compra_domestico.js os métodos habilitarBotaoCancelarIC e handleButtonCancelarIC (botão ""Cancelar IC"" do...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
+                { ReqCode: "RQ-03", Description: "Criar na lista principal (grid) da Intenção de Compra o botão ""Cancelar IC"" e, no arquivo atos_intencao_compra_domestico.js, a regra de e...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+                { ReqCode: "RQ-04", Description: "Ajustar no ribbon da Intenção de Compra (formulário e lista principal) o comando do botão padrão ""Ativar"" e criar no arquivo atos_intenca...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
             );
             Set(varTab, "OVERVIEW");
-            Set(varStatus, "Projeto AOD1922.26 (VWCO — Cancelamento de IC) carregado.")
+            Set(varPersona, "KEY_USER");
+            Set(varStatus, "Projeto AOD1922.26 (VWCO) carregado pelo Key User.")
+            // END_KEYUSER_BTN_LOAD
         X: =328
         Y: =10
         Width: =146
@@ -384,14 +387,14 @@
         Text: ="CONFIGURAÇÃO DA PROPOSTA  •  DYNAMICS 365 & POWER PLATFORM"
         Color: =RGBA(90, 23, 154, 1)
         FontWeight: =FontWeight.Bold
-        Size: =10
+        Size: =9.5
         X: =270
         Y: =56
-        Width: =510
+        Width: =416
         Height: =24
 
     btnPersonaPowerPlatform As button:
-        Text: ="Especialista Power Platform"
+        Text: ="1 • Especialista Power Platform"
         Fill: =If(varPersona = "POWER_PLATFORM", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
         HoverFill: =RGBA(127, 53, 253, 1)
         Color: =If(varPersona = "POWER_PLATFORM", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
@@ -406,13 +409,13 @@
         OnSelect: |-
             =Set(varPersona, "POWER_PLATFORM");
             Set(varStatus, "Persona ativa: Especialista em Power Platform — arquitetura Dynamics 365 & Power Platform.")
-        X: =796
+        X: =694
         Y: =55
-        Width: =230
+        Width: =204
         Height: =25
 
     btnPersonaQaFitGap As button:
-        Text: ="Analista Testes • Fit-Gap"
+        Text: ="2 • Analista Testes Fit-Gap"
         Fill: =If(varPersona = "QA_FITGAP", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
         HoverFill: =RGBA(127, 53, 253, 1)
         Color: =If(varPersona = "QA_FITGAP", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
@@ -427,9 +430,30 @@
         OnSelect: |-
             =Set(varPersona, "QA_FITGAP");
             Set(varStatus, "Persona ativa: Analista de Testes • Especialista Fit-Gap — estimativa e QA Dynamics 365.")
-        X: =1034
+        X: =904
         Y: =55
-        Width: =298
+        Width: =210
+        Height: =25
+
+    btnPersonaKeyUser As button:
+        Text: ="3 • Key User (Validação)"
+        Fill: =If(varPersona = "KEY_USER", RGBA(90, 23, 154, 1), RGBA(244, 241, 250, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(varPersona = "KEY_USER", RGBA(255, 255, 255, 1), RGBA(37, 8, 74, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =12
+        RadiusTopRight: =12
+        RadiusBottomLeft: =12
+        RadiusBottomRight: =12
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        OnSelect: |-
+            =Set(varPersona, "KEY_USER");
+            Set(varStatus, "Persona ativa: Key User — conferência funcional do projeto cadastrado a partir da planilha e proposta técnica.")
+        X: =1120
+        Y: =55
+        Width: =214
         Height: =25
 
     lblHdrProj As label:
@@ -545,6 +569,14 @@
                                 adjCostAvg: baseCostAvg * (1 + varSafetyPct / 100) * (1 + varAdditionalPct / 100)
                             },
                             "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;'>" &
+                            "<div style='background:#f4f1fa;border:1px solid #d7c8ef;border-left:4px solid #5a179a;border-radius:4px;padding:8px 12px;margin-bottom:10px;font-size:12px;'>" &
+                            If(
+                                varPersona = "KEY_USER",
+                                "<b style='color:#25084a;'>Parecer — Key User (Cadastro via Planilha/Proposta &amp; Validação no Canvas App):</b> Proposta <b>" & varProposalCode & "</b> (" & varClientName & ") • " & CountRows(colRequirements) & " RQ(s) e " & CountRows(colItems) & " item(ns) Fit-Gap • Homologação: <b>" & Text(dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Homologação").Coeff, 0.1), "0.0", "pt-BR") & " h</b> • Pronto para validação.",
+                                varPersona = "QA_FITGAP",
+                                "<b style='color:#25084a;'>Parecer — Analista de Testes • Especialista Fit-Gap:</b> " & CountRows(colItems) & " item(ns) avaliados em Dynamics 365 &amp; Power Platform • Faixa total com segurança (" & Text(varSafetyPct) & "%): <b>" & Substitute(Text(totOpt, "0.0"), ".", ",") & " h → " & Substitute(Text(totPess, "0.0"), ".", ",") & " h</b>.",
+                                "<b style='color:#25084a;'>Parecer — Especialista em Power Platform:</b> " & CountRows(colRequirements) & " requisito(s) mapeado(s) no ecossistema Microsoft Dynamics 365 &amp; Power Platform • Arquitetura + Construção direta: <b>" & Text(fAvg + dAvg + dirAvg * Coalesce(LookUp(colActivityDefs, Name = "Arquitetura").Coeff, 0.15), "0.0", "pt-BR") & " h</b>."
+                            ) & "</div>" &
                             "<div style='display:flex;gap:14px;margin-bottom:14px;'>" &
                             "<div style='flex:1;background:#ffffff;border:1px solid #e6dfef;border-top:4px solid #5a179a;padding:14px 18px;'>" &
                             "<div style='font-size:11.5px;font-weight:700;color:#696274;'>OTIMISTA</div>" &
@@ -1025,11 +1057,33 @@
         Default: =varJsonPayload
         HintText: ="Pré-visualização / intercâmbio JSON ProjectDocument v5..."
         Mode: =TextMode.MultiLine
-        Visible: =varTab = "PROPOSAL"
+        Visible: =varTab = "PROPOSAL" && !IsBlank(varJsonPayload)
         Fill: =RGBA(255, 255, 255, 1)
         BorderColor: =RGBA(230, 223, 239, 1)
         Font: =Font.'Courier New'
         Size: =9
+        X: =254
+        Y: =428
+        Width: =1094
+        Height: =324
+
+    htmlProposalKeyUserReview As htmlViewer:
+        Visible: =varTab = "PROPOSAL" && IsBlank(varJsonPayload)
+        HtmlText: |-
+            ="<div style='font-family:Segoe UI,Arial,sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#16121f;'>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
+            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Premissas (importadas pelo Key User)</div>" &
+            "<div style='font-size:11.5px;line-height:1.45;'>" & Coalesce(varAssumptions, "Conforme parâmetros do projeto.") & "</div></div>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
+            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Responsabilidades &amp; Validade (" & Text(Coalesce(varValidityDays, 30)) & " dias)</div>" &
+            "<div style='font-size:11.5px;line-height:1.45;'>" & Coalesce(varResponsibilities, "Conforme matriz de responsabilidades da proposta.") & "</div></div>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
+            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Entregáveis</div>" &
+            "<div style='font-size:11.5px;line-height:1.45;'>" & Coalesce(varDeliverables, "Componentes Dynamics 365 & Power Platform validados em homologação.") & "</div></div>" &
+            "<div style='background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:10px 12px;'>" &
+            "<div style='font-size:12.5px;font-weight:700;color:#5a179a;margin-bottom:4px;'>Riscos e Dependências</div>" &
+            "<div style='font-size:11.5px;line-height:1.45;'>" & Coalesce(varRisks, "Atrasos em acessos ou homologação impactam o cronograma.") & "</div></div>" &
+            "</div>"
         X: =254
         Y: =428
         Width: =1094

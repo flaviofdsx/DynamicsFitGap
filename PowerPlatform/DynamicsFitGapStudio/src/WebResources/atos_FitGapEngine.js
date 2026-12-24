@@ -62,6 +62,11 @@ DynamicsFitGap.Engine = (function () {
             id: "analista-testes-fitgap",
             title: "Analista de Testes • Especialista Fit-Gap",
             role: "Estimativas Fit-Gap, Homologação e Qualidade de Propostas (Dynamics 365 e Power Platform)"
+        },
+        {
+            id: "key-user-fitgap",
+            title: "Key User • Cadastro & Validação",
+            role: "Criação de Projetos via Planilha/Proposta Técnica & Validação Funcional no Canvas App"
         }
     ];
 
@@ -74,7 +79,8 @@ DynamicsFitGap.Engine = (function () {
         { name: "Gerente de projeto", hourlyRate: 245.64, parallelCapacity: 1, dailyHours: 8 },
         { name: "Especialista de implantação", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
         { name: "Especialista em Power Platform", hourlyRate: 245.64, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Analista de testes (Especialista Fit-Gap)", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 }
+        { name: "Analista de testes (Especialista Fit-Gap)", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 },
+        { name: "Key User (Negócios & Homologação)", hourlyRate: 132.30, parallelCapacity: 1, dailyHours: 8 }
     ];
 
     var DEFAULT_COMPLEXITY_RATES = [

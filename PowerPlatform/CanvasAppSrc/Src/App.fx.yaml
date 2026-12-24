@@ -2,8 +2,10 @@ App As appinfo:
     BackEnabled: =true
     OnStart: |-
         =Set(varTab, "OVERVIEW");
-        Set(varPersona, "POWER_PLATFORM");
-        Set(varStatus, "Tecnologia Fit-Gap: Dynamics 365 & Power Platform • Totais arredondados para 30 min.");
+        Set(varPersona, "KEY_USER");
+        Set(varStatus, "Key User: Projeto cadastrado no FitGap Studio e pronto para sua validação no Canvas App.");
+        // BEGIN_KEYUSER_PROJECT
+        Set(varSeedCode, "AOD1922.26");
         Set(varProjName, "ONE Dynamics - Vendas Domésticas - Cancelamento de IC (RR24368649)");
         Set(varClientName, "VWCO");
         Set(varProposalCode, "AOD1922.26");
@@ -13,12 +15,15 @@ App As appinfo:
         Set(varAdditionalPct, 5);
         Set(varTaxPct, 11.05);
         Set(varWorkHoursDay, 8);
-        Set(varObjective, "Descrever tecnicamente a alteração da regra de cancelamento de Intenções de Compra (IC) do mercado Doméstico no ONE Dynamics, para que o cancelamento passe a ser feito pela equipe responsável pela IC e permita cancelar várias ICs em lote pela lista principal.");
-        Set(varScope, "Implementação evolutiva no Microsoft Dynamics 365 e Power Platform (ONE Dynamics - Vendas Domésticas): campo Equipe de Origem no Dataverse, plugins C# (IntencaoCompraController.cs), direitos de acesso/equipe [IC] - Analista csp e Ribbon/JS (atos_intencao_compra_domestico.js).");
-        Set(varOutOfScope, "Qualquer solicitação não descrita nesta proposta; geração de massa de dados; atuação em feriados e finais de semana; consultoria SAP e/ou qualquer tecnologia fora de Dynamics 365 e Power Platform; alteração das regras de alocação/desalocação de Pedidos na PNE.");
-        Set(varAssumptions, "Validação em ambiente QA da VW com disponibilidade dos key-users em até 24h úteis e aprovação formal dos documentos de testes antes da entrada em produção.");
-        Set(varRisks, "Atraso no cronograma das atividades; indisponibilidade de rede, servidores ou ambiente de homologação; alteração de escopo; indisponibilidade dos key-users.");
-        Set(varPaymentTerms, "Conforme condições comerciais formalizadas entre a VWCO e a Semantix (validade de 30 dias).");
+        Set(varObjective, "Esta proposta tem por objetivo descrever tecnicamente a alteração da regra de cancelamento de Intenções de Compra (IC) do mercado Doméstico no ONE Dynamics, para que o cancelamento passe a ser feito pela equipe responsável pela IC, e não apenas pelo usuário que a criou, e para que seja possível cancelar várias ICs ao mesmo tempo pela lista principal. • Atualmente, a IC em Rascunho fica no nome de quem a criou, e somente esse usuário consegue editá-la ou cancelá-la. Com isso, quando o criador está ausente, os demais colaboradores da mesma concessionária, Regional ou Central Sales não conseguem dar andamento. Além disso, o cancelamento só pode ser feito pelo formulário, uma IC por vez. • A nova regra foi definida com a área de negócio: • • Ao ser criada, a IC passa a pertencer à equipe de quem a criou: concessionária (equipe do DN), consultor (equipe da Regional) ou analista de Central Sales (equipe de Central Sales). • • Enquanto a IC estiver em Rascunho, qualquer usuário dessa equipe poderá editá-la e cancelá-la. Nas demais etapas, o botão ""Cancelar IC"" não será exibido. • • Na lista principal haverá o botão ""Cancelar IC"", exibido somente quando todas as ICs selecionadas estiverem em Rascunho e pertencerem à equipe do usuário. • • Se a IC voltar para Rascunho, ela retorna para a equipe responsável. • • O Administrador do Sistema mantém a regra atual. • • Somente o criador da IC e o Administrador poderão reativar uma IC cancelada. • • As regras valem para as ICs criadas após a implementação.");
+        Set(varScope, "Implementação evolutiva no Microsoft Dynamics 365 e Power Platform (ONE Dynamics - Vendas Domésticas) contemplando criação do campo Equipe de Origem na tabela Intenção de Compra (Dataverse), ajustes nos plugins C# (IntencaoCompraController.cs), adequação de direitos de acesso e equipe [IC] - Analista csp, e customização Ribbon/JavaScript (atos_intencao_compra_domestico.js) para cancelamento individual/em lote e regras de reativação.");
+        Set(varOutOfScope, "Qualquer outra solicitação/alteração que não esteja descrita nesta proposta; • Caso a alternativa de solução seja diferente da apresentada nesta proposta, a estimativa de esforço deverá ser revista; • Gerar massa de dados com finalidade de testes; • Atuação em feriados e finais de semana; • Jornada estendida e/ou alteração de jornada; • Viagens e/ou deslocamento para atendimento presencial; • Pré-designação de analistas pelo contratante; • Atuações em regime de escala diferente ao descrito nesta proposta; • Disponibilização de recursos de infraestrutura pela Semantix; • Consultoria SAP e/ou outra tecnologia fora de Dynamics 365 e Power Platform não indicada nesse documento; • Alteração das regras de alocação de Pedidos na PNE e das regras da Intenção de Compra (IC); • Alteração do fluxo de desalocação de todos os Pedidos da Negociação Especial (método DesalocarTodosOsPedidosNE); • Alteração dos perfis de acesso que podem remover Pedidos.");
+        Set(varAssumptions, "A regra de negócio descrita nesta proposta foi definida com a área de negócio e validada pelo key user da aplicação e de finanças. • A validação deste projeto deverá ser feita em um ambiente da VW, nos ambientes de QA, e disponíveis para efetuar todas as interfaces necessárias às exigências do projeto. • Os ambientes de desenvolvimento e qualidade da aplicação deverão estar preparados e ativos para que o projeto possa ser iniciado. • Para o sucesso do projeto é imprescindível a disponibilidade e comprometimento dos usuários durante o projeto para eventuais dúvidas de regra de negócios e durante a fase de homologação, para a realização de testes e validação da solução. • Toda informação pertinente ao projeto requisitada à área responsável deverá ser informada até o prazo de 24 horas; todo e qualquer atraso proveniente de falta de informação poderá acarretar atraso no projeto que poderá ser cobrado em horas adicionais e ajustes no cronograma original. • Para disponibilizar as funcionalidades no ambiente produtivo é imprescindível que a área solicitante faça os testes no ambiente de qualidade e aprove os documentos de Testes. • A qualidade dos testes integrados com usuários da operação é a garantia da qualidade do produto no ambiente de produção. • Qualquer dúvida enviada e não respondida até a conclusão deste documento, assim que respondida, terá nova análise realizada podendo ser acrescentadas horas nas funcionalidades impactadas estimadas anteriormente. • Esta proposta após aprovada contempla sua execução no horário comercial adotado pela empresa Semantix; qualquer outra necessidade deverá ser negociada.");
+        Set(varResponsibilities, "O responsável pelo serviço na VW terá que aprovar cada nova iniciativa ou trabalho adicional que possa impactar o escopo/orçamento desta proposta; • O gerente facilitador da VW será o responsável pela aprovação das atividades da Semantix descritas nesta proposta; • Efetuar, ou fazer com que sejam efetuados, os pagamentos pelos serviços prestados, em conformidade com os valores, condições e critérios estabelecidos nesta proposta; • Disponibilizar a infraestrutura, a documentação e o apoio que se fizerem necessários para a realização dos serviços; • Caberá à VW o pagamento à Semantix de todos os custos provenientes dos serviços já prestados até o momento da interrupção.");
+        Set(varDeliverables, "Entrega dos componentes evolutivos em Microsoft Dynamics 365 e Power Platform (ONE Dynamics) validados em homologação para os requisitos RQ-01 a RQ-04, conforme os cronogramas abaixo.");
+        Set(varRisks, "Atraso no cronograma das atividades; • Indisponibilidade de Rede; • Indisponibilidade dos Servidores; • Colaboradores que precisarão trabalhar durante o período da mudança; • Alteração do Escopo do Projeto; • Indisponibilidade de Ambiente de Homologação; • Testes através de Mock; • Indisponibilidade dos usuários key-user das aplicações para responder dúvidas.");
+        Set(varPaymentTerms, "Condições e prazo de pagamento: a definir e formalizar entre as partes antes da contratação.");
+        // END_KEYUSER_PROJECT
         ClearCollect(
             colComplexityRates,
             { Category: "Recursos padrão", Complexity: "Simples", Opt: 1, Pess: 2 },
@@ -55,6 +60,7 @@ App As appinfo:
             { Category: "Relatório", Complexity: "Muito Complexa", Opt: 24, Pess: 40 },
             { Category: "Relatório", Complexity: "Extremamente Complexa", Opt: 40, Pess: 80 }
         );
+        // BEGIN_KEYUSER_COLLECTIONS
         ClearCollect(
             colActivityDefs,
             { Order: 1, Name: "Análise", Coeff: 0.15, Profile: "Analista SR", Rate: 115.68, Kind: "DERIVED" },
@@ -83,19 +89,20 @@ App As appinfo:
             colRequirements,
             { Code: "RQ-01", Title: "IC pertence à equipe responsável" },
             { Code: "RQ-02", Title: "Permissões das equipes" },
-            { Code: "RQ-03", Title: "Botão Cancelar IC no formulário e na lista principal" },
+            { Code: "RQ-03", Title: "Botão ""Cancelar IC"" no formulário e na lista principal" },
             { Code: "RQ-04", Title: "Reativação de IC cancelada" }
         );
         ClearCollect(
             colItems,
-            { ReqCode: "RQ-01", Description: "Criar campo Equipe de Origem na tabela Intenção de Compra e incluir em preImageIC", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-            { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultorRegional em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-            { ReqCode: "RQ-01", Description: "Ajustar DefineProprietarioAtualizacaoBpf na regressão para Rascunho em IntencaoCompraController.cs", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-            { ReqCode: "RQ-02", Description: "Ajustar Direito de Acesso de Equipe Dealers (Gravar nível Usuário) e membros da equipe [IC] - Analista csp", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
-            { ReqCode: "RQ-03", Description: "Ajustar habilitarBotaoCancelarIC e handleButtonCancelarIC no formulário em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
-            { ReqCode: "RQ-03", Description: "Criar botão Cancelar IC na lista principal (grid) com cancelamento em lote em atos_intencao_compra_domestico.js", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
-            { ReqCode: "RQ-04", Description: "Ajustar comando Ribbon do botão Ativar no formulário e na grid (somente criador e Admin)", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
+            { ReqCode: "RQ-01", Description: "Criar na tabela Intenção de Compra o campo ""Equipe de Origem"" (pesquisa para a tabela Equipe) - Armazena a equipe responsável pela IC na ...", Feature: "Microsoft Dataverse", Category: "Personalização", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+            { ReqCode: "RQ-01", Description: "Ajustar no arquivo IntencaoCompraController.cs (SAP.Atos.Plugins) os métodos DefineProprietarioCriacaoIc e DefinirOuCompartilharConsultor...", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+            { ReqCode: "RQ-01", Description: "Ajustar no arquivo IntencaoCompraController.cs (SAP.Atos.Plugins) o método DefineProprietarioAtualizacaoBpf: na regressão para Rascunho, ...", Feature: "Dynamics 365 & Power Platform", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+            { ReqCode: "RQ-02", Description: "Ajustar as permissões das equipes responsáveis pela IC: no direito de acesso ""Direito de Acesso de Equipe Dealers"", alterar o privilégio ...", Feature: "Microsoft Dataverse", Category: "Configuração", Complexity: "Muito Simples", Opt: 1, Avg: 1.5, Pess: 2, Bucket: "FUNC" },
+            { ReqCode: "RQ-03", Description: "Ajustar no arquivo atos_intencao_compra_domestico.js os métodos habilitarBotaoCancelarIC e handleButtonCancelarIC (botão ""Cancelar IC"" do...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Média", Opt: 8, Avg: 12, Pess: 16, Bucket: "DEV" },
+            { ReqCode: "RQ-03", Description: "Criar na lista principal (grid) da Intenção de Compra o botão ""Cancelar IC"" e, no arquivo atos_intencao_compra_domestico.js, a regra de e...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Complexa", Opt: 16, Avg: 20, Pess: 24, Bucket: "DEV" },
+            { ReqCode: "RQ-04", Description: "Ajustar no ribbon da Intenção de Compra (formulário e lista principal) o comando do botão padrão ""Ativar"" e criar no arquivo atos_intenca...", Feature: "Power Apps (Model-Driven)", Category: "Desenvolvimento", Complexity: "Simples", Opt: 4, Avg: 6, Pess: 8, Bucket: "DEV" }
         );
+        // END_KEYUSER_COLLECTIONS
         Set(varJsonPayload, "");
     Theme: =PowerAppsTheme
 

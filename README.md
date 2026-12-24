@@ -26,6 +26,7 @@ O **Dynamics FitGap Studio** estima projetos de CRM Dynamics por requisito, ativ
 - **Tecnologia da Fit-Gap**: sempre **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Microsoft Dataverse`, `Power Pages`, `Power BI` e `Copilot Studio`).
 - **Persona 1 — Especialista em Power Platform** (`.agents/skills/especialista-power-platform` e seletor nos apps): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e alocação por requisito.
 - **Persona 2 — Analista de Testes • Especialista Fit-Gap** (`.agents/skills/analista-testes-fitgap` e seletor nos apps): estimativas Otimista/Média/Pessimista, homologação, testes e conformidade das propostas Semantix.
+- **Persona 3 — Key User** (`.agents/skills/key-user-fitgap`, script `PowerPlatform/scripts/key-user-publish-project.js` e seletor nos apps): toda vez que uma planilha de estimativa (`.xlsx`) e uma proposta técnica (`.docx`/`.pdf`) são enviadas, cadastra o projeto completo no FitGap Studio (Dataverse) e publica no Canvas App para validação funcional pelo usuário.
 
 ---
 

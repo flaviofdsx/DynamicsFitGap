@@ -236,3 +236,24 @@ test("buildDesktopJsonFromBundle preserves custom activity coefficients without 
     const instAsg = doc.ActivityAssignments.find((a) => a.ActivityName === "Instalação");
     assert.equal(instAsg.ProfessionalProfile, "Analista 1 PL");
 });
+
+test("PERSONAS includes all 3 official personas including key-user-fitgap and normalizes RQ codes", () => {
+    const personaIds = Array.from(engine.PERSONAS, (p) => p.id);
+    assert.deepEqual(personaIds, [
+        "especialista-power-platform",
+        "analista-testes-fitgap",
+        "key-user-fitgap"
+    ]);
+    const { normalizeRqCode, sanitizeDocumentForKeyUser } = require("../scripts/key-user-publish-project.js");
+    assert.equal(normalizeRqCode("RQ-3"), "RQ-03");
+    assert.equal(normalizeRqCode("rq 1"), "RQ-01");
+    const sanitized = sanitizeDocumentForKeyUser({
+        Name: "Teste Key User",
+        Requirements: [{ Code: "RQ-3", Name: "Cancelar IC" }],
+        Items: [{ RequirementCode: "RQ-3", Description: "Grid button", PlatformOrFeature: "ERP Externo", Category: "Desenvolvimento", Complexity: "Complexa" }]
+    }, engine);
+    assert.equal(sanitized.doc.Requirements[0].Code, "RQ-03");
+    assert.equal(sanitized.doc.Items[0].RequirementCode, "RQ-03");
+    assert.equal(sanitized.doc.Items[0].PlatformOrFeature, "Dynamics 365 & Power Platform");
+    assert.ok(sanitized.fixes.length >= 2);
+});

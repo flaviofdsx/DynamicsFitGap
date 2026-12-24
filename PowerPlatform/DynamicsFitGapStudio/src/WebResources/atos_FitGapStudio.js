@@ -583,6 +583,15 @@ DynamicsFitGap.Studio = (function () {
                 "Esforço QA + Homologação: <strong>" + fmtNum(qaHrs, 1) + " h</strong> • " +
                 "Faixa total com segurança (" + fmtNum(state.doc.Settings.SafetyCoefficient * 100, 0) + "%): <strong>" +
                 fmtNum(calc.optimistic.roundedTotalHours, 1) + " h → " + fmtNum(calc.pessimistic.roundedTotalHours, 1) + " h</strong>.";
+        } else if (state.activePersona === "key-user-fitgap") {
+            var uatHrs = calc.average.activityHours["Homologação"] || 0;
+            var customSecs = ["Objective", "Scope", "OutOfScope", "Assumptions", "Responsibilities", "Deliverables", "Risks"]
+                .filter(function (k) { return state.doc.ProposalDetails && state.doc.ProposalDetails["UseDefault" + k] === false; }).length;
+            bar.innerHTML =
+                "<strong>Parecer — Key User (Cadastro via Planilha/Proposta &amp; Validação no Canvas App):</strong> " +
+                "Proposta <strong>" + escapeHtml(state.doc.ProposalCode || "—") + "</strong> (" + escapeHtml(state.doc.Client || "Cliente") + ") • " +
+                state.doc.Requirements.length + " RQ(s) e " + items.length + " item(ns) Fit-Gap importados (" + customSecs + "/7 seções da proposta preenchidas) • " +
+                "Homologação de negócio: <strong>" + fmtNum(uatHrs, 1) + " h</strong> • Pronto para validação no Canvas App.";
         } else {
             var archDevHrs = (calc.average.activityHours["Arquitetura"] || 0) + (calc.average.activityHours["Funcional"] || 0) + (calc.average.activityHours["Desenvolvimento"] || 0);
             bar.innerHTML =

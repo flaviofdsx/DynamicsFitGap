@@ -81,6 +81,14 @@ function sanitizeDocumentForKeyUser(rawDoc, engine) {
             fixes.push(`Item #${idx + 1} ('${it.RequirementCode}') normalizado para '${norm}'`);
             it.RequirementCode = norm;
         }
+        const rawCat = String(it.Category || "").trim();
+        if (/^relatorio$/i.test(rawCat)) {
+            fixes.push(`Item #${idx + 1}: categoria '${rawCat}' normalizada para 'Relatório'`);
+            it.Category = "Relatório";
+        } else if (/^instalacao\s*\/\s*manutencao$/i.test(rawCat)) {
+            fixes.push(`Item #${idx + 1}: categoria '${rawCat}' normalizada para 'Instalação / Manutenção'`);
+            it.Category = "Instalação / Manutenção";
+        }
         const plat = String(it.PlatformOrFeature || "").trim();
         if (!plat || !validPlatforms.has(plat.toLowerCase())) {
             it.PlatformOrFeature = "Dynamics 365 & Power Platform";
@@ -148,8 +156,11 @@ function buildAppFxYaml(activeDoc, portfolioList, engine) {
                 (x) => x.RequirementCode === firstReq && x.ActivityName.toLowerCase() === lower
             );
             const prof = (asg && asg.ProfessionalProfile) || a.Name;
+            const actAvgHours = Number((calc.average.activityHours && calc.average.activityHours[a.Name]) || 0);
+            const actAvgCost = Number((calc.average.activityCosts && calc.average.activityCosts[a.Name]) || 0);
+            const effectiveRate = actAvgHours > 0 ? (actAvgCost / actAvgHours) : Number(a.HourlyRate || 0);
             allActRows.push(
-                `            { ProjectKey: ${fxStr(key)}, Order: ${idx + 1}, Name: ${fxStr(a.Name)}, Coeff: ${Number(a.Coefficient).toFixed(2)}, Profile: ${fxStr(prof)}, Rate: ${Number(a.HourlyRate).toFixed(2)}, Kind: "${kind}" }`
+                `            { ProjectKey: ${fxStr(key)}, Order: ${idx + 1}, Name: ${fxStr(a.Name)}, Coeff: ${Number(a.Coefficient).toFixed(2)}, Profile: ${fxStr(prof)}, Rate: ${Number(effectiveRate.toFixed(6))}, Kind: "${kind}" }`
             );
         });
 
@@ -313,19 +324,37 @@ async function main() {
     const absJsonPath = path.resolve(process.cwd(), jsonArg);
     const rawDoc = JSON.parse(fs.readFileSync(absJsonPath, "utf8"));
 
+    const fetchTokenFromAz = () => execSync(
+        "az account get-access-token --resource https://labce.crm2.dynamics.com/ --query accessToken -o tsv",
+        { encoding: "utf8" }
+    ).trim();
+
     let token = "";
     if (!offlineOnly) {
         token = (process.env.DATAVERSE_TOKEN || "").trim();
         if (!token) {
-            token = execSync("az account get-access-token --resource https://labce.crm2.dynamics.com/ --query accessToken -o tsv", {
-                encoding: "utf8"
-            }).trim();
+            token = fetchTokenFromAz();
         }
     }
 
     const authedFetch = async (url, init = {}) => {
-        const headers = Object.assign({}, init.headers || {}, token ? { "Authorization": "Bearer " + token } : {});
-        return fetch(url, Object.assign({}, init, { headers }));
+        let lastErr;
+        for (let attempt = 1; attempt <= 4; attempt++) {
+            const headers = Object.assign({}, init.headers || {}, token ? { "Authorization": "Bearer " + token } : {});
+            try {
+                const res = await fetch(url, Object.assign({}, init, { headers }));
+                if (res.status === 401 && !process.env.DATAVERSE_TOKEN && attempt < 4) {
+                    token = fetchTokenFromAz();
+                    continue;
+                }
+                return res;
+            } catch (err) {
+                lastErr = err;
+                if (attempt === 4) throw err;
+                await new Promise((r) => setTimeout(r, attempt * 600));
+            }
+        }
+        throw lastErr;
     };
 
     const DFG = loadEngine(authedFetch);
@@ -345,16 +374,22 @@ async function main() {
             "?$select=atos_projetoid,atos_nomedoprojeto,atos_detalhesproposta&$filter=statecode eq 0&$top=500"
         );
 
-        // Sync official 9 cost profiles + all portfolio projects into Dataverse
+        const syncAllPortfolio = args.includes("--sync-all-portfolio");
+        // Sync official 9 cost profiles + active project (and any missing portfolio projects) into Dataverse
         for (const entry of portfolioList) {
             let matchId = "";
+            let alreadyHasLifecycle = false;
             for (const p of existingRes.entities || []) {
                 const pName = String(p.atos_nomedoprojeto || "");
                 const pDet = String(p.atos_detalhesproposta || "");
                 if ((entry.doc.ProposalCode && pDet.includes(entry.doc.ProposalCode)) || pName === entry.doc.Name) {
                     matchId = String(p.atos_projetoid || "").replace(/[{}]/g, "").toLowerCase();
+                    alreadyHasLifecycle = pDet.includes("cachedSummary");
                     break;
                 }
+            }
+            if (entry.doc !== doc && matchId && alreadyHasLifecycle && !syncAllPortfolio) {
+                continue;
             }
             const savedEntry = await DFG.Engine.importDesktopJsonToDataverse(xrm, entry.doc, matchId);
             if (entry.doc === doc) {

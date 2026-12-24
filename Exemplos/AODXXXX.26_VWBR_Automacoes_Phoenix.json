@@ -1,0 +1,1844 @@
+{
+  "SchemaVersion": 5,
+  "Name": "Processo de Automações – Vendas Exportação (Phoenix)",
+  "Client": "Volkswagen do Brasil",
+  "ProposalCode": "AODXXXX.26",
+  "UpdatedAtUtc": "2026-12-24T09:20:32.318Z",
+  "ScheduleStartDate": "2026-12-22T00:00:00",
+  "Lifecycle": {
+    "Stage": "Em Revisão SDM",
+    "EstimationStartedAt": "2026-12-15",
+    "SentToSdmAt": "2026-12-22",
+    "SdmName": "Fernando Guilhem da Silva / José Antonio Malheiro",
+    "SentToClientAt": "",
+    "ClientRecipientName": "Gestão Vendas Exportação — Phoenix (VWBR)",
+    "ClientRecipientRole": "Vendas Exportação / Finanças — Volkswagen do Brasil",
+    "ClientRecipientEmail": "",
+    "DecisionAt": "",
+    "DecisionNotes": "Proposta Técnica v1.0 (22/12/2026) pronta para validação executiva do SDM e envio à Volkswagen do Brasil."
+  },
+  "Settings": {
+    "MarginPercent": 0.35,
+    "TaxPercent": 0.1105,
+    "AdditionalChargePercent": 0.05,
+    "SafetyCoefficient": 0.2,
+    "WorkHoursPerDay": 8,
+    "Activities": [
+      {
+        "Name": "Análise",
+        "Coefficient": 0.15,
+        "HourlyRate": 190.11
+      },
+      {
+        "Name": "Funcional",
+        "Coefficient": 0,
+        "HourlyRate": 65.32
+      },
+      {
+        "Name": "Desenvolvimento",
+        "Coefficient": 0,
+        "HourlyRate": 65.32
+      },
+      {
+        "Name": "Testes",
+        "Coefficient": 0.2,
+        "HourlyRate": 44.15
+      },
+      {
+        "Name": "Homologação",
+        "Coefficient": 0.1,
+        "HourlyRate": 44.15
+      },
+      {
+        "Name": "Documentação",
+        "Coefficient": 0.2,
+        "HourlyRate": 44.15
+      },
+      {
+        "Name": "Arquitetura",
+        "Coefficient": 0.15,
+        "HourlyRate": 320.49
+      },
+      {
+        "Name": "Gerenciamento do projeto",
+        "Coefficient": 0.2,
+        "HourlyRate": 127.79
+      },
+      {
+        "Name": "Instalação",
+        "Coefficient": 0,
+        "HourlyRate": 44.15
+      }
+    ],
+    "ProfessionalProfiles": [
+      {
+        "Name": "Junior AD02",
+        "HourlyRate": 44.15,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Pleno AD03",
+        "HourlyRate": 65.32,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Senior AD04",
+        "HourlyRate": 115.68,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Especialista AD05",
+        "HourlyRate": 190.11,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Arquiteto ARC05",
+        "HourlyRate": 175.57,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Arquiteto ARC06",
+        "HourlyRate": 320.49,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Gerente de Projetos Senior PM04",
+        "HourlyRate": 127.79,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Gerente de Projetos Especialista PM05",
+        "HourlyRate": 190.11,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Gerente de Projetos Padrao PM06",
+        "HourlyRate": 271.08,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Especialista em Power Platform",
+        "HourlyRate": 190.11,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Analista de testes (Especialista Fit-Gap)",
+        "HourlyRate": 115.68,
+        "ParallelCapacity": 1
+      },
+      {
+        "Name": "Key User (Negócios & Homologação)",
+        "HourlyRate": 115.68,
+        "ParallelCapacity": 1
+      }
+    ],
+    "Taxes": [
+      {
+        "Name": "PIS",
+        "Percent": 0.0065
+      },
+      {
+        "Name": "COFINS",
+        "Percent": 0.03
+      },
+      {
+        "Name": "ISS / Tributos SP",
+        "Percent": 0.074
+      }
+    ],
+    "ComplexityRates": [
+      {
+        "Category": "Recursos padrão",
+        "Complexity": "Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Recursos padrão",
+        "Complexity": "Média",
+        "OptimisticHours": 3,
+        "PessimisticHours": 6
+      },
+      {
+        "Category": "Recursos padrão",
+        "Complexity": "Complexa",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Simples",
+        "OptimisticHours": 2,
+        "PessimisticHours": 4
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Média",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Complexa",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Configuração",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Simples",
+        "OptimisticHours": 2,
+        "PessimisticHours": 4
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Média",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Complexa",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Fluxo de trabalho",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 1,
+        "PessimisticHours": 2
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Personalização",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 24,
+        "PessimisticHours": 36
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Muito Simples",
+        "OptimisticHours": 2,
+        "PessimisticHours": 4
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Média Baixa",
+        "OptimisticHours": 6,
+        "PessimisticHours": 12
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 16
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 24,
+        "PessimisticHours": 40
+      },
+      {
+        "Category": "Desenvolvimento",
+        "Complexity": "Extremamente Complexa",
+        "OptimisticHours": 40,
+        "PessimisticHours": 80
+      },
+      {
+        "Category": "Instalação / Manutenção",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Instalação / Manutenção",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 16
+      },
+      {
+        "Category": "Instalação / Manutenção",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 32
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Simples",
+        "OptimisticHours": 4,
+        "PessimisticHours": 8
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Média",
+        "OptimisticHours": 8,
+        "PessimisticHours": 16
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Complexa",
+        "OptimisticHours": 16,
+        "PessimisticHours": 24
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Muito Complexa",
+        "OptimisticHours": 24,
+        "PessimisticHours": 40
+      },
+      {
+        "Category": "Relatório",
+        "Complexity": "Extremamente Complexa",
+        "OptimisticHours": 40,
+        "PessimisticHours": 80
+      }
+    ],
+    "Holidays": []
+  },
+  "Requirements": [
+    {
+      "Code": "RQ-01",
+      "Name": "Proforma Invoices Automação"
+    },
+    {
+      "Code": "RQ-02",
+      "Name": "Automação Validação de Preços"
+    },
+    {
+      "Code": "RQ-03",
+      "Name": "Automação Assistida do Faturamento"
+    },
+    {
+      "Code": "RQ-04",
+      "Name": "Gestão de Acesso Documental"
+    },
+    {
+      "Code": "RQ-05",
+      "Name": "Painel de Acompanhamento"
+    },
+    {
+      "Code": "RQ-06",
+      "Name": "Relatórios Consulta e Exportação"
+    },
+    {
+      "Code": "RQ-07",
+      "Name": "Parametrizações e Exceções"
+    },
+    {
+      "Code": "RQ-08",
+      "Name": "Fundação"
+    }
+  ],
+  "Items": [
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Criação de Tabela de Proforma Invoices",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Tabela Itens da Proforma: modelo, versão, pacote, quantidade, preço unitário e total",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Relacionamento Pedido IFA ↔ Proforma, para rastrear a origem",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Recursos padrão",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Geração da proforma a partir dos pedidos selecionados, com preço buscado na Tabela de Preços vigente",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Sinalizar item sem preço cadastrado (versão ou pacote) na geração",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Ciclo de status: Rascunho → Em validação → Emitida → Substituída ou Cancelada",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Personalização",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Controle de versão: alteração após a emissão cria nova versão; a anterior fica somente leitura",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Ajuste de preço ou condição com justificativa obrigatória, tratado como exceção (natureza \"Ajuste de proforma\" no RQ-07)",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Template do documento da proforma",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Personalização",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Botão para gerar o PDF da proforma e anexá-lo à versão",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Histórico: versões anteriores consultáveis na própria proforma e auditoria dos campos de preço",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "Description": "Visões de consulta: por importador, mercado, status e pedido de origem",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Natureza \"Divergência de preço\" no RQ-07: % aceito (alerta) e % crítico (bloqueio) por mercado, importador e modelo",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Custom API: avaliação \"comparação entre fontes\" (preço da proforma × Tabela de Preços vigente)",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Custom API: avaliação \"existência\" (versão ou pacote sem preço cadastrado)",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Custom API: avaliação \"igualdade\" (modelo, versão ou pacote do pedido diferente da proforma)",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Ponto de validação 1: validação comercial na emissão da proforma",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Ponto de validação 2: liberação do faturamento (IEF/lote), com bloqueio se a divergência for crítica",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Novo tipo de etapa \"Correção\" na Política: Finanças corrige a Tabela de Preços e reimporta",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Revalidação automática após nova importação da Tabela de Preços: encerra a correção ou mantém aberta",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Alçadas da natureza: N1 Finanças (correção) → N2 Vendas Exportação (validação comercial)",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Notificações da natureza: correção solicitada e regularização, pelo canal da Política",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "Description": "Visões de divergências para Finanças e Vendas Exportação",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Tabela Lote (Agrupamento de Item da IEF): número automático, SKU e status",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Relacionamento Lote ↔ Pedidos e veículos",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Recursos padrão",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Parametrização das variáveis de agrupamento (SKU obrigatório e variáveis adicionais)",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Geração automática de lotes agrupando pedidos disponíveis pelo mesmo SKU e parâmetros",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Exibição dos veículos e pedidos disponíveis para faturamento",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Visão consolidada do lote antes da liberação: quantidade, valor e exceções pendentes",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Validação do lote por Vendas Exportação (natureza \"Validação de lote\" no RQ-07)",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Bloqueio da liberação do lote com exceção pendente (RQ-02 ou RQ-07)",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Associação dos números de Nota Fiscal e Commercial Invoice aos veículos",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média Baixa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Registro dos marcos de faturamento com data e hora",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "Description": "Histórico das operações: auditoria e linha do tempo de status",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Tabela Commercial Invoice: número, lote, importador, mercado, moeda, valores e status",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Itens da Commercial Invoice: chassi, modelo e valor",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Template do documento da Commercial Invoice",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Botão \"Gerar PDF\": gera, anexa e versiona o documento",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Download do PDF conforme o perfil",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Botão \"Enviar ao importador\": e-mail com o PDF anexo aos contatos do importador",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Regras de encaminhamento: contatos por importador, cópias e modelo de e-mail por mercado",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Controle de acesso por perfil para ver, baixar e enviar (privilégios, não só visibilidade de botão)",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Histórico de versões e de envios: quem, quando e para quem",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Consulta por número, chassi, lote, mercado e importador",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "Description": "Acesso de leitura para as áreas de Notas Fiscais e Documentação",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Mapear os campos de produção que o projeto principal traz: status, pontos de produção, ZP8 e data de entrada",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Recursos padrão",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Definir as até 6 exibições do painel com Vendas Exportação",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Recursos padrão",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Painel com filtros de status do veículo e ponto de produção",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Relatório",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Criação das exibições usadas no painel (até 6)",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Consulta de veículos por chassi, modelo, mercado e importador",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Parametrização dos status e pontos de produção que disparam alerta",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Parametrização do número de dias para alerta de veículo parado sem faturar",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Rotina agendada que identifica veículos que chegaram ao ponto ou status parametrizado e veículos parados há X dias em ZP8",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Envio dos alertas como resumo por equipe ou mercado, pelo canal definido",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Definição de pendência e bloqueio: exceções do RQ-07, divergências do RQ-02 e bloqueios de origem",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Critérios de prioridade configuráveis e cálculo da prioridade do veículo",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "Description": "Validação comercial de elegibilidade do veículo (natureza \"Elegibilidade\" no RQ-07)",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Definir a lista fechada de relatórios e a ferramenta (SSRS ou Power BI)",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Recursos padrão",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Relatórios de faturamento diário, semanal e mensal",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Relatório",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Relatório de cancelamentos e refaturamentos",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Relatório",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Consolidação de quantidades e valores FOB",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Relatório",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Veículos faturados × pendentes",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Relatório",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Consulta por chassi, comissão, mercado, importador, modelo e preço",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Filtros por mercado e período",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Parâmetros dos relatórios: período, mercado e importador",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Definição dos KPIs de produtividade e tempo de processamento",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Recursos padrão",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Cálculo dos KPIs de tempo entre marcos",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Exportação para Excel por perfil (privilégio nativo)",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Configuração",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "Description": "Relatórios recorrentes e alertas por e-mail via Power Automate",
+      "PlatformOrFeature": "Power Automate",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Modelo de dados das 4 tabelas (Regra, Política, Exceção, Decisão) (colunas, relacionamentos, chaves alternativas, filas)",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Desenho técnico da Custom API: precedência, avaliação, alçadas, roteamento e fallback",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Desenho de segurança: perfis, group teams do Entra ID e filas",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Tabela Regra Comercial: colunas, formulário e visões",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Tabela Política de Aprovação: colunas, formulário e visões",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Tabela Exceção: habilitar filas, status, formulário e visões",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Tabela Decisão da Exceção: somente leitura, subgrade na Exceção",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "IEF (Faturamento): status de validação, relacionamento e subgrade de exceções",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "App model-driven Gestão de Regras Comerciais (Separado do Exportação/Phoenix)",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Equipes (group teams do Entra ID) e filas por equipe",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Perfis de segurança: Mantenedor de Regras, Analista de Exceção, Aprovador, ajuste do Vendedor",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Auditoria nas tabelas e colunas definidas",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Painéis e visões: exceções abertas, por natureza, por equipe, reincidência",
+      "PlatformOrFeature": "Power BI",
+      "Category": "Relatório",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Custom API: seleção da regra por prioridade e detecção de empate",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Custom API: avaliação por tipo (máximo, mínimo, lista) com tolerância",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Custom API: criação da Exceção com cópia da regra aplicada",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Custom API: resolução das alçadas, atribuição à equipe e envio à fila, com fallback",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Plugin de decisão: aprovar ou rejeitar, justificativa obrigatória, avanço de nível e registro da Decisão",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Regras de Segragação de Função na decisão: solicitante, nível anterior, membro da equipe",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Status da cotação (IEF - faturamento) e bloqueio de ativação ou envio com exceção pendente",
+      "PlatformOrFeature": "Dynamics 365 Sales",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Validação de sobreposição ao salvar Regra e Política",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Botões e diálogo de decisão: Validar, Aprovar e Rejeitar com justificativa",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Ajustes no recebimento de dados mestres do Mainframe (mercado, importador, modelo)",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Carga inicial de regras e políticas: modelo de planilha e importação",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Catálogo de notificações: eventos, destinatários, canal e texto por tipo de etapa",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Recursos padrão",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Habilitar notificações in-app nos apps Gestão de Regras e Exportação/Phoenix",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Configuração",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Componente de notificação in-app: envia aos membros da equipe, sem o solicitante, com link para o registro",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Fluxo: cartão no canal do Teams ao entrar na fila, atualizado ao assumir e ao decidir",
+      "PlatformOrFeature": "Power Automate",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Fluxo: aprovação fora do Dynamics (Teams e Outlook) com retorno pela Custom API",
+      "PlatformOrFeature": "Power Automate",
+      "Category": "Desenvolvimento",
+      "Complexity": "Muito Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Cancelar a aprovação pendente quando a exceção é decidida no Dynamics; tratar o limite de execução do fluxo",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Notificação de resolução ao solicitante (aprovada, rejeitada ou regularizada)",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Desenvolvimento",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Privilégio na tabela Notificação para o contexto que executa o plugin",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "Description": "Carga inicial de regras e políticas: modelo de planilha e importação",
+      "PlatformOrFeature": "Dynamics 365 & Power Platform",
+      "Category": "Configuração",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Mapear as tabelas do projeto principal usadas pelos RQs: Pedido IFA, Tabela de Preços, Veículo, Importador, Mercado, Modelo, Versão, Pacote",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Recursos padrão",
+      "Complexity": "Complexa",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Ajustar a Tabela de Preços de Finanças: chave (mercado, importador, modelo, versão, pacote), vigência e moeda",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Validação na importação Excel da Tabela de Preços: duplicidade e sobreposição de vigência",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Recursos padrão",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Modelo de planilha de importação da Tabela de Preços, com instruções para Finanças",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Recursos padrão",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Tabela de Parâmetros Gerais (chave e valor) para RQ-03, RQ-04 e RQ-05",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Numeração automática de Proforma, Lote e Commercial Invoice",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Perfis de segurança base por área: Vendas Exportação, Finanças, Documentação e Notas Fiscais",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Mapa do site do app Exportação/Phoenix com as áreas dos novos módulos",
+      "PlatformOrFeature": "Power Apps (Model-Driven)",
+      "Category": "Personalização",
+      "Complexity": "Média",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "Description": "Ativar a auditoria do ambiente e definir a retenção com Compliance",
+      "PlatformOrFeature": "Microsoft Dataverse",
+      "Category": "Configuração",
+      "Complexity": "Simples",
+      "MeasuredOptimisticHours": null,
+      "MeasuredPessimisticHours": null
+    }
+  ],
+  "ActivityAssignments": [
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Senior AD04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-01",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-02",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-03",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-04",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-05",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-06",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Senior AD04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-07",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Análise",
+      "ProfessionalProfile": "Especialista AD05",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Funcional",
+      "ProfessionalProfile": "Pleno AD03",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Desenvolvimento",
+      "ProfessionalProfile": "Senior AD04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Testes",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Homologação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Documentação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Arquitetura",
+      "ProfessionalProfile": "Arquiteto ARC06",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Gerenciamento do projeto",
+      "ProfessionalProfile": "Gerente de Projetos Senior PM04",
+      "HoursOverride": null
+    },
+    {
+      "RequirementCode": "RQ-08",
+      "ActivityName": "Instalação",
+      "ProfessionalProfile": "Junior AD02",
+      "HoursOverride": null
+    }
+  ],
+  "ProposalDetails": {
+    "Objective": "O objetivo deste projeto é ampliar a solução de exportação de veículos de passeio entregue à Volkswagen do Brasil no projeto Vendas Exportação (Phoenix), incorporando automações e controles que hoje ainda dependem de planilhas, conferências manuais e consultas entre áreas. Os requisitos aqui propostos cobrem as Proforma Invoices dos 17 mercados LAM, a validação automática de preços, a montagem de lotes de faturamento, a geração e o envio das Commercial Invoices, o acompanhamento dos veículos disponíveis e os relatórios gerenciais. Todos eles são construídos sobre o Microsoft Dynamics 365 Customer Engagement já implantado, enquanto a execução do faturamento permanece nos sistemas corporativos do mainframe. O resultado é um fluxo integrado e rastreável, no qual Vendas Exportação concentra sua atuação na gestão comercial, na validação de informações críticas e no tratamento de exceções.\n\nA solução segue o princípio de automação assistida: as atividades operacionais repetitivas são automatizadas, e as decisões comerciais críticas continuam com as pessoas responsáveis. Para isso, o projeto disponibiliza uma plataforma de regras e exceções no Dynamics 365 e na Power Platform. Nela, as regras comerciais, as tolerâncias e as alçadas de aprovação são parametrizadas pelo próprio negócio, sem necessidade de desenvolvimento. A plataforma identifica automaticamente as situações fora dos parâmetros, encaminha cada exceção à equipe responsável pelo canal definido em cada alçada (o próprio Dynamics 365, o Microsoft Teams ou o Outlook) e registra justificativas e decisões, com segregação de funções e trilha de auditoria.\n\nO motor de regras e exceções será construído dentro do próprio Dynamics 365. Com isso, nenhum faturamento é liberado enquanto houver uma divergência pendente: o controle acontece no momento da liberação, e não depois. A solução não exige servidores ou infraestrutura adicionais. O desenvolvimento será conduzido por um time especializado e certificado da Semantix, que também será responsável pela garantia da solução por um período de 6 semanas após a entrada em produção.",
+    "UseDefaultObjective": false,
+    "Scope": "Implementação evolutiva em Microsoft Dynamics 365 Customer Engagement / Sales, Microsoft Dataverse, Power Apps (Model-Driven), Power Automate e Power BI contemplando 8 módulos integrados:\n• RQ-01 – Proforma Invoices Automação: criação automatizada, versionamento imutável, ciclo de status e geração de PDF da Proforma Invoice no Dynamics 365.\n• RQ-02 – Automação Validação de Preços: Custom APIs de comparação entre fontes, existência e igualdade frente à Tabela de Preços vigente, etapas de correção por Finanças e revalidação automática.\n• RQ-03 – Automação Assistida do Faturamento: agrupamento parametrizado de lotes por SKU, validação comercial, bloqueio por exceção pendente e associação de NF e Commercial Invoice.\n• RQ-04 – Gestão de Acesso Documental: tabela, itens, template, geração versionada de PDF, privilégios granulares por perfil e envio por e-mail ao importador da Commercial Invoice.\n• RQ-05 – Painel de Acompanhamento: até 6 exibições operacionais (status de produção, ZP8, bloqueios), rotina agendada de alertas de veículos parados e cálculo configurável de prioridade.\n• RQ-06 – Relatórios Consulta e Exportação: relatórios de faturamento diário/semanal/mensal, cancelamentos/refaturamentos, consolidação FOB, KPIs de tempo entre marcos e envio recorrente via Power Automate.\n• RQ-07 – Parametrizações e Exceções: motor corporativo de regras e exceções (tabelas Regra, Política, Exceção e Decisão imutável), app Model-Driven Gestão de Regras Comerciais, Custom APIs, plugins de segregação de funções e aprovações in-app, Microsoft Teams e Outlook.\n• RQ-08 – Fundação: mapeamento das tabelas do projeto principal, chave/vigência da Tabela de Preços, parâmetros gerais, numeração automática, perfis base de segurança, mapa do site e auditoria.",
+    "UseDefaultScope": false,
+    "OutOfScope": "• Qualquer outra solicitação/alteração que não esteja descrita nesta proposta;\n• Qualquer integração com SAP (On-Premise ou Cloud);\n• Consulta ou integração direta com IFA, COMPAS e Mainframe DB2, a criação de Pedidos pelo Dynamics, a internacionalização/tradução da interface e dos documentos para outros idiomas, Precificação automática (feita pelo SAP) e a Sustentação (contrato à parte);\n• Importação operacional das planilhas de preços de Finanças, migração de dados do Atlas Zentral e criação artística de modelos de documentos (fornecidos pela VWBR);\n• SLA, escalonamento por prazo e aprovação em paralelo;\n• Provisionamento e custos de ambientes Dynamics 365 e Azure;\n• Caso a alternativa de solução seja diferente da apresentada nesta proposta, a estimativa de esforço deverá ser revista;\n• Gerar massa de dados com finalidade de testes;\n• Atuação em feriados e finais de semana, jornada estendida, viagens/deslocamento presencial ou pré-designação de analistas pelo contratante;\n• Consultoria SAP e/ou outra tecnologia fora de Dynamics 365 e Power Platform não indicada neste documento.",
+    "UseDefaultOutOfScope": false,
+    "Assumptions": "1. Os requisitos RQ-01 a RQ-08 são melhorias evolutivas do projeto Vendas Exportação (Phoenix) e dependem do modelo de dados, integrações e entregas do projeto principal disponíveis antes do início do desenvolvimento.\n2. A estimativa considera apenas os itens do Fit-Gap aprovado; alterações posteriores serão tratadas como solicitação de mudança.\n3. A VWBR (Carros) é responsável pelo provisionamento, capacidade de armazenamento (incluindo log de auditoria), licenciamento Dynamics 365 / Power BI, ambientes DEV/QA/PROD e pipeline de ALM.\n4. Não haverá consulta direta ao IFA nem integração com COMPAS; o faturamento continua sendo executado no Mainframe DB2, que receberá apenas os lotes liberados sem exceção pendente no Dynamics 365.\n5. Os dados mestres (mercado, importador, modelo, versão, pacote) serão carregados pelo projeto principal com chave alternativa estável.\n6. Os layouts de Proforma Invoice e Commercial Invoice, a caixa de correio compartilhada de envio aos importadores, os grupos do Entra ID (com ao menos dois membros por equipe aprovadora) e a carga inicial de regras e políticas serão fornecidos pela VWBR.\n7. A solução será entregue em português, com alçadas sequenciais e notificações in-app, Microsoft Teams (canais padrão/compartilhados) e Actionable Messages no Outlook.\n8. Toda informação requisitada à área responsável deverá ser respondida em até 24 horas; é imprescindível a participação dos key users da VWBR em workshops e testes integrados de homologação (UAT).",
+    "UseDefaultAssumptions": false,
+    "Responsibilities": "Responsabilidades VWBR (Volkswagen do Brasil): Aprovar a proposta e eventuais trabalhos adicionais; disponibilizar ambientes de QA, infraestrutura, documentação, licenças e massa de testes; realizar os testes funcionais e dar o aceite em Homologação e Produção; efetuar os pagamentos conforme condições estabelecidas.\n\nResponsabilidades Semantix: Fornecer equipe certificada com capacidade técnica adequada (alocando recursos em paralelo para cumprimento do cronograma); executar desenvolvimento, testes, homologação assistida, documentação e entrega conforme melhores práticas Dynamics 365 & Power Platform; assegurar garantia de 6 semanas após entrada em produção e sigilo integral das informações da VWBR.",
+    "UseDefaultResponsibilities": false,
+    "Deliverables": "Solução gerenciada Microsoft Dynamics 365 e Power Platform contendo os módulos evolutivos RQ-01 a RQ-08 (incluindo o aplicativo Model-Driven Gestão de Regras Comerciais, Custom APIs, fluxos Power Automate e relatórios), validados em homologação e acompanhados de 6 semanas de garantia pós-produção, conforme os cronogramas abaixo.",
+    "UseDefaultDeliverables": false,
+    "Risks": "• Atraso no cronograma das atividades ou nas entregas predecessoras do projeto principal Phoenix;\n• Indisponibilidade de rede, servidores ou ambiente de Homologação (QA);\n• Colaboradores que precisarão atuar durante janelas de mudança;\n• Alteração do escopo do projeto ou de layouts documentais após aprovação;\n• Testes através de Mock por ausência de dados integrados;\n• Indisponibilidade dos key users de Vendas Exportação, Finanças e Documentação para responder dúvidas em até 24h.",
+    "UseDefaultRisks": false,
+    "EstimatedDuration": "40 semanas no cronograma macro (32 semanas de execução técnica/homologação com atuação paralela + 6 semanas de garantia assistida).",
+    "UseDefaultEstimatedDuration": false,
+    "PaymentTerms": "Condições comerciais e faturamento conforme contrato corporativo vigente entre Volkswagen do Brasil e Semantix.",
+    "UseDefaultPaymentTerms": false,
+    "BillingMilestones": "Faturamento vinculado aos marcos de entrega e aceite de homologação dos requisitos RQ-01 a RQ-08.",
+    "UseDefaultBillingMilestones": false,
+    "ValidityDays": 30,
+    "UseDefaultValidityDays": true
+  }
+}

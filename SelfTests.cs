@@ -51,6 +51,7 @@ public static class SelfTests
         VerifySchedulePhaseAndWeekendRules();
         VerifyHolidaysAndBatchGeneration();
         VerifyOfficialProfilesLifecycleAndNaturalSearch();
+        VerifyPortfolioExamplesLoadCleanly();
 
         Console.WriteLine("Todos os testes do motor de estimativa passaram.");
     }
@@ -416,6 +417,22 @@ public static class SelfTests
     {
         if (expected != actual)
             throw new InvalidOperationException($"{name}: esperado {expected}, obtido {actual}.");
+    }
+
+    private static void VerifyPortfolioExamplesLoadCleanly()
+    {
+        var baseDir = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Exemplos");
+        if (!Directory.Exists(baseDir)) return;
+
+        var phxPath = Path.Combine(baseDir, "AODXXXX.26_VWBR_Automacoes_Phoenix.json");
+        if (File.Exists(phxPath))
+        {
+            var phx = System.Text.Json.JsonSerializer.Deserialize<ProjectDocument>(File.ReadAllText(phxPath))!;
+            ProjectFactory.EnsureDefaults(phx);
+            var avg = Estimator.Calculate(phx, EstimateScenario.Average);
+            AssertEqual(3691.0m, avg.RoundedTotalHours, "Phoenix Automações horas médias");
+            AssertEqual(639148.59m, Math.Round(avg.EstimatedPrice, 2), "Phoenix Automações preço médio");
+        }
     }
 
     private static void AssertThrows<TException>(Action action, string name) where TException : Exception

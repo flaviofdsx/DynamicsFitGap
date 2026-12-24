@@ -19,7 +19,7 @@
   },
   "Settings": {
     "MarginPercent": 0.35,
-    "TaxPercent": 0.11049999999999999,
+    "TaxPercent": 0.1105,
     "AdditionalChargePercent": 0.05,
     "SafetyCoefficient": 0.4,
     "WorkHoursPerDay": 8,

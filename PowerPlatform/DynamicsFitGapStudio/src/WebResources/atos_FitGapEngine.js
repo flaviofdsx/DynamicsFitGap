@@ -1303,9 +1303,10 @@ DynamicsFitGap.Engine = (function () {
                 Percent: percentFraction(t.Percent !== undefined ? t.Percent : t.percent)
             };
         });
-        var taxPercent = taxes.length
+        var rawTaxSum = taxes.length
             ? taxes.reduce(function (acc, t) { return acc + t.Percent; }, 0)
             : percentFraction(settings.TaxPercent !== undefined ? settings.TaxPercent : 0.1105);
+        var taxPercent = Math.round(rawTaxSum * 1000000) / 1000000;
 
         var rates = (settings.ComplexityRates || settings.complexityRates || DEFAULT_COMPLEXITY_RATES).map(function (r) {
             return {

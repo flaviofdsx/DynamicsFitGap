@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>atos_fitgapnativo_b8f42</Name>
+  <AppVersion>2026-12-24T21:00:00Z</AppVersion>
+  <Status>Ready</Status>
+  <CreatedByClientVersion>3.26112.12.0</CreatedByClientVersion>
+  <MinClientVersion>3.26112.12.0</MinClientVersion>
+  <Tags>{"primaryDeviceWidth":"1366","primaryDeviceHeight":"768","supportsPortrait":"true","supportsLandscape":"true","primaryFormFactor":"Tablet","showStatusBar":"false","publisherVersion":"3.26112.12","minimumRequiredApiVersion":"2.2.0","hasComponent":"false","hasUnlockedComponent":"false","isUnifiedRootApp":"false","m365CopilotSettingValue":"0","coauthoringEnabled":"true","multipleWritersEnabled":"true","acceptedCoauthoringTerms":"true"}</Tags>
+  <IsCdsUpgraded>0</IsCdsUpgraded>
+  <GalleryItemId xsi:nil="true"></GalleryItemId>
+  <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>
+  <DisplayName>Dynamics FitGap Studio — Nativo</DisplayName>
+  <Description>Aplicativo Canvas 100% nativo conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse para estimativas Fit-Gap, equipe por RQ, parâmetros ARC/AD/PM, propostas, cronograma Gantt, fluxo comercial e busca natural.</Description>
+  <CommitMessage>Pacote semente nativo conectado às 8 tabelas Dataverse.</CommitMessage>
+  <Publisher xsi:nil="true"></Publisher>
+  <AuthorizationReferences>[]</AuthorizationReferences>
+  <ConnectionReferences>{}</ConnectionReferences>
+  <DatabaseReferences>{"default.cds":{"databaseDetails":{"referenceType":"Environmental","environmentName":"default.cds"},"dataSources":{"Projetos":{"entitySetName":"atos_projetos","logicalName":"atos_projeto"},"Requisitos":{"entitySetName":"atos_requisitos","logicalName":"atos_requisito"},"FitGap Items":{"entitySetName":"atos_fitgapitems","logicalName":"atos_fitgapitem"},"Estimativas de Atividade":{"entitySetName":"atos_estimativadeatividades","logicalName":"atos_estimativadeatividade"},"Perfis Profissionais":{"entitySetName":"atos_perfilprofissionals","logicalName":"atos_perfilprofissional"},"Taxas de Complexidade":{"entitySetName":"atos_taxadecomplexidades","logicalName":"atos_taxadecomplexidade"},"Feriados":{"entitySetName":"atos_feriados","logicalName":"atos_feriado"},"Item de Cronogramas":{"entitySetName":"atos_itemdecronogramas","logicalName":"atos_itemdecronograma"}}}}</DatabaseReferences>
+  <AppComponents>[]</AppComponents>
+  <AppComponentDependencies>[]</AppComponentDependencies>
+  <CanConsumeAppPass>1</CanConsumeAppPass>
+  <CanvasAppType>0</CanvasAppType>
+  <BypassConsent>0</BypassConsent>
+  <AdminControlBypassConsent>0</AdminControlBypassConsent>
+  <EmbeddedApp xsi:nil="true"></EmbeddedApp>
+  <IntroducedVersion>2.2.0</IntroducedVersion>
+  <CdsDependencies>{"cdsdependencies":[]}</CdsDependencies>
+  <IsCustomizable>1</IsCustomizable>
+  <BackgroundImageUri>/CanvasApps/atos_fitgapnativo_b8f42_BackgroundImageUri</BackgroundImageUri>
+  <DocumentUri>/CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp</DocumentUri>
+  <AdditionalUris>
+    <AdditionalUri>/CanvasApps/atos_fitgapnativo_b8f42_AdditionalUris0_identity.json</AdditionalUri>
+  </AdditionalUris>
+</CanvasApp>

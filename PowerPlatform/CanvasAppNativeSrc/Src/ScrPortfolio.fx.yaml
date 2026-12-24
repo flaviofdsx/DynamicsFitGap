@@ -1,0 +1,375 @@
+ScrPortfolio As screen:
+    Fill: =RGBA(251, 250, 253, 1)
+    LoadingSpinnerColor: =RGBA(90, 23, 154, 1)
+
+    s00_cntSidebar As groupContainer.manualLayoutContainer:
+        Fill: =RGBA(18, 4, 42, 1)
+        Height: =768
+        LayoutMode: =LayoutMode.Manual
+        Width: =220
+        X: =0
+        Y: =0
+
+        s00_rectSidebarAccent As rectangle:
+            Fill: =RGBA(127, 240, 255, 1)
+            Height: =36
+            Width: =4
+            X: =0
+            Y: =148
+
+        s00_imgBrandLogo As image:
+            Height: =54
+            Image: |-
+                ="data:image/svg+xml;utf8," & EncodeUrl("<svg width='100' height='94' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'><polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#7FF0FF' stroke-width='5' fill='none'/><line x1='22' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3.5'/><line x1='78' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3.5'/><line x1='4' y1='34' x2='96' y2='34' stroke='#7FF0FF' stroke-width='3.5'/><line x1='36' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/><line x1='64' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/><line x1='50' y1='8' x2='36' y2='34' stroke='#7FF0FF' stroke-width='3'/><line x1='50' y1='8' x2='64' y2='34' stroke='#7FF0FF' stroke-width='3'/></svg>")
+            ImagePosition: =ImagePosition.Fit
+            Width: =60
+            X: =80
+            Y: =14
+
+        s00_lblBrandTitle As label:
+            Align: =Align.Center
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            Size: =15
+            Text: ="SEMANTIX"
+            Width: =200
+            X: =10
+            Y: =72
+
+        s00_lblBrandSub As label:
+            Align: =Align.Center
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =22
+            Size: =8
+            Text: ="FIT-GAP STUDIO NATIVO"
+            Width: =200
+            X: =10
+            Y: =98
+
+        s00_btnNav00 As button:
+            Align: =Align.Left
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =36
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: =Navigate(ScrPortfolio, ScreenTransition.Fade)
+            PaddingLeft: =16
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =10
+            Text: ="00   Orçamentos"
+            Width: =192
+            X: =14
+            Y: =148
+
+        s00_lblSidebarFooter As label:
+            Align: =Align.Center
+            Color: =RGBA(201, 169, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =32
+            Size: =8
+            Text: ="DYNAMICS 365 & POWER PLATFORM"
+            Width: =196
+            X: =12
+            Y: =724
+
+    s00_cntTopbar As groupContainer.manualLayoutContainer:
+        Fill: =RGBA(37, 8, 74, 1)
+        Height: =54
+        LayoutMode: =LayoutMode.Manual
+        Width: =1146
+        X: =220
+        Y: =0
+
+        s00_lblTopTitle As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =13
+            Text: ="Dynamics FitGap Studio — Nativo | Carteira Conectada ao Dataverse"
+            Width: =640
+            X: =20
+            Y: =10
+
+        s00_icoAdd As icon.Add:
+            Color: =RGBA(127, 240, 255, 1)
+            Height: =22
+            Icon: =Icon.Add
+            OnSelect: |-
+                =Refresh(Projetos);
+                Set(varStatus, "Lista de orçamentos sincronizada do Microsoft Dataverse.")
+            Width: =22
+            X: =928
+            Y: =16
+
+        s00_btnRefresh As button:
+            BorderThickness: =0
+            Color: =RGBA(18, 4, 42, 1)
+            Fill: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Refresh(Projetos);
+                Set(varStatus, "Carteira atualizada diretamente da tabela Projetos (atos_projetos).")
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =9.5
+            Text: ="Atualizar do Banco"
+            Width: =170
+            X: =956
+            Y: =10
+
+    s00_cntFilterCard As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =66
+        LayoutMode: =LayoutMode.Manual
+        Width: =1110
+        X: =238
+        Y: =70
+
+        s00_lblSearchCaption As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =20
+            Size: =9
+            Text: ="Buscar Projeto ou Cliente"
+            Width: =220
+            X: =16
+            Y: =6
+
+        s00_txtSearch As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =""
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            HintText: ="Digite nome do projeto ou cliente..."
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =10
+            Width: =420
+            X: =16
+            Y: =26
+
+        s00_lblStageCaption As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =20
+            Size: =9
+            Text: ="Etapa Comercial"
+            Width: =180
+            X: =456
+            Y: =6
+
+        s00_ddStage As dropdown:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: ="Todas as etapas"
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            Items: =colStageFilters
+            Size: =10
+            Width: =260
+            X: =456
+            Y: =26
+
+        s00_lblRefDateCaption As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =20
+            Size: =9
+            Text: ="Data de Referência"
+            Width: =180
+            X: =736
+            Y: =6
+
+        s00_dpRefDate As datepicker:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            DefaultDate: =Today()
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            Size: =10
+            Width: =190
+            X: =736
+            Y: =26
+
+        s00_lblStatusPill As label:
+            Align: =Align.Right
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =44
+            Size: =8.5
+            Text: =varStatus
+            Width: =156
+            X: =938
+            Y: =12
+
+    s00_cntGridCard As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =598
+        LayoutMode: =LayoutMode.Manual
+        Width: =1110
+        X: =238
+        Y: =150
+
+        s00_rectGridHeaderBg As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =38
+            Width: =1110
+            X: =0
+            Y: =0
+
+        s00_lblColProject As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =9.5
+            Text: ="PROJETO (DATAVERSE)"
+            Width: =420
+            X: =18
+            Y: =0
+
+        s00_lblColClient As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =9.5
+            Text: ="CLIENTE"
+            Width: =240
+            X: =448
+            Y: =0
+
+        s00_lblColStart As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =9.5
+            Text: ="INÍCIO"
+            Width: =140
+            X: =700
+            Y: =0
+
+        s00_lblColMargin As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =9.5
+            Text: ="MARGEM / SEG."
+            Width: =140
+            X: =848
+            Y: =0
+
+        s00_lblColAction As label:
+            Align: =Align.Center
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =9.5
+            Text: ="AÇÃO"
+            Width: =104
+            X: =994
+            Y: =0
+
+        s00_galPortfolio As gallery.galleryVertical:
+            Height: =556
+            Items: |-
+                =Filter(
+                    Projetos,
+                    IsBlank(s00_txtSearch.Text) || s00_txtSearch.Text in 'Nome do projeto' || s00_txtSearch.Text in Cliente
+                )
+            Layout: =Layout.Vertical
+            TemplateFill: =If(ThisItem.Projeto = varCurrentProject.Projeto, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
+            TemplatePadding: =0
+            TemplateSize: =54
+            Width: =1110
+            X: =0
+            Y: =40
+
+            s00_rectRowSep As rectangle:
+                Fill: =RGBA(238, 233, 248, 1)
+                Height: =1
+                Width: =1110
+                X: =0
+                Y: =53
+
+            s00_lblRowProject As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =44
+                Size: =10
+                Text: =Coalesce(ThisItem.'Nome do projeto', "(Sem nome)")
+                Width: =420
+                X: =18
+                Y: =5
+
+            s00_lblRowClient As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =44
+                Size: =9.5
+                Text: =Coalesce(ThisItem.Cliente, "-")
+                Width: =240
+                X: =448
+                Y: =5
+
+            s00_lblRowStart As label:
+                Color: =RGBA(55, 45, 82, 1)
+                Height: =44
+                Size: =9.5
+                Text: =If(IsBlank(ThisItem.'Data de início'), "-", Text(ThisItem.'Data de início', "dd/mm/yyyy"))
+                Width: =140
+                X: =700
+                Y: =5
+
+            s00_lblRowMargin As label:
+                Color: =RGBA(55, 45, 82, 1)
+                Height: =44
+                Size: =9.5
+                Text: =Text(Coalesce(ThisItem.'Margem (%)', 0) * 100, "0") & "% / " & Text(Coalesce(ThisItem.'Coeficiente de segurança (%)', 0) * 100, "0") & "%"
+                Width: =140
+                X: =848
+                Y: =5
+
+            s00_btnOpenProj As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: |-
+                    =Set(varCurrentProject, ThisItem);
+                    Set(varStatus, "Orçamento selecionado: " & Coalesce(ThisItem.'Nome do projeto', ""))
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =9
+                Text: ="Selecionar"
+                Width: =94
+                X: =998
+                Y: =11

@@ -1,0 +1,41 @@
+[
+  {
+    "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
+    "DatasetName": "default.cds",
+    "EntitySetName": "atos_fitgapitems",
+    "IsSampleData": false,
+    "IsWritable": true,
+    "LogicalName": "atos_fitgapitem",
+    "MaxGetRowsCount": 500,
+    "Name": "FitGap Items",
+    "NativeCDSDataSourceInfoNameMapping": {
+      "atos_categoria": "Categoria",
+      "atos_complexidade": "Complexidade",
+      "atos_descricao": "Descrição",
+      "atos_fitgapitem": "FitGap Item",
+      "atos_fitgapitemid": "FitGap Item",
+      "atos_horasotimistasmedidas": "Horas otimistas medidas",
+      "atos_horaspessimistasmedidas": "Horas pessimistas medidas",
+      "atos_plataformaourecurso": "Plataforma ou recurso",
+      "atos_requisito": "Requisito",
+      "createdby": "Criada Por",
+      "createdon": "Data de Criação",
+      "createdonbehalfby": "Criado por (Delegado)",
+      "importsequencenumber": "Número de Sequência de Importação",
+      "modifiedby": "Modificado Por",
+      "modifiedon": "Data de Modificação",
+      "modifiedonbehalfby": "Modificado por (Delegado)",
+      "overriddencreatedon": "Registro Criado em",
+      "ownerid": "Proprietário",
+      "owningbusinessunit": "Unidade de Negócios Proprietária",
+      "owningteam": "Equipe Proprietária",
+      "owninguser": "Usuário Proprietário",
+      "statecode": "Status",
+      "statuscode": "Razão do Status",
+      "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+    },
+    "PreferredName": "FitGap Items",
+    "Type": "NativeCDSDataSourceInfo"
+  }
+]

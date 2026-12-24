@@ -1,0 +1,36 @@
+[
+  {
+    "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
+    "DatasetName": "default.cds",
+    "EntitySetName": "atos_feriados",
+    "IsSampleData": false,
+    "IsWritable": true,
+    "LogicalName": "atos_feriado",
+    "MaxGetRowsCount": 500,
+    "Name": "Feriados",
+    "NativeCDSDataSourceInfoNameMapping": {
+      "atos_data": "Data do feriado",
+      "atos_feriadoid": "Feriado",
+      "atos_nome": "Nome do feriado",
+      "atos_projeto": "Projeto (vazio = global)",
+      "createdby": "Criada Por",
+      "createdon": "Data de Criação",
+      "createdonbehalfby": "Criado por (Delegado)",
+      "importsequencenumber": "Número de Sequência de Importação",
+      "modifiedby": "Modificado Por",
+      "modifiedon": "Data de Modificação",
+      "modifiedonbehalfby": "Modificado por (Delegado)",
+      "overriddencreatedon": "Registro Criado em",
+      "ownerid": "Proprietário",
+      "owningbusinessunit": "Unidade de Negócios Proprietária",
+      "owningteam": "Equipe Proprietária",
+      "owninguser": "Usuário Proprietário",
+      "statecode": "Status",
+      "statuscode": "Razão do Status",
+      "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+    },
+    "PreferredName": "Feriados",
+    "Type": "NativeCDSDataSourceInfo"
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
+    "DatasetName": "default.cds",
+    "EntitySetName": "atos_taxadecomplexidades",
+    "IsSampleData": false,
+    "IsWritable": true,
+    "LogicalName": "atos_taxadecomplexidade",
+    "MaxGetRowsCount": 500,
+    "Name": "Taxas de Complexidade",
+    "NativeCDSDataSourceInfoNameMapping": {
+      "atos_categoria": "Categoria",
+      "atos_complexidade": "Complexidade",
+      "atos_horasotimistas": "Horas Otimistas",
+      "atos_horaspessimistas": "Horas Pessimistas",
+      "atos_name": "Name",
+      "atos_taxadecomplexidadeid": "Taxa de Complexidade",
+      "createdby": "Criada Por",
+      "createdon": "Data de Criação",
+      "createdonbehalfby": "Criado por (Delegado)",
+      "importsequencenumber": "Número de Sequência de Importação",
+      "modifiedby": "Modificado Por",
+      "modifiedon": "Data de Modificação",
+      "modifiedonbehalfby": "Modificado por (Delegado)",
+      "organizationid": "ID da Organização",
+      "overriddencreatedon": "Registro Criado em",
+      "statecode": "Status",
+      "statuscode": "Razão do Status",
+      "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+    },
+    "PreferredName": "Taxas de Complexidade",
+    "Type": "NativeCDSDataSourceInfo"
+  }
+]

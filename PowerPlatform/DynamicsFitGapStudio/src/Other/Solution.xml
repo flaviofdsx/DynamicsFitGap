@@ -7,7 +7,7 @@
       <LocalizedName description="DynamicsFitGapStudio" languagecode="1046" />
     </LocalizedNames>
     <Descriptions />
-    <Version>2.1.2</Version>
+    <Version>2.2.0</Version>
     <Managed>0</Managed>
     <Publisher>
       <UniqueName>SemantixAI</UniqueName>
@@ -92,6 +92,7 @@
       <RootComponent type="1" schemaName="atos_requisito" behavior="0" />
       <RootComponent type="1" schemaName="atos_taxadecomplexidade" behavior="0" />
       <RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" />
+      <RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" />
       <RootComponent type="61" schemaName="atos_ActivityGenerator.html" behavior="0" />
       <RootComponent type="61" schemaName="atos_CommTemplate.js" behavior="0" />
       <RootComponent type="61" schemaName="atos_FitGapEngine.js" behavior="0" />

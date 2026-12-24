@@ -1,0 +1,32 @@
+<widget xmlns="http://openajax.org/metadata" id="http://microsoft.com/appmagic/gallery" name="gallery" jsClass="AppMagic.Controls.Gallery" version="2.15.0" xmlns:appMagic="http://schemas.microsoft.com/appMagic">
+  <properties>
+    <property name="Items" datatype="Array" defaultValue="CustomGallerySample" isExpr="true" />
+    <property name="Layout" datatype="Layout" defaultValue="%Layout.RESERVED%.Vertical" />
+    <property name="TemplatePadding" datatype="Number" defaultValue="5" />
+    <property name="TemplateSize" datatype="Number" defaultValue="Min(160, Self.Height - 60)" />
+    <property name="TemplateFill" datatype="Color" defaultValue="RGBA(0, 0, 0, 0)" />
+    <property name="Fill" datatype="Color" defaultValue="RGBA(0, 0, 0, 0)" />
+    <property name="BorderColor" datatype="Color" defaultValue="RGBA(0, 18, 107, 1)" />
+    <property name="BorderStyle" datatype="BorderStyle" defaultValue="%BorderStyle.RESERVED%.Solid" />
+    <property name="BorderThickness" datatype="Number" defaultValue="0" />
+    <property name="ShowNavigation" datatype="Boolean" defaultValue="false" />
+    <property name="ShowScrollbar" datatype="Boolean" defaultValue="true" />
+    <property name="Transition" datatype="Transition" defaultValue="%Transition.RESERVED%.None" />
+    <property name="DelayItemLoading" datatype="Boolean" defaultValue="false" />
+    <property name="LoadingSpinner" datatype="LoadingSpinner" defaultValue="%LoadingSpinner.RESERVED%.None" />
+    <property name="Visible" datatype="Boolean" defaultValue="true" />
+    <property name="X" datatype="Number" defaultValue="0" />
+    <property name="Y" datatype="Number" defaultValue="0" />
+    <property name="Width" datatype="Number" defaultValue="560" />
+    <property name="Height" datatype="Number" defaultValue="495" />
+  </properties>
+  <appMagic:nestedWidgets>
+    <appMagic:dataControlWidget id="http://microsoft.com/appmagic/galleryTemplate" name="galleryTemplate" version="1.0">
+      <properties>
+        <property name="Components" datatype="Object" defaultValue="{}" />
+        <property name="Selected" datatype="Boolean" defaultValue="false" />
+        <property name="OnSelect" datatype="Boolean" defaultValue="false" />
+      </properties>
+    </appMagic:dataControlWidget>
+  </appMagic:nestedWidgets>
+</widget>

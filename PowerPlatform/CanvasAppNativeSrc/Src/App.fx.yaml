@@ -1,0 +1,51 @@
+App As appinfo:
+    BackEnabled: =true
+    OnStart: |-
+        =Set(varStatus, "Conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse.");
+        Set(varSelectedStageFilter, "Todas as etapas");
+        ClearCollect(
+            colOfficialProfiles,
+            { Order: 1, Code: "AD02", Name: "Junior AD02", Rate: 44.15 },
+            { Order: 2, Code: "AD03", Name: "Pleno AD03", Rate: 65.32 },
+            { Order: 3, Code: "AD04", Name: "Senior AD04", Rate: 115.68 },
+            { Order: 4, Code: "AD05", Name: "Especialista AD05", Rate: 190.11 },
+            { Order: 5, Code: "ARC05", Name: "Arquiteto ARC05", Rate: 175.57 },
+            { Order: 6, Code: "ARC06", Name: "Arquiteto ARC06", Rate: 320.49 },
+            { Order: 7, Code: "PM04", Name: "Gerente de Projetos Senior PM04", Rate: 127.79 },
+            { Order: 8, Code: "PM05", Name: "Gerente de Projetos Especialista PM05", Rate: 190.11 },
+            { Order: 9, Code: "PM06", Name: "Gerente de Projetos Padrao PM06", Rate: 271.08 }
+        );
+        ClearCollect(
+            colPlatforms,
+            { Value: "Dynamics 365 & Power Platform" },
+            { Value: "Dynamics 365 Sales" },
+            { Value: "Dynamics 365 Customer Service" },
+            { Value: "Dynamics 365 Customer Insights / Marketing" },
+            { Value: "Dynamics 365 Field Service" },
+            { Value: "Power Apps (Model-Driven)" },
+            { Value: "Power Apps (Canvas)" },
+            { Value: "Power Automate" },
+            { Value: "Microsoft Dataverse" },
+            { Value: "Power Pages" },
+            { Value: "Power BI" },
+            { Value: "Copilot Studio" }
+        );
+        ClearCollect(
+            colStageFilters,
+            { Value: "Todas as etapas" },
+            { Value: "Em Estimativa" },
+            { Value: "Em Revisão SDM" },
+            { Value: "Enviada ao Cliente" },
+            { Value: "Go" },
+            { Value: "No-Go" }
+        );
+        Set(varCurrentProject, First(Projetos));
+    StartScreen: =ScrPortfolio
+    Theme: =PowerAppsTheme
+
+    Host As hostControl.DefaultHostControlVariant:
+        OnCancel: =false
+        OnEdit: =false
+        OnNew: =false
+        OnSave: =false
+        OnView: =false

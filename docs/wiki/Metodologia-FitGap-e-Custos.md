@@ -20,7 +20,9 @@ Todos os novos orçamentos utilizam como padrão os **9 perfis e custos/hora ofi
 | `PM05` | **Gerente de Projetos Especialista PM05** | `R$ 190,11` | Gestão de programas complexos sob demanda |
 | `PM06` | **Gerente de Projetos Padrao PM06** | `R$ 271,08` | Governança executiva sob demanda |
 
-> **Preservação de Orçamentos Históricos:** Quando o **Key User** importa uma planilha histórica que possua tarifas específicas na aba `RESUMO`, o orçamento preserva fielmente as tarifas daquele documento para manter `100%` de paridade com a proposta emitida ao cliente, enquanto a tabela oficial acima permanece disponível em `04 Parâmetros` e `08 Busca Natural`.
+![Tabela Oficial de Perfis Semantix ARC/AD/PM](../images/parametros-perfis-semantix.png)
+
+> **Preservação de Orçamentos Históricos:** Quando o subagente **Key User** da sessão importa uma planilha histórica que possua tarifas específicas na aba `RESUMO`, o orçamento preserva fielmente as tarifas daquele documento para manter `100%` de paridade com a proposta emitida ao cliente, enquanto a tabela oficial acima permanece disponível em `04 Parâmetros` e `08 Busca Natural`.
 
 ---
 

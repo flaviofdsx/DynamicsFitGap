@@ -288,6 +288,7 @@ test("PLATFORMS enforces Microsoft Dynamics 365 & Power Platform ecosystem witho
 });
 
 test("DEFAULT_PROFILES contains the 9 official Semantix ARC/AD/PM cost tiers and Lifecycle round-trips cleanly", () => {
+    assert.equal(engine.DEFAULT_PROFILES.length, 9);
     const rateByProfile = Object.fromEntries(
         Array.from(engine.DEFAULT_PROFILES, (p) => [p.name, p.hourlyRate])
     );

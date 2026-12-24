@@ -331,6 +331,7 @@ public static class SelfTests
     private static void VerifyOfficialProfilesLifecycleAndNaturalSearch()
     {
         var defaults = ProjectSettings.CreateDefaults();
+        AssertEqual(9m, defaults.ProfessionalProfiles.Count, "Quantidade oficial de perfis Semantix ARC/AD/PM");
         var rates = defaults.ProfessionalProfiles.ToDictionary(x => x.Name, x => x.HourlyRate);
         AssertEqual(44.15m, rates["Junior AD02"], "Custo Junior AD02");
         AssertEqual(65.32m, rates["Pleno AD03"], "Custo Pleno AD03");

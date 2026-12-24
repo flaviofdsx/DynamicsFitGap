@@ -115,21 +115,6 @@
         "Name": "Gerente de Projetos Padrao PM06",
         "HourlyRate": 271.08,
         "ParallelCapacity": 1
-      },
-      {
-        "Name": "Especialista em Power Platform",
-        "HourlyRate": 190.11,
-        "ParallelCapacity": 1
-      },
-      {
-        "Name": "Analista de testes (Especialista Fit-Gap)",
-        "HourlyRate": 115.68,
-        "ParallelCapacity": 1
-      },
-      {
-        "Name": "Key User (Negócios & Homologação)",
-        "HourlyRate": 115.68,
-        "ParallelCapacity": 1
       }
     ],
     "Taxes": [

@@ -69,10 +69,7 @@ DynamicsFitGap.Engine = (function () {
         { name: "Arquiteto ARC06", hourlyRate: 320.49, parallelCapacity: 1, dailyHours: 8 },
         { name: "Gerente de Projetos Senior PM04", hourlyRate: 127.79, parallelCapacity: 1, dailyHours: 8 },
         { name: "Gerente de Projetos Especialista PM05", hourlyRate: 190.11, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Gerente de Projetos Padrao PM06", hourlyRate: 271.08, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Especialista em Power Platform", hourlyRate: 190.11, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Analista de testes (Especialista Fit-Gap)", hourlyRate: 115.68, parallelCapacity: 1, dailyHours: 8 },
-        { name: "Key User (Negócios & Homologação)", hourlyRate: 115.68, parallelCapacity: 1, dailyHours: 8 }
+        { name: "Gerente de Projetos Padrao PM06", hourlyRate: 271.08, parallelCapacity: 1, dailyHours: 8 }
     ];
 
     var DEFAULT_COMPLEXITY_RATES = [

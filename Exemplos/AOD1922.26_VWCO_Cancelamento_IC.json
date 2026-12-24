@@ -90,16 +90,6 @@
         "Name": "PM",
         "HourlyRate": 127.79,
         "ParallelCapacity": 1
-      },
-      {
-        "Name": "Especialista em Power Platform",
-        "HourlyRate": 245.64,
-        "ParallelCapacity": 1
-      },
-      {
-        "Name": "Analista de testes (Especialista Fit-Gap)",
-        "HourlyRate": 132.3,
-        "ParallelCapacity": 1
       }
     ],
     "Taxes": [

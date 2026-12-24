@@ -234,10 +234,7 @@ public sealed class ProjectSettings
                 new() { Name = "Arquiteto ARC06", HourlyRate = 320.49m },
                 new() { Name = "Gerente de Projetos Senior PM04", HourlyRate = 127.79m },
                 new() { Name = "Gerente de Projetos Especialista PM05", HourlyRate = 190.11m },
-                new() { Name = "Gerente de Projetos Padrao PM06", HourlyRate = 271.08m },
-                new() { Name = "Especialista em Power Platform", HourlyRate = 190.11m },
-                new() { Name = "Analista de testes (Especialista Fit-Gap)", HourlyRate = 115.68m },
-                new() { Name = "Key User (Negócios & Homologação)", HourlyRate = 115.68m }
+                new() { Name = "Gerente de Projetos Padrao PM06", HourlyRate = 271.08m }
             ],
             Taxes =
             [

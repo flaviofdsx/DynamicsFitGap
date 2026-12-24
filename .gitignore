@@ -2,6 +2,7 @@
 **/obj/
 **/artifacts/
 .vs/
+.superpowers/
 *.user
 *.suo
 *.log

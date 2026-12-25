@@ -1,0 +1,242 @@
+"use strict";
+
+/**
+ * Constantes oficiais Semantix AI & Microsoft Dynamics 365 / Power Platform
+ * para o gerador modular do Canvas App 100% Nativo (atos_fitgapnativo_b8f42).
+ */
+
+const SCREEN_DEFINITIONS = [
+    {
+        index: 0,
+        name: "ScrPortfolio",
+        prefix: "s00",
+        tabLabel: "00   Orçamentos",
+        shortTitle: "00 Orçamentos",
+        subtitle: "Carteira corporativa conectada diretamente à tabela Projetos (atos_projeto)",
+        identityGuid: "e6c93a04-9d5f-4e34-9b27-8f0a6c4d1e93"
+    },
+    {
+        index: 1,
+        name: "ScrOverview",
+        prefix: "s01",
+        tabLabel: "01   Visão geral",
+        shortTitle: "01 Visão geral",
+        subtitle: "Cenários Otimista, Média e Pessimista com esforço e custo por atividade e requisito",
+        identityGuid: "f7da4b15-0e60-4f45-ac38-901b7d5e2fa4"
+    },
+    {
+        index: 2,
+        name: "ScrFitGap",
+        prefix: "s02",
+        tabLabel: "02   Fit-Gap",
+        shortTitle: "02 Fit-Gap",
+        subtitle: "Cadastro mestre-detalhe de Requisitos (RQs) e Itens Fit-Gap em Dynamics 365 & Power Platform",
+        identityGuid: "a8eb5c26-1f71-4056-bd49-a12c8e6f30b5"
+    },
+    {
+        index: 3,
+        name: "ScrTeam",
+        prefix: "s03",
+        tabLabel: "03   Equipe por RQ",
+        shortTitle: "03 Equipe por RQ",
+        subtitle: "Alocação de perfis profissionais ARC/AD/PM e horas ajustadas por requisito",
+        identityGuid: "b9fc6d37-2082-4167-8e5a-b23d9f7041c6"
+    },
+    {
+        index: 4,
+        name: "ScrSettings",
+        prefix: "s04",
+        tabLabel: "04   Parâmetros",
+        shortTitle: "04 Parâmetros",
+        subtitle: "Coeficientes de atividades derivadas, perfis ARC/AD/PM, impostos, matriz de complexidade e feriados",
+        identityGuid: "ca0d7e48-3193-4278-9f6b-c34e008152d7"
+    },
+    {
+        index: 5,
+        name: "ScrProposals",
+        prefix: "s05",
+        tabLabel: "05   Propostas",
+        shortTitle: "05 Propostas",
+        subtitle: "Seções executivas da proposta comercial e técnica com exportação Word (.docx)",
+        identityGuid: "db1e8f59-42a4-4389-a07c-d45f119263e8"
+    },
+    {
+        index: 6,
+        name: "ScrSchedule",
+        prefix: "s06",
+        tabLabel: "06   Cronograma",
+        shortTitle: "06 Cronograma",
+        subtitle: "Cronograma executivo e gráfico de Gantt nativo conectado a Item de Cronogramas",
+        identityGuid: "ec2f906a-53b5-449a-b18d-e56022a374f9"
+    },
+    {
+        index: 7,
+        name: "ScrLifecycle",
+        prefix: "s07",
+        tabLabel: "07   Fluxo & Funil",
+        shortTitle: "07 Fluxo & Funil",
+        subtitle: "Governança SDM, envio ao cliente, decisão Go/No-Go e funil executivo da carteira",
+        identityGuid: "fd30a17b-64c6-45ab-829e-f67133b4850a"
+    },
+    {
+        index: 8,
+        name: "ScrNaturalSearch",
+        prefix: "s08",
+        tabLabel: "08   Busca Natural",
+        shortTitle: "08 Busca Natural",
+        subtitle: "Consultas em linguagem natural sobre toda a carteira conectada ao Microsoft Dataverse",
+        identityGuid: "0e41b28c-75d7-46bc-93af-078244c5961b"
+    }
+];
+
+const OFFICIAL_PROFILES = [
+    { order: 1, code: "AD02", name: "Junior AD02", rate: 44.15 },
+    { order: 2, code: "AD03", name: "Pleno AD03", rate: 65.32 },
+    { order: 3, code: "AD04", name: "Senior AD04", rate: 115.68 },
+    { order: 4, code: "AD05", name: "Especialista AD05", rate: 190.11 },
+    { order: 5, code: "ARC05", name: "Arquiteto ARC05", rate: 175.57 },
+    { order: 6, code: "ARC06", name: "Arquiteto ARC06", rate: 320.49 },
+    { order: 7, code: "PM04", name: "Gerente de Projetos Senior PM04", rate: 127.79 },
+    { order: 8, code: "PM05", name: "Gerente de Projetos Especialista PM05", rate: 190.11 },
+    { order: 9, code: "PM06", name: "Gerente de Projetos Padrao PM06", rate: 271.08 }
+];
+
+// Exatamente as 11 opções oficiais de tecnologia Dynamics 365 & Power Platform
+const PLATFORMS = [
+    "Dynamics 365 Sales",
+    "Dynamics 365 Customer Service",
+    "Dynamics 365 Customer Insights / Marketing",
+    "Dynamics 365 Field Service",
+    "Power Apps (Model-Driven)",
+    "Power Apps (Canvas)",
+    "Power Automate",
+    "Microsoft Dataverse",
+    "Power Pages",
+    "Power BI",
+    "Copilot Studio"
+];
+
+const CATEGORIES = [
+    "Recursos padrão",
+    "Configuração",
+    "Fluxo de trabalho",
+    "Personalização",
+    "Desenvolvimento",
+    "Instalação / Manutenção",
+    "Relatório"
+];
+
+const LIFECYCLE_STAGES = [
+    "Em Estimativa",
+    "Em Revisão SDM",
+    "Enviada ao Cliente",
+    "Go",
+    "No-Go"
+];
+
+const STAGE_FILTERS = [
+    "Todas as etapas",
+    ...LIFECYCLE_STAGES
+];
+
+const DEFAULT_ACTIVITIES = [
+    { order: 1, name: "Análise", coeff: 0.35, defaultRate: 115.68, defaultProfile: "Senior AD04", kind: "DERIVED" },
+    { order: 2, name: "Funcional", coeff: 0.00, defaultRate: 115.68, defaultProfile: "Senior AD04", kind: "FUNC" },
+    { order: 3, name: "Arquitetura", coeff: 0.20, defaultRate: 320.49, defaultProfile: "Arquiteto ARC06", kind: "DERIVED" },
+    { order: 4, name: "Desenvolvimento", coeff: 0.00, defaultRate: 65.32, defaultProfile: "Pleno AD03", kind: "DEV" },
+    { order: 5, name: "Testes", coeff: 0.20, defaultRate: 65.32, defaultProfile: "Pleno AD03", kind: "DERIVED" },
+    { order: 6, name: "Homologação", coeff: 0.30, defaultRate: 115.68, defaultProfile: "Senior AD04", kind: "DERIVED" },
+    { order: 7, name: "Documentação", coeff: 0.20, defaultRate: 65.32, defaultProfile: "Pleno AD03", kind: "DERIVED" },
+    { order: 8, name: "Gerenciamento do projeto", coeff: 0.20, defaultRate: 127.79, defaultProfile: "Gerente de Projetos Senior PM04", kind: "DERIVED" },
+    { order: 9, name: "Instalação", coeff: 0.00, defaultRate: 65.32, defaultProfile: "Pleno AD03", kind: "INST" }
+];
+
+const DEFAULT_COMPLEXITY_RATES = [
+    { category: "Recursos padrão", complexity: "Simples", opt: 1, pess: 2 },
+    { category: "Recursos padrão", complexity: "Média", opt: 3, pess: 6 },
+    { category: "Recursos padrão", complexity: "Complexa", opt: 8, pess: 12 },
+    { category: "Configuração", complexity: "Muito Simples", opt: 1, pess: 2 },
+    { category: "Configuração", complexity: "Simples", opt: 2, pess: 4 },
+    { category: "Configuração", complexity: "Média", opt: 4, pess: 8 },
+    { category: "Configuração", complexity: "Complexa", opt: 8, pess: 12 },
+    { category: "Configuração", complexity: "Muito Complexa", opt: 16, pess: 24 },
+    { category: "Fluxo de trabalho", complexity: "Muito Simples", opt: 1, pess: 2 },
+    { category: "Fluxo de trabalho", complexity: "Simples", opt: 2, pess: 4 },
+    { category: "Fluxo de trabalho", complexity: "Média", opt: 4, pess: 8 },
+    { category: "Fluxo de trabalho", complexity: "Complexa", opt: 8, pess: 12 },
+    { category: "Fluxo de trabalho", complexity: "Muito Complexa", opt: 16, pess: 24 },
+    { category: "Personalização", complexity: "Muito Simples", opt: 1, pess: 2 },
+    { category: "Personalização", complexity: "Simples", opt: 4, pess: 8 },
+    { category: "Personalização", complexity: "Média", opt: 8, pess: 12 },
+    { category: "Personalização", complexity: "Complexa", opt: 16, pess: 24 },
+    { category: "Personalização", complexity: "Muito Complexa", opt: 24, pess: 36 },
+    { category: "Desenvolvimento", complexity: "Muito Simples", opt: 2, pess: 4 },
+    { category: "Desenvolvimento", complexity: "Simples", opt: 4, pess: 8 },
+    { category: "Desenvolvimento", complexity: "Média Baixa", opt: 6, pess: 12 },
+    { category: "Desenvolvimento", complexity: "Média", opt: 8, pess: 16 },
+    { category: "Desenvolvimento", complexity: "Complexa", opt: 16, pess: 24 },
+    { category: "Desenvolvimento", complexity: "Muito Complexa", opt: 24, pess: 40 },
+    { category: "Desenvolvimento", complexity: "Extremamente Complexa", opt: 40, pess: 80 },
+    { category: "Instalação / Manutenção", complexity: "Simples", opt: 4, pess: 8 },
+    { category: "Instalação / Manutenção", complexity: "Média", opt: 8, pess: 16 },
+    { category: "Instalação / Manutenção", complexity: "Complexa", opt: 16, pess: 32 },
+    { category: "Relatório", complexity: "Simples", opt: 4, pess: 8 },
+    { category: "Relatório", complexity: "Média", opt: 8, pess: 16 },
+    { category: "Relatório", complexity: "Complexa", opt: 16, pess: 24 },
+    { category: "Relatório", complexity: "Muito Complexa", opt: 24, pess: 40 },
+    { category: "Relatório", complexity: "Extremamente Complexa", opt: 40, pess: 80 }
+];
+
+const SEMANTIX_LOGO_SVG =
+    "<svg width='100' height='94' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
+    "<polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#7FF0FF' stroke-width='5' fill='none'/>" +
+    "<line x1='22' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3.5'/>" +
+    "<line x1='78' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3.5'/>" +
+    "<line x1='4' y1='34' x2='96' y2='34' stroke='#7FF0FF' stroke-width='3.5'/>" +
+    "<line x1='36' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/>" +
+    "<line x1='64' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/>" +
+    "<line x1='50' y1='8' x2='36' y2='34' stroke='#7FF0FF' stroke-width='3'/>" +
+    "<line x1='50' y1='8' x2='64' y2='34' stroke='#7FF0FF' stroke-width='3'/>" +
+    "</svg>";
+
+const STUDIO_DOCX_EXPORT_URL = "https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html";
+
+/**
+ * Formata uma propriedade Power Fx em YAML (.fx.yaml v0.30).
+ * Sempre que a fórmula tiver múltiplas linhas ou contiver '#', emite bloco escalar '|-'
+ * para evitar que o parser YAML trate '#' como comentário.
+ */
+function yamlProp(propName, formulaWithoutEquals, indentSpaces) {
+    const pad = " ".repeat(indentSpaces);
+    const bodyPad = " ".repeat(indentSpaces + 4);
+    const clean = String(formulaWithoutEquals).trim();
+    if (clean.includes("\n") || clean.includes("#")) {
+        const lines = clean.split(/\r?\n/);
+        const formatted = lines.map((ln, idx) => (idx === 0 ? `${bodyPad}=${ln}` : `${bodyPad}${ln}`)).join("\n");
+        return `${pad}${propName}: |-\n${formatted}`;
+    }
+    return `${pad}${propName}: =${clean}`;
+}
+
+function indentLines(text, spaces) {
+    const pad = " ".repeat(spaces);
+    return String(text)
+        .split(/\r?\n/)
+        .map((line) => (line.trim().length > 0 ? pad + line : ""))
+        .join("\n");
+}
+
+module.exports = {
+    SCREEN_DEFINITIONS,
+    OFFICIAL_PROFILES,
+    PLATFORMS,
+    CATEGORIES,
+    LIFECYCLE_STAGES,
+    STAGE_FILTERS,
+    DEFAULT_ACTIVITIES,
+    DEFAULT_COMPLEXITY_RATES,
+    SEMANTIX_LOGO_SVG,
+    STUDIO_DOCX_EXPORT_URL,
+    yamlProp,
+    indentLines
+};

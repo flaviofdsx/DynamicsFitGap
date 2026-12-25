@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const zlib = require("node:zlib");
 
 const powerPlatformDir = path.resolve(__dirname, "..");
 const nativeSrcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc");
@@ -272,3 +273,377 @@ test("CanvasAppNativeSrc has zero htmlViewer, zero session personas, unique cont
         "ScrPortfolio.fx.yaml must normalize Coeficiente de segurança (%) with If(Abs(val) > 1, val, val * 100)"
     );
 });
+
+test("Task 2: build-native-canvas-app.js exports modular generator and registers all 9 Semantix screens in ScreenOrder and EditorState", () => {
+    const builderPath = path.join(powerPlatformDir, "scripts", "build-native-canvas-app.js");
+    assert.ok(fs.existsSync(builderPath), "PowerPlatform/scripts/build-native-canvas-app.js must exist");
+
+    const builder = require(builderPath);
+    assert.equal(typeof builder.buildNativeCanvasApp, "function");
+    assert.equal(typeof builder.renderShell, "function");
+    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 9);
+
+    const expectedScreens = [
+        "ScrPortfolio",
+        "ScrOverview",
+        "ScrFitGap",
+        "ScrTeam",
+        "ScrSettings",
+        "ScrProposals",
+        "ScrSchedule",
+        "ScrLifecycle",
+        "ScrNaturalSearch"
+    ];
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
+    assert.deepEqual(manifest.ScreenOrder, expectedScreens);
+
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const editorStateDir = path.join(srcDir, "EditorState");
+    for (let i = 0; i < expectedScreens.length; i++) {
+        const scr = expectedScreens[i];
+        const prefix = `s0${i}_`;
+        const fxPath = path.join(srcDir, `${scr}.fx.yaml`);
+        const esPath = path.join(editorStateDir, `${scr}.editorstate.json`);
+        assert.ok(fs.existsSync(fxPath), `Missing ${scr}.fx.yaml`);
+        assert.ok(fs.existsSync(esPath), `Missing EditorState/${scr}.editorstate.json`);
+
+        const fxContent = fs.readFileSync(fxPath, "utf8");
+        assert.match(fxContent, new RegExp(`^${scr} As screen:`));
+        assert.ok(fxContent.includes(`${prefix}cntSidebar As groupContainer.manualLayoutContainer:`));
+        assert.ok(fxContent.includes(`${prefix}cntTopbar As groupContainer.manualLayoutContainer:`));
+        assert.ok(fxContent.includes(`${prefix}cntHeaderCard As groupContainer.manualLayoutContainer:`));
+        assert.ok(fxContent.includes("\"FIT-GAP NATIVO\""));
+        assert.ok(fxContent.includes("\"DYNAMICS 365 & POWER PLATFORM\""));
+        assert.ok(fxContent.includes("\"Tecnologia Fit-Gap: Dynamics 365 & Power Platform\""));
+        assert.ok(fxContent.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html\")"));
+
+        for (let navIdx = 0; navIdx < expectedScreens.length; navIdx++) {
+            assert.ok(
+                fxContent.includes(`Navigate(${expectedScreens[navIdx]}, ScreenTransition.Fade)`),
+                `${scr}.fx.yaml must include sidebar navigation target ${expectedScreens[navIdx]}`
+            );
+        }
+    }
+});
+
+test("Task 2: App.fx.yaml implements dual-case ParseJSON reader, 11 Dynamics 365 & Power Platform options, and Semantix Fit-Gap math", () => {
+    const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+
+    for (const tblRef of [
+        "Projetos",
+        "Requisitos",
+        "'FitGap Items'",
+        "'Estimativas de Atividade'",
+        "'Perfis Profissionais'",
+        "'Taxas de Complexidade'",
+        "Feriados",
+        "'Item de Cronogramas'"
+    ]) {
+        assert.ok(appFx.includes(tblRef), `App.fx.yaml must reference Dataverse table ${tblRef}`);
+    }
+
+    // Dual-case ParseJSON checks
+    assert.ok(appFx.includes("ProposalCode") && appFx.includes(".code"), "App.fx.yaml must read both ProposalCode and code");
+    assert.ok(appFx.includes("Lifecycle") && appFx.includes("lifecycle"), "App.fx.yaml must read both Lifecycle and lifecycle");
+    assert.ok(appFx.includes("CustomActivities") && appFx.includes("activities"), "App.fx.yaml must read both CustomActivities and activities");
+    assert.ok(appFx.includes("ProposalDetails") && appFx.includes("details"), "App.fx.yaml must read both ProposalDetails and details");
+
+    // Exact 11 Dynamics 365 & Power Platform options in colPlatforms
+    const platformsMatch = appFx.match(/ClearCollect\(\s*colPlatforms,([\s\S]*?)\);/);
+    assert.ok(platformsMatch, "App.fx.yaml must initialize colPlatforms");
+    const platformValues = [...platformsMatch[1].matchAll(/Value:\s*"([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(platformValues, [
+        "Dynamics 365 Sales",
+        "Dynamics 365 Customer Service",
+        "Dynamics 365 Customer Insights / Marketing",
+        "Dynamics 365 Field Service",
+        "Power Apps (Model-Driven)",
+        "Power Apps (Canvas)",
+        "Power Automate",
+        "Microsoft Dataverse",
+        "Power Pages",
+        "Power BI",
+        "Copilot Studio"
+    ]);
+
+    // Semantix half-hour rounding and gross-up pricing math
+    assert.match(appFx, /Round\([\s\S]*?\*\s*2\s*,\s*0\s*\)\s*\/\s*2/, "App.fx.yaml must round scenario hours to 0.5h");
+    assert.match(appFx, /Max\(\s*0\.01\s*,\s*1\s*-\s*_tFrac\s*\)/, "App.fx.yaml must apply gross-up tax denominator Max(0.01, 1 - _tFrac)");
+});
+
+test("Task 2: ScrPortfolio, ScrOverview, and ScrFitGap implement native galleries, cascade RemoveIf, and required FitGap Item Patch", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+
+    // ScrPortfolio checks: colPortfolioLive stage filtering (no ntext delegation), Abrir -> ScrOverview, and bottom-up cascade RemoveIf
+    assert.ok(scrPortfolio.includes("colPortfolioLive"), "ScrPortfolio must bind gallery to colPortfolioLive");
+    assert.ok(scrPortfolio.includes("s00_ddStage.Selected.Value"), "ScrPortfolio must filter colPortfolioLive by s00_ddStage.Selected.Value");
+    assert.ok(
+        !/in\s+'Configurações da proposta'/.test(scrPortfolio),
+        "ScrPortfolio must never delegate 'in' onto Dataverse ntext column 'Configurações da proposta'"
+    );
+    assert.ok(scrPortfolio.includes("As icon.Trash:"), "ScrPortfolio must include icon.Trash for cascade delete");
+    for (const delTarget of [
+        "RemoveIf('Item de Cronogramas'",
+        "RemoveIf('Estimativas de Atividade'",
+        "RemoveIf('FitGap Items'",
+        "RemoveIf(Feriados",
+        "RemoveIf(Requisitos",
+        "Remove(Projetos"
+    ]) {
+        assert.ok(scrPortfolio.includes(delTarget), `ScrPortfolio cascade delete missing ${delTarget}`);
+    }
+    assert.ok(scrPortfolio.includes("Patch(Projetos, Defaults(Projetos)"), "ScrPortfolio must create new budgets via Patch(Projetos, Defaults(Projetos), ...)");
+
+    // ScrOverview checks: 3 scenario containers + 2 side-by-side galleries
+    assert.ok(scrOverview.includes("\"OTIMISTA\"") && scrOverview.includes("\"MÉDIA\"") && scrOverview.includes("\"PESSIMISTA\""));
+    assert.ok(scrOverview.includes("s01_galActivities As gallery.galleryVertical:"));
+    assert.ok(scrOverview.includes("s01_galReqSummary As gallery.galleryVertical:"));
+    assert.ok(!scrOverview.includes("As galleryTemplate:"), "ScrOverview must not declare manual As galleryTemplate:");
+
+    // ScrFitGap checks: Novo Requisito, spacious 2-row Novo Item Fit-Gap, required 'FitGap Item', estimates sync, master-detail galleries
+    assert.ok(scrFitGap.includes("Patch(Requisitos, Defaults(Requisitos)"), "ScrFitGap must create requirements via Patch(Requisitos, Defaults(Requisitos), ...)");
+    assert.match(
+        scrFitGap,
+        /Patch\(\s*'FitGap Items'[\s\S]*?'FitGap Item'\s*:/,
+        "ScrFitGap Patch('FitGap Items', ...) must always populate required primary column 'FitGap Item'"
+    );
+    assert.ok(
+        scrFitGap.includes("Patch('Estimativas de Atividade'"),
+        "ScrFitGap must sync 'Estimativas de Atividade' when Fit-Gap items change"
+    );
+    assert.ok(scrFitGap.includes("s02_galReqs As gallery.galleryVertical:"));
+    assert.ok(scrFitGap.includes("s02_galItems As gallery.galleryVertical:"));
+    assert.ok(!scrFitGap.includes("As galleryTemplate:"), "ScrFitGap must not declare manual As galleryTemplate:");
+    assert.ok(scrFitGap.includes("TextMode.MultiLine"), "ScrFitGap item description must use TextMode.MultiLine");
+    const descMatch = scrFitGap.match(/s02_txtItemDesc As text:([\s\S]*?)(?:\n    [a-z0-9_]+ As |\n$)/);
+    assert.ok(descMatch, "s02_txtItemDesc control must exist in ScrFitGap.fx.yaml");
+    const widthMatch = descMatch[1].match(/Width:\s*=(\d+)/);
+    const heightMatch = descMatch[1].match(/Height:\s*=(\d+)/);
+    assert.ok(widthMatch && Number(widthMatch[1]) >= 1070, "s02_txtItemDesc Width must be >= 1070");
+    assert.ok(heightMatch && Number(heightMatch[1]) >= 56, "s02_txtItemDesc Height must be >= 56");
+});
+
+function extractFormulasFromFxYaml(content) {
+    const lines = content.split(/\r?\n/);
+    const formulas = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const blockMatch = line.match(/^(\s*)([A-Za-z0-9_']+):\s*\|[-+]?\s*$/);
+        if (blockMatch) {
+            const baseIndent = blockMatch[1].length;
+            const propName = blockMatch[2];
+            const collected = [];
+            let j = i + 1;
+            while (j < lines.length) {
+                const sub = lines[j];
+                if (!sub.trim()) {
+                    collected.push("");
+                    j++;
+                    continue;
+                }
+                const subIndent = sub.match(/^(\s*)/)[1].length;
+                if (subIndent <= baseIndent) break;
+                collected.push(sub.trim());
+                j++;
+            }
+            const joined = collected.join("\n").trim();
+            if (joined.startsWith("=")) {
+                formulas.push({ propName, line: i + 1, expr: joined.slice(1) });
+            }
+            i = j - 1;
+            continue;
+        }
+        const inlineMatch = line.match(/^\s*([A-Za-z0-9_']+):\s*=(.+)$/);
+        if (inlineMatch) {
+            formulas.push({ propName: inlineMatch[1], line: i + 1, expr: inlineMatch[2].trim() });
+        }
+    }
+    return formulas;
+}
+
+function validatePowerFxSyntaxBalance(expr, ctxLabel) {
+    let inStr = false;
+    let inSingleQuote = false;
+    const stack = [];
+
+    for (let i = 0; i < expr.length; i++) {
+        const ch = expr[i];
+        if (inStr) {
+            if (ch === "\"") {
+                if (expr[i + 1] === "\"") {
+                    i++;
+                } else {
+                    inStr = false;
+                }
+            }
+            continue;
+        }
+        if (inSingleQuote) {
+            if (ch === "'") {
+                if (expr[i + 1] === "'") {
+                    i++;
+                } else {
+                    inSingleQuote = false;
+                }
+            }
+            continue;
+        }
+        if (ch === "\"") {
+            inStr = true;
+            continue;
+        }
+        if (ch === "'") {
+            inSingleQuote = true;
+            continue;
+        }
+        if (ch === "(" || ch === "{" || ch === "[") {
+            stack.push(ch);
+        } else if (ch === ")" || ch === "}" || ch === "]") {
+            const expected = ch === ")" ? "(" : ch === "}" ? "{" : "[";
+            const actual = stack.pop();
+            assert.equal(actual, expected, `Unbalanced '${ch}' in ${ctxLabel}`);
+        }
+    }
+    assert.equal(inStr, false, `Unterminated double-quoted string in ${ctxLabel}`);
+    assert.equal(inSingleQuote, false, `Unterminated single-quoted identifier in ${ctxLabel}`);
+    assert.equal(stack.length, 0, `Unclosed '${stack.join("")}' in ${ctxLabel}`);
+    assert.ok(!/;\s*[,)]/.test(expr), `Forbidden trailing semicolon before ',' or ')' in ${ctxLabel}`);
+    assert.ok(!/;\s*;/.test(expr), `Forbidden double semicolon ';;' in ${ctxLabel}`);
+    assert.ok(!/\bNull\b/.test(expr), `Forbidden 'Null' (use Blank()) in ${ctxLabel}`);
+
+    // Verify Set(), Clear(), and ClearCollect() are never called inside ForAll()
+    let depth = 0;
+    const forAllDepths = [];
+    for (let i = 0; i < expr.length; i++) {
+        const ch = expr[i];
+        if (ch === "\"") {
+            i++;
+            while (i < expr.length && !(expr[i] === "\"" && expr[i + 1] !== "\"")) {
+                if (expr[i] === "\"" && expr[i + 1] === "\"") i++;
+                i++;
+            }
+            continue;
+        }
+        if (ch === "'") {
+            i++;
+            while (i < expr.length && !(expr[i] === "'" && expr[i + 1] !== "'")) {
+                if (expr[i] === "'" && expr[i + 1] === "'") i++;
+                i++;
+            }
+            continue;
+        }
+        const rest = expr.slice(i);
+        const fnMatch = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
+        if (fnMatch && (i === 0 || !/[A-Za-z0-9_.]/.test(expr[i - 1]))) {
+            const fnName = fnMatch[1];
+            if (fnName === "ForAll") {
+                forAllDepths.push(depth + 1);
+            } else if (forAllDepths.length > 0 && (fnName === "Set" || fnName === "Clear" || fnName === "ClearCollect")) {
+                assert.fail(`Forbidden '${fnName}(...)' inside ForAll(...) in ${ctxLabel}`);
+            }
+        }
+        if (ch === "(") {
+            depth++;
+        } else if (ch === ")") {
+            if (forAllDepths.length > 0 && forAllDepths[forAllDepths.length - 1] === depth) {
+                forAllDepths.pop();
+            }
+            depth--;
+        }
+    }
+}
+
+function readZipEntries(zipPath) {
+    const buf = fs.readFileSync(zipPath);
+    let eocdOffset = -1;
+    for (let i = buf.length - 22; i >= 0; i--) {
+        if (buf.readUInt32LE(i) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+        }
+    }
+    assert.ok(eocdOffset >= 0, "Valid ZIP EOCD header must exist in .msapp");
+    const cdCount = buf.readUInt16LE(eocdOffset + 10);
+    let cdPos = buf.readUInt32LE(eocdOffset + 16);
+    const entries = {};
+
+    for (let idx = 0; idx < cdCount; idx++) {
+        assert.equal(buf.readUInt32LE(cdPos), 0x02014b50);
+        const method = buf.readUInt16LE(cdPos + 10);
+        const compSize = buf.readUInt32LE(cdPos + 20);
+        const nameLen = buf.readUInt16LE(cdPos + 28);
+        const extraLen = buf.readUInt16LE(cdPos + 30);
+        const commentLen = buf.readUInt16LE(cdPos + 32);
+        const localHeaderOffset = buf.readUInt32LE(cdPos + 42);
+        const fileName = buf.slice(cdPos + 46, cdPos + 46 + nameLen).toString("utf8").replace(/\\/g, "/");
+
+        const localNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+        const localExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+        const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+        const compSlice = buf.slice(dataStart, dataStart + compSize);
+        entries[fileName] = method === 0 ? compSlice : zlib.inflateRawSync(compSlice);
+
+        cdPos += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+}
+
+test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 8 Dataverse tables and single galleryTemplate per gallery", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
+    assert.equal(yamlFiles.length, 10, "Expected App.fx.yaml + 9 screen .fx.yaml files");
+
+    let checkedFormulas = 0;
+    for (const yml of yamlFiles) {
+        const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        const formulas = extractFormulasFromFxYaml(content);
+        for (const f of formulas) {
+            validatePowerFxSyntaxBalance(f.expr, `${yml}:${f.line} (${f.propName})`);
+            checkedFormulas++;
+        }
+    }
+    assert.ok(checkedFormulas > 250, `Expected >250 validated Power Fx formulas, got ${checkedFormulas}`);
+
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    assert.ok(fs.existsSync(msappPath), "Packed atos_fitgapnativo_b8f42_DocumentUri.msapp must exist");
+    const entries = readZipEntries(msappPath);
+    assert.ok(entries["Properties.json"], "Properties.json must exist inside .msapp");
+
+    const props = JSON.parse(entries["Properties.json"].toString("utf8"));
+    const packedDbRefs = JSON.parse(props.LocalDatabaseReferences || "{}");
+    assert.ok(packedDbRefs["default.cds"] && packedDbRefs["default.cds"].dataSources);
+    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 8);
+
+    const controlFiles = Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"));
+    assert.equal(controlFiles.length, 10, "Expected 10 top-level control JSON files (App + 9 screens) inside .msapp");
+
+    const foundGalleries = {};
+    function walkControlNode(node) {
+        if (!node || typeof node !== "object") return;
+        if (node.Template && node.Template.Name === "gallery") {
+            const tplChildren = (node.Children || []).filter((c) => c.Template && c.Template.Name === "galleryTemplate");
+            foundGalleries[node.Name] = tplChildren.length;
+        }
+        for (const child of node.Children || []) {
+            walkControlNode(child);
+        }
+    }
+    for (const cf of controlFiles) {
+        const parsed = JSON.parse(entries[cf].toString("utf8"));
+        walkControlNode(parsed.TopParent);
+    }
+
+    assert.deepEqual(foundGalleries, {
+        s00_galPortfolio: 1,
+        s01_galActivities: 1,
+        s01_galReqSummary: 1,
+        s02_galReqs: 1,
+        s02_galItems: 1
+    });
+});
+
+

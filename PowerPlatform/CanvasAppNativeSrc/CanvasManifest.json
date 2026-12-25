@@ -134,6 +134,14 @@
     "UserLocale": "pt-BR"
   },
   "ScreenOrder": [
-    "ScrPortfolio"
+    "ScrPortfolio",
+    "ScrOverview",
+    "ScrFitGap",
+    "ScrTeam",
+    "ScrSettings",
+    "ScrProposals",
+    "ScrSchedule",
+    "ScrLifecycle",
+    "ScrNaturalSearch"
   ]
 }

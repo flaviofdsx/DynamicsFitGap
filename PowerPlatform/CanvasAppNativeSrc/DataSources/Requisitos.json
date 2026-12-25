@@ -1,14 +1,15 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_requisitos",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_requisito",
     "MaxGetRowsCount": 500,
     "Name": "Requisitos",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_codigorq": "Código RQ",
       "atos_descricao": "Descrição",
       "atos_estimativadeatividade_Requisito_atos_requisito": "Estimativas de Atividade",
@@ -28,7 +29,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -39,5 +39,60 @@
     },
     "PreferredName": "Requisitos",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Requisitos (Views)",
+    "Name": "_atos_requisito_views",
+    "RelatedEntityName": "Requisitos",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "1980788e-79a9-4d11-907a-9071b39aefcc": "Requisitos Inativos(as)",
+      "3a94821e-f37f-4a42-8e98-2afa39de49ea": "Exibição de Consulta de Requisito",
+      "4dce4449-c93d-43a9-ae0c-56e6dbd214bf": "Requisitos Ativos(as)",
+      "c261991b-1282-4cce-af49-f937c7715918": "Exibição Associada de Requisito",
+      "d8e59e57-0b3d-46eb-bf93-4f9b9b404497": "Exibição de Localização Avançada de Requisito",
+      "e34f9c97-6e15-464a-b0d4-a8c79cec6332": "Localização Rápida de Requisitos Ativo(a)"
+    }
+  },
+  {
+    "DisplayName": "Status (Requisitos)",
+    "Name": "atos_requisito_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Requisitos"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Requisitos",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Requisitos)",
+    "Name": "atos_requisito_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Requisitos"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Requisitos",
+    "Type": "OptionSetInfo"
   }
 ]

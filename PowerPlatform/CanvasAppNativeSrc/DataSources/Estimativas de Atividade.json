@@ -1,14 +1,15 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_estimativadeatividades",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_estimativadeatividade",
     "MaxGetRowsCount": 500,
     "Name": "Estimativas de Atividade",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_codigorq": "Código RQ",
       "atos_esforcootimistah": "Esforço otimista (h)",
       "atos_esforcopessimistah": "Esforço pessimista (h)",
@@ -30,7 +31,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -41,5 +41,60 @@
     },
     "PreferredName": "Estimativas de Atividade",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Estimativas de Atividade (Views)",
+    "Name": "_atos_estimativadeatividade_views",
+    "RelatedEntityName": "Estimativas de Atividade",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "22ff9463-d415-4d15-80d7-39ad8c906189": "Exibição de Consulta de Estimativa de Atividade",
+      "233cc9c5-54c7-45ee-bfb8-9c198ed658b6": "Localização Rápida de Estimativas de Atividade Ativo(a)",
+      "276319c7-176c-4861-8d39-d7792fde2bdc": "Estimativas de Atividade Ativos(as)",
+      "6074f5d3-7b6b-4765-9035-fb69edda9189": "Estimativas de Atividade Inativos(as)",
+      "695aa5b2-1418-4496-b9f6-2f77cb28982d": "Exibição de Localização Avançada de Estimativa de Atividade",
+      "af2fe3a3-a5f3-4181-b575-2d8984ee3766": "Exibição Associada de Estimativa de Atividade"
+    }
+  },
+  {
+    "DisplayName": "Status (Estimativas de Atividade)",
+    "Name": "atos_estimativadeatividade_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Estimativas de Atividade"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Estimativas de Atividade",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Estimativas de Atividade)",
+    "Name": "atos_estimativadeatividade_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Estimativas de Atividade"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Estimativas de Atividade",
+    "Type": "OptionSetInfo"
   }
 ]

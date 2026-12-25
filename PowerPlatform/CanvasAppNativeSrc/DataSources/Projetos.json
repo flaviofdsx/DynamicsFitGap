@@ -1,14 +1,15 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_projetos",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_projeto",
     "MaxGetRowsCount": 500,
     "Name": "Projetos",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_adicional": "Adicional (%)",
       "atos_cliente": "Cliente",
       "atos_coeficientedeseguranca": "Coeficiente de segurança (%)",
@@ -28,7 +29,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -39,5 +39,60 @@
     },
     "PreferredName": "Projetos",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Projetos (Views)",
+    "Name": "_atos_projeto_views",
+    "RelatedEntityName": "Projetos",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "201e6a29-7f91-4d8e-83a6-a54b57e51bda": "Exibição de Consulta de Projeto",
+      "8ca67d18-e61a-4c28-b840-a22148a97aa0": "Exibição Associada de Projeto",
+      "8f58050e-0b6f-45ef-a700-58d7ef22cc1e": "Exibição de Localização Avançada de Projeto",
+      "da528eda-79d4-40e2-8955-5ce4be38a7c0": "Localização Rápida de Projetos Ativo(a)",
+      "ed239eb3-2828-45cc-8384-675c6148c1f7": "Projetos Inativos(as)",
+      "fa87df18-8e5a-48cf-88ef-7d867cab2ccb": "Projetos Ativos(as)"
+    }
+  },
+  {
+    "DisplayName": "Status (Projetos)",
+    "Name": "atos_projeto_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Projetos"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Projetos",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Projetos)",
+    "Name": "atos_projeto_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Projetos"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Projetos",
+    "Type": "OptionSetInfo"
   }
 ]

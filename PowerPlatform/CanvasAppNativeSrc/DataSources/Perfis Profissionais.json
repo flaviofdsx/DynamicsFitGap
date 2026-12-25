@@ -1,14 +1,15 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_perfilprofissionals",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_perfilprofissional",
     "MaxGetRowsCount": 500,
     "Name": "Perfis Profissionais",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_capacidadeparalela": "Capacidade paralela",
       "atos_custoporhora": "Custo por hora",
       "atos_custoporhora_base": "Custo por hora (Base)",
@@ -29,7 +30,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -41,5 +41,60 @@
     },
     "PreferredName": "Perfis Profissionais",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Perfis Profissionais (Views)",
+    "Name": "_atos_perfilprofissional_views",
+    "RelatedEntityName": "Perfis Profissionais",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "12cb39ce-4229-4d01-b5ab-0c6e09e10742": "Exibição de Localização Avançada de Perfil Profissional",
+      "225a37ca-ddee-4538-ba95-cf747e33d049": "Exibição Associada de Perfil Profissional",
+      "3b10d5b0-0ed0-4276-8a94-717c567b34e8": "Localização Rápida de Perfis Profissionais Ativo(a)",
+      "4f7f4a92-5959-4cb1-8cc4-ef4a955de8a6": "Perfis Profissionais Inativos(as)",
+      "b199700b-f09b-4187-94ef-ecb1a106e7e7": "Perfis Profissionais Ativos(as)",
+      "be288340-13c1-4188-9a82-9a4cfeea0f13": "Exibição de Consulta de Perfil Profissional"
+    }
+  },
+  {
+    "DisplayName": "Status (Perfis Profissionais)",
+    "Name": "atos_perfilprofissional_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Perfis Profissionais"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Perfis Profissionais",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Perfis Profissionais)",
+    "Name": "atos_perfilprofissional_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Perfis Profissionais"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Perfis Profissionais",
+    "Type": "OptionSetInfo"
   }
 ]

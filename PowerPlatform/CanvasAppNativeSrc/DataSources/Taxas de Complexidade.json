@@ -1,8 +1,8 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_taxadecomplexidades",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_taxadecomplexidade",
@@ -31,5 +31,60 @@
     },
     "PreferredName": "Taxas de Complexidade",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Taxas de Complexidade (Views)",
+    "Name": "_atos_taxadecomplexidade_views",
+    "RelatedEntityName": "Taxas de Complexidade",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "1857cb48-b577-45e6-aa58-44eacac9765b": "Localização Rápida de Taxas de Complexidade Ativo(a)",
+      "5b83bd8f-b264-4198-9d0c-f62fa2404059": "Exibição de Consulta de Taxa de Complexidade",
+      "d6cefd91-fca4-453f-bba7-53e45b927660": "Taxas de Complexidade Inativos(as)",
+      "d9dc42c0-050b-4c67-8200-f04504ab628a": "Exibição de Localização Avançada de Taxa de Complexidade",
+      "f2b78cb5-125a-4e59-bf45-c9e6c89e92a0": "Exibição Associada de Taxa de Complexidade",
+      "f578013e-78fa-40ac-92f2-2a76a8f9cf7b": "Taxas de Complexidade Ativos(as)"
+    }
+  },
+  {
+    "DisplayName": "Status (Taxas de Complexidade)",
+    "Name": "atos_taxadecomplexidade_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Taxas de Complexidade"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Taxas de Complexidade",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Taxas de Complexidade)",
+    "Name": "atos_taxadecomplexidade_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Taxas de Complexidade"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Taxas de Complexidade",
+    "Type": "OptionSetInfo"
   }
 ]

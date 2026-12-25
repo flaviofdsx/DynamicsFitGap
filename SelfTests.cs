@@ -373,6 +373,36 @@ public static class SelfTests
         var costAnswer = NaturalSearchEngine.Answer("quais os custos de arquiteto e gerente pm06?", portfolio, project);
         if (costAnswer.Rows.Count < 2)
             throw new InvalidOperationException("A busca natural deve listar os perfis filtrados de custo.");
+
+        var lcTransition = new ProjectLifecycle();
+        LifecycleStages.Transition(lcTransition, LifecycleStages.SdmReview, "2026-09-15");
+        AssertStringEqual(LifecycleStages.SdmReview, lcTransition.Stage, "Etapa após transição para SDM");
+        AssertStringEqual("2026-09-15", lcTransition.EstimationStartedAt, "Preenchimento automático de início da estimativa");
+        AssertStringEqual("2026-09-15", lcTransition.SentToSdmAt, "Preenchimento automático de envio ao SDM");
+        AssertStringEqual("", lcTransition.SentToClientAt, "Envio ao cliente permanece vazio na revisão SDM");
+
+        var lcPreserved = new ProjectLifecycle { SentToSdmAt = "2026-10-01" };
+        LifecycleStages.Transition(lcPreserved, LifecycleStages.SentToClient, "2026-10-10");
+        AssertStringEqual(LifecycleStages.SentToClient, lcPreserved.Stage, "Etapa após transição para Enviada ao Cliente");
+        AssertStringEqual("2026-10-01", lcPreserved.SentToSdmAt, "Preservação de SentToSdmAt já preenchido");
+        AssertStringEqual("2026-10-10", lcPreserved.SentToClientAt, "Preenchimento de SentToClientAt");
+        AssertStringEqual("2026-10-10", lcPreserved.EstimationStartedAt, "Preenchimento de EstimationStartedAt quando vazio");
+
+        LifecycleStages.Transition(lcPreserved, LifecycleStages.Go, "2026-10-20");
+        AssertStringEqual(LifecycleStages.Go, lcPreserved.Stage, "Etapa após transição para Go");
+        AssertStringEqual("2026-10-20", lcPreserved.DecisionAt, "Preenchimento de DecisionAt em Go");
+
+        LifecycleStages.Transition(lcPreserved, LifecycleStages.NoGo, "2026-10-28");
+        AssertStringEqual(LifecycleStages.NoGo, lcPreserved.Stage, "Etapa após transição para No-Go");
+        AssertStringEqual("2026-10-20", lcPreserved.DecisionAt, "Preservação idempotente de DecisionAt já preenchido");
+        AssertStringEqual("2026-10-01", lcPreserved.SentToSdmAt, "Preservação idempotente de SentToSdmAt após decisão");
+        AssertStringEqual("2026-10-10", lcPreserved.SentToClientAt, "Preservação idempotente de SentToClientAt após decisão");
+    }
+
+    private static void AssertStringEqual(string expected, string actual, string name)
+    {
+        if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            throw new InvalidOperationException($"{name}: esperado '{expected}', obtido '{actual}'.");
     }
 
     private static ProjectDocument CreateScheduleFixture(params string[] requirementCodes)

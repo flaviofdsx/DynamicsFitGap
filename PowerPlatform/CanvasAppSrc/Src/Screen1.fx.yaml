@@ -369,6 +369,7 @@
                 varStage = "Go", RGBA(220, 252, 231, 1),
                 varStage = "No-Go", RGBA(254, 226, 226, 1),
                 varStage = "Enviada ao Cliente", RGBA(224, 242, 254, 1),
+                varStage = "Em Revisão SDM", RGBA(237, 233, 254, 1),
                 RGBA(244, 241, 250, 1)
             )
         HoverFill: =RGBA(233, 220, 255, 1)
@@ -377,6 +378,7 @@
                 varStage = "Go", RGBA(22, 101, 52, 1),
                 varStage = "No-Go", RGBA(153, 27, 27, 1),
                 varStage = "Enviada ao Cliente", RGBA(7, 89, 133, 1),
+                varStage = "Em Revisão SDM", RGBA(109, 40, 217, 1),
                 RGBA(90, 23, 154, 1)
             )
         BorderColor: =RGBA(215, 200, 239, 1)
@@ -527,16 +529,39 @@
         Visible: =varTab = "PORTFOLIO"
         X: =270
         Y: =92
-        Width: =326
+        Width: =284
         Height: =38
 
     ddPortStage As dropdown:
         Items: =["Todas as etapas", "Em Estimativa", "Em Revisão SDM", "Enviada ao Cliente", "Go", "No-Go"]
         Size: =10
         Visible: =varTab = "PORTFOLIO"
-        X: =604
+        X: =562
         Y: =92
-        Width: =188
+        Width: =172
+        Height: =38
+
+    btnClearPortFilters As button:
+        Text: ="Limpar filtros"
+        Fill: =RGBA(244, 241, 250, 1)
+        HoverFill: =RGBA(233, 220, 255, 1)
+        Color: =RGBA(90, 23, 154, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =4
+        RadiusTopRight: =4
+        RadiusBottomLeft: =4
+        RadiusBottomRight: =4
+        Size: =8.5
+        FontWeight: =FontWeight.Semibold
+        Visible: =varTab = "PORTFOLIO"
+        OnSelect: |-
+            =Reset(txtPortSearch);
+            Reset(ddPortStage);
+            Set(varStatus, "Filtros da carteira limpos.")
+        X: =742
+        Y: =92
+        Width: =108
         Height: =38
 
     ddSelectBudget As dropdown:
@@ -548,9 +573,9 @@
             ).DisplayTitle
         Size: =10
         Visible: =varTab = "PORTFOLIO"
-        X: =800
+        X: =858
         Y: =92
-        Width: =366
+        Width: =312
         Height: =38
 
     btnOpenSelectedBudget As button:
@@ -606,9 +631,9 @@
                     Set(varStatus, "Orçamento " & selProj.ProposalCode & " (" & selProj.Client & ") aberto para validação.")
                 )
             )
-        X: =1174
+        X: =1178
         Y: =92
-        Width: =160
+        Width: =156
         Height: =38
 
     htmlPortfolioTable As htmlViewer:
@@ -624,7 +649,7 @@
                 },
                 "<div style='font-family:Segoe UI,Arial,sans-serif;color:#16121f;background:#fff;border:1px solid #e6dfef;border-radius:4px;padding:14px;'>" &
                 "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" &
-                "<div style='font-size:13.5px;font-weight:700;color:#5a179a;'>Orçamentos Cadastrados (" & CountRows(filteredPort) & " de " & CountRows(colPortfolio) & ")</div>" &
+                "<div style='font-size:13.5px;font-weight:700;color:#5a179a;'>Orçamentos Cadastrados — Exibindo " & CountRows(filteredPort) & " de " & CountRows(colPortfolio) & " • Soma filtrada: " & Text(Coalesce(Sum(filteredPort, AverageHours), 0), "0.0", "pt-BR") & " h • R$ " & Text(Coalesce(Sum(filteredPort, EstimatedPrice), 0), "#,##0.00", "pt-BR") & "</div>" &
                 "<div style='font-size:12px;color:#696274;'>Orçamento em edição: <b style='color:#25084a;'>" & varProposalCode & " — " & varProjName & "</b></div></div>" &
                 "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
                 "<thead><tr style='background:#25084a;color:#ffffff;text-align:left;'>" &
@@ -659,6 +684,202 @@
         Y: =152
         Width: =1094
         Height: =604
+
+    lblOvFlowBg As label:
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(230, 223, 239, 1)
+        BorderThickness: =1
+        Text: =""
+        Visible: =varTab = "OVERVIEW"
+        X: =254
+        Y: =136
+        Width: =1094
+        Height: =60
+
+    lblOvFlowAccent As label:
+        Fill: =RGBA(127, 53, 253, 1)
+        Text: =""
+        Visible: =varTab = "OVERVIEW"
+        X: =254
+        Y: =136
+        Width: =4
+        Height: =60
+
+    lblOvFlowTitle As label:
+        Text: ="FLUXO COMERCIAL"
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Bold
+        Size: =8
+        Visible: =varTab = "OVERVIEW"
+        X: =268
+        Y: =142
+        Width: =112
+        Height: =28
+
+    btnOvStageEst As button:
+        Text: ="1. Em Estimativa"
+        Fill: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", RGBA(90, 23, 154, 1), RGBA(244, 239, 255, 1))
+        HoverFill: =RGBA(127, 53, 253, 1)
+        Color: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "OVERVIEW"
+        OnSelect: |-
+            =Set(varStage, "Em Estimativa");
+            If(IsBlank(varEstStartDate), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Em Estimativa", EstimationStartedAt: varEstStartDate });
+            Set(varStatus, "Etapa alterada para Em Estimativa.")
+        X: =386
+        Y: =142
+        Width: =142
+        Height: =28
+
+    btnOvStageSdm As button:
+        Text: ="2. Em Revisão SDM"
+        Fill: =If(varStage = "Em Revisão SDM", RGBA(127, 53, 253, 1), RGBA(244, 239, 255, 1))
+        HoverFill: =RGBA(90, 23, 154, 1)
+        Color: =If(varStage = "Em Revisão SDM", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(215, 200, 239, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "OVERVIEW"
+        OnSelect: |-
+            =Set(varStage, "Em Revisão SDM");
+            If(IsBlank(varEstStartDate), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));
+            If(IsBlank(varSentSdmDate), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Em Revisão SDM", EstimationStartedAt: varEstStartDate, SentToSdmAt: varSentSdmDate, SdmName: varSdmName });
+            Set(varStatus, "Proposta encaminhada ao Service Delivery Manager (SDM).")
+        X: =534
+        Y: =142
+        Width: =152
+        Height: =28
+
+    btnOvStageClient As button:
+        Text: ="3. Enviada ao Cliente"
+        Fill: =If(varStage = "Enviada ao Cliente", RGBA(0, 118, 168, 1), RGBA(240, 249, 255, 1))
+        HoverFill: =RGBA(3, 105, 161, 1)
+        Color: =If(varStage = "Enviada ao Cliente", RGBA(255, 255, 255, 1), RGBA(0, 118, 168, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(186, 230, 253, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "OVERVIEW"
+        OnSelect: |-
+            =Set(varStage, "Enviada ao Cliente");
+            If(IsBlank(varEstStartDate), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));
+            If(IsBlank(varSentSdmDate), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")));
+            If(IsBlank(varSentClientDate), Set(varSentClientDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Enviada ao Cliente", EstimationStartedAt: varEstStartDate, SentToSdmAt: varSentSdmDate, SentToClientAt: varSentClientDate, SdmName: varSdmName, ClientRecipientName: varClientRecipientName });
+            Set(varStatus, "Envio da proposta ao cliente registrado.")
+        X: =692
+        Y: =142
+        Width: =162
+        Height: =28
+
+    btnOvStageGo As button:
+        Text: ="4. Go"
+        Fill: =If(varStage = "Go", RGBA(16, 124, 65, 1), RGBA(236, 253, 243, 1))
+        HoverFill: =RGBA(21, 128, 61, 1)
+        Color: =If(varStage = "Go", RGBA(255, 255, 255, 1), RGBA(16, 124, 65, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(187, 247, 208, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "OVERVIEW"
+        OnSelect: |-
+            =Set(varStage, "Go");
+            If(IsBlank(varEstStartDate), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));
+            If(IsBlank(varDecisionDate), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "Go", EstimationStartedAt: varEstStartDate, DecisionAt: varDecisionDate });
+            Set(varStatus, "Decisão GO registrada para a proposta " & varProposalCode & "!")
+        X: =860
+        Y: =142
+        Width: =94
+        Height: =28
+
+    btnOvStageNoGo As button:
+        Text: ="5. No-Go"
+        Fill: =If(varStage = "No-Go", RGBA(180, 35, 24, 1), RGBA(254, 243, 242, 1))
+        HoverFill: =RGBA(185, 28, 28, 1)
+        Color: =If(varStage = "No-Go", RGBA(255, 255, 255, 1), RGBA(180, 35, 24, 1))
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(254, 202, 202, 1)
+        BorderThickness: =1
+        RadiusTopLeft: =14
+        RadiusTopRight: =14
+        RadiusBottomLeft: =14
+        RadiusBottomRight: =14
+        Size: =8
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "OVERVIEW"
+        OnSelect: |-
+            =Set(varStage, "No-Go");
+            If(IsBlank(varEstStartDate), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));
+            If(IsBlank(varDecisionDate), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")));
+            UpdateIf(colPortfolio, ProjectKey = varActiveProjectKey, { Stage: "No-Go", EstimationStartedAt: varEstStartDate, DecisionAt: varDecisionDate });
+            Set(varStatus, "Decisão No-Go registrada para a proposta " & varProposalCode & ".")
+        X: =960
+        Y: =142
+        Width: =106
+        Height: =28
+
+    btnOvOpenFunnel As button:
+        Text: ="Detalhes & Funil ->"
+        Fill: =RGBA(37, 8, 74, 1)
+        HoverFill: =RGBA(90, 23, 154, 1)
+        Color: =RGBA(127, 240, 255, 1)
+        HoverColor: =RGBA(255, 255, 255, 1)
+        BorderThickness: =0
+        RadiusTopLeft: =5
+        RadiusTopRight: =5
+        RadiusBottomLeft: =5
+        RadiusBottomRight: =5
+        Size: =8
+        FontWeight: =FontWeight.Bold
+        Visible: =varTab = "OVERVIEW"
+        OnSelect: =Set(varTab, "LIFECYCLE")
+        X: =1178
+        Y: =142
+        Width: =158
+        Height: =28
+
+    lblOvFlowMeta As label:
+        Text: |-
+            ="SDM Responsável: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
+            "   •   Destinatário no Cliente: " & If(IsBlank(Trim(varClientRecipientName)) || Trim(varClientRecipientName) = "-", "A definir", Trim(varClientRecipientName) & If(IsBlank(Trim(varClientRecipientRole)), "", " (" & Trim(varClientRecipientRole) & ")")) &
+            "   •   Enviada Cliente: " & If(IsBlank(Trim(varSentClientDate)), "Pendente", varSentClientDate) &
+            If(IsBlank(Trim(varDecisionDate)), "", "   •   Decisão: " & varDecisionDate)
+        Color: =RGBA(55, 45, 82, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =8.5
+        Visible: =varTab = "OVERVIEW"
+        X: =268
+        Y: =172
+        Width: =1068
+        Height: =20
 
     htmlOverviewPage As htmlViewer:
         Visible: =varTab = "OVERVIEW"
@@ -774,19 +995,36 @@
                             "<div style='font-size:13px;font-weight:700;color:#5a179a;margin-bottom:8px;'>Esforço direto por requisito</div>" &
                             "<table style='width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e6dfef;'>" &
                             "<thead><tr style='background:#f4f1fa;color:#5a179a;text-align:left;'>" &
-                            "<th style='padding:6px 8px;border:1px solid #e6dfef;width:110px;'>Código</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;width:90px;'>Código</th>" &
                             "<th style='padding:6px 8px;border:1px solid #e6dfef;'>Requisito</th>" &
-                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Otimista (h)</th>" &
-                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Média (h)</th>" &
-                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Pessimista (h)</th></tr></thead><tbody>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:100px;'>Otimista (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:100px;'>Média (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:105px;'>Pessimista (h)</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:110px;'>% Esforço</th>" &
+                            "<th style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;width:130px;'>Preço estimado</th></tr></thead><tbody>" &
                             Concat(
                                 colRequirements,
-                                "<tr style='background:" & If(Code = First(colRequirements).Code, "#e6d7ff", "#ffffff") & ";'>" &
-                                "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Code & "</td>" &
-                                "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Title & "</td>" &
-                                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Opt), "0.0", "pt-BR") & "</td>" &
-                                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Avg), "0.0", "pt-BR") & "</td>" &
-                                "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(Sum(Filter(colItems, ReqCode = Code), Pess), "0.0", "pt-BR") & "</td></tr>"
+                                With(
+                                    {
+                                        rqOpt: Sum(Filter(colItems, ReqCode = Code), Opt),
+                                        rqAvg: Sum(Filter(colItems, ReqCode = Code), Avg),
+                                        rqPess: Sum(Filter(colItems, ReqCode = Code), Pess),
+                                        totDirAvg: Sum(colItems, Avg)
+                                    },
+                                    With(
+                                        {
+                                            rqSharePct: If(totDirAvg > 0, (rqAvg / totDirAvg) * 100, 0)
+                                        },
+                                        "<tr style='background:" & If(Code = First(colRequirements).Code, "#e6d7ff", "#ffffff") & ";'>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;font-weight:700;color:#5a179a;'>" & Code & "</td>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;'>" & Title & "</td>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(rqOpt, "0.0", "pt-BR") & "</td>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;'>" & Text(rqAvg, "0.0", "pt-BR") & "</td>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'>" & Text(rqPess, "0.0", "pt-BR") & "</td>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;'><div style='display:flex;flex-direction:column;align-items:flex-end;gap:3px;'><span>" & Text(rqSharePct, "0.0", "pt-BR") & "%</span><div style='width:76px;height:5px;background:#ece6f8;border-radius:3px;overflow:hidden;'><div style='width:" & Text(If(rqSharePct > 0, Max(3, Round(rqSharePct, 0)), 0)) & "%;height:5px;background:#7f35fd;'></div></div></div></td>" &
+                                        "<td style='padding:6px 8px;border:1px solid #e6dfef;text-align:right;font-weight:700;color:#25084a;'>R$ " & Text((baseCostAvg * multPrice) * (rqSharePct / 100), "#,##0.00", "pt-BR") & "</td></tr>"
+                                    )
+                                )
                             ) &
                             "</tbody></table></div></div>"
                         )
@@ -794,9 +1032,9 @@
                 )
             )
         X: =254
-        Y: =138
+        Y: =202
         Width: =1094
-        Height: =618
+        Height: =554
 
     lblReqFormBg As label:
         Fill: =RGBA(255, 255, 255, 1)
@@ -951,6 +1189,39 @@
         Width: =158
         Height: =36
 
+    lblItemDescCapCanvas As label:
+        Text: ="Descrição detalhada do item Fit-Gap"
+        Color: =RGBA(105, 98, 116, 1)
+        FontWeight: =FontWeight.Semibold
+        Size: =8.5
+        Visible: =varTab = "FITGAP"
+        X: =266
+        Y: =238
+        Width: =490
+        Height: =18
+
+    lblItemHoursPreviewCanvas As label:
+        Align: =Align.Right
+        Color: =RGBA(90, 23, 154, 1)
+        FontWeight: =FontWeight.Bold
+        Size: =8.5
+        Visible: =varTab = "FITGAP"
+        Text: |-
+            =With(
+                {
+                    _pr: Coalesce(
+                        LookUp(colComplexityRates, Category = ddCategory.Selected.Value && Complexity = ddComplexity.Selected.Value),
+                        LookUp(colComplexityRates, Category = ddCategory.Selected.Value),
+                        First(colComplexityRates)
+                    )
+                },
+                "Prévia (" & ddCategory.Selected.Value & " / " & ddComplexity.Selected.Value & "): Otim. " & Text(Coalesce(_pr.Opt, 0), "0.0", "pt-BR") & "h • Média " & Text((Coalesce(_pr.Opt, 0) + Coalesce(_pr.Pess, 0)) / 2, "0.0", "pt-BR") & "h • Pess. " & Text(Coalesce(_pr.Pess, 0), "0.0", "pt-BR") & "h"
+            )
+        X: =764
+        Y: =238
+        Width: =572
+        Height: =18
+
     txtItemDesc As text:
         Default: =""
         HintText: |-
@@ -961,9 +1232,9 @@
         BorderColor: =RGBA(215, 200, 239, 1)
         Size: =10.5
         X: =266
-        Y: =244
+        Y: =258
         Width: =1070
-        Height: =62
+        Height: =50
 
     htmlFitGapTables As htmlViewer:
         Visible: =varTab = "FITGAP"

@@ -509,6 +509,21 @@
         .step-pill.go.active { background: #15803d; border-color: #15803d; }
         .step-pill.nogo.active { background: #b91c1c; border-color: #b91c1c; }
 
+        .overview-flow-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+            padding: 10px 16px;
+            margin-bottom: 14px;
+        }
+
+        .overview-flow-card .step-pill {
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 11.5px;
+        }
+
         .lifecycle-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(200px, 1fr));
@@ -694,7 +709,7 @@
                 <button type="button" class="btn" id="btnExportJson">Baixar JSON</button>
                 <button type="button" class="btn" id="btnExportTechDocx">Exportar técnica</button>
                 <button type="button" class="btn primary" id="btnExportCommDocx">Exportar comercial</button>
-                <span id="activeStagePill" class="stage-badge">Em Estimativa</span>
+                <button type="button" id="activeStagePill" class="stage-badge" style="cursor:pointer;border:1px solid var(--border);font-family:inherit;" title="Ir para 07 Fluxo &amp; Funil">Em Estimativa</button>
                 <span id="statusLabel" class="status-text">Inicializando Studio...</span>
             </div>
 
@@ -723,10 +738,11 @@
                         <div>
                             <h2 class="group-title" style="margin:0;">Carteira de Projetos e Orçamentos</h2>
                             <div style="font-size:12px;color:var(--muted);">Selecione qualquer orçamento na lista abaixo para abrir seus requisitos, cronograma, propostas e etapa comercial.</div>
+                            <div id="portfolioSummaryStats" style="margin-top:4px;font-size:12px;font-weight:700;color:var(--brand);"></div>
                         </div>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <input id="portfolioSearchInput" class="input-box" type="text" placeholder="Pesquisar por código, projeto, cliente, SDM ou destinatário..." style="width:340px;">
-                            <select id="portfolioStageFilter" class="cell-select" style="width:185px;height:34px;">
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <input id="portfolioSearchInput" class="input-box" type="text" placeholder="Pesquisar por código, projeto, cliente, SDM ou destinatário..." style="width:290px;">
+                            <select id="portfolioStageFilter" class="cell-select" style="width:175px;height:34px;">
                                 <option value="">Todas as etapas</option>
                                 <option value="Em Estimativa">Em Estimativa</option>
                                 <option value="Em Revisão SDM">Em Revisão SDM</option>
@@ -734,6 +750,7 @@
                                 <option value="Go">Go</option>
                                 <option value="No-Go">No-Go</option>
                             </select>
+                            <button type="button" class="btn" id="btnClearPortfolioFilters">Limpar filtros</button>
                             <button type="button" class="btn" id="btnRefreshPortfolio">Atualizar lista</button>
                             <button type="button" class="btn primary" id="btnPortfolioNew">+ Novo Orçamento</button>
                         </div>
@@ -762,6 +779,21 @@
 
             <!-- 01 VISÃO GERAL -->
             <section id="page-overview" class="page active">
+                <div class="overview-flow-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+                            <span style="font-size:11.5px;font-weight:700;color:var(--brand);letter-spacing:0.4px;margin-right:4px;">FLUXO COMERCIAL</span>
+                            <button type="button" class="step-pill active" data-stage-btn="Em Estimativa">1. Em Estimativa</button>
+                            <button type="button" class="step-pill" data-stage-btn="Em Revisão SDM">2. Em Revisão SDM</button>
+                            <button type="button" class="step-pill" data-stage-btn="Enviada ao Cliente">3. Enviada ao Cliente</button>
+                            <button type="button" class="step-pill go" data-stage-btn="Go">4. Go</button>
+                            <button type="button" class="step-pill nogo" data-stage-btn="No-Go">5. No-Go</button>
+                        </div>
+                        <button type="button" class="btn" id="btnOverviewGoLifecycle" style="background:var(--deep);color:var(--cyan);border-color:var(--deep);height:30px;">Detalhes &amp; Funil &rarr;</button>
+                    </div>
+                    <div id="overviewFlowMeta" style="margin-top:7px;font-size:12px;color:var(--ink);"></div>
+                </div>
+
                 <div class="scenario-grid">
                     <div class="scenario-card">
                         <div class="scenario-label">OTIMISTA</div>
@@ -840,7 +872,10 @@
 
                 <div class="group-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-                        <h2 class="group-title" style="margin:0;">Novo Item Fit-Gap (Preenchimento Detalhado)</h2>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <h2 class="group-title" style="margin:0;">Novo Item Fit-Gap (Preenchimento Detalhado)</h2>
+                            <span id="newItemHoursPreview" class="tech-badge" style="background:var(--surface);color:var(--brand);border:1px solid var(--border);">Prévia: —</span>
+                        </div>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <span style="color:var(--muted);font-size:12px;">Geração em lote:</span>
                             <select id="batchCategorySelect" class="cell-select" style="width:175px;height:30px;"></select>

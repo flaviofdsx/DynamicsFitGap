@@ -1,4 +1,4 @@
-# Arquitetura Multicanal e Subagentes da Sessão (`v2.2.0`)
+# Arquitetura Multicanal e Subagentes da Sessão (`v2.3.0`)
 
 ## 1. Visão Arquitetural Unificada
 
@@ -12,7 +12,7 @@ flowchart TD
         P3["Key User (Planilha .xlsx + Proposta .docx)"]
     end
 
-    subgraph Apps["Edições Limpas com Paridade Visual Semantix AI (v2.2.0)"]
+    subgraph Apps["Edições Limpas com Paridade Visual Semantix AI (v2.3.0)"]
         W["Aplicativo Windows Desktop (.NET 10 / WinForms)"]
         M["Model-Driven App (FitGap Admin + atos_FitGapStudio.html)"]
         CN["Canvas App 100% Nativo (Dynamics FitGap Studio — Nativo / atos_fitgapnativo_b8f42)"]
@@ -68,7 +68,7 @@ flowchart TD
 
 ---
 
-## 3. Tabelas Nativas no Microsoft Dataverse (`DynamicsFitGapStudio v2.2.0`)
+## 3. Tabelas Nativas no Microsoft Dataverse (`DynamicsFitGapStudio v2.3.0`)
 
 | Tabela (`LogicalName`) | Finalidade |
 |---|---|

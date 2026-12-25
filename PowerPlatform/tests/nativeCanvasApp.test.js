@@ -121,7 +121,7 @@ test("DataSources directory contains NativeCDSDataSourceInfo descriptors for all
         const nativeEntry = entries.find((e) => e.Type === "NativeCDSDataSourceInfo");
         assert.ok(nativeEntry, `Missing NativeCDSDataSourceInfo in ${tbl.displayName}.json`);
         assert.equal(nativeEntry.Name, tbl.displayName);
-        assert.equal(nativeEntry.DatasetName, "default.cds");
+        assert.equal(nativeEntry.IsHidden, false);
         assert.equal(nativeEntry.LogicalName, tbl.logicalName);
         assert.equal(nativeEntry.EntitySetName, tbl.entitySetName);
         assert.equal(nativeEntry.IsWritable, true);
@@ -130,10 +130,18 @@ test("DataSources directory contains NativeCDSDataSourceInfo descriptors for all
             Object.keys(nativeEntry.NativeCDSDataSourceInfoNameMapping).length > 0,
             `${tbl.displayName}.json must include NativeCDSDataSourceInfoNameMapping`
         );
+
+        const viewEntry = entries.find((e) => e.Type === "ViewInfo");
+        assert.ok(viewEntry, `Missing ViewInfo in ${tbl.displayName}.json`);
+        assert.equal(viewEntry.Name, `_${tbl.logicalName}_views`);
+        assert.equal(viewEntry.RelatedEntityName, tbl.displayName);
+
+        const optionEntries = entries.filter((e) => e.Type === "OptionSetInfo");
+        assert.ok(optionEntries.length >= 2, `Expected at least statecode/statuscode OptionSetInfo in ${tbl.displayName}.json`);
     }
 });
 
-test("Solution.xml (v2.2.0) and atos_fitgapnativo_b8f42.meta.xml register new Canvas App while preserving atos_canvasapp_ed7e5", () => {
+test("Solution.xml (v2.3.0) and atos_fitgapnativo_b8f42.meta.xml register new Canvas App while preserving atos_canvasapp_ed7e5", () => {
     const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
     const legacyMetaPath = path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml");
     const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
@@ -178,7 +186,7 @@ test("Solution.xml (v2.2.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.2\.0<\/Version>/);
+    assert.match(solutionXml, /<Version>2\.3\.0<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -404,12 +412,12 @@ test("Task 2: ScrPortfolio, ScrOverview, and ScrFitGap implement native gallerie
     assert.ok(scrOverview.includes("s01_galReqSummary As gallery.galleryVertical:"));
     assert.ok(!scrOverview.includes("As galleryTemplate:"), "ScrOverview must not declare manual As galleryTemplate:");
 
-    // ScrFitGap checks: Novo Requisito, spacious 2-row Novo Item Fit-Gap, required 'FitGap Item', estimates sync, master-detail galleries
+    // ScrFitGap checks: Novo Requisito, spacious 2-row Novo Item Fit-Gap, required 'FitGap Item (atos_fitgapitem)', estimates sync, master-detail galleries
     assert.ok(scrFitGap.includes("Patch(Requisitos, Defaults(Requisitos)"), "ScrFitGap must create requirements via Patch(Requisitos, Defaults(Requisitos), ...)");
     assert.match(
         scrFitGap,
-        /Patch\(\s*'FitGap Items'[\s\S]*?'FitGap Item'\s*:/,
-        "ScrFitGap Patch('FitGap Items', ...) must always populate required primary column 'FitGap Item'"
+        /Patch\(\s*'FitGap Items'[\s\S]*?'FitGap Item \(atos_fitgapitem\)'\s*:/,
+        "ScrFitGap Patch('FitGap Items', ...) must always populate required disambiguated primary column 'FitGap Item (atos_fitgapitem)'"
     );
     assert.ok(
         scrFitGap.includes("Patch('Estimativas de Atividade'"),
@@ -1495,5 +1503,340 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         scrNaturalSearch.includes("\"junior\" in _q && \"junior\" in _normProfName") &&
         scrNaturalSearch.includes("\"padrao\" in _q && \"padrao\" in _normProfName"),
         "ScrNaturalSearch _isCostIntent must match normalized _normProfName (stripAccentsFx(Name)) for accented Dataverse profile names"
+    );
+});
+
+test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and CanvasAppNativeSrc with strict 1366x768 bounds", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const legacyScreen1 = fs.readFileSync(path.join(legacySrcDir, "Src", "Screen1.fx.yaml"), "utf8");
+    const studioHtml = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.html"), "utf8");
+    const studioJs = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.js"), "utf8");
+
+    // Sugestão #1: Quick Flow Bar on 01 Visão geral across all 3 editions
+    assert.ok(scrOverview.includes("s01_cntQuickFlowBar As groupContainer.manualLayoutContainer:"), "ScrOverview must contain s01_cntQuickFlowBar");
+    assert.ok(scrOverview.includes("s01_rectFlowAccent As rectangle:"), "ScrOverview must contain s01_rectFlowAccent");
+    assert.ok(scrOverview.includes("s01_lblFlowTitle As label:") && scrOverview.includes("\"FLUXO COMERCIAL\""), "ScrOverview must contain FLUXO COMERCIAL label");
+    for (const btnName of ["s01_btnQuickStage1", "s01_btnQuickStage2", "s01_btnQuickStage3", "s01_btnQuickStage4", "s01_btnQuickStage5"]) {
+        assert.ok(scrOverview.includes(`${btnName} As button:`), `ScrOverview missing ${btnName}`);
+    }
+    assert.ok(
+        scrOverview.includes("s01_btnOpenFunnelTab As button:") &&
+        scrOverview.includes("\"Detalhes & Funil ->\"") &&
+        scrOverview.includes("OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)"),
+        "ScrOverview must include s01_btnOpenFunnelTab navigating to ScrLifecycle"
+    );
+    assert.ok(scrOverview.includes("s01_lblFlowMetaSummary As label:"), "ScrOverview must include s01_lblFlowMetaSummary");
+    const ovPatches = [
+        ...scrOverview.matchAll(
+            /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
+        )
+    ];
+    assert.equal(ovPatches.length, 6, "ScrOverview must persist Projetos in topbar + all 5 quick stage buttons");
+
+    for (const ovLegacyCtrl of ["lblOvFlowBg", "lblOvFlowAccent", "lblOvFlowTitle", "btnOvStageEst", "btnOvStageSdm", "btnOvStageClient", "btnOvStageGo", "btnOvStageNoGo", "btnOvOpenFunnel", "lblOvFlowMeta"]) {
+        assert.ok(legacyScreen1.includes(`${ovLegacyCtrl} As `), `CanvasAppSrc Screen1.fx.yaml missing ${ovLegacyCtrl}`);
+    }
+    assert.ok(studioHtml.includes("class=\"overview-flow-card\"") && studioHtml.includes("id=\"btnOverviewGoLifecycle\"") && studioHtml.includes("id=\"overviewFlowMeta\""), "Studio Web HTML must include overview-flow-card, btnOverviewGoLifecycle, and overviewFlowMeta");
+    assert.ok(studioJs.includes("getElementById(\"overviewFlowMeta\")") && studioJs.includes("getElementById(\"btnOverviewGoLifecycle\")"), "Studio Web JS must wire overviewFlowMeta and btnOverviewGoLifecycle");
+
+    // Sugestão #2: Clickable Commercial Stage Badge on Global Topbar
+    const expectedScreens = [
+        "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
+        "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch"
+    ];
+    for (let i = 0; i < expectedScreens.length; i++) {
+        const fx = fs.readFileSync(path.join(srcDir, `${expectedScreens[i]}.fx.yaml`), "utf8");
+        const badgeMatch = fx.match(new RegExp(`s0${i}_btnTopStageBadge As button:([\\s\\S]*?)(?:\\n        s0${i}_)`));
+        assert.ok(badgeMatch, `${expectedScreens[i]} must contain s0${i}_btnTopStageBadge`);
+        assert.ok(badgeMatch[1].includes("DisplayMode: =DisplayMode.Edit"), `s0${i}_btnTopStageBadge must use DisplayMode.Edit`);
+        assert.ok(badgeMatch[1].includes("OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)"), `s0${i}_btnTopStageBadge must navigate to ScrLifecycle`);
+    }
+    assert.match(studioHtml, /<button[^>]*id="activeStagePill"/, "Studio Web activeStagePill must be a clickable <button>");
+    assert.ok(studioJs.includes("getElementById(\"activeStagePill\")"), "Studio Web JS must bind click on activeStagePill");
+    assert.ok(legacyScreen1.includes("varStage = \"Em Revisão SDM\", RGBA(237, 233, 254, 1)"), "CanvasAppSrc btnTopStagePill must style Em Revisão SDM");
+
+    // Sugestão #3: Clear Filters button + Live Filtered Portfolio Summary
+    assert.ok(scrPortfolio.includes("s00_btnClearFilters As button:") && scrPortfolio.includes("Reset(s00_txtSearch)") && scrPortfolio.includes("Reset(s00_ddStage)"), "ScrPortfolio must include s00_btnClearFilters resetting search and stage");
+    assert.ok(scrPortfolio.includes("s00_lblFilterSummary As label:") && scrPortfolio.includes("Total filtrado:"), "ScrPortfolio must include s00_lblFilterSummary");
+    assert.ok(scrPortfolio.includes("RGBA(243, 235, 255, 1)"), "ScrPortfolio must highlight active project row with RGBA(243, 235, 255, 1)");
+    assert.ok(legacyScreen1.includes("btnClearPortFilters As button:") && legacyScreen1.includes("Soma filtrada:"), "CanvasAppSrc must include btnClearPortFilters and Soma filtrada");
+    assert.ok(studioHtml.includes("id=\"btnClearPortfolioFilters\"") && studioHtml.includes("id=\"portfolioSummaryStats\"") && studioJs.includes("Soma filtrada:"), "Studio Web must include btnClearPortfolioFilters and portfolioSummaryStats");
+
+    // Sugestão #4: Live Hours Preview (Otim. / Média / Pess.) in 02 Fit-Gap
+    assert.ok(scrFitGap.includes("s02_lblItemHoursPreview As label:") && scrFitGap.includes("s02_ddComp.Selected.Opt") && scrFitGap.includes("s02_ddComp.Selected.Pess"), "ScrFitGap must include s02_lblItemHoursPreview");
+    assert.ok(legacyScreen1.includes("lblItemHoursPreviewCanvas As label:"), "CanvasAppSrc must include lblItemHoursPreviewCanvas");
+    assert.ok(studioHtml.includes("id=\"newItemHoursPreview\"") && studioJs.includes("function updateNewItemHoursPreview()"), "Studio Web must include newItemHoursPreview and updateNewItemHoursPreview()");
+
+    // Sugestão #5: Proportional % Effort Bar + Estimated Price per RQ on 01 Visão geral
+    assert.ok(scrOverview.includes("s01_lblReqColPrice As label:") && scrOverview.includes("s01_lblRowRqPrice As label:") && scrOverview.includes("varAvgEstimatedPrice"), "ScrOverview s01_galReqSummary must include proportional estimated price per RQ");
+    assert.ok(legacyScreen1.includes("% Esforço") && legacyScreen1.includes("#7f35fd") && legacyScreen1.includes("rqSharePct"), "CanvasAppSrc htmlOverviewPage must include % Esforço bar and proportional estimated price");
+    assert.ok(studioJs.includes("width:76px;height:5px;background:#ece6f8") && studioJs.includes("background:#7f35fd"), "Studio Web summaryRequirementsBody must render proportional Semantix AI bar");
+
+    // Verify safe YAML '#' rule in CanvasAppSrc/Src/Screen1.fx.yaml too (prevent PA3003)
+    const s1Lines = legacyScreen1.split(/\r?\n/);
+    let s1BlockIndent = -1;
+    for (let i = 0; i < s1Lines.length; i++) {
+        const line = s1Lines[i];
+        if (!line.trim()) continue;
+        const indent = line.match(/^(\s*)/)[1].length;
+        if (s1BlockIndent >= 0 && indent > s1BlockIndent) continue;
+        s1BlockIndent = -1;
+        if (/:\s*\|[-+]?\s*$/.test(line)) {
+            s1BlockIndent = indent;
+            continue;
+        }
+        assert.ok(!line.includes("#"), `Unescaped '#' outside '|-' block in CanvasAppSrc/Src/Screen1.fx.yaml:${i + 1}: ${line}`);
+    }
+
+    // Verify strict 1366x768 layout bounds across all 9 native screens (zero overflow!)
+    for (const scr of expectedScreens) {
+        const content = fs.readFileSync(path.join(srcDir, `${scr}.fx.yaml`), "utf8");
+        const lines = content.split(/\r?\n/);
+        const nodeStack = [];
+        let blockIndent = -1;
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (!line.trim()) continue;
+            const indent = line.match(/^(\s*)/)[1].length;
+            if (blockIndent >= 0 && indent > blockIndent) continue;
+            blockIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(line)) {
+                blockIndent = indent;
+                continue;
+            }
+            const ctrlMatch = line.match(/^(\s*)([A-Za-z0-9_']+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (ctrlMatch) {
+                while (nodeStack.length > 0 && nodeStack[nodeStack.length - 1].indent >= indent) {
+                    const finished = nodeStack.pop();
+                    const parent = nodeStack[nodeStack.length - 1];
+                    if (parent && finished.x !== null && finished.w !== null && parent.maxW !== null) {
+                        assert.ok(finished.x + finished.w <= parent.maxW, `${scr}: ${finished.name} X+Width (${finished.x + finished.w}) exceeds ${parent.name} (${parent.maxW})`);
+                    }
+                    if (parent && finished.y !== null && finished.h !== null && parent.maxH !== null) {
+                        assert.ok(finished.y + finished.h <= parent.maxH, `${scr}: ${finished.name} Y+Height (${finished.y + finished.h}) exceeds ${parent.name} (${parent.maxH})`);
+                    }
+                }
+                const isScreen = ctrlMatch[3] === "screen";
+                nodeStack.push({
+                    indent,
+                    name: ctrlMatch[2],
+                    type: ctrlMatch[3],
+                    x: null,
+                    y: null,
+                    w: null,
+                    h: null,
+                    maxW: isScreen ? 1366 : null,
+                    maxH: isScreen ? 768 : null
+                });
+                continue;
+            }
+            if (nodeStack.length > 0) {
+                const top = nodeStack[nodeStack.length - 1];
+                const numProp = line.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+                if (numProp) {
+                    const val = Number(numProp[2]);
+                    if (numProp[1] === "X") top.x = val;
+                    if (numProp[1] === "Y") top.y = val;
+                    if (numProp[1] === "Width") {
+                        top.w = val;
+                        top.maxW = val;
+                    }
+                    if (numProp[1] === "Height") {
+                        top.h = val;
+                        if (!top.type.startsWith("gallery.")) top.maxH = val;
+                    }
+                    if (numProp[1] === "TemplateSize" && top.type.startsWith("gallery.")) {
+                        top.maxH = val;
+                    }
+                }
+            }
+        }
+        while (nodeStack.length > 0) {
+            const finished = nodeStack.pop();
+            const parent = nodeStack[nodeStack.length - 1];
+            if (parent && finished.x !== null && finished.w !== null && parent.maxW !== null) {
+                assert.ok(finished.x + finished.w <= parent.maxW, `${scr}: ${finished.name} X+Width (${finished.x + finished.w}) exceeds ${parent.name} (${parent.maxW})`);
+            }
+            if (parent && finished.y !== null && finished.h !== null && parent.maxH !== null) {
+                assert.ok(finished.y + finished.h <= parent.maxH, `${scr}: ${finished.name} Y+Height (${finished.y + finished.h}) exceeds ${parent.name} (${parent.maxH})`);
+            }
+        }
+    }
+
+    // Verify WebResources stay well below 2.5 MB ASP.NET handler limit
+    assert.ok(fs.statSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.html")).size < 2.5 * 1024 * 1024);
+    assert.ok(fs.statSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.js")).size < 2.5 * 1024 * 1024);
+});
+
+test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefinition & QualifiedValues, unique column mappings, zero Table()/IfError(ForAll, and OnVisible fallback", () => {
+    const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const dsDir = path.join(nativeSrcDir, "DataSources");
+    const qvSrcPath = path.join(nativeSrcDir, "Other", "References", "QualifiedValues.json");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+
+    assert.ok(fs.existsSync(tdDir), "pkgs/TableDefinitions directory must exist");
+    assert.ok(fs.existsSync(qvSrcPath), "Other/References/QualifiedValues.json must exist");
+
+    // 1. Validate all 8 pkgs/TableDefinitions/<PreferredName>.json and disambiguated DataSources/<PreferredName>.json
+    const expectedCustomNavProps = {
+        atos_requisito: [{ attr: "atos_projeto", nav: "atos_Projeto" }],
+        atos_feriado: [{ attr: "atos_projeto", nav: "atos_Projeto" }],
+        atos_fitgapitem: [{ attr: "atos_requisito", nav: "atos_Requisito" }],
+        atos_estimativadeatividade: [
+            { attr: "atos_requisito", nav: "atos_Requisito" },
+            { attr: "atos_perfilprofissional", nav: "atos_PerfilProfissional" }
+        ],
+        atos_itemdecronograma: [{ attr: "atos_estimativadeatividade", nav: "atos_EstimativadeAtividade" }]
+    };
+
+    for (const tbl of EXPECTED_TABLES) {
+        const tdPath = path.join(tdDir, `${tbl.displayName}.json`);
+        assert.ok(fs.existsSync(tdPath), `Missing pkgs/TableDefinitions/${tbl.displayName}.json`);
+
+        const tdJson = JSON.parse(fs.readFileSync(tdPath, "utf8"));
+        assert.equal(tdJson.DatasetName, "default.cds");
+        assert.equal(tdJson.EntityName, tbl.displayName);
+        assert.ok(tdJson.TableDefinition && typeof tdJson.TableDefinition === "object");
+        assert.equal(tdJson.TableDefinition.TableName, tbl.logicalName);
+
+        const entityMeta = JSON.parse(tdJson.TableDefinition.EntityMetadata);
+        assert.equal(entityMeta.LogicalName, tbl.logicalName);
+        assert.equal(entityMeta.EntitySetName, tbl.entitySetName);
+        assert.ok(Array.isArray(entityMeta.Attributes) && entityMeta.Attributes.length >= 19);
+        assert.ok(Array.isArray(entityMeta.ManyToOneRelationships) && entityMeta.ManyToOneRelationships.length >= 4);
+        assert.ok(Array.isArray(entityMeta.OneToManyRelationships));
+
+        const isOrgOwned = tbl.logicalName === "atos_taxadecomplexidade";
+        assert.equal(entityMeta.OwnershipType, isOrgOwned ? "OrganizationOwned" : "UserOwned");
+
+        const entityNameOpt = JSON.parse(tdJson.TableDefinition.EntityNameOptionSetAttribute);
+        if (isOrgOwned) {
+            assert.equal(entityNameOpt.value.length, 0, "atos_taxadecomplexidade must have empty EntityNameOptionSetAttribute");
+        } else {
+            assert.ok(
+                entityNameOpt.value.some((a) => a.LogicalName === "owneridtype"),
+                `${tbl.logicalName} must declare virtual owneridtype in EntityNameOptionSetAttribute`
+            );
+            assert.ok(
+                entityMeta.Attributes.some((a) => a.LogicalName === "owneridtype" && a.AttributeType === "EntityName"),
+                `${tbl.logicalName} must declare virtual owneridtype in EntityMetadata.Attributes`
+            );
+            assert.ok(
+                entityMeta.Attributes.some((a) => a.LogicalName === "ownerid" && a.AttributeType === "Owner"),
+                `${tbl.logicalName} must keep LogicalName: 'ownerid' (Owner) in EntityMetadata.Attributes`
+            );
+        }
+
+        // Every Lookup and Owner attribute MUST have non-empty Targets
+        const lookupAttrs = entityMeta.Attributes.filter(
+            (a) => a.AttributeType === "Lookup" || a.AttributeType === "Owner"
+        );
+        assert.ok(lookupAttrs.length >= 4, `${tbl.logicalName} must contain lookup attributes`);
+        for (const lk of lookupAttrs) {
+            assert.ok(
+                Array.isArray(lk.Targets) && lk.Targets.length > 0,
+                `Lookup attribute ${tbl.logicalName}.${lk.LogicalName} must have non-empty Targets`
+            );
+        }
+
+        // Verify exact case-sensitive ReferencingEntityNavigationPropertyName on custom relationships
+        for (const expNav of expectedCustomNavProps[tbl.logicalName] || []) {
+            const relMatch = entityMeta.ManyToOneRelationships.find(
+                (r) => r.ReferencingAttribute === expNav.attr
+            );
+            assert.ok(relMatch, `Missing ManyToOneRelationship for ${tbl.logicalName}.${expNav.attr}`);
+            assert.equal(
+                relMatch.ReferencingEntityNavigationPropertyName,
+                expNav.nav,
+                `Expected exact case ${expNav.nav} on ${tbl.logicalName}.${expNav.attr}`
+            );
+        }
+
+        // Validate zero duplicate values in NativeCDSDataSourceInfoNameMapping + _ownerid_value mapping
+        const dsEntries = JSON.parse(fs.readFileSync(path.join(dsDir, `${tbl.displayName}.json`), "utf8"));
+        const nativeEntry = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+        const mapping = nativeEntry.NativeCDSDataSourceInfoNameMapping;
+        const values = Object.values(mapping);
+        const uniqueValues = new Set(values);
+        assert.equal(
+            uniqueValues.size,
+            values.length,
+            `Duplicate DisplayName values found in ${tbl.displayName}.json NativeCDSDataSourceInfoNameMapping`
+        );
+        if (!isOrgOwned) {
+            assert.equal(mapping._ownerid_value, "Proprietário", `${tbl.displayName}.json must map _ownerid_value -> Proprietário`);
+            assert.equal(Object.prototype.hasOwnProperty.call(mapping, "ownerid"), false, `${tbl.displayName}.json must not map raw ownerid key`);
+        }
+    }
+
+    // Validate exact FitGap Item disambiguation
+    const fitGapDs = JSON.parse(fs.readFileSync(path.join(dsDir, "FitGap Items.json"), "utf8"));
+    const fitGapMapping = fitGapDs.find((d) => d.Type === "NativeCDSDataSourceInfo").NativeCDSDataSourceInfoNameMapping;
+    assert.equal(fitGapMapping.atos_fitgapitem, "FitGap Item (atos_fitgapitem)");
+    assert.equal(fitGapMapping.atos_fitgapitemid, "FitGap Item (atos_fitgapitemid)");
+
+    // Validate atos_itemdecronograma picklist OptionSetInfo
+    const cronogramaDs = JSON.parse(fs.readFileSync(path.join(dsDir, "Item de Cronogramas.json"), "utf8"));
+    assert.ok(
+        cronogramaDs.some((d) => d.Type === "OptionSetInfo" && d.Name === "atos_itemdecronograma_atos_tipodeatividade"),
+        "Item de Cronogramas.json must include OptionSetInfo atos_itemdecronograma_atos_tipodeatividade"
+    );
+
+    // 2. Validate packed .msapp embeds TableDefinition on all 8 tables, ViewInfo, OptionSetInfo, and References/QualifiedValues.json
+    const zipEntries = readZipEntries(msappPath);
+    assert.ok(zipEntries["References/DataSources.json"], "References/DataSources.json must exist in .msapp");
+    assert.ok(zipEntries["References/QualifiedValues.json"], "References/QualifiedValues.json must exist in .msapp");
+
+    const packedQv = JSON.parse(zipEntries["References/QualifiedValues.json"].toString("utf8"));
+    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 8);
+
+    const packedDs = JSON.parse(zipEntries["References/DataSources.json"].toString("utf8")).DataSources;
+    const packedNative = packedDs.filter((d) => d.Type === "NativeCDSDataSourceInfo");
+    const packedViews = packedDs.filter((d) => d.Type === "ViewInfo");
+    const packedOptionSets = packedDs.filter((d) => d.Type === "OptionSetInfo");
+
+    assert.equal(packedNative.length, 8, "Packed .msapp must contain 8 NativeCDSDataSourceInfo entries");
+    assert.equal(packedViews.length, 8, "Packed .msapp must contain 8 ViewInfo entries");
+    assert.ok(packedOptionSets.length >= 17, "Packed .msapp must contain state/status/picklist OptionSetInfo entries");
+
+    for (const d of packedNative) {
+        assert.equal(d.DatasetName, "default.cds", `${d.Name} in .msapp must have DatasetName === 'default.cds'`);
+        assert.ok(
+            typeof d.TableDefinition === "string" && d.TableDefinition.length > 500,
+            `${d.Name} in .msapp must embed serialized TableDefinition (>500 chars)`
+        );
+    }
+
+    // Validate bumped AppVersion in meta.xml (> 2026-12-24T21:00:00Z)
+    const metaXml = fs.readFileSync(metaPath, "utf8");
+    const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(appVerMatch && appVerMatch[1] > "2026-12-24T21:00:00Z", "atos_fitgapnativo_b8f42.meta.xml AppVersion must be bumped > 2026-12-24T21:00:00Z");
+
+    // 3. Validate zero 0-arg Table() and zero IfError(ForAll( across all .fx.yaml files, plus disambiguated FitGap Item and OnVisible fallback
+    const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
+    for (const yml of yamlFiles) {
+        const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        assert.ok(!/\bTable\(\s*\)/.test(content), `Forbidden 0-arg Table() found in ${yml}`);
+        assert.ok(!/IfError\(\s*ForAll\s*\(/.test(content), `Forbidden IfError(ForAll(...)) found in ${yml}`);
+    }
+
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+
+    assert.ok(appFx.includes("_it.'FitGap Item (atos_fitgapitem)'"), "App.fx.yaml must read _it.'FitGap Item (atos_fitgapitem)'");
+    assert.ok(!appFx.includes("_it.'FitGap Item'"), "App.fx.yaml must not reference ambiguous _it.'FitGap Item'");
+    const fgCreateAndUpdate = [...scrFitGap.matchAll(/'FitGap Item \(atos_fitgapitem\)'\s*:\s*Left\(\s*_descClean\s*,\s*800\s*\)/g)];
+    assert.equal(fgCreateAndUpdate.length, 2, "ScrFitGap must populate 'FitGap Item (atos_fitgapitem)' in both create and update Patch branches");
+
+    assert.ok(appFx.includes("Set(varInitialDataverseSyncDone, false)") && appFx.includes("Set(varInitialDataverseSyncDone, true)"));
+    assert.ok(
+        scrPortfolio.includes("!varInitialDataverseSyncDone || CountRows(colStageFilters) = 0"),
+        "ScrPortfolio.OnVisible must include automatic fallback sync when !varInitialDataverseSyncDone || CountRows(colStageFilters) = 0"
     );
 });

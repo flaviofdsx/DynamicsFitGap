@@ -69,6 +69,26 @@ public static class LifecycleStages
         Go,
         NoGo
     ];
+
+    public static void Transition(ProjectLifecycle lc, string nextStage, string? todayIso = null)
+    {
+        ArgumentNullException.ThrowIfNull(lc);
+        var today = string.IsNullOrWhiteSpace(todayIso) ? DateTime.Today.ToString("yyyy-MM-dd") : todayIso;
+        lc.Stage = nextStage;
+        if (string.IsNullOrWhiteSpace(lc.EstimationStartedAt))
+            lc.EstimationStartedAt = today;
+        if (nextStage == SdmReview && string.IsNullOrWhiteSpace(lc.SentToSdmAt))
+            lc.SentToSdmAt = today;
+        if (nextStage == SentToClient)
+        {
+            if (string.IsNullOrWhiteSpace(lc.SentToSdmAt))
+                lc.SentToSdmAt = today;
+            if (string.IsNullOrWhiteSpace(lc.SentToClientAt))
+                lc.SentToClientAt = today;
+        }
+        if ((nextStage == Go || nextStage == NoGo) && string.IsNullOrWhiteSpace(lc.DecisionAt))
+            lc.DecisionAt = today;
+    }
 }
 
 public sealed class ProjectLifecycle

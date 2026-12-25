@@ -11,13 +11,15 @@ const { yamlProp, indentLines } = require("./constants");
 const { renderShell } = require("./shell");
 const {
     fxBuildPortfolioLive,
+    fxRefreshFunnelSummary,
     fxRecalculateMemory,
     fxLoadProjectAndRecalc,
     fxSyncRequirementEstimatesUpsertOnly,
     fxReloadProjectEstimates,
     fxSyncRequirementEstimates,
     fxSaveCurrentProjectToDataverse,
-    fxRefreshAllFromDataverse
+    fxRefreshAllFromDataverse,
+    fxInitialPortfolioAutoSync
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -167,6 +169,17 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
     Set(varStatus, "Orçamento '" & _delName & "' e registros filhos removidos em cascata do Dataverse.")
 )`;
 
+    const clearFiltersFx = `Reset(s00_txtSearch);
+Reset(s00_ddStage);
+Set(varStatus, "Filtros da carteira limpos.")`;
+
+    const filterSummaryFx = `With(
+    {
+        _fltPort: ${indentLines(galleryItemsFx, 8).trim()}
+    },
+    "Exibindo " & CountRows(_fltPort) & " de " & CountRows(colPortfolioLive) & " • Total filtrado: " & Text(Coalesce(Sum(_fltPort, AverageHours), 0), "0.0") & " h • R$ " & Text(Coalesce(Sum(_fltPort, EstimatedPrice), 0), "[$-pt-BR]#,##0.00")
+)`;
+
     const bodyYaml = `    s00_btnSyncEngine As button:
         Height: =28
 ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
@@ -193,7 +206,7 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Height: =18
             Size: =8.5
             Text: ="Busca Multicoluna na Carteira"
-            Width: =390
+            Width: =308
             X: =14
             Y: =4
 
@@ -210,7 +223,7 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             RadiusTopLeft: =4
             RadiusTopRight: =4
             Size: =9.5
-            Width: =390
+            Width: =308
             X: =14
             Y: =22
 
@@ -220,8 +233,8 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Height: =18
             Size: =8.5
             Text: ="Etapa Comercial"
-            Width: =204
-            X: =416
+            Width: =176
+            X: =332
             Y: =4
 
         s00_ddStage As dropdown:
@@ -234,8 +247,28 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Items: =colStageFilters
             Size: =9.5
             Value: =Value
-            Width: =204
-            X: =416
+            Width: =176
+            X: =332
+            Y: =22
+
+        s00_btnClearFilters As button:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(251, 250, 253, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =30
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", clearFiltersFx, 12)}
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =8
+            Text: ="Limpar Filtros"
+            Width: =102
+            X: =516
             Y: =22
 
         s00_lblRefDateCaption As label:
@@ -244,8 +277,8 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Height: =18
             Size: =8.5
             Text: ="Data de Início"
-            Width: =146
-            X: =632
+            Width: =142
+            X: =628
             Y: =4
 
         s00_dpRefDate As datepicker:
@@ -256,8 +289,8 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             Size: =9.5
-            Width: =146
-            X: =632
+            Width: =142
+            X: =628
             Y: =22
 
         s00_icoAdd As icon.Add:
@@ -266,7 +299,7 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Icon: =Icon.Add
 ${yamlProp("OnSelect", createFromFormFx, 12)}
             Width: =20
-            X: =788
+            X: =780
             Y: =27
 
         s00_btnCreateProj As button:
@@ -284,8 +317,8 @@ ${yamlProp("OnSelect", createFromFormFx, 12)}
             RadiusTopRight: =5
             Size: =8.5
             Text: ="+ Criar Orçamento no Dataverse"
-            Width: =186
-            X: =812
+            Width: =192
+            X: =806
             Y: =22
 
         s00_btnRefreshList As button:
@@ -400,117 +433,134 @@ ${yamlProp("OnSelect", refreshListFx, 12)}
         X: =234
         Y: =238
 
-        s00_rectGridHeaderBg As rectangle:
-            Fill: =RGBA(37, 8, 74, 1)
-            Height: =36
+        s00_rectFilterSummaryBg As rectangle:
+            Fill: =RGBA(246, 242, 255, 1)
+            Height: =28
             Width: =1118
             X: =0
             Y: =0
 
+        s00_lblFilterSummary As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            Size: =8.5
+${yamlProp("Text", filterSummaryFx, 12)}
+            Width: =1094
+            X: =12
+            Y: =0
+
+        s00_rectGridHeaderBg As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =34
+            Width: =1118
+            X: =0
+            Y: =28
+
         s00_lblColCode As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="CÓDIGO"
             Width: =96
             X: =10
-            Y: =0
+            Y: =28
 
         s00_lblColProject As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="NOME DO PROJETO"
             Width: =222
             X: =110
-            Y: =0
+            Y: =28
 
         s00_lblColClient As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="CLIENTE"
             Width: =124
             X: =336
-            Y: =0
+            Y: =28
 
         s00_lblColStage As label:
             Align: =Align.Center
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="ETAPA"
             Width: =120
             X: =464
-            Y: =0
+            Y: =28
 
         s00_lblColSdm As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="SDM"
             Width: =106
             X: =588
-            Y: =0
+            Y: =28
 
         s00_lblColRecipient As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="DESTINATÁRIO"
             Width: =112
             X: =698
-            Y: =0
+            Y: =28
 
         s00_lblColHours As label:
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="HORAS MÉD."
             Width: =82
             X: =814
-            Y: =0
+            Y: =28
 
         s00_lblColPrice As label:
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="VALOR ESTIMADO"
             Width: =114
             X: =900
-            Y: =0
+            Y: =28
 
         s00_lblColAction As label:
             Align: =Align.Center
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             Size: =8.5
             Text: ="AÇÕES"
             Width: =96
             X: =1018
-            Y: =0
+            Y: =28
 
         s00_galPortfolio As gallery.galleryVertical:
-            Height: =480
+            Height: =454
 ${yamlProp("Items", galleryItemsFx, 12)}
             Layout: =Layout.Vertical
-            TemplateFill: =If(!IsBlank(varCurrentProject) && ThisItem.ProjectId = varCurrentProject.Projeto, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(!IsBlank(varCurrentProject) && ThisItem.ProjectId = varCurrentProject.Projeto, RGBA(243, 235, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =58
             Width: =1118
             X: =0
-            Y: =36
+            Y: =62
 
             s00_rectRowSep As rectangle:
                 Fill: =RGBA(238, 233, 248, 1)
@@ -643,7 +693,42 @@ ${yamlProp("OnSelect", cascadeDeleteProjectFx, 16)}
                 X: =1084
                 Y: =17`;
 
-    return renderShell("s00", 0, { screenName: "ScrPortfolio", bodyYaml });
+    return renderShell("s00", 0, {
+        screenName: "ScrPortfolio",
+        bodyYaml,
+        extraOnVisibleFx: fxInitialPortfolioAutoSync()
+    });
+}
+
+function renderOverviewQuickStageBtn(name, x, width, stageName, displayLabel, activeFillRgba, inactiveFillRgba, inactiveTextRgba, autoDateFx) {
+    const onSelectFx = [
+        `Set(varStage, "${stageName}");`,
+        `Set(varLcStage, "${stageName}");`,
+        autoDateFx ? `${stripSemi(autoDateFx)};` : "",
+        `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
+        `${stripSemi(fxRefreshFunnelSummary())};`,
+        `Set(varStatus, "Etapa comercial atualizada para '${stageName}' e salva no Dataverse.")`
+    ].filter(Boolean).join("\n");
+
+    return `        ${name} As button:
+            BorderColor: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+            BorderThickness: =1
+            Color: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", RGBA(255, 255, 255, 1), ${inactiveTextRgba})
+            Fill: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", ${activeFillRgba}, ${inactiveFillRgba})
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =${activeFillRgba}
+${yamlProp("OnSelect", onSelectFx, 12)}
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Size: =8
+            Text: ="${displayLabel}"
+            Width: =${width}
+            X: =${x}
+            Y: =6`;
 }
 
 function buildScrOverview() {
@@ -656,17 +741,144 @@ function buildScrOverview() {
 
     const actRateFx = `If(ThisItem.Rate > 0, "R$ " & Text(ThisItem.Rate, "[$-pt-BR]#,##0.00"), "—")`;
     const actCostFx = `"R$ " & Text(Coalesce(ThisItem.AvgCost, 0), "[$-pt-BR]#,##0.00")`;
+    const rqEstPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0) * (Min(100, Max(0, ThisItem.SharePct)) / 100), "[$-pt-BR]#,##0.00")`;
 
-    const bodyYaml = `    s01_cntCardOpt As groupContainer.manualLayoutContainer:
+    const flowMetaSummaryFx = `"SDM Responsável: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
+"   •   Destinatário no Cliente: " & If(
+    IsBlank(Trim(varClientRecipientName)) || Trim(varClientRecipientName) = "-",
+    "A definir",
+    Trim(varClientRecipientName) & If(IsBlank(Trim(varClientRecipientRole)), "", " (" & Trim(varClientRecipientRole) & ")")
+) &
+"   •   Enviada Cliente: " & If(IsBlank(Trim(varSentClientDate)), "Pendente", varSentClientDate) &
+If(IsBlank(Trim(varDecisionDate)), "", "   •   Decisão: " & varDecisionDate)`;
+
+    const quickStageButtonsYaml = [
+        renderOverviewQuickStageBtn(
+            "s01_btnQuickStage1",
+            132,
+            146,
+            "Em Estimativa",
+            "1. Em Estimativa",
+            "RGBA(90, 23, 154, 1)",
+            "RGBA(244, 239, 255, 1)",
+            "RGBA(90, 23, 154, 1)",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")))`
+        ),
+        renderOverviewQuickStageBtn(
+            "s01_btnQuickStage2",
+            284,
+            156,
+            "Em Revisão SDM",
+            "2. Em Revisão SDM",
+            "RGBA(127, 53, 253, 1)",
+            "RGBA(244, 239, 255, 1)",
+            "RGBA(90, 23, 154, 1)",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));\nIf(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, Text(Today(), "yyyy-mm-dd")))`
+        ),
+        renderOverviewQuickStageBtn(
+            "s01_btnQuickStage3",
+            446,
+            166,
+            "Enviada ao Cliente",
+            "3. Enviada ao Cliente",
+            "RGBA(0, 118, 168, 1)",
+            "RGBA(240, 249, 255, 1)",
+            "RGBA(0, 118, 168, 1)",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));\nIf(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, Text(Today(), "yyyy-mm-dd")));\nIf(IsBlank(Trim(varSentClientDate)), Set(varSentClientDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentClientAt, Text(Today(), "yyyy-mm-dd")))`
+        ),
+        renderOverviewQuickStageBtn(
+            "s01_btnQuickStage4",
+            618,
+            96,
+            "Go",
+            "4. Go",
+            "RGBA(16, 124, 65, 1)",
+            "RGBA(236, 253, 243, 1)",
+            "RGBA(16, 124, 65, 1)",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));\nIf(IsBlank(Trim(varDecisionDate)), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")); Set(varLcDecisionAt, Text(Today(), "yyyy-mm-dd")))`
+        ),
+        renderOverviewQuickStageBtn(
+            "s01_btnQuickStage5",
+            720,
+            108,
+            "No-Go",
+            "5. No-Go",
+            "RGBA(180, 35, 24, 1)",
+            "RGBA(254, 243, 242, 1)",
+            "RGBA(180, 35, 24, 1)",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")));\nIf(IsBlank(Trim(varDecisionDate)), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")); Set(varLcDecisionAt, Text(Today(), "yyyy-mm-dd")))`
+        )
+    ].join("\n\n");
+
+    const bodyYaml = `    s01_cntQuickFlowBar As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =62
+        LayoutMode: =LayoutMode.Manual
+        Width: =1118
+        X: =234
+        Y: =118
+
+        s01_rectFlowAccent As rectangle:
+            Fill: =RGBA(127, 53, 253, 1)
+            Height: =62
+            Width: =4
+            X: =0
+            Y: =0
+
+        s01_lblFlowTitle As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            Size: =8
+            Text: ="FLUXO COMERCIAL"
+            Width: =114
+            X: =14
+            Y: =6
+
+${quickStageButtonsYaml}
+
+        s01_btnOpenFunnelTab As button:
+            BorderThickness: =0
+            Color: =RGBA(127, 240, 255, 1)
+            Fill: =RGBA(37, 8, 74, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(90, 23, 154, 1)
+            OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =8
+            Text: ="Detalhes & Funil ->"
+            Width: =158
+            X: =946
+            Y: =6
+
+        s01_lblFlowMetaSummary As label:
+            Color: =RGBA(55, 45, 82, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =20
+            Size: =8
+${yamlProp("Text", flowMetaSummaryFx, 12)}
+            Width: =1090
+            X: =14
+            Y: =37
+
+    s01_cntCardOpt As groupContainer.manualLayoutContainer:
         BorderColor: =RGBA(218, 206, 248, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =126
+        Height: =114
         LayoutMode: =LayoutMode.Manual
         Width: =362
         X: =234
-        Y: =120
+        Y: =188
 
         s01_rectOptTop As rectangle:
             Fill: =RGBA(127, 53, 253, 1)
@@ -683,7 +895,7 @@ function buildScrOverview() {
             Text: ="OTIMISTA"
             Width: =180
             X: =16
-            Y: =10
+            Y: =8
 
         s01_lblOptHours As label:
             Align: =Align.Right
@@ -694,38 +906,38 @@ function buildScrOverview() {
             Text: =Text(Coalesce(varOptRoundedHours, 0), "0.0") & " h"
             Width: =140
             X: =206
-            Y: =9
+            Y: =7
 
         s01_lblOptPrice As label:
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
-            Height: =38
-            Size: =18
+            Height: =36
+            Size: =17.5
 ${yamlProp("Text", optPriceFx, 12)}
             Width: =330
             X: =16
-            Y: =40
+            Y: =34
 
         s01_lblOptCost As label:
             Color: =RGBA(98, 86, 132, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =24
+            Height: =22
             Size: =8.5
 ${yamlProp("Text", optCostFx, 12)}
             Width: =330
             X: =16
-            Y: =88
+            Y: =80
 
     s01_cntCardAvg As groupContainer.manualLayoutContainer:
         BorderColor: =RGBA(127, 240, 255, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =2
         Fill: =RGBA(37, 8, 74, 1)
-        Height: =126
+        Height: =114
         LayoutMode: =LayoutMode.Manual
         Width: =362
         X: =612
-        Y: =120
+        Y: =188
 
         s01_rectAvgTop As rectangle:
             Fill: =RGBA(127, 240, 255, 1)
@@ -742,7 +954,7 @@ ${yamlProp("Text", optCostFx, 12)}
             Text: ="MÉDIA"
             Width: =180
             X: =16
-            Y: =10
+            Y: =8
 
         s01_lblAvgHours As label:
             Align: =Align.Right
@@ -753,38 +965,38 @@ ${yamlProp("Text", optCostFx, 12)}
             Text: =Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h"
             Width: =140
             X: =206
-            Y: =9
+            Y: =7
 
         s01_lblAvgPrice As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =38
-            Size: =18.5
+            Height: =36
+            Size: =17.5
 ${yamlProp("Text", avgPriceFx, 12)}
             Width: =330
             X: =16
-            Y: =40
+            Y: =34
 
         s01_lblAvgCost As label:
             Color: =RGBA(225, 216, 245, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =24
+            Height: =22
             Size: =8.5
 ${yamlProp("Text", avgCostFx, 12)}
             Width: =330
             X: =16
-            Y: =88
+            Y: =80
 
     s01_cntCardPess As groupContainer.manualLayoutContainer:
         BorderColor: =RGBA(218, 206, 248, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =126
+        Height: =114
         LayoutMode: =LayoutMode.Manual
         Width: =362
         X: =990
-        Y: =120
+        Y: =188
 
         s01_rectPessTop As rectangle:
             Fill: =RGBA(90, 23, 154, 1)
@@ -801,7 +1013,7 @@ ${yamlProp("Text", avgCostFx, 12)}
             Text: ="PESSIMISTA"
             Width: =180
             X: =16
-            Y: =10
+            Y: =8
 
         s01_lblPessHours As label:
             Align: =Align.Right
@@ -812,38 +1024,38 @@ ${yamlProp("Text", avgCostFx, 12)}
             Text: =Text(Coalesce(varPessRoundedHours, 0), "0.0") & " h"
             Width: =140
             X: =206
-            Y: =9
+            Y: =7
 
         s01_lblPessPrice As label:
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
-            Height: =38
-            Size: =18
+            Height: =36
+            Size: =17.5
 ${yamlProp("Text", pessPriceFx, 12)}
             Width: =330
             X: =16
-            Y: =40
+            Y: =34
 
         s01_lblPessCost As label:
             Color: =RGBA(98, 86, 132, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =24
+            Height: =22
             Size: =8.5
 ${yamlProp("Text", pessCostFx, 12)}
             Width: =330
             X: =16
-            Y: =88
+            Y: =80
 
     s01_cntActivitiesCard As groupContainer.manualLayoutContainer:
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =498
+        Height: =444
         LayoutMode: =LayoutMode.Manual
         Width: =588
         X: =234
-        Y: =258
+        Y: =312
 
         s01_lblActSectionTitle As label:
             Color: =RGBA(18, 4, 42, 1)
@@ -928,7 +1140,7 @@ ${yamlProp("Text", pessCostFx, 12)}
             Y: =36
 
         s01_galActivities As gallery.galleryVertical:
-            Height: =426
+            Height: =372
             Items: =colOverviewActivities
             Layout: =Layout.Vertical
             TemplateFill: =Switch(ThisItem.RowKind, "TOTAL", RGBA(37, 8, 74, 1), "SAFETY", RGBA(244, 239, 255, 1), RGBA(255, 255, 255, 1))
@@ -1014,11 +1226,11 @@ ${yamlProp("Text", actCostFx, 16)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =498
+        Height: =444
         LayoutMode: =LayoutMode.Manual
         Width: =518
         X: =834
-        Y: =258
+        Y: =312
 
         s01_lblReqSectionTitle As label:
             Color: =RGBA(18, 4, 42, 1)
@@ -1042,9 +1254,9 @@ ${yamlProp("Text", actCostFx, 16)}
             FontWeight: =FontWeight.Bold
             Height: =32
             Size: =8
-            Text: ="Código RQ"
-            Width: =68
-            X: =10
+            Text: ="RQ"
+            Width: =54
+            X: =8
             Y: =36
 
         s01_lblReqColTitle As label:
@@ -1053,8 +1265,8 @@ ${yamlProp("Text", actCostFx, 16)}
             Height: =32
             Size: =8
             Text: ="Título"
-            Width: =166
-            X: =82
+            Width: =136
+            X: =64
             Y: =36
 
         s01_lblReqColOpt As label:
@@ -1064,8 +1276,8 @@ ${yamlProp("Text", actCostFx, 16)}
             Height: =32
             Size: =8
             Text: ="Otim."
-            Width: =46
-            X: =252
+            Width: =38
+            X: =202
             Y: =36
 
         s01_lblReqColAvg As label:
@@ -1075,8 +1287,8 @@ ${yamlProp("Text", actCostFx, 16)}
             Height: =32
             Size: =8
             Text: ="Média"
-            Width: =48
-            X: =302
+            Width: =40
+            X: =242
             Y: =36
 
         s01_lblReqColPess As label:
@@ -1086,8 +1298,8 @@ ${yamlProp("Text", actCostFx, 16)}
             Height: =32
             Size: =8
             Text: ="Pess."
-            Width: =48
-            X: =354
+            Width: =38
+            X: =284
             Y: =36
 
         s01_lblReqColShare As label:
@@ -1097,12 +1309,23 @@ ${yamlProp("Text", actCostFx, 16)}
             Height: =32
             Size: =8
             Text: ="% Esforço"
-            Width: =100
-            X: =408
+            Width: =74
+            X: =326
+            Y: =36
+
+        s01_lblReqColPrice As label:
+            Align: =Align.Right
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            Size: =8
+            Text: ="Preço Est."
+            Width: =104
+            X: =404
             Y: =36
 
         s01_galReqSummary As gallery.galleryVertical:
-            Height: =426
+            Height: =372
             Items: =colReqDirectSummary
             Layout: =Layout.Vertical
             TemplateFill: =RGBA(255, 255, 255, 1)
@@ -1123,30 +1346,30 @@ ${yamlProp("Text", actCostFx, 16)}
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
-                Size: =8.5
+                Size: =8
                 Text: =ThisItem.Code
-                Width: =68
-                X: =10
+                Width: =54
+                X: =8
                 Y: =3
 
             s01_lblRowRqTitle As label:
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =38
-                Size: =8.5
+                Size: =8
                 Text: =ThisItem.Title
-                Width: =166
-                X: =82
+                Width: =136
+                X: =64
                 Y: =3
 
             s01_lblRowRqOpt As label:
                 Align: =Align.Right
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =38
-                Size: =8.5
+                Size: =8
                 Text: =Text(ThisItem.Opt, "0.0")
-                Width: =46
-                X: =252
+                Width: =38
+                X: =202
                 Y: =3
 
             s01_lblRowRqAvg As label:
@@ -1154,46 +1377,57 @@ ${yamlProp("Text", actCostFx, 16)}
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
-                Size: =8.5
+                Size: =8
                 Text: =Text(ThisItem.Avg, "0.0")
-                Width: =48
-                X: =302
+                Width: =40
+                X: =242
                 Y: =3
 
             s01_lblRowRqPess As label:
                 Align: =Align.Right
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =38
-                Size: =8.5
+                Size: =8
                 Text: =Text(ThisItem.Pess, "0.0")
-                Width: =48
-                X: =354
+                Width: =38
+                X: =284
                 Y: =3
 
             s01_lblRowRqShare As label:
                 Align: =Align.Right
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =20
-                Size: =8
+                Height: =18
+                Size: =7.5
                 Text: =Text(ThisItem.SharePct, "0.0") & "%"
-                Width: =100
-                X: =408
+                Width: =74
+                X: =326
                 Y: =4
 
             s01_rectReqBarTrack As rectangle:
                 Fill: =RGBA(236, 230, 248, 1)
                 Height: =6
-                Width: =96
-                X: =412
-                Y: =28
+                Width: =70
+                X: =330
+                Y: =27
 
             s01_rectReqBarFill As rectangle:
                 Fill: =RGBA(127, 53, 253, 1)
                 Height: =6
-                Width: =Max(2, Round(96 * (Min(100, Max(0, ThisItem.SharePct)) / 100), 0))
-                X: =412
-                Y: =28`;
+                Width: =Max(2, Round(70 * (Min(100, Max(0, ThisItem.SharePct)) / 100), 0))
+                X: =330
+                Y: =27
+
+            s01_lblRowRqPrice As label:
+                Align: =Align.Right
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =38
+                Size: =8
+${yamlProp("Text", rqEstPriceFx, 16)}
+                Width: =104
+                X: =404
+                Y: =3`;
 
     return renderShell("s01", 1, { screenName: "ScrOverview", bodyYaml });
 }
@@ -1270,7 +1504,7 @@ function buildScrFitGap() {
         If(
             IsBlank(varEditingItemRecord),
             Patch('FitGap Items', Defaults('FitGap Items'), {
-                'FitGap Item': Left(_descClean, 800),
+                'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
                 Descrição: _descClean,
                 'Plataforma ou recurso': _platVal,
                 Categoria: _catVal,
@@ -1278,7 +1512,7 @@ function buildScrFitGap() {
                 Requisito: _targetReq
             }),
             Patch('FitGap Items', varEditingItemRecord, {
-                'FitGap Item': Left(_descClean, 800),
+                'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
                 Descrição: _descClean,
                 'Plataforma ou recurso': _platVal,
                 Categoria: _catVal,
@@ -1675,9 +1909,20 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
             Height: =16
             Size: =8
             Text: ="Descrição Técnica e Funcional do Item Fit-Gap (sem truncamento)"
-            Width: =1086
+            Width: =616
             X: =16
             Y: =54
+
+        s02_lblItemHoursPreview As label:
+            Align: =Align.Right
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8
+            Text: ="Prévia (" & Coalesce(s02_ddCat.Selected.Value, "-") & " / " & Coalesce(s02_ddComp.Selected.Value, "-") & "): Otim. " & Text(Coalesce(s02_ddComp.Selected.Opt, 0), "0.0") & "h • Média " & Text((Coalesce(s02_ddComp.Selected.Opt, 0) + Coalesce(s02_ddComp.Selected.Pess, 0)) / 2, "0.0") & "h • Pess. " & Text(Coalesce(s02_ddComp.Selected.Pess, 0), "0.0") & "h"
+            Width: =462
+            X: =640
+            Y: =53
 
         s02_txtItemDesc As text:
             BorderColor: =RGBA(198, 182, 238, 1)

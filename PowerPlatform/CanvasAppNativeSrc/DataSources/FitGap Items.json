@@ -1,19 +1,20 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_fitgapitems",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_fitgapitem",
     "MaxGetRowsCount": 500,
     "Name": "FitGap Items",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_categoria": "Categoria",
       "atos_complexidade": "Complexidade",
       "atos_descricao": "Descrição",
-      "atos_fitgapitem": "FitGap Item",
-      "atos_fitgapitemid": "FitGap Item",
+      "atos_fitgapitem": "FitGap Item (atos_fitgapitem)",
+      "atos_fitgapitemid": "FitGap Item (atos_fitgapitemid)",
       "atos_horasotimistasmedidas": "Horas otimistas medidas",
       "atos_horaspessimistasmedidas": "Horas pessimistas medidas",
       "atos_plataformaourecurso": "Plataforma ou recurso",
@@ -26,7 +27,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -37,5 +37,60 @@
     },
     "PreferredName": "FitGap Items",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "FitGap Items (Views)",
+    "Name": "_atos_fitgapitem_views",
+    "RelatedEntityName": "FitGap Items",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "0aa452b9-ff6d-48d1-9038-7ebd621d7c47": "Exibição de Consulta de FitGap Item",
+      "38522e6e-33ba-4866-951b-4be4ebdc4022": "FitGap Items Inativos(as)",
+      "3d19496e-aebd-41a7-9db1-9de358ee92ce": "Localização Rápida de FitGap Items Ativo(a)",
+      "8fa4d86d-6b14-445b-a00b-d5bb8571b573": "Exibição de Localização Avançada de FitGap Item",
+      "9c13a149-7943-4cdc-9ce2-9c9c4e041f73": "Exibição Associada de FitGap Item",
+      "cd658c87-69fa-44e8-b250-1708b8227e93": "FitGap Items Ativos(as)"
+    }
+  },
+  {
+    "DisplayName": "Status (FitGap Items)",
+    "Name": "atos_fitgapitem_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "FitGap Items"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "FitGap Items",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (FitGap Items)",
+    "Name": "atos_fitgapitem_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "FitGap Items"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "FitGap Items",
+    "Type": "OptionSetInfo"
   }
 ]

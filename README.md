@@ -10,7 +10,17 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 
 ---
 
-## Visão Visual das Aplicações (`v2.2.0`)
+## Novidades da Versão `v2.3.0` (Ergonomia e Governança Comercial em 1 Clique)
+
+1. **Faixa Interativa de Fluxo Comercial no Topo da `01 Visão geral`**: os 5 botões de etapa (`1. Em Estimativa`, `2. Em Revisão SDM`, `3. Enviada ao Cliente`, `4. Go`, `5. No-Go`), o resumo executivo de **SDM Responsável / Destinatário no Cliente / Datas** e o atalho **`Detalhes & Funil ->`** agora aparecem diretamente na abertura do projeto nas edições Power Platform e Desktop, preenchendo datas em branco automaticamente e persistindo no Dataverse.
+2. **Badge Global Clicável da Etapa Comercial na Topbar**: clicar na pílula de estágio comercial no topo de qualquer tela (`00` a `08`) navega em 1 clique para **`07 Fluxo & Funil`**.
+3. **Botão `"Limpar Filtros"` e Resumo Vivo da Carteira Filtrada em `00 Orçamentos`**: contador em tempo real (`Exibindo X de Y • Total filtrado: Z,Z h • R$ W,WW`), destaque roxo Semantix AI na linha do projeto ativo e limpeza instantânea dos filtros.
+4. **Prévia Instantânea de Horas (`Otimista / Média / Pessimista`) em `02 Fit-Gap`**: ao selecionar **Categoria** e **Complexidade** no cadastro de Novo Item Fit-Gap, o sistema exibe imediatamente as horas padrão calculadas antes da gravação.
+5. **Paridade Visual em `"Esforço direto por requisito"` (`01 Visão geral`)**: barra proporcional Semantix AI (`#7F35FD`) de `% Esforço` combinada ao **Preço Estimado proporcional (`R$`)** de cada `RQ` em todas as edições.
+
+---
+
+## Visão Visual das Aplicações (`v2.3.0`)
 
 ### `01 Visão Geral` — Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`)
 ![Visão Geral no Canvas App 100% Nativo](docs/images/canvas-nativo-visao-geral.png)
@@ -69,9 +79,9 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 
 ---
 
-## Edições, URLs Publicadas (`LabCE DEV`) e Execução (`v2.2.0`)
+## Edições, URLs Publicadas (`LabCE DEV`) e Execução (`v2.3.0`)
 
-| Recurso | Windows Desktop | Model-Driven & Studio Web (`v2.2.0`) | Canvas App (`atos_canvasapp_ed7e5`) | Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`) |
+| Recurso | Windows Desktop | Model-Driven & Studio Web (`v2.3.0`) | Canvas App (`atos_canvasapp_ed7e5`) | Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`) |
 |---|---|---|---|---|
 | Execução | Aplicativo Windows com .NET 10 | `FitGap Admin` + `atos_FitGapStudio.html` | `Dynamics FitGap Studio (Canvas)` | `Dynamics FitGap Studio — Nativo` (zero `htmlViewer`) |
 | Abas do Studio | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` (`ScrPortfolio`..`ScrNaturalSearch`) |
@@ -105,7 +115,7 @@ Set-Location ..
 node PowerPlatform/scripts/build-native-canvas-app.js
 pac canvas pack --msapp PowerPlatform/DynamicsFitGapStudio/src/CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp --sources PowerPlatform/CanvasAppNativeSrc --overwrite
 
-# Empacotar o Canvas App complementar (atos_canvasapp_ed7e5) e a Solução Power Platform (v2.2.0):
+# Empacotar o Canvas App complementar (atos_canvasapp_ed7e5) e a Solução Power Platform (v2.3.0):
 pac canvas pack --sources PowerPlatform/CanvasAppSrc --msapp PowerPlatform/DynamicsFitGapStudio/src/CanvasApps/atos_canvasapp_ed7e5_DocumentUri.msapp --overwrite
 pac solution pack --zipfile PowerPlatform/artifacts/DynamicsFitGapStudio_unmanaged.zip --folder PowerPlatform/DynamicsFitGapStudio/src --packagetype Unmanaged
 ```

@@ -220,6 +220,20 @@ DynamicsFitGap.Studio = (function () {
             });
         }
 
+        var topStagePill = document.getElementById("activeStagePill");
+        if (topStagePill) {
+            topStagePill.addEventListener("click", function () {
+                activatePage("page-lifecycle");
+            });
+        }
+
+        var ovGoLcBtn = document.getElementById("btnOverviewGoLifecycle");
+        if (ovGoLcBtn) {
+            ovGoLcBtn.addEventListener("click", function () {
+                activatePage("page-lifecycle");
+            });
+        }
+
         function startNewBudget() {
             var todayIso = new Date().toISOString().substring(0, 10);
             state.currentProjectId = "";
@@ -256,6 +270,15 @@ DynamicsFitGap.Studio = (function () {
         if (portSearch) portSearch.addEventListener("input", renderPortfolioTable);
         var portStage = document.getElementById("portfolioStageFilter");
         if (portStage) portStage.addEventListener("change", renderPortfolioTable);
+        var portClearBtn = document.getElementById("btnClearPortfolioFilters");
+        if (portClearBtn) {
+            portClearBtn.addEventListener("click", function () {
+                if (portSearch) portSearch.value = "";
+                if (portStage) portStage.value = "";
+                renderPortfolioTable();
+                setStatus("Filtros da carteira limpos.", false);
+            });
+        }
 
         document.getElementById("btnOpenJson").addEventListener("click", function () {
             document.getElementById("jsonFileInput").click();
@@ -334,6 +357,11 @@ DynamicsFitGap.Studio = (function () {
             state.doc = DynamicsFitGap.Engine.ensureProjectDefaults(state.doc);
             renderAll();
             setStatus("Requisito " + rawCode + " ('" + reqTitle + "') adicionado.", false);
+        });
+
+        ["newItemCategorySelect", "newItemComplexitySelect"].forEach(function (selId) {
+            var el = document.getElementById(selId);
+            if (el) el.addEventListener("change", updateNewItemHoursPreview);
         });
 
         document.getElementById("btnAddItem").addEventListener("click", function () {
@@ -745,14 +773,16 @@ DynamicsFitGap.Studio = (function () {
         var reqBody = document.getElementById("summaryRequirementsBody");
         reqBody.innerHTML = calc.summaryRequirements.length
             ? calc.summaryRequirements.map(function (r) {
+                var pctNum = Math.min(100, Math.max(0, (r.costShare || 0) * 100));
+                var barW = pctNum > 0 ? Math.max(3, Math.round(pctNum)) : 0;
                 return "<tr>" +
-                    "<td>" + escapeHtml(r.code) + "</td>" +
+                    "<td style=\"font-weight:700;color:var(--brand);\">" + escapeHtml(r.code) + "</td>" +
                     "<td>" + escapeHtml(r.name) + "</td>" +
                     "<td class=\"num\">" + fmtNum(r.optimisticHours, 1) + "</td>" +
-                    "<td class=\"num\">" + fmtNum(r.averageHours, 1) + "</td>" +
+                    "<td class=\"num\" style=\"font-weight:700;\">" + fmtNum(r.averageHours, 1) + "</td>" +
                     "<td class=\"num\">" + fmtNum(r.pessimisticHours, 1) + "</td>" +
-                    "<td class=\"num\">" + fmtNum(r.costShare * 100, 1) + "%</td>" +
-                    "<td class=\"num\">" + fmtMoney(r.estimatedPrice) + "</td>" +
+                    "<td class=\"num\"><div style=\"display:flex;flex-direction:column;align-items:flex-end;gap:3px;\"><span>" + fmtNum(pctNum, 1) + "%</span><div style=\"width:76px;height:5px;background:#ece6f8;border-radius:3px;overflow:hidden;\"><div style=\"width:" + barW + "%;height:5px;background:#7f35fd;\"></div></div></div></td>" +
+                    "<td class=\"num\" style=\"font-weight:600;\">" + fmtMoney(r.estimatedPrice) + "</td>" +
                     "</tr>";
             }).join("")
             : "<tr><td colspan=\"7\" style=\"text-align:center;color:var(--muted);\">Adicione requisitos na aba 02 Fit-Gap para calcular a estimativa.</td></tr>";
@@ -763,7 +793,27 @@ DynamicsFitGap.Studio = (function () {
         renderPortfolioAndLifecycle();
     }
 
+    function updateNewItemHoursPreview() {
+        var previewEl = document.getElementById("newItemHoursPreview");
+        if (!previewEl || !state.doc) return;
+        var catEl = document.getElementById("newItemCategorySelect");
+        var compEl = document.getElementById("newItemComplexitySelect");
+        var cat = (catEl && catEl.value) || "Desenvolvimento";
+        var comp = (compEl && compEl.value) || "Média";
+        var ratesNorm = (state.doc.Settings.ComplexityRates || []).map(function (r) {
+            return { category: r.Category, complexity: r.Complexity, optimisticHours: r.OptimisticHours, pessimisticHours: r.PessimisticHours };
+        });
+        var sc = DynamicsFitGap.Engine.getItemScenarioHours(ratesNorm, {
+            category: cat,
+            complexity: comp,
+            measuredOptimisticHours: null,
+            measuredPessimisticHours: null
+        });
+        previewEl.textContent = "Prévia (" + cat + " / " + comp + "): Otim. " + fmtNum(sc.optimistic, 1) + "h • Média " + fmtNum(sc.probable, 1) + "h • Pess. " + fmtNum(sc.pessimistic, 1) + "h";
+    }
+
     function renderFitGapTables() {
+        updateNewItemHoursPreview();
         var maxNum = state.doc.Requirements.reduce(function (m, r) {
             var n = parseInt(String(r.Code || "").replace(/RQ-/i, ""), 10);
             return Number.isFinite(n) && n > m ? n : m;
@@ -1245,6 +1295,13 @@ DynamicsFitGap.Studio = (function () {
             return hay.indexOf(q) !== -1;
         });
 
+        var statsEl = document.getElementById("portfolioSummaryStats");
+        if (statsEl) {
+            var sumH = rows.reduce(function (acc, r) { return acc + Number(r.averageHours || 0); }, 0);
+            var sumV = rows.reduce(function (acc, r) { return acc + Number(r.estimatedPrice || 0); }, 0);
+            statsEl.textContent = "Exibindo " + rows.length + " de " + state.portfolio.length + " orçamento(s) • Soma filtrada: " + fmtNum(sumH, 1) + " h • " + fmtMoney(sumV);
+        }
+
         if (!rows.length) {
             body.innerHTML = "<tr><td colspan=\"10\" style=\"text-align:center;color:var(--muted);padding:18px;\">Nenhum orçamento encontrado para os filtros selecionados.</td></tr>";
             return;
@@ -1287,6 +1344,21 @@ DynamicsFitGap.Studio = (function () {
         Array.from(document.querySelectorAll("[data-stage-btn]")).forEach(function (btn) {
             btn.classList.toggle("active", btn.getAttribute("data-stage-btn") === lc.Stage);
         });
+
+        var ovMeta = document.getElementById("overviewFlowMeta");
+        if (ovMeta) {
+            var sdmTxt = (lc.SdmName && lc.SdmName.trim() && lc.SdmName.trim() !== "-") ? escapeHtml(lc.SdmName.trim()) : "A definir";
+            var recTxt = (lc.ClientRecipientName && lc.ClientRecipientName.trim() && lc.ClientRecipientName.trim() !== "-")
+                ? escapeHtml(lc.ClientRecipientName.trim()) + (lc.ClientRecipientRole && lc.ClientRecipientRole.trim() ? " (" + escapeHtml(lc.ClientRecipientRole.trim()) + ")" : "")
+                : "A definir";
+            var sentCliTxt = (lc.SentToClientAt && lc.SentToClientAt.trim()) ? escapeHtml(lc.SentToClientAt.trim()) : "Pendente";
+            var decTxt = (lc.DecisionAt && lc.DecisionAt.trim()) ? (" &nbsp;•&nbsp; <strong>Decisão:</strong> " + escapeHtml(lc.DecisionAt.trim())) : "";
+            ovMeta.innerHTML =
+                "<strong>SDM Responsável:</strong> " + sdmTxt +
+                " &nbsp;•&nbsp; <strong>Destinatário no Cliente:</strong> " + recTxt +
+                " &nbsp;•&nbsp; <strong>Enviada ao Cliente:</strong> " + sentCliTxt +
+                decTxt;
+        }
 
         var setVal = function (id, val) {
             var el = document.getElementById(id);

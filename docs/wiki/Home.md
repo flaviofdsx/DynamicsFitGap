@@ -19,7 +19,7 @@ Bem-vindo à documentação oficial do **Dynamics FitGap Studio**, plataforma un
 
 ---
 
-## Ambientes e Endereços Oficiais (`LabCE DEV` • `v2.2.0`)
+## Ambientes e Endereços Oficiais (`LabCE DEV` • `v2.3.0`)
 
 - **Organização Dataverse:** https://labce.crm2.dynamics.com/
 - **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`, `atos_fitgapnativo_b8f42`):** https://apps.powerapps.com/play/e/d91a66a7-015b-e0bc-8a8c-6211c3d46dea/a/1071800b-b4ee-4c21-9c6b-c3ef8b1128eb?tenantId=6a984700-cf7d-4b24-a7c4-795b1b7f4da2
@@ -29,11 +29,11 @@ Bem-vindo à documentação oficial do **Dynamics FitGap Studio**, plataforma un
 
 ---
 
-## Galeria Rápida da Plataforma (`v2.2.0`)
+## Galeria Rápida da Plataforma (`v2.3.0`)
 
 | Tela | Destaque |
 |---|---|
-| ![Visão Geral Canvas Nativo](../images/canvas-nativo-visao-geral.png) | **`01 Visão geral` (Canvas Nativo)**: Cartões Otimista/Média/Pessimista e galerias nativas conectadas diretamente às 8 tabelas `atos_*` do Dataverse. |
+| ![Visão Geral Canvas Nativo](../images/canvas-nativo-visao-geral.png) | **`01 Visão geral` (Canvas Nativo `v2.3.0`)**: Faixa interativa de **Fluxo Comercial** no topo, cartões Otimista/Média/Pessimista e galerias nativas com `% Esforço` e `Preço Est.` por RQ. |
 | ![Cronograma Canvas Nativo](../images/canvas-nativo-cronograma.png) | **`06 Cronograma` (Canvas Nativo)**: Gantt 100% nativo integrado ao `ScheduleRecalculationPlugin` server-side no Dataverse. |
 | ![Fluxo e Funil Canvas Nativo](../images/canvas-nativo-fluxo-funil.png) | **`07 Fluxo & Funil` (Canvas Nativo)**: Stepper comercial SDM/Cliente/Go-NoGo e funil executivo com barras proporcionais em tempo real. |
 | ![Lista de Orçamentos](../images/orcamentos-lista.png) | **`00 Orçamentos`**: Lista limpa e pesquisável para seleção de orçamentos existentes com filtro por etapa comercial. |

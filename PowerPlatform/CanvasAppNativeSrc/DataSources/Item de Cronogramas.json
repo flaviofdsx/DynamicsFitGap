@@ -1,14 +1,15 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_itemdecronogramas",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_itemdecronograma",
     "MaxGetRowsCount": 500,
     "Name": "Item de Cronogramas",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_datadeinicio": "Data de Início",
       "atos_datadetermino": "Data de Término",
       "atos_esforcohoras": "Esforço (Horas)",
@@ -26,7 +27,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -37,5 +37,83 @@
     },
     "PreferredName": "Item de Cronogramas",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Item de Cronogramas (Views)",
+    "Name": "_atos_itemdecronograma_views",
+    "RelatedEntityName": "Item de Cronogramas",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "2f41cd18-3e24-408e-aae7-68b5de18c6eb": "Exibição de Localização Avançada de Item de Cronograma",
+      "8b71a8a5-9899-4652-8efa-af2566129c44": "Item de Cronogramas Inativos(as)",
+      "9607ec60-4ee3-4df8-a2a1-3ecc8b79d19b": "Localização Rápida de Item de Cronogramas Ativo(a)",
+      "ef6fe73d-1108-40ca-9a09-f7a44bd119d5": "Item de Cronogramas Ativos(as)",
+      "f9096acf-5158-4e44-976f-f7b064582672": "Exibição de Consulta de Item de Cronograma",
+      "fffd539e-f5dc-4b67-afd4-bce062f21005": "Exibição Associada de Item de Cronograma"
+    }
+  },
+  {
+    "DisplayName": "Tipo de Atividade (Item de Cronogramas)",
+    "Name": "atos_itemdecronograma_atos_tipodeatividade",
+    "OptionSetInfoNameMapping": {
+      "685300000": "Análise",
+      "685300001": "Desenvolvimento",
+      "685300002": "Funcional",
+      "685300003": "Testes",
+      "685300004": "Instalação"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "atos_tipodeatividade",
+        "OptionSetReferenceEntityName": "Item de Cronogramas"
+      }
+    },
+    "OptionSetTypeKey": "PicklistType",
+    "RelatedColumnInvariantName": "atos_tipodeatividade",
+    "RelatedEntityName": "Item de Cronogramas",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Status (Item de Cronogramas)",
+    "Name": "atos_itemdecronograma_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Item de Cronogramas"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Item de Cronogramas",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Item de Cronogramas)",
+    "Name": "atos_itemdecronograma_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Item de Cronogramas"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Item de Cronogramas",
+    "Type": "OptionSetInfo"
   }
 ]

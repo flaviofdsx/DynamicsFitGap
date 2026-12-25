@@ -1,4 +1,4 @@
-# Guia de Uso e Navegação pelas 9 Abas (`v2.2.0`)
+# Guia de Uso e Navegação pelas 9 Abas (`v2.3.0`)
 
 O **Dynamics FitGap Studio** mantém a mesma estrutura de navegação lateral em todas as edições (**Windows Desktop**, **Power Platform Studio Web / Model-Driven**, **Canvas App (`atos_canvasapp_ed7e5`)** e **Canvas App 100% Nativo — `Dynamics FitGap Studio — Nativo` (`atos_fitgapnativo_b8f42`)**), numerada de `00` a `08`.
 
@@ -11,7 +11,7 @@ No **Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`)**, todas as 9 telas (`Sc
 Substitui seletores apertados ou botões soltos na barra superior por uma **lista estruturada de seleção**:
 
 - **Busca textual instantânea:** filtra por código da proposta (`AOD1922.26`, `19998`, etc.), nome do projeto, cliente, Service Delivery Manager (SDM) ou nome do destinatário no cliente.
-- **Filtro por etapa comercial:** `Todas as etapas`, `Em Estimativa`, `Em Revisão SDM`, `Enviada ao Cliente`, `Go` ou `No-Go`.
+- **Filtro por etapa comercial e botão `Limpar Filtros`:** `Todas as etapas`, `Em Estimativa`, `Em Revisão SDM`, `Enviada ao Cliente`, `Go` ou `No-Go`, com resumo vivo da carteira filtrada (`Exibindo X de Y • Soma filtrada de horas e R$`) e destaque visual do projeto ativo.
 - **Colunas apresentadas:** `Código`, `Projeto / Orçamento`, `Cliente`, `Etapa do Fluxo`, `SDM`, `Destinatário no Cliente`, `Envio Cliente`, `Média (h)`, `Valor Estimado (R$)` e ação **Abrir**.
 
 ![Lista de Orçamentos](../images/orcamentos-lista.png)
@@ -22,10 +22,11 @@ Substitui seletores apertados ou botões soltos na barra superior por uma **list
 
 Apresenta a fotografia consolidada do orçamento ativo:
 
-- **Cabeçalho da proposta:** identificação limpa de Projeto, Cliente e Código da Proposta com foco exclusivo em Dynamics 365 & Power Platform.
+- **Cabeçalho da proposta e Badge Global Clicável:** identificação limpa de Projeto, Cliente e Código da Proposta com foco exclusivo em Dynamics 365 & Power Platform, além da pílula clicável de etapa comercial na topbar para acesso em 1 clique a `07 Fluxo & Funil`.
+- **Faixa Interativa de Fluxo Comercial no Topo:** permite avançar em 1 clique entre `1. Em Estimativa`, `2. Em Revisão SDM`, `3. Enviada ao Cliente`, `4. Go` e `5. No-Go` (preenchendo datas em branco automaticamente e salvando no Dataverse), consultar **SDM Responsável / Destinatário no Cliente / Datas** e abrir `Detalhes & Funil ->`.
 - **3 Cartões Executivos (`Otimista`, `Média` e `Pessimista`):** horas totais arredondadas em múltiplos de `0,5 h` e preço final estimado com impostos, margem, adicional e coeficiente de segurança.
 - **Quadro Esforço e Custo por Atividade:** detalha as 9 atividades oficiais (`Análise`, `Funcional`, `Desenvolvimento`, `Testes`, `Homologação`, `Documentação`, `Arquitetura`, `Gerenciamento do projeto` e `Instalação`) mais a linha de `Coeficiente de segurança` e `TOTAL FINAL (arredondado)`.
-- **Quadro Esforço Direto por Requisito:** soma direta por `RQ-01`, `RQ-02`, ..., facilitando a conferência com a planilha de estimativa.
+- **Quadro Esforço Direto por Requisito:** soma direta por `RQ-01`, `RQ-02`, ..., acompanhada de barra proporcional Semantix AI (`% Esforço`) e **Preço Estimado proporcional (`R$`)** de cada requisito.
 
 ![Visão Geral no Canvas App 100% Nativo](../images/canvas-nativo-visao-geral.png)
 
@@ -37,7 +38,7 @@ Projetada para leitura confortável de descrições técnicas extensas:
 
 1. **Bloco Superior — Novo Requisito:** código padronizado (`RQ-01`, `RQ-02`, ...) e campo largo para o título funcional do requisito.
 2. **Bloco Dedicado — Novo Item Fit-Gap:**
-   - Seletores largos e sem truncamento para **Requisito**, **Plataforma Dynamics 365 / Power Platform**, **Categoria** e **Complexidade**.
+   - Seletores largos e sem truncamento para **Requisito**, **Plataforma Dynamics 365 / Power Platform**, **Categoria** e **Complexidade**, com **Prévia Viva de Horas (`Otim. / Média / Pess.`)** atualizada em tempo real antes de gravar o item.
    - **Caixa de descrição multilinha em largura total**, permitindo redigir regras completas de plugins C#, tabelas Dataverse, WebResources JavaScript ou fluxos Power Automate.
 3. **Grade Editável com Quebra Automática de Linha:** exibe e edita descrições longas sem cortar texto, recalculando os 3 cenários imediatamente.
 

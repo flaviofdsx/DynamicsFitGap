@@ -1,0 +1,61 @@
+{
+  "QualifiedValues": [
+    {
+      "Kind": "default.cds_atos_projeto_forms",
+      "Namespace": "Projetos (Forms)",
+      "Values": {
+        "Informações": "45cb2615-d76a-48d1-be2d-3731011744c3"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_requisito_forms",
+      "Namespace": "Requisitos (Forms)",
+      "Values": {
+        "Informações": "ba643b2a-594e-4bc7-8663-73d1aa894b0a"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_fitgapitem_forms",
+      "Namespace": "FitGap Items (Forms)",
+      "Values": {
+        "Informações": "b593beea-5677-414c-8cf7-189526799bc4"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_estimativadeatividade_forms",
+      "Namespace": "Estimativas de Atividade (Forms)",
+      "Values": {
+        "Informações": "16df9b7a-bb9a-433d-85fe-2669cce3521b"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_perfilprofissional_forms",
+      "Namespace": "Perfis Profissionais (Forms)",
+      "Values": {
+        "Informações": "960b28ae-2deb-4224-a235-ff0ae3ffaea6"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_taxadecomplexidade_forms",
+      "Namespace": "Taxas de Complexidade (Forms)",
+      "Values": {
+        "Informações": "9848bd71-d7be-4686-a0d5-87d07f3e7bde"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_feriado_forms",
+      "Namespace": "Feriados (Forms)",
+      "Values": {
+        "Criação Rápida": "6aa1b2c3-d4e5-4f60-8a71-8293a4b5c6d0",
+        "Informações": "61a1b2c3-d4e5-4f60-8a71-8293a4b5c6d0"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_itemdecronograma_forms",
+      "Namespace": "Item de Cronogramas (Forms)",
+      "Values": {
+        "Informações": "5b0b1494-1aea-4403-9ee5-411f254ff898"
+      }
+    }
+  ]
+}

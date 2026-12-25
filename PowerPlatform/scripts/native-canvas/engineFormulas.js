@@ -449,8 +449,8 @@ function fxRecalculateMemory() {
                                 ReqId: _it.Requisito.Requisito,
                                 ReqCode: Coalesce(_rqRec.'Código RQ', "RQ-01"),
                                 ReqTitle: Coalesce(_rqRec.Título, ""),
-                                Title: Coalesce(_it.'FitGap Item', _it.Descrição, "Item Fit-Gap"),
-                                Description: Coalesce(_it.Descrição, _it.'FitGap Item', ""),
+                                Title: Coalesce(_it.'FitGap Item (atos_fitgapitem)', _it.Descrição, "Item Fit-Gap"),
+                                Description: Coalesce(_it.Descrição, _it.'FitGap Item (atos_fitgapitem)', ""),
                                 Platform: Coalesce(_it.'Plataforma ou recurso', "Dynamics 365 Sales"),
                                 Category: _cat,
                                 Complexity: _comp,
@@ -1057,165 +1057,189 @@ If(
                 )
             );
             ClearCollect(colActivityDefs, colDefaultActivityDefs);
-            IfError(
-                ForAll(
-                    If(
+            With(
+                {
+                    _rawActArr: If(
                         !IsBlank(_cfg.CustomActivities),
-                        Table(_cfg.CustomActivities),
+                        _cfg.CustomActivities,
                         !IsBlank(_cfg.Activities),
-                        Table(_cfg.Activities),
-                        !IsBlank(_cfg.activities),
-                        Table(_cfg.activities),
-                        Table()
-                    ) As _ca,
-                    With(
-                        {
-                            _caName: Coalesce(Text(_ca.Value.Name), Text(_ca.Value.name), ""),
-                            _caCoeff: If(
-                                !IsBlank(_ca.Value.Coefficient),
-                                Value(_ca.Value.Coefficient),
-                                !IsBlank(_ca.Value.coefficient),
-                                Value(_ca.Value.coefficient),
-                                0
-                            ),
-                            _caRate: If(
-                                !IsBlank(_ca.Value.HourlyRate),
-                                Value(_ca.Value.HourlyRate),
-                                !IsBlank(_ca.Value.hourlyRate),
-                                Value(_ca.Value.hourlyRate),
-                                0
-                            )
-                        },
-                        If(
-                            !IsBlank(Trim(_caName)),
-                            If(
-                                !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
-                                Patch(
-                                    colActivityDefs,
-                                    LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
-                                    {
-                                        Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                        DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
-                                    }
+                        _cfg.Activities,
+                        _cfg.activities
+                    )
+                },
+                If(
+                    !IsBlank(_rawActArr) && IfError(CountRows(Table(_rawActArr)), 0) > 0,
+                    ForAll(
+                        Table(_rawActArr) As _ca,
+                        With(
+                            {
+                                _caName: IfError(Coalesce(Text(_ca.Value.Name), Text(_ca.Value.name), ""), ""),
+                                _caCoeff: IfError(
+                                    If(
+                                        !IsBlank(_ca.Value.Coefficient),
+                                        Value(_ca.Value.Coefficient),
+                                        !IsBlank(_ca.Value.coefficient),
+                                        Value(_ca.Value.coefficient),
+                                        0
+                                    ),
+                                    0
                                 ),
-                                Collect(
-                                    colActivityDefs,
-                                    {
-                                        Order: CountRows(colActivityDefs) + 1,
-                                        Name: Trim(_caName),
-                                        Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                        DefaultRate: If(_caRate > 0, _caRate, 115.68),
-                                        DefaultProfile: "Senior AD04",
-                                        Kind: "DERIVED"
-                                    }
+                                _caRate: IfError(
+                                    If(
+                                        !IsBlank(_ca.Value.HourlyRate),
+                                        Value(_ca.Value.HourlyRate),
+                                        !IsBlank(_ca.Value.hourlyRate),
+                                        Value(_ca.Value.hourlyRate),
+                                        0
+                                    ),
+                                    0
+                                )
+                            },
+                            If(
+                                !IsBlank(Trim(_caName)),
+                                If(
+                                    !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
+                                    Patch(
+                                        colActivityDefs,
+                                        LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
+                                        {
+                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                            DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                        }
+                                    ),
+                                    Collect(
+                                        colActivityDefs,
+                                        {
+                                            Order: CountRows(colActivityDefs) + 1,
+                                            Name: Trim(_caName),
+                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                            DefaultRate: If(_caRate > 0, _caRate, 115.68),
+                                            DefaultProfile: "Senior AD04",
+                                            Kind: "DERIVED"
+                                        }
+                                    )
                                 )
                             )
                         )
                     )
-                ),
-                false
+                )
             );
-            IfError(
-                ForAll(
-                    If(
+            With(
+                {
+                    _rawProfArr: If(
                         !IsBlank(_cfg.CustomProfiles),
-                        Table(_cfg.CustomProfiles),
+                        _cfg.CustomProfiles,
                         !IsBlank(_cfg.ProfessionalProfiles),
-                        Table(_cfg.ProfessionalProfiles),
+                        _cfg.ProfessionalProfiles,
                         !IsBlank(_cfg.Profiles),
-                        Table(_cfg.Profiles),
-                        !IsBlank(_cfg.profiles),
-                        Table(_cfg.profiles),
-                        Table()
-                    ) As _pr,
-                    With(
-                        {
-                            _prName: Coalesce(Text(_pr.Value.Name), Text(_pr.Value.name), ""),
-                            _prRate: If(
-                                !IsBlank(_pr.Value.HourlyRate),
-                                Value(_pr.Value.HourlyRate),
-                                !IsBlank(_pr.Value.hourlyRate),
-                                Value(_pr.Value.hourlyRate),
-                                !IsBlank(_pr.Value.saleRate),
-                                Value(_pr.Value.saleRate),
-                                0
-                            ),
-                            _prCap: If(
-                                !IsBlank(_pr.Value.ParallelCapacity),
-                                Value(_pr.Value.ParallelCapacity),
-                                !IsBlank(_pr.Value.parallelCapacity),
-                                Value(_pr.Value.parallelCapacity),
-                                1
-                            )
-                        },
-                        If(
-                            !IsBlank(Trim(_prName)),
-                            If(
-                                !IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName)))),
-                                Patch(
-                                    colEffectiveProfiles,
-                                    LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName))),
-                                    {
-                                        Rate: If(_prRate > 0, _prRate, LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName))).Rate),
-                                        Capacity: Max(1, _prCap)
-                                    }
+                        _cfg.Profiles,
+                        _cfg.profiles
+                    )
+                },
+                If(
+                    !IsBlank(_rawProfArr) && IfError(CountRows(Table(_rawProfArr)), 0) > 0,
+                    ForAll(
+                        Table(_rawProfArr) As _pr,
+                        With(
+                            {
+                                _prName: IfError(Coalesce(Text(_pr.Value.Name), Text(_pr.Value.name), ""), ""),
+                                _prRate: IfError(
+                                    If(
+                                        !IsBlank(_pr.Value.HourlyRate),
+                                        Value(_pr.Value.HourlyRate),
+                                        !IsBlank(_pr.Value.hourlyRate),
+                                        Value(_pr.Value.hourlyRate),
+                                        !IsBlank(_pr.Value.saleRate),
+                                        Value(_pr.Value.saleRate),
+                                        0
+                                    ),
+                                    0
                                 ),
+                                _prCap: IfError(
+                                    If(
+                                        !IsBlank(_pr.Value.ParallelCapacity),
+                                        Value(_pr.Value.ParallelCapacity),
+                                        !IsBlank(_pr.Value.parallelCapacity),
+                                        Value(_pr.Value.parallelCapacity),
+                                        1
+                                    ),
+                                    1
+                                )
+                            },
+                            If(
+                                !IsBlank(Trim(_prName)),
+                                If(
+                                    !IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName)))),
+                                    Patch(
+                                        colEffectiveProfiles,
+                                        LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName))),
+                                        {
+                                            Rate: If(_prRate > 0, _prRate, LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName))).Rate),
+                                            Capacity: Max(1, _prCap)
+                                        }
+                                    ),
+                                    Collect(
+                                        colEffectiveProfiles,
+                                        {
+                                            Order: CountRows(colEffectiveProfiles) + 1,
+                                            Code: "CUSTOM",
+                                            Name: Trim(_prName),
+                                            Rate: If(_prRate > 0, _prRate, 115.68),
+                                            Capacity: Max(1, _prCap),
+                                            DailyHours: 8
+                                        }
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            );
+            With(
+                {
+                    _rawAsgArr: If(
+                        !IsBlank(_cfg.ActivityAssignments),
+                        _cfg.ActivityAssignments,
+                        _cfg.assignments
+                    )
+                },
+                If(
+                    !IsBlank(_rawAsgArr) && IfError(CountRows(Table(_rawAsgArr)), 0) > 0,
+                    ForAll(
+                        Table(_rawAsgArr) As _asg,
+                        With(
+                            {
+                                _asgReq: IfError(Coalesce(Text(_asg.Value.RequirementCode), Text(_asg.Value.requirementCode), ""), ""),
+                                _asgAct: IfError(Coalesce(Text(_asg.Value.ActivityName), Text(_asg.Value.activityName), ""), ""),
+                                _asgProf: IfError(Coalesce(Text(_asg.Value.ProfessionalProfile), Text(_asg.Value.professionalProfile), ""), ""),
+                                _hasOvr: IfError(!IsBlank(_asg.Value.HoursOverride) || !IsBlank(_asg.Value.hoursOverride), false),
+                                _ovrVal: IfError(
+                                    If(
+                                        !IsBlank(_asg.Value.HoursOverride),
+                                        Value(_asg.Value.HoursOverride),
+                                        !IsBlank(_asg.Value.hoursOverride),
+                                        Value(_asg.Value.hoursOverride),
+                                        0
+                                    ),
+                                    0
+                                )
+                            },
+                            If(
+                                !IsBlank(Trim(_asgReq)) && !IsBlank(Trim(_asgAct)),
                                 Collect(
-                                    colEffectiveProfiles,
+                                    colSavedAssignments,
                                     {
-                                        Order: CountRows(colEffectiveProfiles) + 1,
-                                        Code: "CUSTOM",
-                                        Name: Trim(_prName),
-                                        Rate: If(_prRate > 0, _prRate, 115.68),
-                                        Capacity: Max(1, _prCap),
-                                        DailyHours: 8
+                                        RequirementCode: Trim(_asgReq),
+                                        ActivityName: Trim(_asgAct),
+                                        ProfessionalProfile: Trim(_asgProf),
+                                        HasOverride: _hasOvr,
+                                        HoursOverride: _ovrVal
                                     }
                                 )
                             )
                         )
                     )
-                ),
-                false
-            );
-            IfError(
-                ForAll(
-                    If(
-                        !IsBlank(_cfg.ActivityAssignments),
-                        Table(_cfg.ActivityAssignments),
-                        !IsBlank(_cfg.assignments),
-                        Table(_cfg.assignments),
-                        Table()
-                    ) As _asg,
-                    With(
-                        {
-                            _asgReq: Coalesce(Text(_asg.Value.RequirementCode), Text(_asg.Value.requirementCode), ""),
-                            _asgAct: Coalesce(Text(_asg.Value.ActivityName), Text(_asg.Value.activityName), ""),
-                            _asgProf: Coalesce(Text(_asg.Value.ProfessionalProfile), Text(_asg.Value.professionalProfile), ""),
-                            _hasOvr: !IsBlank(_asg.Value.HoursOverride) || !IsBlank(_asg.Value.hoursOverride),
-                            _ovrVal: If(
-                                !IsBlank(_asg.Value.HoursOverride),
-                                Value(_asg.Value.HoursOverride),
-                                !IsBlank(_asg.Value.hoursOverride),
-                                Value(_asg.Value.hoursOverride),
-                                0
-                            )
-                        },
-                        If(
-                            !IsBlank(Trim(_asgReq)) && !IsBlank(Trim(_asgAct)),
-                            Collect(
-                                colSavedAssignments,
-                                {
-                                    RequirementCode: Trim(_asgReq),
-                                    ActivityName: Trim(_asgAct),
-                                    ProfessionalProfile: Trim(_asgProf),
-                                    HasOverride: _hasOvr,
-                                    HoursOverride: _ovrVal
-                                }
-                            )
-                        )
-                    )
-                ),
-                false
+                )
             );
             ClearCollect(
                 colProjectTaxes,
@@ -1223,28 +1247,26 @@ If(
                 { Name: "COFINS", Percent: 0.03 },
                 { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
             );
-            IfError(
+            With(
+                {
+                    _rawTaxArr: If(!IsBlank(_cfg.Taxes), _cfg.Taxes, _cfg.taxes)
+                },
                 If(
-                    CountRows(
-                        If(
-                            !IsBlank(_cfg.Taxes),
-                            Table(_cfg.Taxes),
-                            !IsBlank(_cfg.taxes),
-                            Table(_cfg.taxes),
-                            Table()
-                        )
-                    ) > 0,
+                    !IsBlank(_rawTaxArr) && IfError(CountRows(Table(_rawTaxArr)), 0) > 0,
                     Clear(colProjectTaxes);
                     ForAll(
-                        If(!IsBlank(_cfg.Taxes), Table(_cfg.Taxes), Table(_cfg.taxes)) As _tx,
+                        Table(_rawTaxArr) As _tx,
                         With(
                             {
-                                _txName: Coalesce(Text(_tx.Value.Name), Text(_tx.Value.name), "Imposto"),
-                                _txPct: If(
-                                    !IsBlank(_tx.Value.Percent),
-                                    Value(_tx.Value.Percent),
-                                    !IsBlank(_tx.Value.percent),
-                                    Value(_tx.Value.percent),
+                                _txName: IfError(Coalesce(Text(_tx.Value.Name), Text(_tx.Value.name), "Imposto"), "Imposto"),
+                                _txPct: IfError(
+                                    If(
+                                        !IsBlank(_tx.Value.Percent),
+                                        Value(_tx.Value.Percent),
+                                        !IsBlank(_tx.Value.percent),
+                                        Value(_tx.Value.percent),
+                                        0
+                                    ),
                                     0
                                 )
                             },
@@ -1257,8 +1279,7 @@ If(
                             )
                         )
                     )
-                ),
-                false
+                )
             )
         )
     );
@@ -1779,7 +1800,7 @@ function fxCreateNewBudgetQuick(navigateToOverview, screenPrefix, extraResetFx) 
 );${resetHdr}${extraTail}${navTail}`;
 }
 
-function buildAppFxYaml() {
+function buildStaticCatalogsLines() {
     const profilesLines = OFFICIAL_PROFILES.map(
         (p) => `            { Order: ${p.order}, Code: "${p.code}", Name: "${p.name}", Rate: ${p.rate.toFixed(2)} }`
     ).join(",\n");
@@ -1806,7 +1827,99 @@ function buildAppFxYaml() {
             `            { Category: "${r.category}", Complexity: "${r.complexity}", Opt: ${r.opt}, Pess: ${r.pess} }`
     ).join(",\n");
 
+    return {
+        profilesLines,
+        platformsLines,
+        categoriesLines,
+        stageLines,
+        actLines,
+        rateLines
+    };
+}
+
+function fxInitialPortfolioAutoSync() {
+    const {
+        profilesLines,
+        platformsLines,
+        categoriesLines,
+        stageLines,
+        actLines,
+        rateLines
+    } = buildStaticCatalogsLines();
+
+    return `If(
+    !varInitialDataverseSyncDone || CountRows(colStageFilters) = 0,
+    If(
+        CountRows(colStageFilters) = 0,
+        ClearCollect(
+            colStageFilters,
+${stageLines}
+        );
+        Reset(s00_ddStage)
+    );
+    If(
+        CountRows(colOfficialProfiles) = 0,
+        ClearCollect(
+            colOfficialProfiles,
+${profilesLines}
+        )
+    );
+    If(
+        CountRows(colPlatforms) = 0,
+        ClearCollect(
+            colPlatforms,
+${platformsLines}
+        )
+    );
+    If(
+        CountRows(colCategories) = 0,
+        ClearCollect(
+            colCategories,
+${categoriesLines}
+        )
+    );
+    If(
+        CountRows(colDefaultActivityDefs) = 0,
+        ClearCollect(
+            colDefaultActivityDefs,
+${actLines}
+        );
+        ClearCollect(colActivityDefs, colDefaultActivityDefs)
+    );
+    If(
+        CountRows(colDefaultComplexityRates) = 0,
+        ClearCollect(
+            colDefaultComplexityRates,
+${rateLines}
+        );
+        ClearCollect(colEffectiveRates, colDefaultComplexityRates)
+    );
+    Set(varInitialDataverseSyncDone, true);
+    ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
+    ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
+    If(
+        IsBlank(varCurrentProject),
+        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos)")), 8)};
+        Reset(s00_txtHdrProject);
+        Reset(s00_txtHdrClient);
+        Reset(s00_txtHdrCode)
+    );
+    Set(varStatus, "Conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse (" & CountRows(colPortfolioLive) & " orçamentos).")
+)`;
+}
+
+function buildAppFxYaml() {
+    const {
+        profilesLines,
+        platformsLines,
+        categoriesLines,
+        stageLines,
+        actLines,
+        rateLines
+    } = buildStaticCatalogsLines();
+
     const onStartBody = [
+        `Set(varInitialDataverseSyncDone, false);`,
         `Set(varStatus, "Conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse.");`,
         `Set(varSelectedStageFilter, "Todas as etapas");`,
         `Set(varSelectedReqId, Blank());`,
@@ -1861,9 +1974,16 @@ function buildAppFxYaml() {
         `ClearCollect(colActivityDefs, colDefaultActivityDefs);`,
         `ClearCollect(\n            colProjectTaxes,\n            { Name: "PIS", Percent: 0.0065 },\n            { Name: "COFINS", Percent: 0.03 },\n            { Name: "Tributos adicionais não detalhados", Percent: 0.074 }\n        );`,
         `ClearCollect(\n            colDefaultComplexityRates,\n${rateLines}\n        );`,
+        `ClearCollect(colEffectiveRates, colDefaultComplexityRates);`,
+        `ClearCollect(\n            colMasterProfiles,\n            ForAll(\n                colOfficialProfiles As _opInit,\n                {\n                    Order: _opInit.Order,\n                    Code: _opInit.Code,\n                    Name: _opInit.Name,\n                    Rate: _opInit.Rate,\n                    Capacity: 1,\n                    DailyHours: 8\n                }\n            )\n        );`,
+        `ClearCollect(colEffectiveProfiles, colMasterProfiles);`,
+        `ClearCollect(colGlobalProfiles, colMasterProfiles);`,
+        `ClearCollect(\n            colFunnelStages,\n            ForAll(\n                Table(\n                    { StageOrder: 1, Stage: "Em Estimativa" },\n                    { StageOrder: 2, Stage: "Em Revisão SDM" },\n                    { StageOrder: 3, Stage: "Enviada ao Cliente" },\n                    { StageOrder: 4, Stage: "Go" },\n                    { StageOrder: 5, Stage: "No-Go" }\n                ) As _fsInit,\n                {\n                    StageOrder: _fsInit.StageOrder,\n                    Stage: _fsInit.Stage,\n                    StageCount: 0,\n                    StageHours: 0,\n                    StageValue: 0,\n                    SharePct: 0\n                }\n            )\n        );`,
+        `Set(varFunnelMaxStageValue, 1);`,
         fxRefreshMasterCatalogs(),
         fxBuildPortfolioLive(),
-        fxLoadProjectAndRecalc("First(Projetos)")
+        stripSemi(fxLoadProjectAndRecalc("First(Projetos)")) + ";",
+        `Set(varInitialDataverseSyncDone, true)`
     ].join("\n");
 
     const indentedOnStart = onStartBody
@@ -1901,5 +2021,6 @@ module.exports = {
     fxSaveCurrentProjectToDataverse,
     fxRefreshAllFromDataverse,
     fxCreateNewBudgetQuick,
+    fxInitialPortfolioAutoSync,
     buildAppFxYaml
 };

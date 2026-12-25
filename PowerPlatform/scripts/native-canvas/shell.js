@@ -152,10 +152,13 @@ ${navButtonsYaml}
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
-            DisplayMode: =DisplayMode.View
+            DisplayMode: =DisplayMode.Edit
 ${yamlProp("Fill", stageFillFormula, 12)}
             FontWeight: =FontWeight.Bold
             Height: =30
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)
             RadiusBottomLeft: =14
             RadiusBottomRight: =14
             RadiusTopLeft: =14

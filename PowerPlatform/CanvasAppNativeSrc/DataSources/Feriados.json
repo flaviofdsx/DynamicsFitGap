@@ -1,14 +1,15 @@
 [
   {
     "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
-    "DatasetName": "default.cds",
     "EntitySetName": "atos_feriados",
+    "IsHidden": false,
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_feriado",
     "MaxGetRowsCount": 500,
     "Name": "Feriados",
     "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
       "atos_data": "Data do feriado",
       "atos_feriadoid": "Feriado",
       "atos_nome": "Nome do feriado",
@@ -21,7 +22,6 @@
       "modifiedon": "Data de Modificação",
       "modifiedonbehalfby": "Modificado por (Delegado)",
       "overriddencreatedon": "Registro Criado em",
-      "ownerid": "Proprietário",
       "owningbusinessunit": "Unidade de Negócios Proprietária",
       "owningteam": "Equipe Proprietária",
       "owninguser": "Usuário Proprietário",
@@ -32,5 +32,59 @@
     },
     "PreferredName": "Feriados",
     "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Feriados (Views)",
+    "Name": "_atos_feriado_views",
+    "RelatedEntityName": "Feriados",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "71a1b2c3-d4e5-4f60-8a71-8293a4b5c6d1": "Feriados Ativos",
+      "72a1b2c3-d4e5-4f60-8a71-8293a4b5c6d2": "Exibição de Consulta de Feriado",
+      "73a1b2c3-d4e5-4f60-8a71-8293a4b5c6d3": "Localização Rápida de Feriados Ativos",
+      "74a1b2c3-d4e5-4f60-8a71-8293a4b5c6d4": "Exibição de Localização Avançada de Feriado",
+      "75a1b2c3-d4e5-4f60-8a71-8293a4b5c6d5": "Exibição Associada de Feriado"
+    }
+  },
+  {
+    "DisplayName": "Status (Feriados)",
+    "Name": "atos_feriado_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Feriados"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Feriados",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Feriados)",
+    "Name": "atos_feriado_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Feriados"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Feriados",
+    "Type": "OptionSetInfo"
   }
 ]

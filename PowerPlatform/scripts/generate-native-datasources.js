@@ -4,69 +4,142 @@
 /**
  * Gatekeeper de Metadados Dataverse para o Canvas App 100% Nativo (atos_fitgapnativo_b8f42).
  *
- * Lê os 8 arquivos Entity.xml e relacionamentos 1:N de DynamicsFitGapStudio/src,
- * gerando de forma determinística:
- *   - PowerPlatform/CanvasAppNativeSrc/DataSources/*.json (NativeCDSDataSourceInfo)
+ * Lê os 8 diretórios Entities/* (Entity.xml, SavedQueries/*.xml, FormXml/**\/*.xml)
+ * e relacionamentos 1:N/N:1 em Other/Relationships/*.xml de DynamicsFitGapStudio/src,
+ * gerando de forma 100% determinística:
+ *   - PowerPlatform/CanvasAppNativeSrc/DataSources/<PreferredName>.json
+ *     (NativeCDSDataSourceInfo desambiguado + ViewInfo + OptionSetInfo)
+ *   - PowerPlatform/CanvasAppNativeSrc/pkgs/TableDefinitions/<PreferredName>.json
+ *     (EntityMetadata completo com Attributes, Targets de Lookups, ManyToOne/OneToManyRelationships,
+ *      Views, DefaultPublicView, Forms e OptionSets)
+ *   - PowerPlatform/CanvasAppNativeSrc/Other/References/QualifiedValues.json
+ *   - PowerPlatform/CanvasAppNativeSrc/Entropy/Entropy.json
  *   - PowerPlatform/CanvasAppNativeSrc/Connections/default.cds.json
  *   - LocalDatabaseReferences em PowerPlatform/CanvasAppNativeSrc/CanvasManifest.json
  *   - <DatabaseReferences> e <CdsDependencies> em atos_fitgapnativo_b8f42.meta.xml
  */
 
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
+const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
+const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
 
 const TABLE_SPECS = [
     {
         folderName: "atos_Projeto",
         displayName: "Projetos",
         logicalName: "atos_projeto",
-        entitySetName: "atos_projetos"
+        entitySetName: "atos_projetos",
+        objectTypeCode: 10101
     },
     {
         folderName: "atos_Requisito",
         displayName: "Requisitos",
         logicalName: "atos_requisito",
-        entitySetName: "atos_requisitos"
+        entitySetName: "atos_requisitos",
+        objectTypeCode: 10102
     },
     {
         folderName: "atos_fitgapitem",
         displayName: "FitGap Items",
         logicalName: "atos_fitgapitem",
-        entitySetName: "atos_fitgapitems"
+        entitySetName: "atos_fitgapitems",
+        objectTypeCode: 10103
     },
     {
         folderName: "atos_EstimativadeAtividade",
         displayName: "Estimativas de Atividade",
         logicalName: "atos_estimativadeatividade",
-        entitySetName: "atos_estimativadeatividades"
+        entitySetName: "atos_estimativadeatividades",
+        objectTypeCode: 10104
     },
     {
         folderName: "atos_PerfilProfissional",
         displayName: "Perfis Profissionais",
         logicalName: "atos_perfilprofissional",
-        entitySetName: "atos_perfilprofissionals"
+        entitySetName: "atos_perfilprofissionals",
+        objectTypeCode: 10105
     },
     {
         folderName: "atos_TaxadeComplexidade",
         displayName: "Taxas de Complexidade",
         logicalName: "atos_taxadecomplexidade",
-        entitySetName: "atos_taxadecomplexidades"
+        entitySetName: "atos_taxadecomplexidades",
+        objectTypeCode: 10106
     },
     {
         folderName: "atos_Feriado",
         displayName: "Feriados",
         logicalName: "atos_feriado",
-        entitySetName: "atos_feriados"
+        entitySetName: "atos_feriados",
+        objectTypeCode: 10107
     },
     {
         folderName: "atos_ItemdeCronograma",
         displayName: "Item de Cronogramas",
         logicalName: "atos_itemdecronograma",
-        entitySetName: "atos_itemdecronogramas"
+        entitySetName: "atos_itemdecronogramas",
+        objectTypeCode: 10108
     }
 ];
+
+const SYSTEM_PRIMARY_IDS = {
+    systemuser: "systemuserid",
+    team: "teamid",
+    businessunit: "businessunitid",
+    organization: "organizationid",
+    transactioncurrency: "transactioncurrencyid",
+    owner: "ownerid"
+};
+
+const FALLBACK_LOOKUP_TARGETS = {
+    ownerid: ["systemuser", "team"],
+    createdby: ["systemuser"],
+    modifiedby: ["systemuser"],
+    createdonbehalfby: ["systemuser"],
+    modifiedonbehalfby: ["systemuser"],
+    owninguser: ["systemuser"],
+    owningteam: ["team"],
+    owningbusinessunit: ["businessunit"],
+    organizationid: ["organization"],
+    transactioncurrencyid: ["transactioncurrency"],
+    atos_projeto: ["atos_projeto"],
+    atos_requisito: ["atos_requisito"],
+    atos_perfilprofissional: ["atos_perfilprofissional"],
+    atos_estimativadeatividade: ["atos_estimativadeatividade"]
+};
+
+const FORM_SUBFOLDER_TYPES = [
+    { dir: "main", type: 2 },
+    { dir: "quick", type: 6 },
+    { dir: "card", type: 11 }
+];
+
+const ALL_SCREEN_NAMES = [
+    "ScrPortfolio",
+    "ScrOverview",
+    "ScrFitGap",
+    "ScrTeam",
+    "ScrSettings",
+    "ScrProposals",
+    "ScrSchedule",
+    "ScrLifecycle",
+    "ScrNaturalSearch"
+];
+
+function deterministicGuid(seed) {
+    const hex = crypto.createHash("sha1").update(`DynamicsFitGapStudio:${seed}`, "utf8").digest("hex");
+    const timeLow = hex.slice(0, 8);
+    const timeMid = hex.slice(8, 12);
+    const timeHiAndVersion = "5" + hex.slice(13, 16);
+    const clkSeqHi = ((parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80).toString(16).padStart(2, "0");
+    const clkSeqLow = hex.slice(18, 20);
+    const node = hex.slice(20, 32);
+    return `${timeLow}-${timeMid}-${timeHiAndVersion}-${clkSeqHi}${clkSeqLow}-${node}`;
+}
 
 function decodeXmlEntities(str) {
     return String(str || "")
@@ -84,67 +157,6 @@ function encodeXmlText(str) {
         .replace(/>/g, "&gt;");
 }
 
-function parseEntityXml(entityXmlPath) {
-    const xml = fs.readFileSync(entityXmlPath, "utf8");
-
-    const entitySetMatch = xml.match(/<EntitySetName>([^<]+)<\/EntitySetName>/);
-    const entitySetName = entitySetMatch ? entitySetMatch[1].trim() : null;
-
-    const coll1046 = xml.match(/<LocalizedCollectionName\s+description="([^"]+)"\s+languagecode="1046"\s*\/>/);
-    const coll1033 = xml.match(/<LocalizedCollectionName\s+description="([^"]+)"\s+languagecode="1033"\s*\/>/);
-    const collectionDisplayName = decodeXmlEntities((coll1046 && coll1046[1]) || (coll1033 && coll1033[1]) || "");
-
-    const nameMapping = {};
-    const attrBlocks = xml.match(/<attribute\s+PhysicalName="[^"]+">[\s\S]*?<\/attribute>/g) || [];
-    for (const block of attrBlocks) {
-        const logicalMatch = block.match(/<LogicalName>([^<]+)<\/LogicalName>/);
-        if (!logicalMatch) continue;
-        const logicalAttr = logicalMatch[1].trim();
-
-        // Remove inner <optionset> block before reading attribute-level <displaynames>
-        const attrWithoutOptionSet = block.replace(/<optionset[\s\S]*?<\/optionset>/g, "");
-        const disp1046 = attrWithoutOptionSet.match(/<displayname\s+description="([^"]+)"\s+languagecode="1046"\s*\/>/);
-        const disp1033 = attrWithoutOptionSet.match(/<displayname\s+description="([^"]+)"\s+languagecode="1033"\s*\/>/);
-        const label = decodeXmlEntities((disp1046 && disp1046[1]) || (disp1033 && disp1033[1]) || logicalAttr);
-        nameMapping[logicalAttr] = label;
-    }
-
-    return {
-        entitySetName,
-        collectionDisplayName,
-        nameMapping
-    };
-}
-
-function parseOneToManyRelationships(relationshipsDir, collectionByLogical) {
-    const byReferencedEntity = {};
-    if (!fs.existsSync(relationshipsDir)) return byReferencedEntity;
-
-    for (const file of fs.readdirSync(relationshipsDir).filter((f) => f.endsWith(".xml"))) {
-        const xml = fs.readFileSync(path.join(relationshipsDir, file), "utf8");
-        const relBlocks = xml.match(/<EntityRelationship\s+Name="[^"]+">[\s\S]*?<\/EntityRelationship>/g) || [];
-        for (const rel of relBlocks) {
-            const nameMatch = rel.match(/<EntityRelationship\s+Name="([^"]+)">/);
-            const typeMatch = rel.match(/<EntityRelationshipType>([^<]+)<\/EntityRelationshipType>/);
-            const refEntityMatch = rel.match(/<ReferencedEntityName>([^<]+)<\/ReferencedEntityName>/);
-            const referencingMatch = rel.match(/<ReferencingEntityName>([^<]+)<\/ReferencingEntityName>/);
-            if (!nameMatch || !typeMatch || typeMatch[1].trim() !== "OneToMany" || !refEntityMatch || !referencingMatch) {
-                continue;
-            }
-            const relName = nameMatch[1].trim();
-            const referencedLogical = refEntityMatch[1].trim().toLowerCase();
-            const referencingLogical = referencingMatch[1].trim().toLowerCase();
-            const referencingCollectionLabel = collectionByLogical[referencingLogical];
-            if (!referencingCollectionLabel) continue;
-            if (!byReferencedEntity[referencedLogical]) {
-                byReferencedEntity[referencedLogical] = {};
-            }
-            byReferencedEntity[referencedLogical][relName] = referencingCollectionLabel;
-        }
-    }
-    return byReferencedEntity;
-}
-
 function sortObjectKeys(obj) {
     const sorted = {};
     for (const key of Object.keys(obj).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -153,12 +165,1084 @@ function sortObjectKeys(obj) {
     return sorted;
 }
 
+function getXmlTag(xml, tagName) {
+    const m = xml.match(new RegExp(`<${tagName}>([\\s\\S]*?)</${tagName}>`, "i"));
+    return m ? decodeXmlEntities(m[1].trim()) : null;
+}
+
+function parseLocalizedEntries(xml, tagName, seedPrefix) {
+    const regex = new RegExp(`<${tagName}\\s+description="([^"]*)"\\s+languagecode="(\\d+)"\\s*/>`, "gi");
+    const entries = [];
+    for (const m of xml.matchAll(regex)) {
+        const label = decodeXmlEntities(m[1]);
+        const lang = Number(m[2]);
+        entries.push({
+            Label: label,
+            LanguageCode: lang,
+            IsManaged: false,
+            MetadataId: deterministicGuid(`${seedPrefix}:lang:${lang}`),
+            HasChanged: null
+        });
+    }
+    entries.sort((a, b) => (a.LanguageCode === 1046 ? -1 : b.LanguageCode === 1046 ? 1 : a.LanguageCode - b.LanguageCode));
+    const nonEmpty = entries.filter((e) => e.Label !== "");
+    if (nonEmpty.length === 0) {
+        return {
+            LocalizedLabels: [],
+            UserLocalizedLabel: null,
+            preferredText: ""
+        };
+    }
+    const userLabel = nonEmpty.find((e) => e.LanguageCode === 1046) || nonEmpty.find((e) => e.LanguageCode === 1033) || nonEmpty[0];
+    return {
+        LocalizedLabels: nonEmpty,
+        UserLocalizedLabel: { ...userLabel },
+        preferredText: userLabel.Label
+    };
+}
+
+function buildLabelObject(labelsInfo) {
+    return {
+        LocalizedLabels: labelsInfo.LocalizedLabels,
+        UserLocalizedLabel: labelsInfo.UserLocalizedLabel
+    };
+}
+
+function buildSingleLabelObject(text, seedPrefix) {
+    if (!text) {
+        return { LocalizedLabels: [], UserLocalizedLabel: null };
+    }
+    const item = {
+        Label: text,
+        LanguageCode: 1046,
+        IsManaged: false,
+        MetadataId: deterministicGuid(`${seedPrefix}:lang:1046`),
+        HasChanged: null
+    };
+    return {
+        LocalizedLabels: [item],
+        UserLocalizedLabel: { ...item }
+    };
+}
+
+function mapRequiredLevel(raw) {
+    const val = String(raw || "none").toLowerCase();
+    if (val === "systemrequired") return "SystemRequired";
+    if (val === "required" || val === "applicationrequired") return "ApplicationRequired";
+    if (val === "recommended") return "Recommended";
+    return "None";
+}
+
+function mapImeMode(raw) {
+    const val = String(raw || "auto").toLowerCase();
+    if (val === "disabled") return "Disabled";
+    if (val === "inactive") return "Inactive";
+    if (val === "active") return "Active";
+    return "Auto";
+}
+
+function parseOptionSetFromAttrBlock(block, entityLogicalName, attrLogicalName, attrDisplayName) {
+    const optMatch = block.match(/<optionset\s+Name="([^"]+)">([\s\S]*?)<\/optionset>/i);
+    if (!optMatch) return null;
+
+    const optName = optMatch[1].trim();
+    const optBody = optMatch[2];
+    const optTypeRaw = (getXmlTag(optBody, "OptionSetType") || "picklist").toLowerCase();
+    const introducedVersion = getXmlTag(optBody, "IntroducedVersion") || "1.0";
+    const isCustomizable = getXmlTag(optBody, "IsCustomizable") !== "0";
+    const isGlobal = getXmlTag(optBody, "IsGlobal") === "1";
+
+    const optBodyWithoutItems = optBody
+        .replace(/<options>[\s\S]*?<\/options>/gi, "")
+        .replace(/<states>[\s\S]*?<\/states>/gi, "")
+        .replace(/<statuses>[\s\S]*?<\/statuses>/gi, "");
+
+    const optDisp = parseLocalizedEntries(optBodyWithoutItems, "displayname", `${entityLogicalName}:opt:${optName}:disp`);
+    const optDesc = parseLocalizedEntries(optBodyWithoutItems, "Description", `${entityLogicalName}:opt:${optName}:desc`);
+    const effectiveOptDisp = optDisp.preferredText
+        ? buildLabelObject(optDisp)
+        : buildSingleLabelObject(attrDisplayName, `${entityLogicalName}:opt:${optName}:dispfallback`);
+
+    if (optTypeRaw === "state") {
+        const states = [];
+        const mapping = {};
+        for (const sm of optBody.matchAll(/<state\s+([^>]+)>([\s\S]*?)<\/state>/gi)) {
+            const attrsStr = sm[1];
+            const sBody = sm[2];
+            const val = Number(((attrsStr.match(/value="([^"]+)"/i) || [])[1] || "0"));
+            const defStatus = Number(((attrsStr.match(/defaultstatus="([^"]+)"/i) || [])[1] || (val === 0 ? "1" : "2")));
+            const invName = ((attrsStr.match(/invariantname="([^"]+)"/i) || [])[1] || (val === 0 ? "Active" : "Inactive"));
+            const isHidden = ((attrsStr.match(/IsHidden="([^"]+)"/i) || [])[1] || "0") === "1";
+            const lbl = parseLocalizedEntries(sBody, "label", `${entityLogicalName}:state:${val}:lbl`);
+            const labelText = lbl.preferredText || (val === 0 ? "Ativo" : "Inativo");
+            mapping[String(val)] = labelText;
+            states.push({
+                "@odata.type": "#Microsoft.Dynamics.CRM.StateOptionMetadata",
+                Value: val,
+                Color: null,
+                IsManaged: false,
+                ExternalValue: null,
+                ParentValues: [],
+                Tag: null,
+                IsHidden: isHidden,
+                MetadataId: null,
+                HasChanged: null,
+                DefaultStatus: defStatus,
+                InvariantName: invName,
+                Label: lbl.preferredText ? buildLabelObject(lbl) : buildSingleLabelObject(labelText, `${entityLogicalName}:state:${val}`),
+                Description: { LocalizedLabels: [], UserLocalizedLabel: null }
+            });
+        }
+        return {
+            kind: "state",
+            name: optName,
+            optionSetTypeKey: "StateType",
+            isBoolean: false,
+            isGlobal,
+            mapping: sortObjectKeys(mapping),
+            optionSetMetadata: {
+                MetadataId: deterministicGuid(`${entityLogicalName}:optionset:${optName}`),
+                HasChanged: null,
+                IsCustomOptionSet: false,
+                IsGlobal: isGlobal,
+                IsManaged: false,
+                Name: optName,
+                ExternalTypeName: null,
+                OptionSetType: "State",
+                IntroducedVersion: introducedVersion,
+                ParentOptionSetName: null,
+                Description: buildLabelObject(optDesc),
+                DisplayName: effectiveOptDisp,
+                IsCustomizable: {
+                    Value: isCustomizable,
+                    CanBeChanged: false,
+                    ManagedPropertyLogicalName: "iscustomizable"
+                },
+                Options: states
+            }
+        };
+    }
+
+    if (optTypeRaw === "status") {
+        const statuses = [];
+        const mapping = {};
+        for (const sm of optBody.matchAll(/<status\s+([^>]+)>([\s\S]*?)<\/status>/gi)) {
+            const attrsStr = sm[1];
+            const sBody = sm[2];
+            const val = Number(((attrsStr.match(/value="([^"]+)"/i) || [])[1] || "1"));
+            const stateVal = Number(((attrsStr.match(/state="([^"]+)"/i) || [])[1] || (val === 1 ? "0" : "1")));
+            const isHidden = ((attrsStr.match(/IsHidden="([^"]+)"/i) || [])[1] || "0") === "1";
+            const lbl = parseLocalizedEntries(sBody, "label", `${entityLogicalName}:status:${val}:lbl`);
+            const labelText = lbl.preferredText || (stateVal === 0 ? "Ativo" : "Inativo");
+            mapping[String(val)] = labelText;
+            statuses.push({
+                "@odata.type": "#Microsoft.Dynamics.CRM.StatusOptionMetadata",
+                Value: val,
+                Color: null,
+                IsManaged: false,
+                ExternalValue: null,
+                ParentValues: [],
+                Tag: null,
+                IsHidden: isHidden,
+                MetadataId: null,
+                HasChanged: null,
+                State: stateVal,
+                TransitionData: null,
+                Label: lbl.preferredText ? buildLabelObject(lbl) : buildSingleLabelObject(labelText, `${entityLogicalName}:status:${val}`),
+                Description: { LocalizedLabels: [], UserLocalizedLabel: null }
+            });
+        }
+        return {
+            kind: "status",
+            name: optName,
+            optionSetTypeKey: "StatusType",
+            isBoolean: false,
+            isGlobal,
+            mapping: sortObjectKeys(mapping),
+            optionSetMetadata: {
+                MetadataId: deterministicGuid(`${entityLogicalName}:optionset:${optName}`),
+                HasChanged: null,
+                IsCustomOptionSet: false,
+                IsGlobal: isGlobal,
+                IsManaged: false,
+                Name: optName,
+                ExternalTypeName: null,
+                OptionSetType: "Status",
+                IntroducedVersion: introducedVersion,
+                ParentOptionSetName: null,
+                Description: buildLabelObject(optDesc),
+                DisplayName: effectiveOptDisp,
+                IsCustomizable: {
+                    Value: isCustomizable,
+                    CanBeChanged: false,
+                    ManagedPropertyLogicalName: "iscustomizable"
+                },
+                Options: statuses
+            }
+        };
+    }
+
+    if (optTypeRaw === "bit" || optTypeRaw === "boolean") {
+        const boolOpts = {};
+        for (const om of optBody.matchAll(/<option\s+([^>]+)>([\s\S]*?)<\/option>/gi)) {
+            const val = Number(((om[1].match(/value="([^"]+)"/i) || [])[1] || "0"));
+            const lbl = parseLocalizedEntries(om[2], "label", `${entityLogicalName}:bit:${attrLogicalName}:${val}`);
+            boolOpts[val] = lbl.preferredText || (val === 1 ? "Sim" : "Não");
+        }
+        const falseText = boolOpts[0] || "Não";
+        const trueText = boolOpts[1] || "Sim";
+        return {
+            kind: "boolean",
+            name: optName,
+            optionSetTypeKey: "BooleanType",
+            isBoolean: true,
+            isGlobal,
+            mapping: { "0": falseText, "1": trueText },
+            optionSetMetadata: {
+                MetadataId: deterministicGuid(`${entityLogicalName}:optionset:${optName}`),
+                HasChanged: null,
+                IsCustomOptionSet: attrLogicalName.startsWith("atos_"),
+                IsGlobal: isGlobal,
+                IsManaged: false,
+                Name: optName,
+                ExternalTypeName: null,
+                OptionSetType: "Boolean",
+                IntroducedVersion: introducedVersion,
+                Description: buildLabelObject(optDesc),
+                DisplayName: effectiveOptDisp,
+                IsCustomizable: {
+                    Value: isCustomizable,
+                    CanBeChanged: true,
+                    ManagedPropertyLogicalName: "iscustomizable"
+                },
+                TrueOption: {
+                    Value: 1,
+                    Color: null,
+                    IsManaged: false,
+                    ExternalValue: null,
+                    ParentValues: [],
+                    Tag: null,
+                    IsHidden: false,
+                    MetadataId: null,
+                    HasChanged: null,
+                    Label: buildSingleLabelObject(trueText, `${entityLogicalName}:bit:${attrLogicalName}:true`),
+                    Description: { LocalizedLabels: [], UserLocalizedLabel: null }
+                },
+                FalseOption: {
+                    Value: 0,
+                    Color: null,
+                    IsManaged: false,
+                    ExternalValue: null,
+                    ParentValues: [],
+                    Tag: null,
+                    IsHidden: false,
+                    MetadataId: null,
+                    HasChanged: null,
+                    Label: buildSingleLabelObject(falseText, `${entityLogicalName}:bit:${attrLogicalName}:false`),
+                    Description: { LocalizedLabels: [], UserLocalizedLabel: null }
+                }
+            }
+        };
+    }
+
+    // Standard picklist
+    const options = [];
+    const mapping = {};
+    for (const om of optBody.matchAll(/<option\s+([^>]+)>([\s\S]*?)<\/option>/gi)) {
+        const attrsStr = om[1];
+        const oBody = om[2];
+        const val = Number(((attrsStr.match(/value="([^"]+)"/i) || [])[1] || "0"));
+        const isHidden = ((attrsStr.match(/IsHidden="([^"]+)"/i) || [])[1] || "0") === "1";
+        const lbl = parseLocalizedEntries(oBody, "label", `${entityLogicalName}:pick:${optName}:${val}`);
+        const labelText = lbl.preferredText || String(val);
+        mapping[String(val)] = labelText;
+        options.push({
+            Value: val,
+            Color: null,
+            IsManaged: false,
+            ExternalValue: null,
+            ParentValues: [],
+            Tag: null,
+            IsHidden: isHidden,
+            MetadataId: null,
+            HasChanged: null,
+            Label: lbl.preferredText ? buildLabelObject(lbl) : buildSingleLabelObject(labelText, `${entityLogicalName}:pick:${optName}:${val}`),
+            Description: { LocalizedLabels: [], UserLocalizedLabel: null }
+        });
+    }
+
+    return {
+        kind: "picklist",
+        name: optName,
+        optionSetTypeKey: "PicklistType",
+        isBoolean: false,
+        isGlobal,
+        mapping: sortObjectKeys(mapping),
+        optionSetMetadata: {
+            MetadataId: deterministicGuid(`${entityLogicalName}:optionset:${optName}`),
+            HasChanged: null,
+            IsCustomOptionSet: true,
+            IsGlobal: isGlobal,
+            IsManaged: false,
+            Name: optName,
+            ExternalTypeName: null,
+            OptionSetType: "Picklist",
+            IntroducedVersion: introducedVersion,
+            ParentOptionSetName: null,
+            Description: buildLabelObject(optDesc),
+            DisplayName: effectiveOptDisp,
+            IsCustomizable: {
+                Value: isCustomizable,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "iscustomizable"
+            },
+            Options: options
+        }
+    };
+}
+
+function parseAllRelationships(relationshipsDir) {
+    const all = [];
+    if (!fs.existsSync(relationshipsDir)) return all;
+
+    for (const file of fs.readdirSync(relationshipsDir).filter((f) => f.endsWith(".xml")).sort()) {
+        const xml = fs.readFileSync(path.join(relationshipsDir, file), "utf8");
+        const relBlocks = xml.match(/<EntityRelationship\s+Name="[^"]+">[\s\S]*?<\/EntityRelationship>/g) || [];
+        for (const rel of relBlocks) {
+            const nameMatch = rel.match(/<EntityRelationship\s+Name="([^"]+)">/);
+            const relType = getXmlTag(rel, "EntityRelationshipType");
+            const referencedEntityRaw = getXmlTag(rel, "ReferencedEntityName");
+            const referencingEntityRaw = getXmlTag(rel, "ReferencingEntityName");
+            const referencingAttrRaw = getXmlTag(rel, "ReferencingAttributeName");
+            if (!nameMatch || relType !== "OneToMany" || !referencedEntityRaw || !referencingEntityRaw || !referencingAttrRaw) {
+                continue;
+            }
+            const schemaName = nameMatch[1].trim();
+            let role1Nav = null;
+            let role0Nav = null;
+            let navOrder = null;
+            let navBehavior = "DoNotDisplay";
+            let navGroup = "Details";
+
+            for (const rm of rel.matchAll(/<EntityRelationshipRole>([\s\S]*?)<\/EntityRelationshipRole>/gi)) {
+                const rBody = rm[1];
+                const roleType = getXmlTag(rBody, "RelationshipRoleType");
+                const navProp = getXmlTag(rBody, "NavigationPropertyName");
+                if (roleType === "1") {
+                    role1Nav = navProp || null;
+                    navBehavior = getXmlTag(rBody, "NavPaneDisplayOption") || "UseCollectionName";
+                    navGroup = getXmlTag(rBody, "NavPaneArea") || "Details";
+                    const ord = getXmlTag(rBody, "NavPaneOrder");
+                    navOrder = ord ? Number(ord) : null;
+                } else if (roleType === "0") {
+                    role0Nav = navProp || null;
+                }
+            }
+
+            all.push({
+                schemaName,
+                referencedEntity: referencedEntityRaw.toLowerCase(),
+                referencingEntity: referencingEntityRaw.toLowerCase(),
+                referencingAttribute: referencingAttrRaw.toLowerCase(),
+                referencingNavigationPropertyName: role1Nav || referencingAttrRaw.toLowerCase(),
+                referencedNavigationPropertyName: role0Nav || schemaName,
+                introducedVersion: getXmlTag(rel, "IntroducedVersion") || "1.0",
+                isCustomizable: getXmlTag(rel, "IsCustomizable") !== "0",
+                isHierarchical: getXmlTag(rel, "IsHierarchical") === "1",
+                isValidForAdvancedFind: getXmlTag(rel, "IsValidForAdvancedFind") !== "0",
+                isCustomRelationship: schemaName.startsWith("atos_"),
+                navBehavior,
+                navGroup,
+                navOrder,
+                cascadeAssign: getXmlTag(rel, "CascadeAssign") || "NoCascade",
+                cascadeDelete: getXmlTag(rel, "CascadeDelete") || "NoCascade",
+                cascadeArchive: getXmlTag(rel, "CascadeArchive") || "NoCascade",
+                cascadeReparent: getXmlTag(rel, "CascadeReparent") || "NoCascade",
+                cascadeShare: getXmlTag(rel, "CascadeShare") || "NoCascade",
+                cascadeUnshare: getXmlTag(rel, "CascadeUnshare") || "NoCascade",
+                cascadeRollupView: getXmlTag(rel, "CascadeRollupView") || "NoCascade"
+            });
+        }
+    }
+
+    return all;
+}
+
+function buildODataRelationshipObject(rel, primaryIdByLogical) {
+    const referencedAttr =
+        primaryIdByLogical[rel.referencedEntity] ||
+        SYSTEM_PRIMARY_IDS[rel.referencedEntity] ||
+        `${rel.referencedEntity}id`;
+
+    return {
+        MetadataId: deterministicGuid(`rel:${rel.schemaName}`),
+        HasChanged: null,
+        IsCustomRelationship: rel.isCustomRelationship,
+        IsValidForAdvancedFind: rel.isValidForAdvancedFind,
+        SchemaName: rel.schemaName,
+        SecurityTypes: rel.isCustomRelationship ? "Append" : "None",
+        IsManaged: false,
+        RelationshipType: "OneToManyRelationship",
+        IntroducedVersion: rel.introducedVersion,
+        ReferencedAttribute: referencedAttr,
+        ReferencedEntity: rel.referencedEntity,
+        ReferencingAttribute: rel.referencingAttribute,
+        ReferencingEntity: rel.referencingEntity,
+        IsHierarchical: rel.isHierarchical,
+        EntityKey: null,
+        IsRelationshipAttributeDenormalized: false,
+        ReferencedEntityNavigationPropertyName: rel.referencedNavigationPropertyName,
+        ReferencingEntityNavigationPropertyName: rel.referencingNavigationPropertyName,
+        RelationshipBehavior: rel.cascadeDelete === "Cascade" ? 0 : 1,
+        IsDenormalizedLookup: null,
+        DenormalizedAttributeName: null,
+        IsCustomizable: {
+            Value: rel.isCustomizable,
+            CanBeChanged: true,
+            ManagedPropertyLogicalName: "iscustomizable"
+        },
+        AssociatedMenuConfiguration: {
+            Behavior: rel.navBehavior,
+            Group: rel.navGroup,
+            Order: rel.navOrder,
+            IsCustomizable: rel.isCustomizable,
+            Icon: null,
+            ViewId: "00000000-0000-0000-0000-000000000000",
+            AvailableOffline: true,
+            MenuId: null,
+            QueryApi: null,
+            Label: {
+                LocalizedLabels: [],
+                UserLocalizedLabel: null
+            }
+        },
+        CascadeConfiguration: {
+            Assign: rel.cascadeAssign,
+            Delete: rel.cascadeDelete,
+            Archive: rel.cascadeArchive,
+            Merge: "NoCascade",
+            Reparent: rel.cascadeReparent,
+            Share: rel.cascadeShare,
+            Unshare: rel.cascadeUnshare,
+            RollupView: rel.cascadeRollupView
+        },
+        RelationshipAttributes: []
+    };
+}
+
+function parseSavedQueries(savedQueriesDir) {
+    const views = [];
+    if (!fs.existsSync(savedQueriesDir)) return views;
+
+    for (const file of fs.readdirSync(savedQueriesDir).filter((f) => f.endsWith(".xml")).sort()) {
+        const xml = fs.readFileSync(path.join(savedQueriesDir, file), "utf8");
+        const rawId = getXmlTag(xml, "savedqueryid");
+        if (!rawId) continue;
+        const savedqueryid = rawId.replace(/^[{\s]+|[}\s]+$/g, "").toLowerCase();
+        const querytype = Number(getXmlTag(xml, "querytype") || "0");
+        const isdefault = getXmlTag(xml, "isdefault") === "1";
+        const layoutMatch = xml.match(/<layoutxml>([\s\S]*?)<\/layoutxml>/i);
+        const layoutxml = layoutMatch
+            ? layoutMatch[1]
+                .trim()
+                .replace(/>\s+</g, "><")
+            : null;
+        const locNames = parseLocalizedEntries(xml, "LocalizedName", `sq:${savedqueryid}`);
+        const name = locNames.preferredText || savedqueryid;
+
+        views.push({
+            savedqueryid,
+            name,
+            querytype,
+            isdefault,
+            layoutxml
+        });
+    }
+
+    views.sort((a, b) => (a.savedqueryid < b.savedqueryid ? -1 : a.savedqueryid > b.savedqueryid ? 1 : 0));
+    return views;
+}
+
+function parseSystemForms(formXmlDir, entityLogicalName) {
+    const forms = [];
+    if (!fs.existsSync(formXmlDir)) return forms;
+
+    for (const spec of FORM_SUBFOLDER_TYPES) {
+        const subDir = path.join(formXmlDir, spec.dir);
+        if (!fs.existsSync(subDir)) continue;
+        for (const file of fs.readdirSync(subDir).filter((f) => f.endsWith(".xml")).sort()) {
+            const xml = fs.readFileSync(path.join(subDir, file), "utf8");
+            const rawId = getXmlTag(xml, "formid");
+            if (!rawId) continue;
+            const formid = rawId.replace(/^[{\s]+|[}\s]+$/g, "").toLowerCase();
+            // Extract LocalizedNames section at the end of systemform
+            const locSectionMatch = xml.match(/<LocalizedNames>[\s\S]*?<\/LocalizedNames>/i);
+            const locNames = parseLocalizedEntries(
+                locSectionMatch ? locSectionMatch[0] : xml,
+                "LocalizedName",
+                `form:${formid}`
+            );
+            const name = locNames.preferredText || "Informações";
+            forms.push({
+                formid,
+                name,
+                type: spec.type,
+                objecttypecode: entityLogicalName
+            });
+        }
+    }
+
+    return forms;
+}
+
+function resolveLookupTargets(entityLogicalName, attrLogicalName, attrType, manyToOneRels) {
+    if (attrType === "owner" || attrLogicalName === "ownerid") {
+        return ["systemuser", "team"];
+    }
+    const matchingRels = manyToOneRels.filter((r) => r.referencingAttribute === attrLogicalName);
+    const targets = [];
+    for (const r of matchingRels) {
+        if (r.referencedEntity === "owner") {
+            for (const t of ["systemuser", "team"]) {
+                if (!targets.includes(t)) targets.push(t);
+            }
+        } else if (!targets.includes(r.referencedEntity)) {
+            targets.push(r.referencedEntity);
+        }
+    }
+    if (targets.length === 0 && FALLBACK_LOOKUP_TARGETS[attrLogicalName]) {
+        return [...FALLBACK_LOOKUP_TARGETS[attrLogicalName]];
+    }
+    return targets;
+}
+
+function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
+    const xml = fs.readFileSync(entityXmlPath, "utf8");
+    const entitySetName = getXmlTag(xml, "EntitySetName") || spec.entitySetName;
+    const ownershipRaw = getXmlTag(xml, "OwnershipTypeMask") || "UserOwned";
+    const isUserOwned = ownershipRaw.toLowerCase() !== "orgowned" && ownershipRaw.toLowerCase() !== "organizationowned";
+    const ownershipType = isUserOwned ? "UserOwned" : "OrganizationOwned";
+
+    // Parse entity-level DisplayCollectionName and Description before <attributes>
+    const entityHeaderXml = xml.split(/<attributes>/i)[0] || xml;
+    const collLabels = parseLocalizedEntries(entityHeaderXml, "LocalizedCollectionName", `${spec.logicalName}:coll`);
+    const descLabels = parseLocalizedEntries(entityHeaderXml, "Description", `${spec.logicalName}:desc`);
+    const collectionDisplayName = collLabels.preferredText || spec.displayName;
+
+    const rawNameMapping = {};
+    const attributesMetadata = [];
+    const booleanOptionSets = [];
+    const picklistOptionSets = [];
+    const stateOptionSets = [];
+    const statusOptionSets = [];
+    const dataSourceOptionSetInfos = [];
+
+    let primaryIdAttribute = `${spec.logicalName}id`;
+    let primaryNameAttribute = null;
+
+    const attrBlocks = xml.match(/<attribute\s+PhysicalName="[^"]+">[\s\S]*?<\/attribute>/g) || [];
+    let colNumber = 1;
+
+    for (const block of attrBlocks) {
+        const physMatch = block.match(/<attribute\s+PhysicalName="([^"]+)">/);
+        const physicalName = physMatch ? physMatch[1].trim() : "";
+        const logicalAttr = (getXmlTag(block, "LogicalName") || physicalName).toLowerCase();
+        const xmlType = (getXmlTag(block, "Type") || "nvarchar").toLowerCase();
+        const schemaName =
+            logicalAttr === "statecode"
+                ? "StateCode"
+                : logicalAttr === "statuscode"
+                    ? "StatusCode"
+                    : physicalName || logicalAttr;
+
+        const attrWithoutOptionSet = block.replace(/<optionset[\s\S]*?<\/optionset>/gi, "");
+        const dispInfo = parseLocalizedEntries(attrWithoutOptionSet, "displayname", `${spec.logicalName}:attr:${logicalAttr}:disp`);
+        const descInfo = parseLocalizedEntries(attrWithoutOptionSet, "Description", `${spec.logicalName}:attr:${logicalAttr}:desc`);
+        const displayLabel = dispInfo.preferredText || logicalAttr;
+
+        const displayMask = getXmlTag(attrWithoutOptionSet, "DisplayMask") || "";
+        const isPrimaryId = xmlType === "primarykey";
+        const isPrimaryName = /\bPrimaryName\b/i.test(displayMask);
+        if (isPrimaryId) primaryIdAttribute = logicalAttr;
+        if (isPrimaryName) primaryNameAttribute = logicalAttr;
+
+        // OwnerId maps as "_ownerid_value": "Proprietário" in NativeCDSDataSourceInfoNameMapping
+        if (logicalAttr === "ownerid" && isUserOwned) {
+            rawNameMapping["_ownerid_value"] = displayLabel || "Proprietário";
+        } else {
+            rawNameMapping[logicalAttr] = displayLabel;
+        }
+
+        const isCustomAttribute = getXmlTag(attrWithoutOptionSet, "IsCustomField") === "1";
+        const isValidForCreate = getXmlTag(attrWithoutOptionSet, "ValidForCreateApi") !== "0";
+        const isValidForRead = getXmlTag(attrWithoutOptionSet, "ValidForReadApi") !== "0";
+        const isValidForUpdate = getXmlTag(attrWithoutOptionSet, "ValidForUpdateApi") !== "0";
+        const isAuditEnabled = getXmlTag(attrWithoutOptionSet, "IsAuditEnabled") === "1";
+        const isSecured = getXmlTag(attrWithoutOptionSet, "IsSecured") === "1";
+        const isCustomizable = getXmlTag(attrWithoutOptionSet, "IsCustomizable") !== "0";
+        const isRenameable = getXmlTag(attrWithoutOptionSet, "IsRenameable") !== "0";
+        const isGlobalFilterEnabled = getXmlTag(attrWithoutOptionSet, "IsGlobalFilterEnabled") === "1";
+        const isSortableEnabled = getXmlTag(attrWithoutOptionSet, "IsSortableEnabled") === "1";
+        const isSearchable = getXmlTag(attrWithoutOptionSet, "IsSearchable") === "1";
+        const isFilterable = getXmlTag(attrWithoutOptionSet, "IsFilterable") === "1";
+        const isRetrievable = getXmlTag(attrWithoutOptionSet, "IsRetrievable") === "1";
+        const introducedVersion = getXmlTag(attrWithoutOptionSet, "IntroducedVersion") || "1.0";
+        const reqLevel = mapRequiredLevel(getXmlTag(attrWithoutOptionSet, "RequiredLevel"));
+        const imeMode = mapImeMode(getXmlTag(attrWithoutOptionSet, "ImeMode"));
+        const isValidForAdvancedFind = /\bValidForAdvancedFind\b/i.test(displayMask);
+        const isValidForForm = /\bValidForForm\b/i.test(displayMask);
+        const isValidForGrid = /\bValidForGrid\b/i.test(displayMask);
+        const isRequiredForForm = /\bRequiredForForm\b/i.test(displayMask);
+
+        const attrMetaId = deterministicGuid(`${spec.logicalName}:attr:${logicalAttr}`);
+        const baseAttr = {
+            MetadataId: attrMetaId,
+            HasChanged: null,
+            AttributeOf: null,
+            ColumnNumber: colNumber++,
+            DeprecatedVersion: null,
+            IntroducedVersion: introducedVersion,
+            EntityLogicalName: spec.logicalName,
+            IsCustomAttribute: isCustomAttribute,
+            IsPrimaryId: isPrimaryId,
+            IsValidODataAttribute: true,
+            IsPrimaryName: isPrimaryName,
+            IsValidForCreate: isValidForCreate,
+            IsValidForRead: isValidForRead,
+            IsValidForUpdate: isValidForUpdate,
+            CanBeSecuredForRead: isCustomAttribute,
+            CanBeSecuredForCreate: isCustomAttribute,
+            CanBeSecuredForUpdate: isCustomAttribute,
+            IsSecured: isSecured,
+            IsRetrievable: isRetrievable || isPrimaryId || isPrimaryName,
+            IsFilterable: isFilterable || isPrimaryId,
+            IsSearchable: isSearchable || isPrimaryName,
+            IsManaged: false,
+            LinkedAttributeId: null,
+            LogicalName: logicalAttr,
+            IsValidForForm: isValidForForm,
+            IsRequiredForForm: isRequiredForForm,
+            IsValidForGrid: isValidForGrid,
+            SchemaName: schemaName,
+            ExternalName: null,
+            IsLogical: false,
+            IsDataSourceSecret: false,
+            InheritsFrom: null,
+            CreatedOn: "1900-01-01T00:00:00Z",
+            ModifiedOn: "1900-01-01T00:00:00Z",
+            SourceType: 0,
+            AutoNumberFormat: getXmlTag(attrWithoutOptionSet, "AutoNumberFormat") || "",
+            Description: buildLabelObject(descInfo),
+            DisplayName: dispInfo.preferredText
+                ? buildLabelObject(dispInfo)
+                : buildSingleLabelObject(displayLabel, `${spec.logicalName}:attr:${logicalAttr}:dispfallback`),
+            IsAuditEnabled: {
+                Value: isAuditEnabled,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "canmodifyauditsettings"
+            },
+            IsGlobalFilterEnabled: {
+                Value: isGlobalFilterEnabled,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "canmodifyglobalfiltersettings"
+            },
+            IsSortableEnabled: {
+                Value: isSortableEnabled,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "canmodifyissortablesettings"
+            },
+            IsCustomizable: {
+                Value: isCustomizable,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "iscustomizable"
+            },
+            IsRenameable: {
+                Value: isRenameable,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "isrenameable"
+            },
+            IsValidForAdvancedFind: {
+                Value: isValidForAdvancedFind,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "canmodifysearchsettings"
+            },
+            RequiredLevel: {
+                Value: reqLevel,
+                CanBeChanged: !isPrimaryId,
+                ManagedPropertyLogicalName: "canmodifyrequirementlevelsettings"
+            },
+            CanModifyAdditionalSettings: {
+                Value: true,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "canmodifyadditionalsettings"
+            },
+            Settings: []
+        };
+
+        let typedAttr;
+        if (xmlType === "primarykey") {
+            typedAttr = {
+                ...baseAttr,
+                SourceType: null,
+                AttributeType: "Uniqueidentifier",
+                AttributeTypeName: { Value: "UniqueidentifierType" }
+            };
+        } else if (xmlType === "nvarchar") {
+            const maxLen = Number(getXmlTag(attrWithoutOptionSet, "MaxLength") || "100");
+            const dbLen = Number(getXmlTag(attrWithoutOptionSet, "Length") || String(maxLen * 2));
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.StringAttributeMetadata",
+                ...baseAttr,
+                AttributeType: "String",
+                AttributeTypeName: { Value: "StringType" },
+                Format: "Text",
+                FormatName: { Value: "Text" },
+                ImeMode: imeMode,
+                MaxLength: maxLen,
+                DatabaseLength: dbLen,
+                YomiOf: null,
+                IsLocalizable: false,
+                FormulaDefinition: null,
+                SourceTypeMask: 0
+            };
+        } else if (xmlType === "ntext") {
+            const maxLen = Number(getXmlTag(attrWithoutOptionSet, "MaxLength") || "1048576");
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.MemoAttributeMetadata",
+                ...baseAttr,
+                SourceType: null,
+                AttributeType: "Memo",
+                AttributeTypeName: { Value: "MemoType" },
+                Format: "TextArea",
+                FormatName: { Value: "TextArea" },
+                ImeMode: imeMode,
+                MaxLength: maxLen,
+                IsLocalizable: false
+            };
+        } else if (xmlType === "decimal") {
+            const minVal = Number(getXmlTag(attrWithoutOptionSet, "MinValue") || "-100000000000");
+            const maxVal = Number(getXmlTag(attrWithoutOptionSet, "MaxValue") || "100000000000");
+            const precision = Number(getXmlTag(attrWithoutOptionSet, "Accuracy") || "2");
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.DecimalAttributeMetadata",
+                ...baseAttr,
+                AttributeType: "Decimal",
+                AttributeTypeName: { Value: "DecimalType" },
+                MinValue: minVal,
+                MaxValue: maxVal,
+                Precision: precision,
+                ImeMode: imeMode,
+                FormulaDefinition: null,
+                SourceTypeMask: 0
+            };
+        } else if (xmlType === "money") {
+            const minVal = Number(getXmlTag(attrWithoutOptionSet, "MinValue") || "-922337203685477");
+            const maxVal = Number(getXmlTag(attrWithoutOptionSet, "MaxValue") || "922337203685477");
+            const precision = Number(getXmlTag(attrWithoutOptionSet, "Accuracy") || "2");
+            const precisionSource = Number(getXmlTag(attrWithoutOptionSet, "AccuracySource") || "2");
+            const calcOf = getXmlTag(attrWithoutOptionSet, "CalculationOf");
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.MoneyAttributeMetadata",
+                ...baseAttr,
+                AttributeType: "Money",
+                AttributeTypeName: { Value: "MoneyType" },
+                MinValue: minVal,
+                MaxValue: maxVal,
+                Precision: precision,
+                PrecisionSource: precisionSource,
+                ImeMode: imeMode,
+                CalculationOf: calcOf ? calcOf.toLowerCase() : null,
+                FormulaDefinition: null,
+                SourceTypeMask: 0,
+                IsBaseCurrency: Boolean(calcOf) || logicalAttr.endsWith("_base")
+            };
+        } else if (xmlType === "int") {
+            const minVal = Number(getXmlTag(attrWithoutOptionSet, "MinValue") || "-2147483648");
+            const maxVal = Number(getXmlTag(attrWithoutOptionSet, "MaxValue") || "2147483647");
+            const rawFmt = (getXmlTag(attrWithoutOptionSet, "Format") || "none").toLowerCase();
+            const intFmt = rawFmt === "timezone" ? "TimeZone" : rawFmt === "duration" ? "Duration" : "None";
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.IntegerAttributeMetadata",
+                ...baseAttr,
+                AttributeType: "Integer",
+                AttributeTypeName: { Value: "IntegerType" },
+                Format: intFmt,
+                MinValue: minVal,
+                MaxValue: maxVal,
+                FormulaDefinition: null,
+                SourceTypeMask: 0
+            };
+        } else if (xmlType === "datetime") {
+            const rawFmt = (getXmlTag(attrWithoutOptionSet, "Format") || "datetime").toLowerCase();
+            const dtFmt = rawFmt === "date" ? "DateOnly" : "DateAndTime";
+            const behaviorCode = getXmlTag(attrWithoutOptionSet, "Behavior") || "1";
+            const dtBehavior =
+                behaviorCode === "2"
+                    ? "DateOnly"
+                    : behaviorCode === "3"
+                        ? "TimeZoneIndependent"
+                        : "UserLocal";
+            const canChangeDt = getXmlTag(attrWithoutOptionSet, "CanChangeDateTimeBehavior") !== "0";
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.DateTimeAttributeMetadata",
+                ...baseAttr,
+                AttributeType: "DateTime",
+                AttributeTypeName: { Value: "DateTimeType" },
+                MinSupportedValue: "1753-01-01T00:00:00Z",
+                MaxSupportedValue: "9999-12-30T23:59:59Z",
+                Format: dtFmt,
+                ImeMode: imeMode,
+                SourceTypeMask: 0,
+                FormulaDefinition: null,
+                DateTimeBehavior: { Value: dtBehavior },
+                CanChangeDateTimeBehavior: {
+                    Value: canChangeDt,
+                    CanBeChanged: true,
+                    ManagedPropertyLogicalName: "canmodifybehavior"
+                }
+            };
+        } else if (xmlType === "lookup" || xmlType === "owner") {
+            const isOwner = xmlType === "owner" || logicalAttr === "ownerid";
+            const targets = resolveLookupTargets(spec.logicalName, logicalAttr, xmlType, manyToOneRels);
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.LookupAttributeMetadata",
+                ...baseAttr,
+                SourceType: null,
+                AttributeType: isOwner ? "Owner" : "Lookup",
+                AttributeTypeName: { Value: isOwner ? "OwnerType" : "LookupType" },
+                Targets: targets,
+                Format: "None"
+            };
+        } else if (xmlType === "picklist" || xmlType === "state" || xmlType === "status" || xmlType === "bit") {
+            const parsedOpt = parseOptionSetFromAttrBlock(block, spec.logicalName, logicalAttr, displayLabel);
+            if (parsedOpt) {
+                const optionSetWrapper = {
+                    MetadataId: attrMetaId,
+                    LogicalName: logicalAttr,
+                    SchemaName: schemaName,
+                    DisplayName: baseAttr.DisplayName,
+                    OptionSet: parsedOpt.optionSetMetadata
+                };
+                if (parsedOpt.kind === "state") stateOptionSets.push(optionSetWrapper);
+                else if (parsedOpt.kind === "status") statusOptionSets.push(optionSetWrapper);
+                else if (parsedOpt.kind === "boolean") booleanOptionSets.push(optionSetWrapper);
+                else picklistOptionSets.push(optionSetWrapper);
+
+                dataSourceOptionSetInfos.push({
+                    DisplayName: `${displayLabel} (${collectionDisplayName})`,
+                    Name: parsedOpt.name,
+                    OptionSetInfoNameMapping: parsedOpt.mapping,
+                    OptionSetIsBooleanValued: parsedOpt.isBoolean,
+                    OptionSetIsGlobal: parsedOpt.isGlobal,
+                    OptionSetReference: {
+                        OptionSetReferenceItem0: {
+                            OptionSetReferenceColumnName: logicalAttr,
+                            OptionSetReferenceEntityName: collectionDisplayName
+                        }
+                    },
+                    OptionSetTypeKey: parsedOpt.optionSetTypeKey,
+                    RelatedColumnInvariantName: logicalAttr,
+                    RelatedEntityName: collectionDisplayName,
+                    Type: "OptionSetInfo"
+                });
+            }
+
+            if (xmlType === "state") {
+                typedAttr = {
+                    "@odata.type": "#Microsoft.Dynamics.CRM.StateAttributeMetadata",
+                    ...baseAttr,
+                    SourceType: null,
+                    AttributeType: "State",
+                    AttributeTypeName: { Value: "StateType" },
+                    DefaultFormValue: 0
+                };
+            } else if (xmlType === "status") {
+                typedAttr = {
+                    "@odata.type": "#Microsoft.Dynamics.CRM.StatusAttributeMetadata",
+                    ...baseAttr,
+                    SourceType: null,
+                    AttributeType: "Status",
+                    AttributeTypeName: { Value: "StatusType" },
+                    DefaultFormValue: -1
+                };
+            } else if (xmlType === "bit") {
+                typedAttr = {
+                    "@odata.type": "#Microsoft.Dynamics.CRM.BooleanAttributeMetadata",
+                    ...baseAttr,
+                    AttributeType: "Boolean",
+                    AttributeTypeName: { Value: "BooleanType" },
+                    DefaultValue: false,
+                    FormulaDefinition: null,
+                    SourceTypeMask: 0
+                };
+            } else {
+                const appDefault = Number(getXmlTag(attrWithoutOptionSet, "AppDefaultValue") || "-1");
+                typedAttr = {
+                    "@odata.type": "#Microsoft.Dynamics.CRM.PicklistAttributeMetadata",
+                    ...baseAttr,
+                    AttributeType: "Picklist",
+                    AttributeTypeName: { Value: "PicklistType" },
+                    DefaultFormValue: appDefault,
+                    FormulaDefinition: null,
+                    SourceTypeMask: 0,
+                    ParentPicklistLogicalName: null,
+                    ChildPicklistLogicalNames: []
+                };
+            }
+        } else {
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.StringAttributeMetadata",
+                ...baseAttr,
+                AttributeType: "String",
+                AttributeTypeName: { Value: "StringType" },
+                Format: "Text",
+                FormatName: { Value: "Text" },
+                ImeMode: "Auto",
+                MaxLength: 200,
+                DatabaseLength: 400,
+                YomiOf: null,
+                IsLocalizable: false,
+                FormulaDefinition: null,
+                SourceTypeMask: 0
+            };
+        }
+
+        attributesMetadata.push(typedAttr);
+    }
+
+    const entityNameOptionSets = [];
+    if (isUserOwned) {
+        const ownerIdTypeMetaId = deterministicGuid(`${spec.logicalName}:attr:owneridtype`);
+        entityNameOptionSets.push({
+            MetadataId: ownerIdTypeMetaId,
+            LogicalName: "owneridtype",
+            SchemaName: "OwnerIdType",
+            DisplayName: { LocalizedLabels: [], UserLocalizedLabel: null },
+            OptionSet: null
+        });
+        attributesMetadata.push({
+            "@odata.type": "#Microsoft.Dynamics.CRM.EntityNameAttributeMetadata",
+            MetadataId: ownerIdTypeMetaId,
+            HasChanged: null,
+            AttributeOf: "ownerid",
+            AttributeType: "EntityName",
+            ColumnNumber: colNumber++,
+            DeprecatedVersion: null,
+            IntroducedVersion: "1.0",
+            EntityLogicalName: spec.logicalName,
+            IsCustomAttribute: false,
+            IsPrimaryId: false,
+            IsValidODataAttribute: false,
+            IsPrimaryName: false,
+            IsValidForCreate: true,
+            IsValidForRead: true,
+            IsValidForUpdate: true,
+            CanBeSecuredForRead: false,
+            CanBeSecuredForCreate: false,
+            CanBeSecuredForUpdate: false,
+            IsSecured: false,
+            IsRetrievable: false,
+            IsFilterable: false,
+            IsSearchable: false,
+            IsManaged: false,
+            LinkedAttributeId: null,
+            LogicalName: "owneridtype",
+            IsValidForForm: false,
+            IsRequiredForForm: false,
+            IsValidForGrid: false,
+            SchemaName: "OwnerIdType",
+            ExternalName: null,
+            IsLogical: false,
+            IsDataSourceSecret: false,
+            InheritsFrom: null,
+            CreatedOn: "1900-01-01T00:00:00Z",
+            ModifiedOn: "1900-01-01T00:00:00Z",
+            SourceType: null,
+            AutoNumberFormat: "",
+            DefaultFormValue: null,
+            IsEntityReferenceStored: true,
+            AttributeTypeName: { Value: "EntityNameType" },
+            Description: { LocalizedLabels: [], UserLocalizedLabel: null },
+            DisplayName: { LocalizedLabels: [], UserLocalizedLabel: null },
+            IsAuditEnabled: { Value: false, CanBeChanged: false, ManagedPropertyLogicalName: "canmodifyauditsettings" },
+            IsGlobalFilterEnabled: { Value: false, CanBeChanged: true, ManagedPropertyLogicalName: "canmodifyglobalfiltersettings" },
+            IsSortableEnabled: { Value: false, CanBeChanged: true, ManagedPropertyLogicalName: "canmodifyissortablesettings" },
+            IsCustomizable: { Value: false, CanBeChanged: false, ManagedPropertyLogicalName: "iscustomizable" },
+            IsRenameable: { Value: false, CanBeChanged: false, ManagedPropertyLogicalName: "isrenameable" },
+            IsValidForAdvancedFind: { Value: false, CanBeChanged: false, ManagedPropertyLogicalName: "canmodifysearchsettings" },
+            RequiredLevel: { Value: "SystemRequired", CanBeChanged: false, ManagedPropertyLogicalName: "canmodifyrequirementlevelsettings" },
+            CanModifyAdditionalSettings: { Value: false, CanBeChanged: false, ManagedPropertyLogicalName: "canmodifyadditionalsettings" },
+            Settings: []
+        });
+    }
+
+    dataSourceOptionSetInfos.sort((a, b) => (a.Name < b.Name ? -1 : a.Name > b.Name ? 1 : 0));
+
+    return {
+        entitySetName,
+        collectionDisplayName,
+        ownershipType,
+        isUserOwned,
+        primaryIdAttribute,
+        primaryNameAttribute: primaryNameAttribute || `${spec.logicalName}name`,
+        displayCollectionLabelObj: collLabels.preferredText
+            ? buildLabelObject(collLabels)
+            : buildSingleLabelObject(collectionDisplayName, `${spec.logicalName}:collfallback`),
+        descriptionLabelObj: buildLabelObject(descLabels),
+        rawNameMapping,
+        attributesMetadata,
+        booleanOptionSets,
+        entityNameOptionSets,
+        picklistOptionSets,
+        stateOptionSets,
+        statusOptionSets,
+        dataSourceOptionSetInfos
+    };
+}
+
+function disambiguateNameMapping(combinedMapping) {
+    const keysByDisplay = {};
+    for (const [key, displayVal] of Object.entries(combinedMapping)) {
+        if (!keysByDisplay[displayVal]) keysByDisplay[displayVal] = [];
+        keysByDisplay[displayVal].push(key);
+    }
+
+    const result = {};
+    for (const [key, displayVal] of Object.entries(combinedMapping)) {
+        if (keysByDisplay[displayVal].length > 1) {
+            result[key] = `${displayVal} (${key})`;
+        } else {
+            result[key] = displayVal;
+        }
+    }
+    return sortObjectKeys(result);
+}
+
+function buildEntityPrivileges(spec, isUserOwned) {
+    const privTypes = isUserOwned
+        ? ["Create", "Read", "Write", "Delete", "Assign", "Share", "Append", "AppendTo"]
+        : ["Create", "Read", "Write", "Delete", "Append", "AppendTo"];
+
+    return privTypes.map((pt) => ({
+        CanBeBasic: isUserOwned,
+        CanBeDeep: isUserOwned,
+        CanBeGlobal: true,
+        CanBeLocal: isUserOwned,
+        CanBeEntityReference: false,
+        CanBeParentEntityReference: false,
+        CanBeRecordFilter: false,
+        Name: `prv${pt}${spec.folderName}`,
+        PrivilegeId: deterministicGuid(`${spec.logicalName}:priv:${pt}`),
+        PrivilegeType: pt
+    }));
+}
+
 function buildMetaXml(databaseReferencesJson, cdsDependenciesJson) {
     return [
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
         "<CanvasApp xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">",
         "  <Name>atos_fitgapnativo_b8f42</Name>",
-        "  <AppVersion>2026-12-24T21:00:00Z</AppVersion>",
+        "  <AppVersion>2026-12-25T09:30:00Z</AppVersion>",
         "  <Status>Ready</Status>",
         "  <CreatedByClientVersion>3.26112.12.0</CreatedByClientVersion>",
         "  <MinClientVersion>3.26112.12.0</MinClientVersion>",
@@ -200,48 +1284,275 @@ function generateNativeDataSources(options = {}) {
     const relationshipsDir = path.join(solutionSrcDir, "Other", "Relationships");
     const nativeSrcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc");
     const dataSourcesDir = path.join(nativeSrcDir, "DataSources");
+    const tableDefinitionsDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const referencesDir = path.join(nativeSrcDir, "Other", "References");
+    const entropyDir = path.join(nativeSrcDir, "Entropy");
     const connectionsDir = path.join(nativeSrcDir, "Connections");
     const manifestPath = path.join(nativeSrcDir, "CanvasManifest.json");
     const metaXmlPath = path.join(solutionSrcDir, "CanvasApps", "atos_fitgapnativo_b8f42.meta.xml");
 
     fs.mkdirSync(dataSourcesDir, { recursive: true });
+    fs.mkdirSync(tableDefinitionsDir, { recursive: true });
+    fs.mkdirSync(referencesDir, { recursive: true });
+    fs.mkdirSync(entropyDir, { recursive: true });
     fs.mkdirSync(connectionsDir, { recursive: true });
 
     const collectionByLogical = Object.fromEntries(
         TABLE_SPECS.map((t) => [t.logicalName, t.displayName])
     );
-    const relsByEntity = parseOneToManyRelationships(relationshipsDir, collectionByLogical);
+    const primaryIdByLogical = Object.fromEntries(
+        TABLE_SPECS.map((t) => [t.logicalName, `${t.logicalName}id`])
+    );
+
+    const parsedRelationships = parseAllRelationships(relationshipsDir);
+
+    // Ensure createdonbehalfby / modifiedonbehalfby have explicit N:1 relationship descriptors too
+    for (const spec of TABLE_SPECS) {
+        for (const delegateAttr of ["createdonbehalfby", "modifiedonbehalfby"]) {
+            const exists = parsedRelationships.some(
+                (r) => r.referencingEntity === spec.logicalName && r.referencingAttribute === delegateAttr
+            );
+            if (!exists) {
+                const schemaName = `lk_${spec.logicalName}_${delegateAttr}`;
+                parsedRelationships.push({
+                    schemaName,
+                    referencedEntity: "systemuser",
+                    referencingEntity: spec.logicalName,
+                    referencingAttribute: delegateAttr,
+                    referencingNavigationPropertyName: delegateAttr,
+                    referencedNavigationPropertyName: schemaName,
+                    introducedVersion: "1.0",
+                    isCustomizable: false,
+                    isHierarchical: false,
+                    isValidForAdvancedFind: true,
+                    isCustomRelationship: false,
+                    navBehavior: "DoNotDisplay",
+                    navGroup: "Details",
+                    navOrder: null,
+                    cascadeAssign: "NoCascade",
+                    cascadeDelete: "NoCascade",
+                    cascadeArchive: "NoCascade",
+                    cascadeReparent: "NoCascade",
+                    cascadeShare: "NoCascade",
+                    cascadeUnshare: "NoCascade",
+                    cascadeRollupView: "NoCascade"
+                });
+            }
+        }
+    }
 
     const dbRefDataSources = {};
     const generatedTables = [];
+    const qualifiedValuesEntries = [];
+    const orderDataSourceEntries = [];
 
     for (const spec of TABLE_SPECS) {
-        const entityXmlPath = path.join(entitiesDir, spec.folderName, "Entity.xml");
-        const parsed = parseEntityXml(entityXmlPath);
+        const entityDir = path.join(entitiesDir, spec.folderName);
+        const entityXmlPath = path.join(entityDir, "Entity.xml");
+        const savedQueriesDir = path.join(entityDir, "SavedQueries");
+        const formXmlDir = path.join(entityDir, "FormXml");
+
+        const manyToOneRelsRaw = parsedRelationships.filter((r) => r.referencingEntity === spec.logicalName);
+        const oneToManyRelsRaw = parsedRelationships.filter((r) => r.referencedEntity === spec.logicalName);
+
+        const parsed = parseEntityFullMetadata(entityXmlPath, spec, manyToOneRelsRaw);
+        primaryIdByLogical[spec.logicalName] = parsed.primaryIdAttribute;
+
         const entitySetName = parsed.entitySetName || spec.entitySetName;
         const displayName = parsed.collectionDisplayName || spec.displayName;
 
-        const combinedMapping = sortObjectKeys({
-            ...parsed.nameMapping,
-            ...(relsByEntity[spec.logicalName] || {})
+        // 1:N relationship display names for NativeCDSDataSourceInfoNameMapping
+        const oneToManyNameMapping = {};
+        for (const r of oneToManyRelsRaw) {
+            const targetCollectionLabel = collectionByLogical[r.referencingEntity];
+            if (targetCollectionLabel) {
+                oneToManyNameMapping[r.schemaName] = targetCollectionLabel;
+            }
+        }
+
+        const disambiguatedMapping = disambiguateNameMapping({
+            ...parsed.rawNameMapping,
+            ...oneToManyNameMapping
         });
 
-        const dsEntry = {
+        // Views (exclude querytype 8192 / views without <layoutxml>)
+        const allSavedQueries = parseSavedQueries(savedQueriesDir);
+        const layoutViews = allSavedQueries.filter((v) => Boolean(v.layoutxml) && v.querytype !== 8192);
+        const viewInfoNameMapping = {};
+        for (const v of layoutViews) {
+            viewInfoNameMapping[v.savedqueryid] = v.name;
+        }
+        const defaultPublicView =
+            layoutViews.find((v) => v.querytype === 0 && v.isdefault) ||
+            layoutViews.find((v) => v.querytype === 0) ||
+            layoutViews[0] ||
+            null;
+
+        // Forms
+        const forms = parseSystemForms(formXmlDir, spec.logicalName);
+        const formValuesMap = {};
+        for (const f of forms) {
+            if (!formValuesMap[f.name]) {
+                formValuesMap[f.name] = f.formid;
+            }
+        }
+        qualifiedValuesEntries.push({
+            Kind: `default.cds_${spec.logicalName}_forms`,
+            Namespace: `${displayName} (Forms)`,
+            Values: sortObjectKeys(formValuesMap)
+        });
+
+        // DataSources/<PreferredName>.json (DatasetName is injected by pac canvas pack from pkgs/TableDefinitions)
+        const nativeDsEntry = {
             CdsFCBContext: "{\"FileType\":true,\"ImageExternalStorage\":true}",
-            DatasetName: "default.cds",
             EntitySetName: entitySetName,
+            IsHidden: false,
             IsSampleData: false,
             IsWritable: true,
             LogicalName: spec.logicalName,
             MaxGetRowsCount: 500,
             Name: displayName,
-            NativeCDSDataSourceInfoNameMapping: combinedMapping,
+            NativeCDSDataSourceInfoNameMapping: disambiguatedMapping,
             PreferredName: displayName,
             Type: "NativeCDSDataSourceInfo"
         };
 
+        const viewInfoEntry = {
+            DisplayName: `${displayName} (Views)`,
+            Name: `_${spec.logicalName}_views`,
+            RelatedEntityName: displayName,
+            TrimmedViewName: true,
+            Type: "ViewInfo",
+            ViewInfoNameMapping: sortObjectKeys(viewInfoNameMapping)
+        };
+
+        const dsFileArray = [
+            nativeDsEntry,
+            viewInfoEntry,
+            ...parsed.dataSourceOptionSetInfos
+        ];
+
         const dsFilePath = path.join(dataSourcesDir, `${displayName}.json`);
-        fs.writeFileSync(dsFilePath, JSON.stringify([dsEntry], null, 2) + "\n", "utf8");
+        fs.writeFileSync(dsFilePath, JSON.stringify(dsFileArray, null, 2) + "\n", "utf8");
+
+        // OrderDataSource registration for Entropy.json
+        for (const optInfo of parsed.dataSourceOptionSetInfos) {
+            orderDataSourceEntries.push(`${displayName}\\${optInfo.Name}`);
+        }
+        orderDataSourceEntries.push(`${displayName}\\default.cds_${spec.logicalName}_views`);
+        orderDataSourceEntries.push(displayName);
+
+        // pkgs/TableDefinitions/<PreferredName>.json
+        const manyToOneOData = manyToOneRelsRaw.map((r) => buildODataRelationshipObject(r, primaryIdByLogical));
+        const oneToManyOData = oneToManyRelsRaw.map((r) => buildODataRelationshipObject(r, primaryIdByLogical));
+
+        const entityMetadataObj = {
+            "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions(MetadataId,LogicalName,DisplayCollectionName,EntitySetName,Description,HasNotes,IsActivity,IsIntersect,IsManaged,TableType,IsPrivate,IsLogicalEntity,PrimaryIdAttribute,PrimaryNameAttribute,ObjectTypeCode,OwnershipType,Privileges,IsAvailableOffline,IsOfflineInMobileClient,Attributes(),ManyToOneRelationships(),OneToManyRelationships(),ManyToManyRelationships())/$entity`,
+            MetadataId: deterministicGuid(`entity:${spec.logicalName}`),
+            IsActivity: false,
+            IsAvailableOffline: false,
+            IsIntersect: false,
+            IsManaged: false,
+            LogicalName: spec.logicalName,
+            ObjectTypeCode: spec.objectTypeCode,
+            OwnershipType: parsed.ownershipType,
+            PrimaryNameAttribute: parsed.primaryNameAttribute,
+            PrimaryIdAttribute: parsed.primaryIdAttribute,
+            EntitySetName: entitySetName,
+            IsPrivate: false,
+            IsLogicalEntity: false,
+            HasNotes: false,
+            TableType: "Standard",
+            Description: parsed.descriptionLabelObj,
+            DisplayCollectionName: parsed.displayCollectionLabelObj,
+            IsOfflineInMobileClient: {
+                Value: false,
+                CanBeChanged: true,
+                ManagedPropertyLogicalName: "canmodifymobileclientoffline"
+            },
+            Privileges: buildEntityPrivileges(spec, parsed.isUserOwned),
+            Attributes: parsed.attributesMetadata,
+            ManyToOneRelationships: manyToOneOData,
+            OneToManyRelationships: oneToManyOData,
+            ManyToManyRelationships: []
+        };
+
+        const tableDefWrapper = {
+            databaseDetails: {
+                environmentName: "default.cds",
+                referenceType: "Environmental"
+            },
+            DatasetName: "default.cds",
+            EntityName: displayName,
+            LocalReferenceDSJson: {
+                entitySetName,
+                logicalName: spec.logicalName
+            },
+            TableDefinition: {
+                BooleanOptionSetAttribute: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions('${spec.logicalName}')/Attributes/Microsoft.Dynamics.CRM.BooleanAttributeMetadata(MetadataId,LogicalName,SchemaName,DisplayName,OptionSet())`,
+                    value: parsed.booleanOptionSets
+                }),
+                DefaultPublicView: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#savedqueries(layoutxml)`,
+                    value: defaultPublicView
+                        ? [
+                            {
+                                "@odata.etag": "W/\"1000001\"",
+                                layoutxml: defaultPublicView.layoutxml,
+                                savedqueryid: defaultPublicView.savedqueryid
+                            }
+                        ]
+                        : []
+                }),
+                EntityMetadata: JSON.stringify(entityMetadataObj),
+                EntityNameOptionSetAttribute: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions('${spec.logicalName}')/Attributes/Microsoft.Dynamics.CRM.EntityNameAttributeMetadata(MetadataId,LogicalName,SchemaName,DisplayName,OptionSet())`,
+                    value: parsed.entityNameOptionSets
+                }),
+                Forms: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#systemforms(name,formid)`,
+                    value: forms.map((f, idx) => ({
+                        "@odata.etag": `W/"${1000100 + idx}"`,
+                        objecttypecode: f.objecttypecode,
+                        formid: f.formid,
+                        name: f.name,
+                        type: f.type
+                    }))
+                }),
+                IconUrl: CUSTOM_ENTITY_ICON_URL,
+                MultiSelectPicklistOptionSetAttribute: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions('${spec.logicalName}')/Attributes/Microsoft.Dynamics.CRM.MultiSelectPicklistAttributeMetadata(MetadataId,LogicalName,SchemaName,DisplayName,OptionSet())`,
+                    value: []
+                }),
+                PicklistOptionSetAttribute: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions('${spec.logicalName}')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata(MetadataId,LogicalName,SchemaName,DisplayName,OptionSet())`,
+                    value: parsed.picklistOptionSets
+                }),
+                StateOptionSetAttribute: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions('${spec.logicalName}')/Attributes/Microsoft.Dynamics.CRM.StateAttributeMetadata(MetadataId,LogicalName,SchemaName,DisplayName,OptionSet())`,
+                    value: parsed.stateOptionSets
+                }),
+                StatusOptionSetAttribute: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions('${spec.logicalName}')/Attributes/Microsoft.Dynamics.CRM.StatusAttributeMetadata(MetadataId,LogicalName,SchemaName,DisplayName,OptionSet())`,
+                    value: parsed.statusOptionSets
+                }),
+                TableName: spec.logicalName,
+                Views: JSON.stringify({
+                    "@odata.context": `${ODATA_BASE_URL}#savedqueries(savedqueryid,name,querytype)`,
+                    value: layoutViews.map((v, idx) => ({
+                        "@odata.etag": `W/"${1000200 + idx}"`,
+                        name: v.name,
+                        savedqueryid: v.savedqueryid,
+                        querytype: v.querytype
+                    }))
+                })
+            },
+            UnusedDataSources: {}
+        };
+
+        const tdFilePath = path.join(tableDefinitionsDir, `${displayName}.json`);
+        fs.writeFileSync(tdFilePath, JSON.stringify(tableDefWrapper, null, 2) + "\n", "utf8");
 
         dbRefDataSources[displayName] = {
             entitySetName,
@@ -252,10 +1563,74 @@ function generateNativeDataSources(options = {}) {
             displayName,
             logicalName: spec.logicalName,
             entitySetName,
-            mappedColumnsCount: Object.keys(combinedMapping).length,
-            filePath: dsFilePath
+            mappedColumnsCount: Object.keys(disambiguatedMapping).length,
+            viewsCount: layoutViews.length,
+            optionSetsCount: parsed.dataSourceOptionSetInfos.length,
+            filePath: dsFilePath,
+            tableDefinitionPath: tdFilePath
         });
     }
+
+    // Write Other/References/QualifiedValues.json
+    const qualifiedValuesPath = path.join(referencesDir, "QualifiedValues.json");
+    fs.writeFileSync(
+        qualifiedValuesPath,
+        JSON.stringify({ QualifiedValues: qualifiedValuesEntries }, null, 2) + "\n",
+        "utf8"
+    );
+
+    // Write Entropy/Entropy.json
+    const orderDataSourceObj = {};
+    orderDataSourceEntries.forEach((entryKey, idx) => {
+        orderDataSourceObj[entryKey] = idx;
+    });
+    const controlUniqueIds = { App: 1, Host: 3 };
+    const overridablePropertiesEntry = { App: {}, Host: {} };
+    const publishOrderIndices = { App: 0, Host: 0 };
+    ALL_SCREEN_NAMES.forEach((scrName, idx) => {
+        controlUniqueIds[scrName] = 4 + idx;
+        overridablePropertiesEntry[scrName] = {};
+        publishOrderIndices[scrName] = idx;
+    });
+
+    const entropyObj = {
+        AppTestsMissingStepsMetadata: [],
+        ComponentIndexes: {},
+        ControlUniqueGuids: {},
+        ControlUniqueIds: sortObjectKeys(controlUniqueIds),
+        FunctionParamsInvariantScripts: {},
+        FunctionParamsInvariantScriptsOnInstances: {},
+        HeaderLastSavedDateTimeUTC: "12/25/2026 09:30:00",
+        IsLegacyComponentAllowGlobalScopeCase: false,
+        LocalConnectionIDReferences: {},
+        LocalDatabaseReferencesAsEmpty: false,
+        LocalResourceFileNames: {},
+        LocalResourceRootPaths: {},
+        OrderComponentMetadata: {},
+        OrderComponentTemplate: {},
+        OrderDataSource: sortObjectKeys(orderDataSourceObj),
+        OrderGroupControls: {},
+        OrderPcfTemplate: {},
+        OrderTemplate: {},
+        OrderXMLTemplate: {},
+        OverridablePropertiesEntry: sortObjectKeys(overridablePropertiesEntry),
+        PCFDynamicSchemaForIRRetrievalEntry: {},
+        PCFTemplateEntry: {},
+        PublishOrderIndices: sortObjectKeys(publishOrderIndices),
+        ResourcesJsonIndices: {},
+        RuleScreenIdWithoutScreen: {},
+        TemplateVersions: {},
+        VolatileProperties: {
+            AnalysisLoadTime: 0.1,
+            ControlCount: {}
+        },
+        WasLocalDatabaseReferencesEmpty: false
+    };
+    fs.writeFileSync(
+        path.join(entropyDir, "Entropy.json"),
+        JSON.stringify(entropyObj, null, 2) + "\n",
+        "utf8"
+    );
 
     const defaultCdsRef = {
         databaseDetails: {
@@ -265,12 +1640,13 @@ function generateNativeDataSources(options = {}) {
         dataSources: dbRefDataSources
     };
 
-    // Write Connections/default.cds.json so pac canvas pack serializes LocalDatabaseReferences into Properties.json inside the .msapp
-    fs.writeFileSync(
-        path.join(connectionsDir, "default.cds.json"),
-        JSON.stringify(defaultCdsRef, null, 2) + "\n",
-        "utf8"
-    );
+    // Remove legacy Connections/default.cds.json if present (pac canvas pack synthesizes LocalDatabaseReferences
+    // directly from databaseDetails + LocalReferenceDSJson inside pkgs/TableDefinitions/*.json)
+    const legacyDefaultCdsPath = path.join(connectionsDir, "default.cds.json");
+    if (fs.existsSync(legacyDefaultCdsPath)) {
+        fs.rmSync(legacyDefaultCdsPath, { force: true });
+    }
+    fs.writeFileSync(path.join(connectionsDir, "Connections.json"), "{}\n", "utf8");
 
     const databaseReferencesObj = {
         "default.cds": defaultCdsRef
@@ -313,18 +1689,20 @@ function generateNativeDataSources(options = {}) {
     return {
         tables: generatedTables,
         databaseReferences: databaseReferencesObj,
-        cdsDependencies: { cdsdependencies: [] }
+        cdsDependencies: { cdsdependencies: [] },
+        qualifiedValuesPath
     };
 }
 
 if (require.main === module) {
     const result = generateNativeDataSources();
     console.log(
-        `[generate-native-datasources] Generated ${result.tables.length} NativeCDSDataSourceInfo descriptors in CanvasAppNativeSrc/DataSources.`
+        `[generate-native-datasources] Generated ${result.tables.length} NativeCDSDataSourceInfo + TableDefinitions + QualifiedValues + Entropy.`
     );
 }
 
 module.exports = {
     TABLE_SPECS,
+    deterministicGuid,
     generateNativeDataSources
 };

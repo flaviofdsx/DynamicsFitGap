@@ -5,9 +5,13 @@
  *
  * Regras críticas garantidas:
  * - Zero Set()/Clear()/ClearCollect() dentro de ForAll().
- * - Leitura ParseJSON dual-case (PascalCase & camelCase) via IfError/Coalesce.
+ * - Leitura ParseJSON dual-case (PascalCase & camelCase) testando !IsBlank(...) ANTES de Value(...)
+ *   (pois Value(Blank()) = 0 em Power Fx e Coalesce nunca pula 0).
+ * - Preservação integral (round-trip sem perdas) de atos_detalhesproposta:
+ *   estimatedDuration, billingMilestones, assignments/ActivityAssignments e profiles/ProfessionalProfiles.
+ * - Horas intermediárias sem arredondamento prematuro em colProjItems, colReqDirectSummary e colCalcMatrix;
+ *   arredondamento 0,5h apenas no total do cenário e Round(..., 2) apenas na exibição/persistência Dataverse.
  * - Normalização de escala percentual 0..100 para colunas decimais atos_projeto.
- * - Matemática oficial Semantix: arredondamento 0,5h e gross-up Max(0.01, 1 - _tFrac).
  */
 
 const {
@@ -34,53 +38,66 @@ function fxRefreshMasterCatalogs() {
             {
                 Category: Coalesce(_tc.Categoria, "Desenvolvimento"),
                 Complexity: Coalesce(_tc.Complexidade, "Média"),
-                Opt: Value(Coalesce(_tc.'Horas Otimistas', 0)),
-                Pess: Value(Coalesce(_tc.'Horas Pessimistas', 0))
+                Opt: If(!IsBlank(_tc.'Horas Otimistas'), Value(_tc.'Horas Otimistas'), 0),
+                Pess: If(!IsBlank(_tc.'Horas Pessimistas'), Value(_tc.'Horas Pessimistas'), 0)
             }
         )
     ),
     ClearCollect(colEffectiveRates, colDefaultComplexityRates)
 );
 ClearCollect(
-    colEffectiveProfiles,
+    colMasterProfiles,
     ForAll(
         colOfficialProfiles As _op,
         With(
             {
                 _dvProf: LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_op.Name)))
             },
-            {
-                Order: _op.Order,
-                Code: _op.Code,
-                Name: _op.Name,
-                Rate: If(
-                    !IsBlank(_dvProf) && Coalesce(Value(_dvProf.'Valor de venda por hora'), Value(_dvProf.'Custo por hora'), 0) > 0,
-                    Coalesce(Value(_dvProf.'Valor de venda por hora'), Value(_dvProf.'Custo por hora')),
-                    _op.Rate
-                ),
-                Capacity: If(!IsBlank(_dvProf) && Coalesce(Value(_dvProf.'Capacidade paralela'), 0) > 0, Value(_dvProf.'Capacidade paralela'), 1),
-                DailyHours: If(!IsBlank(_dvProf) && Coalesce(Value(_dvProf.'Horas produtivas por dia'), 0) > 0, Value(_dvProf.'Horas produtivas por dia'), 8)
-            }
+            With(
+                {
+                    _dvSale: If(!IsBlank(_dvProf) && !IsBlank(_dvProf.'Valor de venda por hora'), Value(_dvProf.'Valor de venda por hora'), 0),
+                    _dvCost: If(!IsBlank(_dvProf) && !IsBlank(_dvProf.'Custo por hora'), Value(_dvProf.'Custo por hora'), 0),
+                    _dvCap: If(!IsBlank(_dvProf) && !IsBlank(_dvProf.'Capacidade paralela'), Value(_dvProf.'Capacidade paralela'), 0),
+                    _dvDay: If(!IsBlank(_dvProf) && !IsBlank(_dvProf.'Horas produtivas por dia'), Value(_dvProf.'Horas produtivas por dia'), 0)
+                },
+                {
+                    Order: _op.Order,
+                    Code: _op.Code,
+                    Name: _op.Name,
+                    Rate: If(_dvSale > 0, _dvSale, _dvCost > 0, _dvCost, _op.Rate),
+                    Capacity: If(_dvCap > 0, _dvCap, 1),
+                    DailyHours: If(_dvDay > 0, _dvDay, 8)
+                }
+            )
         )
     )
 );
 ForAll(
     'Perfis Profissionais' As _extraProf,
     If(
-        !IsBlank(_extraProf.'Nome do perfil') && IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_extraProf.'Nome do perfil')))),
-        Collect(
-            colEffectiveProfiles,
+        !IsBlank(_extraProf.'Nome do perfil') && IsBlank(LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_extraProf.'Nome do perfil')))),
+        With(
             {
-                Order: CountRows(colEffectiveProfiles) + 1,
-                Code: "CUSTOM",
-                Name: _extraProf.'Nome do perfil',
-                Rate: Coalesce(Value(_extraProf.'Valor de venda por hora'), Value(_extraProf.'Custo por hora'), 115.68),
-                Capacity: Max(1, Coalesce(Value(_extraProf.'Capacidade paralela'), 1)),
-                DailyHours: Coalesce(Value(_extraProf.'Horas produtivas por dia'), 8)
-            }
+                _exSale: If(!IsBlank(_extraProf.'Valor de venda por hora'), Value(_extraProf.'Valor de venda por hora'), 0),
+                _exCost: If(!IsBlank(_extraProf.'Custo por hora'), Value(_extraProf.'Custo por hora'), 0),
+                _exCap: If(!IsBlank(_extraProf.'Capacidade paralela'), Value(_extraProf.'Capacidade paralela'), 0),
+                _exDay: If(!IsBlank(_extraProf.'Horas produtivas por dia'), Value(_extraProf.'Horas produtivas por dia'), 0)
+            },
+            Collect(
+                colMasterProfiles,
+                {
+                    Order: CountRows(colMasterProfiles) + 1,
+                    Code: "CUSTOM",
+                    Name: _extraProf.'Nome do perfil',
+                    Rate: If(_exSale > 0, _exSale, _exCost > 0, _exCost, 115.68),
+                    Capacity: If(_exCap > 0, _exCap, 1),
+                    DailyHours: If(_exDay > 0, _exDay, 8)
+                }
+            )
         )
     )
-);`;
+);
+ClearCollect(colEffectiveProfiles, colMasterProfiles);`;
 }
 
 function fxBuildPortfolioLive() {
@@ -149,16 +166,20 @@ function fxBuildPortfolioLive() {
                     TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
                     AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
                     AverageHours: IfError(
-                        Coalesce(
+                        If(
+                            !IsBlank(_cfg.CachedSummary.AverageHours),
                             Value(_cfg.CachedSummary.AverageHours),
+                            !IsBlank(_cfg.cachedSummary.averageHours),
                             Value(_cfg.cachedSummary.averageHours),
                             0
                         ),
                         0
                     ),
                     EstimatedPrice: IfError(
-                        Coalesce(
+                        If(
+                            !IsBlank(_cfg.CachedSummary.EstimatedPrice),
                             Value(_cfg.CachedSummary.EstimatedPrice),
+                            !IsBlank(_cfg.cachedSummary.estimatedPrice),
                             Value(_cfg.cachedSummary.estimatedPrice),
                             0
                         ),
@@ -175,60 +196,66 @@ function fxRecalculateMemory() {
     return `ClearCollect(
     colProjItems,
     ForAll(
-        colProjItemsRaw As _it,
+        Sequence(CountRows(colProjItemsRaw)) As _idx,
         With(
             {
-                _rqRec: LookUp(colProjReqs, Requisito = _it.Requisito.Requisito),
-                _cat: Coalesce(_it.Categoria, "Desenvolvimento"),
-                _comp: Coalesce(_it.Complexidade, "Média")
+                _it: Index(colProjItemsRaw, _idx.Value)
             },
             With(
                 {
-                    _rt: Coalesce(
-                        LookUp(
-                            colEffectiveRates,
-                            Lower(Trim(Category)) = Lower(Trim(_cat)) && Lower(Trim(Complexity)) = Lower(Trim(_comp))
-                        ),
-                        LookUp(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(_cat))),
-                        First(colEffectiveRates)
-                    ),
-                    _mO: _it.'Horas otimistas medidas',
-                    _mP: _it.'Horas pessimistas medidas'
+                    _rqRec: LookUp(colProjReqs, Requisito = _it.Requisito.Requisito),
+                    _cat: Coalesce(_it.Categoria, "Desenvolvimento"),
+                    _comp: Coalesce(_it.Complexidade, "Média")
                 },
                 With(
                     {
-                        _stdO: Coalesce(_rt.Opt, 0),
-                        _stdP: Coalesce(_rt.Pess, 0)
+                        _rt: Coalesce(
+                            LookUp(
+                                colEffectiveRates,
+                                Lower(Trim(Category)) = Lower(Trim(_cat)) && Lower(Trim(Complexity)) = Lower(Trim(_comp))
+                            ),
+                            LookUp(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(_cat))),
+                            First(colEffectiveRates)
+                        ),
+                        _mO: _it.'Horas otimistas medidas',
+                        _mP: _it.'Horas pessimistas medidas'
                     },
                     With(
                         {
-                            _calcO: If(!IsBlank(_mO) && Value(_mO) > 0, (_stdO + Value(_mO)) / 2, _stdO),
-                            _calcP: If(!IsBlank(_mP) && Value(_mP) > 0, (_stdP + Value(_mP)) / 2, _stdP),
-                            _catLow: Lower(Trim(_cat))
+                            _stdO: Coalesce(_rt.Opt, 0),
+                            _stdP: Coalesce(_rt.Pess, 0)
                         },
-                        {
-                            ItemRecord: _it,
-                            ReqId: _it.Requisito.Requisito,
-                            ReqCode: Coalesce(_rqRec.'Código RQ', "RQ-01"),
-                            ReqTitle: Coalesce(_rqRec.Título, ""),
-                            Title: Coalesce(_it.'FitGap Item', _it.Descrição, "Item Fit-Gap"),
-                            Description: Coalesce(_it.Descrição, _it.'FitGap Item', ""),
-                            Platform: Coalesce(_it.'Plataforma ou recurso', "Dynamics 365 Sales"),
-                            Category: _cat,
-                            Complexity: _comp,
-                            MeasuredOpt: _mO,
-                            MeasuredPess: _mP,
-                            Opt: Round(_calcO, 2),
-                            Avg: Round((_calcO + _calcP) / 2, 2),
-                            Pess: Round(_calcP, 2),
-                            Bucket: If(
-                                _catLow = "desenvolvimento",
-                                "DEV",
-                                _catLow = "instalação / manutenção" || _catLow = "instalacao / manutencao" || _catLow = "instalação" || _catLow = "instalacao",
-                                "INST",
-                                "FUNC"
-                            )
-                        }
+                        With(
+                            {
+                                _calcO: If(!IsBlank(_mO) && Value(_mO) > 0, (_stdO + Value(_mO)) / 2, _stdO),
+                                _calcP: If(!IsBlank(_mP) && Value(_mP) > 0, (_stdP + Value(_mP)) / 2, _stdP),
+                                _catLow: Lower(Trim(_cat))
+                            },
+                            {
+                                RowKey: "ITEM-" & Text(_idx.Value) & "-" & Text(_it.Requisito.Requisito),
+                                ItemRecord: _it,
+                                ReqId: _it.Requisito.Requisito,
+                                ReqCode: Coalesce(_rqRec.'Código RQ', "RQ-01"),
+                                ReqTitle: Coalesce(_rqRec.Título, ""),
+                                Title: Coalesce(_it.'FitGap Item', _it.Descrição, "Item Fit-Gap"),
+                                Description: Coalesce(_it.Descrição, _it.'FitGap Item', ""),
+                                Platform: Coalesce(_it.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                Category: _cat,
+                                Complexity: _comp,
+                                MeasuredOpt: _mO,
+                                MeasuredPess: _mP,
+                                Opt: _calcO,
+                                Avg: (_calcO + _calcP) / 2,
+                                Pess: _calcP,
+                                Bucket: If(
+                                    _catLow = "desenvolvimento",
+                                    "DEV",
+                                    _catLow = "instalação / manutenção" || _catLow = "instalacao / manutencao" || _catLow = "instalação" || _catLow = "instalacao",
+                                    "INST",
+                                    "FUNC"
+                                )
+                            }
+                        )
                     )
                 )
             )
@@ -268,9 +295,9 @@ ClearCollect(
                     DevP: _dP,
                     InstO: _iO,
                     InstP: _iP,
-                    Opt: Round(_totO, 2),
-                    Avg: Round(_totM, 2),
-                    Pess: Round(_totP, 2),
+                    Opt: _totO,
+                    Avg: _totM,
+                    Pess: _totP,
                     ItemCount: _cnt,
                     SharePct: If(varTotalDirectAvgHours > 0, Round((_totM / varTotalDirectAvgHours) * 100, 1), 0)
                 }
@@ -291,6 +318,10 @@ ForAll(
                         colProjEstimates,
                         Requisito.Requisito = _rqSum.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_act.Name))
                     ),
+                    _savedAsg: LookUp(
+                        colSavedAssignments,
+                        Lower(Trim(RequirementCode)) = Lower(Trim(_rqSum.Code)) && Lower(Trim(ActivityName)) = Lower(Trim(_act.Name))
+                    ),
                     _rawO: If(
                         _act.Kind = "FUNC",
                         _rqSum.FuncO,
@@ -298,7 +329,7 @@ ForAll(
                         _rqSum.DevO,
                         _act.Kind = "INST",
                         _rqSum.InstO,
-                        Round((_rqSum.FuncO + _rqSum.DevO) * _act.Coeff, 2)
+                        (_rqSum.FuncO + _rqSum.DevO) * _act.Coeff
                     ),
                     _rawP: If(
                         _act.Kind = "FUNC",
@@ -307,52 +338,65 @@ ForAll(
                         _rqSum.DevP,
                         _act.Kind = "INST",
                         _rqSum.InstP,
-                        Round((_rqSum.FuncP + _rqSum.DevP) * _act.Coeff, 2)
+                        (_rqSum.FuncP + _rqSum.DevP) * _act.Coeff
                     )
                 },
                 With(
                     {
-                        _rawM: Round((_rawO + _rawP) / 2, 2),
-                        _hasAdj: !IsBlank(_est) && !IsBlank(_est.'Horas ajustadas'),
+                        _rawM: (_rawO + _rawP) / 2,
+                        _hasEstAdj: !IsBlank(_est) && !IsBlank(_est.'Horas ajustadas'),
+                        _hasSavedAdj: IsBlank(_est) && !IsBlank(_savedAsg) && _savedAsg.HasOverride,
                         _dvProfName: If(!IsBlank(_est) && !IsBlank(_est.'Perfil Profissional'), _est.'Perfil Profissional'.'Nome do perfil', ""),
-                        _dvProfSale: If(!IsBlank(_est) && !IsBlank(_est.'Perfil Profissional'), Value(_est.'Perfil Profissional'.'Valor de venda por hora'), 0),
-                        _dvProfCost: If(!IsBlank(_est) && !IsBlank(_est.'Perfil Profissional'), Value(_est.'Perfil Profissional'.'Custo por hora'), 0)
+                        _dvProfSale: If(!IsBlank(_est) && !IsBlank(_est.'Perfil Profissional') && !IsBlank(_est.'Perfil Profissional'.'Valor de venda por hora'), Value(_est.'Perfil Profissional'.'Valor de venda por hora'), 0),
+                        _dvProfCost: If(!IsBlank(_est) && !IsBlank(_est.'Perfil Profissional') && !IsBlank(_est.'Perfil Profissional'.'Custo por hora'), Value(_est.'Perfil Profissional'.'Custo por hora'), 0)
                     },
                     With(
                         {
-                            _profName: If(!IsBlank(_dvProfName), _dvProfName, _act.DefaultProfile),
-                            _effO: If(_hasAdj, Value(_est.'Horas ajustadas'), _rawO),
-                            _effM: If(_hasAdj, Value(_est.'Horas ajustadas'), _rawM),
-                            _effP: If(_hasAdj, Value(_est.'Horas ajustadas'), _rawP)
+                            _hasAdj: _hasEstAdj || _hasSavedAdj,
+                            _adjVal: If(_hasEstAdj, Value(_est.'Horas ajustadas'), _savedAsg.HoursOverride),
+                            _profName: If(
+                                !IsBlank(_dvProfName),
+                                _dvProfName,
+                                !IsBlank(_savedAsg) && !IsBlank(_savedAsg.ProfessionalProfile),
+                                _savedAsg.ProfessionalProfile,
+                                _act.DefaultProfile
+                            )
                         },
                         With(
                             {
-                                _profLookup: LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_profName))),
-                                _resolvedRate: If(
-                                    _dvProfSale > 0,
-                                    _dvProfSale,
-                                    _dvProfCost > 0,
-                                    _dvProfCost,
-                                    !IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_profName)))),
-                                    LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_profName))).Rate,
-                                    _act.DefaultRate
-                                )
+                                _effO: If(_hasAdj, _adjVal, _rawO),
+                                _effM: If(_hasAdj, _adjVal, _rawM),
+                                _effP: If(_hasAdj, _adjVal, _rawP),
+                                _profLookup: LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_profName)))
                             },
-                            {
-                                ReqId: _rqSum.ReqId,
-                                ReqCode: _rqSum.Code,
-                                ActivityOrder: _act.Order,
-                                ActivityName: _act.Name,
-                                ProfileName: _profName,
-                                Rate: _resolvedRate,
-                                OptHours: _effO,
-                                AvgHours: _effM,
-                                PessHours: _effP,
-                                OptCost: _effO * _resolvedRate,
-                                AvgCost: _effM * _resolvedRate,
-                                PessCost: _effP * _resolvedRate,
-                                HasOverride: _hasAdj
-                            }
+                            With(
+                                {
+                                    _resolvedRate: If(
+                                        !IsBlank(_profLookup) && _profLookup.Rate > 0,
+                                        _profLookup.Rate,
+                                        _dvProfSale > 0,
+                                        _dvProfSale,
+                                        _dvProfCost > 0,
+                                        _dvProfCost,
+                                        _act.DefaultRate
+                                    )
+                                },
+                                {
+                                    ReqId: _rqSum.ReqId,
+                                    ReqCode: _rqSum.Code,
+                                    ActivityOrder: _act.Order,
+                                    ActivityName: _act.Name,
+                                    ProfileName: _profName,
+                                    Rate: _resolvedRate,
+                                    OptHours: _effO,
+                                    AvgHours: _effM,
+                                    PessHours: _effP,
+                                    OptCost: _effO * _resolvedRate,
+                                    AvgCost: _effM * _resolvedRate,
+                                    PessCost: _effP * _resolvedRate,
+                                    HasOverride: _hasAdj
+                                }
+                            )
                         )
                     )
                 )
@@ -466,7 +510,11 @@ function fxLoadProjectAndRecalc(projectExpr) {
     return `Set(varCurrentProject, ${projectExpr});
 Set(varSelectedReqId, Blank());
 Set(varEditingItemRecord, Blank());
+Set(varEditingItemKey, "");
+Set(varEditingItemPrevReqId, Blank());
 Set(varDraftItemDesc, "");
+ClearCollect(colEffectiveProfiles, colMasterProfiles);
+Clear(colSavedAssignments);
 If(
     !IsBlank(varCurrentProject),
     With(
@@ -488,8 +536,36 @@ If(
                 _cfg: IfError(ParseJSON(_rawProjJson), ParseJSON("{}"))
             },
             Set(varProposalCode, IfError(Coalesce(Text(_cfg.ProposalCode), Text(_cfg.code), ""), ""));
-            Set(varValidityDays, IfError(Coalesce(Value(_cfg.ProposalDetails.ValidityDays), Value(_cfg.validityDays), 30), 30));
-            Set(varWorkHoursDay, IfError(Coalesce(Value(_cfg.WorkHoursPerDay), Value(_cfg.workHoursPerDay), 8), 8));
+            Set(
+                varValidityDays,
+                IfError(
+                    If(
+                        !IsBlank(_cfg.ProposalDetails.ValidityDays),
+                        Value(_cfg.ProposalDetails.ValidityDays),
+                        !IsBlank(_cfg.ProposalDetails.validityDays),
+                        Value(_cfg.ProposalDetails.validityDays),
+                        !IsBlank(_cfg.ValidityDays),
+                        Value(_cfg.ValidityDays),
+                        !IsBlank(_cfg.validityDays),
+                        Value(_cfg.validityDays),
+                        30
+                    ),
+                    30
+                )
+            );
+            Set(
+                varWorkHoursDay,
+                IfError(
+                    If(
+                        !IsBlank(_cfg.WorkHoursPerDay),
+                        Value(_cfg.WorkHoursPerDay),
+                        !IsBlank(_cfg.workHoursPerDay),
+                        Value(_cfg.workHoursPerDay),
+                        8
+                    ),
+                    8
+                )
+            );
             Set(
                 varStage,
                 IfError(
@@ -712,6 +788,19 @@ If(
                 )
             );
             Set(
+                varEstimatedDuration,
+                IfError(
+                    Coalesce(
+                        Text(_cfg.ProposalDetails.EstimatedDuration),
+                        Text(_cfg.ProposalDetails.estimatedDuration),
+                        Text(_cfg.details.EstimatedDuration),
+                        Text(_cfg.details.estimatedDuration),
+                        ""
+                    ),
+                    ""
+                )
+            );
+            Set(
                 varPaymentTerms,
                 IfError(
                     Coalesce(
@@ -719,6 +808,19 @@ If(
                         Text(_cfg.ProposalDetails.paymentTerms),
                         Text(_cfg.details.PaymentTerms),
                         Text(_cfg.details.paymentTerms),
+                        ""
+                    ),
+                    ""
+                )
+            );
+            Set(
+                varBillingMilestones,
+                IfError(
+                    Coalesce(
+                        Text(_cfg.ProposalDetails.BillingMilestones),
+                        Text(_cfg.ProposalDetails.billingMilestones),
+                        Text(_cfg.details.BillingMilestones),
+                        Text(_cfg.details.billingMilestones),
                         ""
                     ),
                     ""
@@ -739,8 +841,20 @@ If(
                     With(
                         {
                             _caName: Coalesce(Text(_ca.Value.Name), Text(_ca.Value.name), ""),
-                            _caCoeff: Coalesce(Value(_ca.Value.Coefficient), Value(_ca.Value.coefficient), 0),
-                            _caRate: Coalesce(Value(_ca.Value.HourlyRate), Value(_ca.Value.hourlyRate), 0)
+                            _caCoeff: If(
+                                !IsBlank(_ca.Value.Coefficient),
+                                Value(_ca.Value.Coefficient),
+                                !IsBlank(_ca.Value.coefficient),
+                                Value(_ca.Value.coefficient),
+                                0
+                            ),
+                            _caRate: If(
+                                !IsBlank(_ca.Value.HourlyRate),
+                                Value(_ca.Value.HourlyRate),
+                                !IsBlank(_ca.Value.hourlyRate),
+                                Value(_ca.Value.hourlyRate),
+                                0
+                            )
                         },
                         If(
                             !IsBlank(_caName) && !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
@@ -750,6 +864,106 @@ If(
                                 {
                                     Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
                                     DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                }
+                            )
+                        )
+                    )
+                ),
+                false
+            );
+            IfError(
+                ForAll(
+                    If(
+                        !IsBlank(_cfg.ProfessionalProfiles),
+                        Table(_cfg.ProfessionalProfiles),
+                        !IsBlank(_cfg.Profiles),
+                        Table(_cfg.Profiles),
+                        !IsBlank(_cfg.profiles),
+                        Table(_cfg.profiles),
+                        Table()
+                    ) As _pr,
+                    With(
+                        {
+                            _prName: Coalesce(Text(_pr.Value.Name), Text(_pr.Value.name), ""),
+                            _prRate: If(
+                                !IsBlank(_pr.Value.HourlyRate),
+                                Value(_pr.Value.HourlyRate),
+                                !IsBlank(_pr.Value.hourlyRate),
+                                Value(_pr.Value.hourlyRate),
+                                !IsBlank(_pr.Value.saleRate),
+                                Value(_pr.Value.saleRate),
+                                0
+                            ),
+                            _prCap: If(
+                                !IsBlank(_pr.Value.ParallelCapacity),
+                                Value(_pr.Value.ParallelCapacity),
+                                !IsBlank(_pr.Value.parallelCapacity),
+                                Value(_pr.Value.parallelCapacity),
+                                1
+                            )
+                        },
+                        If(
+                            !IsBlank(Trim(_prName)),
+                            If(
+                                !IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName)))),
+                                Patch(
+                                    colEffectiveProfiles,
+                                    LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName))),
+                                    {
+                                        Rate: If(_prRate > 0, _prRate, LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_prName))).Rate),
+                                        Capacity: Max(1, _prCap)
+                                    }
+                                ),
+                                Collect(
+                                    colEffectiveProfiles,
+                                    {
+                                        Order: CountRows(colEffectiveProfiles) + 1,
+                                        Code: "CUSTOM",
+                                        Name: Trim(_prName),
+                                        Rate: If(_prRate > 0, _prRate, 115.68),
+                                        Capacity: Max(1, _prCap),
+                                        DailyHours: 8
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
+                false
+            );
+            IfError(
+                ForAll(
+                    If(
+                        !IsBlank(_cfg.ActivityAssignments),
+                        Table(_cfg.ActivityAssignments),
+                        !IsBlank(_cfg.assignments),
+                        Table(_cfg.assignments),
+                        Table()
+                    ) As _asg,
+                    With(
+                        {
+                            _asgReq: Coalesce(Text(_asg.Value.RequirementCode), Text(_asg.Value.requirementCode), ""),
+                            _asgAct: Coalesce(Text(_asg.Value.ActivityName), Text(_asg.Value.activityName), ""),
+                            _asgProf: Coalesce(Text(_asg.Value.ProfessionalProfile), Text(_asg.Value.professionalProfile), ""),
+                            _hasOvr: !IsBlank(_asg.Value.HoursOverride) || !IsBlank(_asg.Value.hoursOverride),
+                            _ovrVal: If(
+                                !IsBlank(_asg.Value.HoursOverride),
+                                Value(_asg.Value.HoursOverride),
+                                !IsBlank(_asg.Value.hoursOverride),
+                                Value(_asg.Value.hoursOverride),
+                                0
+                            )
+                        },
+                        If(
+                            !IsBlank(Trim(_asgReq)) && !IsBlank(Trim(_asgAct)),
+                            Collect(
+                                colSavedAssignments,
+                                {
+                                    RequirementCode: Trim(_asgReq),
+                                    ActivityName: Trim(_asgAct),
+                                    ProfessionalProfile: Trim(_asgProf),
+                                    HasOverride: _hasOvr,
+                                    HoursOverride: _ovrVal
                                 }
                             )
                         )
@@ -780,7 +994,13 @@ If(
                         With(
                             {
                                 _txName: Coalesce(Text(_tx.Value.Name), Text(_tx.Value.name), "Imposto"),
-                                _txPct: Coalesce(Value(_tx.Value.Percent), Value(_tx.Value.percent), 0)
+                                _txPct: If(
+                                    !IsBlank(_tx.Value.Percent),
+                                    Value(_tx.Value.Percent),
+                                    !IsBlank(_tx.Value.percent),
+                                    Value(_tx.Value.percent),
+                                    0
+                                )
                             },
                             Collect(
                                 colProjectTaxes,
@@ -797,6 +1017,14 @@ If(
         )
     );
     ClearCollect(colProjReqs, Filter(Requisitos, Projeto.Projeto = varCurrentProject.Projeto));
+    Set(
+        varDraftItemReqLabel,
+        If(
+            CountRows(colProjReqs) > 0,
+            Coalesce(First(colProjReqs).'Código RQ', "RQ-01") & " — " & Coalesce(First(colProjReqs).Título, ""),
+            ""
+        )
+    );
     Clear(colProjItemsRaw);
     ForAll(
         colProjReqs As _rqLoad,
@@ -820,6 +1048,7 @@ If(
         )
     );
 ${indentLines(stripSemi(fxRecalculateMemory()), 4)},
+    Set(varDraftItemReqLabel, "");
     Clear(colProjReqs);
     Clear(colProjItemsRaw);
     Clear(colProjItems);
@@ -901,7 +1130,9 @@ function fxSaveCurrentProjectToDataverse() {
                     code: Trim(varProposalCode),
                     ProposalCode: Trim(varProposalCode),
                     validityDays: Coalesce(varValidityDays, 30),
+                    ValidityDays: Coalesce(varValidityDays, 30),
                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
+                    WorkHoursPerDay: Coalesce(varWorkHoursDay, 8),
                     additionalChargePercent: If(Abs(varAdditionalPct) > 1, varAdditionalPct / 100, varAdditionalPct),
                     lifecycle: {
                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -935,6 +1166,14 @@ function fxSaveCurrentProjectToDataverse() {
                         requirementsCount: CountRows(colProjReqs),
                         itemsCount: CountRows(colProjItems)
                     },
+                    CachedSummary: {
+                        AverageHours: varAvgRoundedHours,
+                        OptimisticHours: varOptRoundedHours,
+                        PessimisticHours: varPessRoundedHours,
+                        EstimatedPrice: Round(varAvgEstimatedPrice, 2),
+                        RequirementsCount: CountRows(colProjReqs),
+                        ItemsCount: CountRows(colProjItems)
+                    },
                     activities: ForAll(
                         colActivityDefs As _actSer,
                         {
@@ -959,6 +1198,32 @@ function fxSaveCurrentProjectToDataverse() {
                             ParallelCapacity: _profSer.Capacity
                         }
                     ),
+                    ProfessionalProfiles: ForAll(
+                        colEffectiveProfiles As _profSer2,
+                        {
+                            Name: _profSer2.Name,
+                            HourlyRate: _profSer2.Rate,
+                            ParallelCapacity: _profSer2.Capacity
+                        }
+                    ),
+                    assignments: ForAll(
+                        colCalcMatrix As _cmSer,
+                        {
+                            RequirementCode: _cmSer.ReqCode,
+                            ActivityName: _cmSer.ActivityName,
+                            ProfessionalProfile: _cmSer.ProfileName,
+                            HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
+                        }
+                    ),
+                    ActivityAssignments: ForAll(
+                        colCalcMatrix As _cmSer2,
+                        {
+                            RequirementCode: _cmSer2.ReqCode,
+                            ActivityName: _cmSer2.ActivityName,
+                            ProfessionalProfile: _cmSer2.ProfileName,
+                            HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
+                        }
+                    ),
                     taxes: ForAll(
                         colProjectTaxes As _taxSer,
                         {
@@ -974,7 +1239,9 @@ function fxSaveCurrentProjectToDataverse() {
                         responsibilities: Coalesce(varResponsibilities, ""),
                         deliverables: Coalesce(varDeliverables, ""),
                         risks: Coalesce(varRisks, ""),
-                        paymentTerms: Coalesce(varPaymentTerms, "")
+                        estimatedDuration: Coalesce(varEstimatedDuration, ""),
+                        paymentTerms: Coalesce(varPaymentTerms, ""),
+                        billingMilestones: Coalesce(varBillingMilestones, "")
                     },
                     ProposalDetails: {
                         Objective: Coalesce(varObjective, ""),
@@ -984,7 +1251,9 @@ function fxSaveCurrentProjectToDataverse() {
                         Responsibilities: Coalesce(varResponsibilities, ""),
                         Deliverables: Coalesce(varDeliverables, ""),
                         Risks: Coalesce(varRisks, ""),
+                        EstimatedDuration: Coalesce(varEstimatedDuration, ""),
                         PaymentTerms: Coalesce(varPaymentTerms, ""),
+                        BillingMilestones: Coalesce(varBillingMilestones, ""),
                         ValidityDays: Coalesce(varValidityDays, 30)
                     }
                 },
@@ -1019,7 +1288,10 @@ function fxSaveCurrentProjectToDataverse() {
 );`;
 }
 
-function fxRefreshAllFromDataverse() {
+function fxRefreshAllFromDataverse(screenPrefix) {
+    const resetHdrTail = screenPrefix
+        ? `\nReset(${screenPrefix}_txtHdrProject);\nReset(${screenPrefix}_txtHdrClient);\nReset(${screenPrefix}_txtHdrCode);`
+        : "";
     return `Refresh(Projetos);
 Refresh(Requisitos);
 Refresh('FitGap Items');
@@ -1037,11 +1309,14 @@ If(
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("Coalesce(_reloadedProj, First(Projetos))")), 8)}
     ),
     ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos)")), 4)}
-);
+);${resetHdrTail}
 Set(varStatus, "Dados sincronizados diretamente das 8 tabelas atos_* do Microsoft Dataverse.");`;
 }
 
-function fxCreateNewBudgetQuick(navigateToOverview) {
+function fxCreateNewBudgetQuick(navigateToOverview, screenPrefix) {
+    const resetHdr = screenPrefix
+        ? `\nReset(${screenPrefix}_txtHdrProject);\nReset(${screenPrefix}_txtHdrClient);\nReset(${screenPrefix}_txtHdrCode);`
+        : "";
     const navTail = navigateToOverview ? "\nNavigate(ScrOverview, ScreenTransition.Fade);" : "";
     return `With(
     {
@@ -1052,52 +1327,51 @@ function fxCreateNewBudgetQuick(navigateToOverview) {
         {
             _createdProj: Patch(Projetos, Defaults(Projetos), {
                 'Nome do projeto': "Novo Orçamento Dynamics 365",
-                    Cliente: "Novo Cliente",
-                    'Data de início': Today(),
-                    'Coeficiente de segurança (%)': 40,
-                    'Margem (%)': 35,
-                    'Impostos (%)': 11.05,
-                    'Adicional (%)': 5,
-                    'Configurações da proposta': JSON(
-                        {
-                            schemaVersion: 3,
-                            code: _newCode,
-                            ProposalCode: _newCode,
-                            validityDays: 30,
-                            workHoursPerDay: 8,
-                            additionalChargePercent: 0.05,
-                            lifecycle: {
-                                Stage: "Em Estimativa",
-                                EstimationStartedAt: _todayIso,
-                                SdmName: "",
-                                ClientRecipientName: ""
-                            },
-                            Lifecycle: {
-                                Stage: "Em Estimativa",
-                                EstimationStartedAt: _todayIso,
-                                SdmName: "",
-                                ClientRecipientName: ""
-                            },
-                            cachedSummary: {
-                                averageHours: 0,
-                                optimisticHours: 0,
-                                pessimisticHours: 0,
-                                estimatedPrice: 0,
-                                requirementsCount: 0,
-                                itemsCount: 0
-                            }
+                Cliente: "Novo Cliente",
+                'Data de início': Today(),
+                'Coeficiente de segurança (%)': 40,
+                'Margem (%)': 35,
+                'Impostos (%)': 11.05,
+                'Adicional (%)': 5,
+                'Configurações da proposta': JSON(
+                    {
+                        schemaVersion: 3,
+                        code: _newCode,
+                        ProposalCode: _newCode,
+                        validityDays: 30,
+                        workHoursPerDay: 8,
+                        additionalChargePercent: 0.05,
+                        lifecycle: {
+                            Stage: "Em Estimativa",
+                            EstimationStartedAt: _todayIso,
+                            SdmName: "",
+                            ClientRecipientName: ""
                         },
-                        JSONFormat.Compact
-                    )
-                }
-            )
+                        Lifecycle: {
+                            Stage: "Em Estimativa",
+                            EstimationStartedAt: _todayIso,
+                            SdmName: "",
+                            ClientRecipientName: ""
+                        },
+                        cachedSummary: {
+                            averageHours: 0,
+                            optimisticHours: 0,
+                            pessimisticHours: 0,
+                            estimatedPrice: 0,
+                            requirementsCount: 0,
+                            itemsCount: 0
+                        }
+                    },
+                    JSONFormat.Compact
+                )
+            })
         },
         Refresh(Projetos);
         ${indentLines(stripSemi(fxBuildPortfolioLive()), 8)};
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("_createdProj")), 8)};
         Set(varStatus, "Novo orçamento '" & _newCode & "' criado na tabela Projetos do Dataverse.")
     )
-);${navTail}`;
+);${resetHdr}${navTail}`;
 }
 
 function buildAppFxYaml() {
@@ -1132,10 +1406,17 @@ function buildAppFxYaml() {
         `Set(varSelectedStageFilter, "Todas as etapas");`,
         `Set(varSelectedReqId, Blank());`,
         `Set(varEditingItemRecord, Blank());`,
+        `Set(varEditingItemKey, "");`,
+        `Set(varEditingItemPrevReqId, Blank());`,
+        `Set(varDraftItemReqLabel, "");`,
         `Set(varDraftItemDesc, "");`,
         `Set(varDraftItemPlatform, "Dynamics 365 Sales");`,
         `Set(varDraftItemCat, "Desenvolvimento");`,
         `Set(varDraftItemComp, "Média");`,
+        `Set(varEstimatedDuration, "");`,
+        `Set(varBillingMilestones, "");`,
+        `ClearCollect(\n            colSavedAssignments,\n            { RequirementCode: "", ActivityName: "", ProfessionalProfile: "", HasOverride: false, HoursOverride: 0 }\n        );`,
+        `Clear(colSavedAssignments);`,
         `ClearCollect(\n            colOfficialProfiles,\n${profilesLines}\n        );`,
         `ClearCollect(\n            colPlatforms,\n${platformsLines}\n        );`,
         `ClearCollect(\n            colCategories,\n${categoriesLines}\n        );`,
@@ -1173,6 +1454,8 @@ module.exports = {
     fxBuildPortfolioLive,
     fxRecalculateMemory,
     fxLoadProjectAndRecalc,
+    fxSyncRequirementEstimatesUpsertOnly,
+    fxReloadProjectEstimates,
     fxSyncRequirementEstimates,
     fxSaveCurrentProjectToDataverse,
     fxRefreshAllFromDataverse,

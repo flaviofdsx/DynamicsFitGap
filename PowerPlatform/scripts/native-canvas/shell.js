@@ -67,9 +67,16 @@ function renderShell(screenPrefix, activeTabIndex, options = {}) {
     RGBA(90, 23, 154, 1)
 )`;
 
+    const onVisibleFx = [
+        `Reset(${screenPrefix}_txtHdrProject);`,
+        `Reset(${screenPrefix}_txtHdrClient);`,
+        `Reset(${screenPrefix}_txtHdrCode)`
+    ].concat(options.extraOnVisibleFx ? [options.extraOnVisibleFx] : []).join("\n");
+
     return `${screenName} As screen:
     Fill: =RGBA(251, 250, 253, 1)
     LoadingSpinnerColor: =RGBA(90, 23, 154, 1)
+${yamlProp("OnVisible", onVisibleFx, 4)}
 
     ${screenPrefix}_cntSidebar As groupContainer.manualLayoutContainer:
         Fill: =RGBA(18, 4, 42, 1)
@@ -173,7 +180,7 @@ ${yamlProp("Fill", stageFillFormula, 12)}
             Height: =32
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
-${yamlProp("OnSelect", fxCreateNewBudgetQuick(activeTabIndex === 0), 12)}
+${yamlProp("OnSelect", fxCreateNewBudgetQuick(activeTabIndex === 0, screenPrefix), 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
@@ -212,7 +219,7 @@ ${yamlProp("OnSelect", fxSaveCurrentProjectToDataverse(), 12)}
             Height: =32
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
-${yamlProp("OnSelect", fxRefreshAllFromDataverse(), 12)}
+${yamlProp("OnSelect", fxRefreshAllFromDataverse(screenPrefix), 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6

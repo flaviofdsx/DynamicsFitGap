@@ -13,6 +13,8 @@ const {
     fxBuildPortfolioLive,
     fxRecalculateMemory,
     fxLoadProjectAndRecalc,
+    fxSyncRequirementEstimatesUpsertOnly,
+    fxReloadProjectEstimates,
     fxSyncRequirementEstimates,
     fxRefreshAllFromDataverse
 } = require("./engineFormulas");
@@ -79,6 +81,9 @@ function buildScrPortfolio() {
         Refresh(Projetos);
         ${indentLines(stripSemi(fxBuildPortfolioLive()), 8)};
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("_newProj")), 8)};
+        Reset(s00_txtHdrProject);
+        Reset(s00_txtHdrClient);
+        Reset(s00_txtHdrCode);
         Set(varStatus, "Orçamento '" & _codeIn & " — " & _nameIn & "' criado no Dataverse.")
     )
 )`;
@@ -153,14 +158,17 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
     If(
         !IsBlank(varCurrentProject) && varCurrentProject.Projeto = _delId,
-        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos)")), 8)}
+        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos)")), 8)};
+        Reset(s00_txtHdrProject);
+        Reset(s00_txtHdrClient);
+        Reset(s00_txtHdrCode)
     );
     Set(varStatus, "Orçamento '" & _delName & "' e registros filhos removidos em cascata do Dataverse.")
 )`;
 
     const bodyYaml = `    s00_btnSyncEngine As button:
         Height: =28
-${yamlProp("OnSelect", fxRefreshAllFromDataverse(), 8)}
+${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
         Text: ="SyncEngine"
         Visible: =false
         Width: =80
@@ -1214,6 +1222,8 @@ function buildScrFitGap() {
         });
         Refresh(Requisitos);
         ClearCollect(colProjReqs, Filter(Requisitos, Projeto.Projeto = varCurrentProject.Projeto));
+        Set(varDraftItemReqLabel, _codeIn & " — " & _titleIn);
+        Reset(s02_ddReq);
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         Reset(s02_txtReqCode);
         Reset(s02_txtReqTitle);
@@ -1244,6 +1254,7 @@ function buildScrFitGap() {
     With(
         {
             _targetReq: LookUp(Requisitos, Requisito = s02_ddReq.Selected.ReqId),
+            _prevReqId: varEditingItemPrevReqId,
             _descClean: If(
                 IsBlank(Trim(s02_txtItemDesc.Text)),
                 s02_ddCat.Selected.Value & " em " & s02_ddPlatform.Selected.Value,
@@ -1279,9 +1290,33 @@ function buildScrFitGap() {
             Collect(colProjItemsRaw, Filter('FitGap Items', Requisito.Requisito = _rqRef.Requisito))
         );
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
-        ${indentLines(stripSemi(fxSyncRequirementEstimates("_targetReq")), 8)};
+        ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_targetReq")), 8)};
+        If(
+            !IsBlank(_prevReqId) && _prevReqId <> _targetReq.Requisito,
+            With(
+                {
+                    _prevReq: LookUp(Requisitos, Requisito = _prevReqId)
+                },
+                If(
+                    !IsBlank(_prevReq),
+                    If(
+                        CountRows(Filter(colProjItems, ReqId = _prevReqId)) = 0,
+                        ForAll(
+                            Filter('Estimativas de Atividade', Requisito.Requisito = _prevReqId) As _oldEst,
+                            RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _oldEst.'Estimativa de Atividade')
+                        );
+                        RemoveIf('Estimativas de Atividade', Requisito.Requisito = _prevReqId),
+                        ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_prevReq")), 24)}
+                    )
+                )
+            )
+        );
+        Refresh('Estimativas de Atividade');
+        ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)};
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         Set(varEditingItemRecord, Blank());
+        Set(varEditingItemKey, "");
+        Set(varEditingItemPrevReqId, Blank());
         Set(varDraftItemDesc, "");
         Reset(s02_txtItemDesc);
         Set(varStatus, "Item Fit-Gap gravado e Estimativas de Atividade atualizadas para " & Coalesce(_targetReq.'Código RQ', "RQ") & ".")
@@ -1289,7 +1324,13 @@ function buildScrFitGap() {
 )`;
 
     const clearItemEditFx = `Set(varEditingItemRecord, Blank());
+Set(varEditingItemKey, "");
+Set(varEditingItemPrevReqId, Blank());
 Set(varDraftItemDesc, "");
+Reset(s02_ddReq);
+Reset(s02_ddPlatform);
+Reset(s02_ddCat);
+Reset(s02_ddComp);
 Reset(s02_txtItemDesc);
 Set(varStatus, "Formulário de item Fit-Gap limpo para novo lançamento.")`;
 
@@ -1306,10 +1347,25 @@ Set(varStatus, "Formulário de item Fit-Gap limpo para novo lançamento.")`;
     RemoveIf('FitGap Items', Requisito.Requisito = _delRqId);
     Remove(Requisitos, LookUp(Requisitos, Requisito = _delRqId));
     If(varSelectedReqId = _delRqId, Set(varSelectedReqId, Blank()));
+    If(
+        varEditingItemPrevReqId = _delRqId,
+        Set(varEditingItemRecord, Blank());
+        Set(varEditingItemKey, "");
+        Set(varEditingItemPrevReqId, Blank())
+    );
     Refresh(Requisitos);
     Refresh('FitGap Items');
     Refresh('Estimativas de Atividade');
     ClearCollect(colProjReqs, Filter(Requisitos, Projeto.Projeto = varCurrentProject.Projeto));
+    Set(
+        varDraftItemReqLabel,
+        If(
+            CountRows(colProjReqs) > 0,
+            Coalesce(First(colProjReqs).'Código RQ', "RQ-01") & " — " & Coalesce(First(colProjReqs).Título, ""),
+            ""
+        )
+    );
+    Reset(s02_ddReq);
     Clear(colProjItemsRaw);
     ForAll(
         colProjReqs As _rqAfterDel,
@@ -1325,19 +1381,35 @@ Set(varStatus, "Formulário de item Fit-Gap limpo para novo lançamento.")`;
 )`;
 
     const editItemSelectFx = `Set(varEditingItemRecord, ThisItem.ItemRecord);
+Set(varEditingItemKey, ThisItem.RowKey);
+Set(varEditingItemPrevReqId, ThisItem.ReqId);
+Set(varDraftItemReqLabel, ThisItem.ReqCode & " — " & ThisItem.ReqTitle);
 Set(varDraftItemDesc, ThisItem.Description);
 Set(varDraftItemPlatform, ThisItem.Platform);
 Set(varDraftItemCat, ThisItem.Category);
 Set(varDraftItemComp, ThisItem.Complexity);
 Set(varSelectedReqId, ThisItem.ReqId);
+Reset(s02_ddReq);
+Reset(s02_ddPlatform);
+Reset(s02_ddCat);
+Reset(s02_ddComp);
+Reset(s02_txtItemDesc);
 Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
 
     const deleteItemFx = `With(
     {
         _itemReqRec: LookUp(Requisitos, Requisito = ThisItem.ReqId),
-        _itemReqCode: ThisItem.ReqCode
+        _itemReqId: ThisItem.ReqId,
+        _itemReqCode: ThisItem.ReqCode,
+        _deletedRowKey: ThisItem.RowKey
     },
     Remove('FitGap Items', ThisItem.ItemRecord);
+    If(
+        varEditingItemKey = _deletedRowKey,
+        Set(varEditingItemRecord, Blank());
+        Set(varEditingItemKey, "");
+        Set(varEditingItemPrevReqId, Blank())
+    );
     Refresh('FitGap Items');
     Clear(colProjItemsRaw);
     ForAll(
@@ -1347,7 +1419,17 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     If(
         !IsBlank(_itemReqRec),
-        ${indentLines(stripSemi(fxSyncRequirementEstimates("_itemReqRec")), 8)}
+        If(
+            CountRows(Filter(colProjItems, ReqId = _itemReqId)) = 0,
+            ForAll(
+                Filter('Estimativas de Atividade', Requisito.Requisito = _itemReqId) As _delZeroEst,
+                RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _delZeroEst.'Estimativa de Atividade')
+            );
+            RemoveIf('Estimativas de Atividade', Requisito.Requisito = _itemReqId);
+            Refresh('Estimativas de Atividade');
+            ${indentLines(stripSemi(fxReloadProjectEstimates()), 12)},
+            ${indentLines(stripSemi(fxSyncRequirementEstimates("_itemReqRec")), 12)}
+        )
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     Set(varStatus, "Item Fit-Gap removido e estimativas recalculadas para " & _itemReqCode & ".")
@@ -1462,6 +1544,7 @@ ${yamlProp("OnSelect", saveReqFx, 12)}
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
+            Default: =varDraftItemReqLabel
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
 ${yamlProp("Items", ddReqItemsFx, 12)}
@@ -1673,7 +1756,10 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
                 Fill: =If(varSelectedReqId = ThisItem.ReqId, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
                 FontWeight: =FontWeight.Bold
                 Height: =24
-                OnSelect: =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, Blank(), ThisItem.ReqId))
+                OnSelect: |-
+                    =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, Blank(), ThisItem.ReqId));
+                    Set(varDraftItemReqLabel, ThisItem.Code & " — " & ThisItem.Title);
+                    Reset(s02_ddReq)
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
@@ -1698,7 +1784,10 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =46
-                OnSelect: =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, Blank(), ThisItem.ReqId))
+                OnSelect: |-
+                    =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, Blank(), ThisItem.ReqId));
+                    Set(varDraftItemReqLabel, ThisItem.Code & " — " & ThisItem.Title);
+                    Reset(s02_ddReq)
                 Size: =8.5
                 Text: =ThisItem.Title
                 Width: =222
@@ -1757,7 +1846,7 @@ ${yamlProp("OnSelect", cascadeDeleteReqFx, 16)}
             Height: =394
             Items: =Filter(colProjItems, IsBlank(varSelectedReqId) || ReqId = varSelectedReqId)
             Layout: =Layout.Vertical
-            TemplateFill: =If(!IsBlank(varEditingItemRecord) && ThisItem.ItemRecord.'FitGap Item' = varEditingItemRecord.'FitGap Item' && ThisItem.ReqId = varSelectedReqId, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(!IsBlank(varEditingItemKey) && ThisItem.RowKey = varEditingItemKey, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =80
             Width: =762
@@ -1862,7 +1951,17 @@ ${yamlProp("OnSelect", deleteItemFx, 16)}
                 X: =728
                 Y: =28`;
 
-    return renderShell("s02", 2, { screenName: "ScrFitGap", bodyYaml });
+    return renderShell("s02", 2, {
+        screenName: "ScrFitGap",
+        bodyYaml,
+        extraOnVisibleFx: [
+            "Reset(s02_ddReq);",
+            "Reset(s02_ddPlatform);",
+            "Reset(s02_ddCat);",
+            "Reset(s02_ddComp);",
+            "Reset(s02_txtItemDesc)"
+        ].join("\n")
+    });
 }
 
 module.exports = {

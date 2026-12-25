@@ -646,4 +646,100 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     });
 });
 
+test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesproposta round-trip, unrounded intermediate hours, header OnVisible resets, and ScrFitGap edit invariants", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const engineFormulasSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"),
+        "utf8"
+    );
+
+    // 1. Never use Coalesce(Value( on UntypedObject fields (Value(Blank()) = 0 in Power Fx!)
+    assert.ok(
+        !/Coalesce\(\s*Value\(/.test(appFx) && !/Coalesce\(\s*Value\(/.test(engineFormulasSrc),
+        "Must never use Coalesce(Value(...) on ParseJSON UntypedObject fields; test !IsBlank(...) before Value(...)"
+    );
+    assert.ok(
+        appFx.includes("!IsBlank(_cfg.CachedSummary.AverageHours)") &&
+        appFx.includes("!IsBlank(_cfg.cachedSummary.averageHours)"),
+        "App.fx.yaml must check !IsBlank before Value() for CachedSummary/cachedSummary"
+    );
+    assert.ok(
+        appFx.includes("!IsBlank(_cfg.ValidityDays)") &&
+        appFx.includes("!IsBlank(_cfg.validityDays)") &&
+        appFx.includes("!IsBlank(_cfg.ProposalDetails.validityDays)"),
+        "App.fx.yaml must check !IsBlank before Value() for all ValidityDays/validityDays paths"
+    );
+
+    // 2. Lossless round-trip of estimatedDuration, billingMilestones, assignments, and custom project profiles
+    assert.ok(appFx.includes("colMasterProfiles"), "App.fx.yaml must maintain colMasterProfiles and overlay project profiles");
+    assert.ok(appFx.includes("varEstimatedDuration") && appFx.includes("varBillingMilestones"), "App.fx.yaml must load varEstimatedDuration and varBillingMilestones");
+    assert.ok(appFx.includes("colSavedAssignments"), "App.fx.yaml must load colSavedAssignments from ActivityAssignments/assignments");
+    assert.ok(
+        scrOverview.includes("estimatedDuration:") &&
+        scrOverview.includes("EstimatedDuration:") &&
+        scrOverview.includes("billingMilestones:") &&
+        scrOverview.includes("BillingMilestones:") &&
+        scrOverview.includes("assignments:") &&
+        scrOverview.includes("ActivityAssignments:") &&
+        scrOverview.includes("ProfessionalProfiles:"),
+        "Recalcular & Salvar Dataverse must serialize estimatedDuration, billingMilestones, assignments/ActivityAssignments, and profiles/ProfessionalProfiles"
+    );
+    // Custom project profile rate must take precedence over global Dataverse profile rate in _resolvedRate
+    const resolvedRateMatch = appFx.match(/_resolvedRate:\s*If\(([\s\S]*?_act\.DefaultRate\s*)\)/);
+    assert.ok(resolvedRateMatch, "_resolvedRate block must exist in App.fx.yaml");
+    const profLookupPos = resolvedRateMatch[1].indexOf("_profLookup.Rate");
+    const dvProfSalePos = resolvedRateMatch[1].indexOf("_dvProfSale");
+    assert.ok(
+        profLookupPos >= 0 && dvProfSalePos > profLookupPos,
+        "_resolvedRate must prioritize colEffectiveProfiles (_profLookup.Rate) ahead of _dvProfSale"
+    );
+
+    // 3. Unrounded intermediate hours in colProjItems, colReqDirectSummary, and colCalcMatrix
+    const calcMatrixBlock = engineFormulasSrc.match(/ForAll\(\s*colReqDirectSummary As _rqSum,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
+    assert.ok(calcMatrixBlock, "colCalcMatrix block must exist in engineFormulas.js");
+    assert.ok(
+        !/Round\(/.test(calcMatrixBlock[1]),
+        "colCalcMatrix must keep exact unrounded _rawO/_rawP/_rawM and OptHours/AvgHours/PessHours"
+    );
+
+    // 4. Every screen resets shared header inputs on OnVisible
+    const expectedScreens = [
+        "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
+        "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch"
+    ];
+    for (let i = 0; i < expectedScreens.length; i++) {
+        const fx = fs.readFileSync(path.join(srcDir, `${expectedScreens[i]}.fx.yaml`), "utf8");
+        const p = `s0${i}_`;
+        assert.ok(fx.includes("OnVisible:"), `${expectedScreens[i]}.fx.yaml must define OnVisible`);
+        assert.ok(
+            fx.includes(`Reset(${p}txtHdrProject)`) &&
+            fx.includes(`Reset(${p}txtHdrClient)`) &&
+            fx.includes(`Reset(${p}txtHdrCode)`),
+            `${expectedScreens[i]}.fx.yaml OnVisible must reset ${p}txtHdrProject, ${p}txtHdrClient, and ${p}txtHdrCode`
+        );
+    }
+
+    // 5. ScrFitGap s02_ddReq Default + Reset(...) on edit/clear + previous RQ sync + RowKey highlight
+    const ddReqBlock = scrFitGap.match(/s02_ddReq As dropdown:([\s\S]*?)s02_lblItemPlatCap As label:/);
+    assert.ok(ddReqBlock && ddReqBlock[1].includes("Default: =varDraftItemReqLabel"), "s02_ddReq must bind Default: =varDraftItemReqLabel");
+    for (const resetCtrl of [
+        "Reset(s02_ddReq)",
+        "Reset(s02_ddPlatform)",
+        "Reset(s02_ddCat)",
+        "Reset(s02_ddComp)",
+        "Reset(s02_txtItemDesc)"
+    ]) {
+        assert.ok(scrFitGap.includes(resetCtrl), `ScrFitGap must call ${resetCtrl} when selecting/clearing item edits`);
+    }
+    assert.ok(scrFitGap.includes("varEditingItemPrevReqId"), "ScrFitGap must track varEditingItemPrevReqId and sync previous RQ when item moves RQ");
+    assert.ok(
+        scrFitGap.includes("ThisItem.RowKey = varEditingItemKey"),
+        "s02_galItems.TemplateFill must highlight using deterministic RowKey = varEditingItemKey"
+    );
+});
+
+
 

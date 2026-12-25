@@ -4,7 +4,104 @@ ScrSchedule As screen:
     OnVisible: |-
         =Reset(s06_txtHdrProject);
         Reset(s06_txtHdrClient);
-        Reset(s06_txtHdrCode)
+        Reset(s06_txtHdrCode);
+        Reset(s06_dpStartDate);
+        Reset(s06_ddReqFilter);
+        Reset(s06_ddProfileFilter);
+        Set(
+            varScheduleStartDate,
+            If(
+                !IsBlank(varCurrentProject) && !IsBlank(varCurrentProject.'Data de início'),
+                Date(
+                    Year(varCurrentProject.'Data de início'),
+                    Month(varCurrentProject.'Data de início'),
+                    Day(varCurrentProject.'Data de início')
+                ),
+                Today()
+            )
+        );
+        Clear(colProjScheduleRaw);
+        ForAll(
+            colProjEstimates As _estSched,
+            Collect(
+                colProjScheduleRaw,
+                Filter(
+                    'Item de Cronogramas',
+                    'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade' &&
+                    StartsWith('Identificador da Linha', "FITGAP|")
+                )
+            )
+        );
+        ClearCollect(
+            colProjSchedule,
+            SortByColumns(
+                ForAll(
+                    colProjScheduleRaw As _sr,
+                    With(
+                        {
+                            _estMatch: LookUp(
+                                colProjEstimates,
+                                'Estimativa de Atividade' = _sr.'Estimativa de Atividade'.'Estimativa de Atividade'
+                            )
+                        },
+                        With(
+                            {
+                                _rqMatch: If(
+                                    !IsBlank(_estMatch),
+                                    LookUp(colProjReqs, Requisito = _estMatch.Requisito.Requisito),
+                                    Blank()
+                                ),
+                                _rawS: Coalesce(_sr.'Data de Início', varScheduleStartDate),
+                                _rawE: Coalesce(_sr.'Data de Término', _sr.'Data de Início', varScheduleStartDate)
+                            },
+                            With(
+                                {
+                                    _sDate: Date(Year(_rawS), Month(_rawS), Day(_rawS)),
+                                    _eDateRaw: Date(Year(_rawE), Month(_rawE), Day(_rawE))
+                                },
+                                {
+                                    ScheduleId: Text(_sr.'Item de Cronograma'),
+                                    LineIdentifier: Coalesce(_sr.'Identificador da Linha', ""),
+                                    ReqCode: Coalesce(_estMatch.'Código RQ', _rqMatch.'Código RQ', "RQ-01"),
+                                    ReqTitle: Coalesce(_rqMatch.Título, ""),
+                                    ReqOrder: Coalesce(_rqMatch.Ordem, 1),
+                                    ActivityOrder: Coalesce(_sr.Ordem, _estMatch.Ordem, 1),
+                                    ActivityName: Coalesce(_estMatch.'Nome da atividade', "Atividade"),
+                                    ProfileName: Coalesce(_estMatch.'Perfil Profissional'.'Nome do perfil', "Senior AD04"),
+                                    Hours: If(
+                                        !IsBlank(_sr.'Esforço (Horas)'),
+                                        Value(_sr.'Esforço (Horas)'),
+                                        !IsBlank(_estMatch.'Horas ajustadas'),
+                                        Value(_estMatch.'Horas ajustadas'),
+                                        !IsBlank(_estMatch.'Esforço provável (h)'),
+                                        Value(_estMatch.'Esforço provável (h)'),
+                                        0
+                                    ),
+                                    ParallelGroup: Coalesce(_sr.'Grupo de Paralelismo', 1),
+                                    StartDate: _sDate,
+                                    EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                }
+                            )
+                        )
+                    )
+                ),
+                "StartDate",
+                SortOrder.Ascending,
+                "ReqOrder",
+                SortOrder.Ascending,
+                "ActivityOrder",
+                SortOrder.Ascending
+            )
+        );
+        If(
+            CountRows(colProjSchedule) > 0,
+            Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+            Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+            Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+            Set(varSchedMinDate, varScheduleStartDate);
+            Set(varSchedMaxDate, varScheduleStartDate);
+            Set(varSchedSpanDays, 1)
+        )
 
     s06_cntSidebar As groupContainer.manualLayoutContainer:
         Fill: =RGBA(18, 4, 42, 1)
@@ -414,6 +511,76 @@ ScrSchedule As screen:
                                                 ),
                                                 "-"
                                             ),
+                                            ClientRecipientRole: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.ClientRecipientRole),
+                                                    Text(_cfg.Lifecycle.clientRecipientRole),
+                                                    Text(_cfg.lifecycle.ClientRecipientRole),
+                                                    Text(_cfg.lifecycle.clientRecipientRole),
+                                                    ""
+                                                ),
+                                                ""
+                                            ),
+                                            ClientRecipientEmail: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.ClientRecipientEmail),
+                                                    Text(_cfg.Lifecycle.clientRecipientEmail),
+                                                    Text(_cfg.lifecycle.ClientRecipientEmail),
+                                                    Text(_cfg.lifecycle.clientRecipientEmail),
+                                                    ""
+                                                ),
+                                                ""
+                                            ),
+                                            EstimationStartedAt: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.EstimationStartedAt),
+                                                    Text(_cfg.Lifecycle.estimationStartedAt),
+                                                    Text(_cfg.lifecycle.EstimationStartedAt),
+                                                    Text(_cfg.lifecycle.estimationStartedAt),
+                                                    If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                                ),
+                                                ""
+                                            ),
+                                            SentToSdmAt: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.SentToSdmAt),
+                                                    Text(_cfg.Lifecycle.sentToSdmAt),
+                                                    Text(_cfg.lifecycle.SentToSdmAt),
+                                                    Text(_cfg.lifecycle.sentToSdmAt),
+                                                    ""
+                                                ),
+                                                ""
+                                            ),
+                                            SentToClientAt: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.SentToClientAt),
+                                                    Text(_cfg.Lifecycle.sentToClientAt),
+                                                    Text(_cfg.lifecycle.SentToClientAt),
+                                                    Text(_cfg.lifecycle.sentToClientAt),
+                                                    ""
+                                                ),
+                                                ""
+                                            ),
+                                            DecisionAt: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.DecisionAt),
+                                                    Text(_cfg.Lifecycle.decisionAt),
+                                                    Text(_cfg.lifecycle.DecisionAt),
+                                                    Text(_cfg.lifecycle.decisionAt),
+                                                    ""
+                                                ),
+                                                ""
+                                            ),
+                                            DecisionNotes: IfError(
+                                                Coalesce(
+                                                    Text(_cfg.Lifecycle.DecisionNotes),
+                                                    Text(_cfg.Lifecycle.decisionNotes),
+                                                    Text(_cfg.lifecycle.DecisionNotes),
+                                                    Text(_cfg.lifecycle.decisionNotes),
+                                                    ""
+                                                ),
+                                                ""
+                                            ),
                                             MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
                                             SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
                                             TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
@@ -443,8 +610,50 @@ ScrSchedule As screen:
                                 )
                             )
                         );
+                        With(
+                            {
+                                _totPortCnt: CountRows(colPortfolioLive),
+                                _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                            },
+                            ClearCollect(
+                                colFunnelStages,
+                                ForAll(
+                                    Table(
+                                        { StageOrder: 1, Stage: "Em Estimativa" },
+                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 4, Stage: "Go" },
+                                        { StageOrder: 5, Stage: "No-Go" }
+                                    ) As _fs,
+                                    With(
+                                        {
+                                            _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                            _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                            _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                        },
+                                        {
+                                            StageOrder: _fs.StageOrder,
+                                            Stage: _fs.Stage,
+                                            StageCount: _stCnt,
+                                            StageHours: _stHrs,
+                                            StageValue: _stVal,
+                                            SharePct: If(
+                                                _totPortVal > 0,
+                                                Round((_stVal / _totPortVal) * 100, 1),
+                                                _totPortCnt > 0,
+                                                Round((_stCnt / _totPortCnt) * 100, 1),
+                                                0
+                                            )
+                                        }
+                                    )
+                                )
+                            );
+                            Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
+                        );
                                 Set(varCurrentProject, _createdProj);
                         Set(varTeamReqFilter, "Todos os requisitos");
+                        Set(varSchedReqFilter, "Todos os requisitos");
+                        Set(varSchedProfileFilter, "Todos os perfis");
                         Set(varSelectedReqId, Blank());
                         Set(varEditingItemRecord, Blank());
                         Set(varEditingItemKey, "");
@@ -516,6 +725,7 @@ ScrSchedule As screen:
                                             "Em Estimativa"
                                         )
                                     );
+                                    Set(varLcStage, varStage);
                                     Set(
                                         varSdmName,
                                         IfError(
@@ -594,6 +804,7 @@ ScrSchedule As screen:
                                             ""
                                         )
                                     );
+                                    Set(varLcSentSdmAt, varSentSdmDate);
                                     Set(
                                         varSentClientDate,
                                         IfError(
@@ -607,6 +818,7 @@ ScrSchedule As screen:
                                             ""
                                         )
                                     );
+                                    Set(varLcSentClientAt, varSentClientDate);
                                     Set(
                                         varDecisionDate,
                                         IfError(
@@ -620,6 +832,7 @@ ScrSchedule As screen:
                                             ""
                                         )
                                     );
+                                    Set(varLcDecisionAt, varDecisionDate);
                                     Set(
                                         varDecisionNotes,
                                         IfError(
@@ -992,13 +1205,99 @@ ScrSchedule As screen:
                                 colProjHolidays,
                                 Filter(Feriados, IsBlank('Projeto (vazio = global)') || 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto)
                             );
-                            Clear(colProjSchedule);
+                            Set(
+                                varScheduleStartDate,
+                                If(
+                                    !IsBlank(varCurrentProject) && !IsBlank(varCurrentProject.'Data de início'),
+                                    Date(
+                                        Year(varCurrentProject.'Data de início'),
+                                        Month(varCurrentProject.'Data de início'),
+                                        Day(varCurrentProject.'Data de início')
+                                    ),
+                                    Today()
+                                )
+                            );
+                            Clear(colProjScheduleRaw);
                             ForAll(
                                 colProjEstimates As _estSched,
                                 Collect(
-                                    colProjSchedule,
-                                    Filter('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade')
+                                    colProjScheduleRaw,
+                                    Filter(
+                                        'Item de Cronogramas',
+                                        'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade' &&
+                                        StartsWith('Identificador da Linha', "FITGAP|")
+                                    )
                                 )
+                            );
+                            ClearCollect(
+                                colProjSchedule,
+                                SortByColumns(
+                                    ForAll(
+                                        colProjScheduleRaw As _sr,
+                                        With(
+                                            {
+                                                _estMatch: LookUp(
+                                                    colProjEstimates,
+                                                    'Estimativa de Atividade' = _sr.'Estimativa de Atividade'.'Estimativa de Atividade'
+                                                )
+                                            },
+                                            With(
+                                                {
+                                                    _rqMatch: If(
+                                                        !IsBlank(_estMatch),
+                                                        LookUp(colProjReqs, Requisito = _estMatch.Requisito.Requisito),
+                                                        Blank()
+                                                    ),
+                                                    _rawS: Coalesce(_sr.'Data de Início', varScheduleStartDate),
+                                                    _rawE: Coalesce(_sr.'Data de Término', _sr.'Data de Início', varScheduleStartDate)
+                                                },
+                                                With(
+                                                    {
+                                                        _sDate: Date(Year(_rawS), Month(_rawS), Day(_rawS)),
+                                                        _eDateRaw: Date(Year(_rawE), Month(_rawE), Day(_rawE))
+                                                    },
+                                                    {
+                                                        ScheduleId: Text(_sr.'Item de Cronograma'),
+                                                        LineIdentifier: Coalesce(_sr.'Identificador da Linha', ""),
+                                                        ReqCode: Coalesce(_estMatch.'Código RQ', _rqMatch.'Código RQ', "RQ-01"),
+                                                        ReqTitle: Coalesce(_rqMatch.Título, ""),
+                                                        ReqOrder: Coalesce(_rqMatch.Ordem, 1),
+                                                        ActivityOrder: Coalesce(_sr.Ordem, _estMatch.Ordem, 1),
+                                                        ActivityName: Coalesce(_estMatch.'Nome da atividade', "Atividade"),
+                                                        ProfileName: Coalesce(_estMatch.'Perfil Profissional'.'Nome do perfil', "Senior AD04"),
+                                                        Hours: If(
+                                                            !IsBlank(_sr.'Esforço (Horas)'),
+                                                            Value(_sr.'Esforço (Horas)'),
+                                                            !IsBlank(_estMatch.'Horas ajustadas'),
+                                                            Value(_estMatch.'Horas ajustadas'),
+                                                            !IsBlank(_estMatch.'Esforço provável (h)'),
+                                                            Value(_estMatch.'Esforço provável (h)'),
+                                                            0
+                                                        ),
+                                                        ParallelGroup: Coalesce(_sr.'Grupo de Paralelismo', 1),
+                                                        StartDate: _sDate,
+                                                        EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    ),
+                                    "StartDate",
+                                    SortOrder.Ascending,
+                                    "ReqOrder",
+                                    SortOrder.Ascending,
+                                    "ActivityOrder",
+                                    SortOrder.Ascending
+                                )
+                            );
+                            If(
+                                CountRows(colProjSchedule) > 0,
+                                Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+                                Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+                                Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+                                Set(varSchedMinDate, varScheduleStartDate);
+                                Set(varSchedMaxDate, varScheduleStartDate);
+                                Set(varSchedSpanDays, 1)
                             );
                             ClearCollect(
                                 colProjItems,
@@ -1305,6 +1604,13 @@ ScrSchedule As screen:
                                         Stage: Coalesce(varStage, "Em Estimativa"),
                                         SdmName: If(IsBlank(Trim(varSdmName)), "-", Trim(varSdmName)),
                                         ClientRecipientName: If(IsBlank(Trim(varClientRecipientName)), "-", Trim(varClientRecipientName)),
+                                        ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                                        ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                                        EstimationStartedAt: Coalesce(varEstStartDate, ""),
+                                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                                        DecisionAt: Coalesce(varDecisionDate, ""),
+                                        DecisionNotes: Coalesce(varDecisionNotes, ""),
                                         MarginPct: Round(varMarginPct, 2),
                                         SafetyPct: Round(varSafetyPct, 2),
                                         TaxPct: Round(varTaxPct, 4),
@@ -1313,6 +1619,46 @@ ScrSchedule As screen:
                                         EstimatedPrice: Round(varAvgEstimatedPrice, 2)
                                     }
                                 )
+                            );
+                            With(
+                                {
+                                    _totPortCnt: CountRows(colPortfolioLive),
+                                    _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                                },
+                                ClearCollect(
+                                    colFunnelStages,
+                                    ForAll(
+                                        Table(
+                                            { StageOrder: 1, Stage: "Em Estimativa" },
+                                            { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                            { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                            { StageOrder: 4, Stage: "Go" },
+                                            { StageOrder: 5, Stage: "No-Go" }
+                                        ) As _fs,
+                                        With(
+                                            {
+                                                _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                                _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                                _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                            },
+                                            {
+                                                StageOrder: _fs.StageOrder,
+                                                Stage: _fs.Stage,
+                                                StageCount: _stCnt,
+                                                StageHours: _stHrs,
+                                                StageValue: _stVal,
+                                                SharePct: If(
+                                                    _totPortVal > 0,
+                                                    Round((_stVal / _totPortVal) * 100, 1),
+                                                    _totPortCnt > 0,
+                                                    Round((_stCnt / _totPortCnt) * 100, 1),
+                                                    0
+                                                )
+                                            }
+                                        )
+                                    )
+                                );
+                                Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                             ),
                             Set(varProjName, "Novo Orçamento");
                             Set(varClientName, "");
@@ -1324,6 +1670,19 @@ ScrSchedule As screen:
                             Set(varValidityDays, 30);
                             Set(varWorkHoursDay, 8);
                             Set(varStage, "Em Estimativa");
+                            Set(varLcStage, "Em Estimativa");
+                            Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+                            Set(varSdmName, "");
+                            Set(varSentSdmDate, "");
+                            Set(varLcSentSdmAt, "");
+                            Set(varClientRecipientName, "");
+                            Set(varClientRecipientRole, "");
+                            Set(varClientRecipientEmail, "");
+                            Set(varSentClientDate, "");
+                            Set(varLcSentClientAt, "");
+                            Set(varDecisionDate, "");
+                            Set(varLcDecisionAt, "");
+                            Set(varDecisionNotes, "");
                             Set(varObjective, "");
                             Set(varScope, "");
                             Set(varOutOfScope, "");
@@ -1342,11 +1701,16 @@ ScrSchedule As screen:
                                 { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
                             );
                             Set(varDraftItemReqLabel, "");
+                            Set(varScheduleStartDate, Today());
+                            Set(varSchedMinDate, Today());
+                            Set(varSchedMaxDate, Today());
+                            Set(varSchedSpanDays, 1);
                             Clear(colProjReqs);
                             Clear(colProjItemsRaw);
                             Clear(colProjItems);
                             Clear(colProjEstimates);
                             Clear(colProjHolidays);
+                            Clear(colProjScheduleRaw);
                             Clear(colProjSchedule);
                             Clear(colReqDirectSummary);
                             Clear(colCalcMatrix);
@@ -1358,6 +1722,9 @@ ScrSchedule As screen:
                 Reset(s06_txtHdrProject);
                 Reset(s06_txtHdrClient);
                 Reset(s06_txtHdrCode);
+                Reset(s06_dpStartDate);
+                Reset(s06_ddReqFilter);
+                Reset(s06_ddProfileFilter);
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
@@ -1684,6 +2051,13 @@ ScrSchedule As screen:
                                 Stage: Coalesce(varStage, "Em Estimativa"),
                                 SdmName: If(IsBlank(Trim(varSdmName)), "-", Trim(varSdmName)),
                                 ClientRecipientName: If(IsBlank(Trim(varClientRecipientName)), "-", Trim(varClientRecipientName)),
+                                ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                                ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                                EstimationStartedAt: Coalesce(varEstStartDate, ""),
+                                SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                SentToClientAt: Coalesce(varSentClientDate, ""),
+                                DecisionAt: Coalesce(varDecisionDate, ""),
+                                DecisionNotes: Coalesce(varDecisionNotes, ""),
                                 MarginPct: Round(varMarginPct, 2),
                                 SafetyPct: Round(varSafetyPct, 2),
                                 TaxPct: Round(varTaxPct, 4),
@@ -1692,6 +2066,46 @@ ScrSchedule As screen:
                                 EstimatedPrice: Round(varAvgEstimatedPrice, 2)
                             }
                         )
+                    );
+                    With(
+                        {
+                            _totPortCnt: CountRows(colPortfolioLive),
+                            _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                        },
+                        ClearCollect(
+                            colFunnelStages,
+                            ForAll(
+                                Table(
+                                    { StageOrder: 1, Stage: "Em Estimativa" },
+                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 4, Stage: "Go" },
+                                    { StageOrder: 5, Stage: "No-Go" }
+                                ) As _fs,
+                                With(
+                                    {
+                                        _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                        _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                        _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                    },
+                                    {
+                                        StageOrder: _fs.StageOrder,
+                                        Stage: _fs.Stage,
+                                        StageCount: _stCnt,
+                                        StageHours: _stHrs,
+                                        StageValue: _stVal,
+                                        SharePct: If(
+                                            _totPortVal > 0,
+                                            Round((_stVal / _totPortVal) * 100, 1),
+                                            _totPortCnt > 0,
+                                            Round((_stCnt / _totPortCnt) * 100, 1),
+                                            0
+                                        )
+                                    }
+                                )
+                            )
+                        );
+                        Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
                     With(
                         {
@@ -1996,6 +2410,76 @@ ScrSchedule As screen:
                                             ),
                                             "-"
                                         ),
+                                        ClientRecipientRole: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.ClientRecipientRole),
+                                                Text(_cfg.Lifecycle.clientRecipientRole),
+                                                Text(_cfg.lifecycle.ClientRecipientRole),
+                                                Text(_cfg.lifecycle.clientRecipientRole),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        ClientRecipientEmail: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.ClientRecipientEmail),
+                                                Text(_cfg.Lifecycle.clientRecipientEmail),
+                                                Text(_cfg.lifecycle.ClientRecipientEmail),
+                                                Text(_cfg.lifecycle.clientRecipientEmail),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        EstimationStartedAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.EstimationStartedAt),
+                                                Text(_cfg.Lifecycle.estimationStartedAt),
+                                                Text(_cfg.lifecycle.EstimationStartedAt),
+                                                Text(_cfg.lifecycle.estimationStartedAt),
+                                                If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                            ),
+                                            ""
+                                        ),
+                                        SentToSdmAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.SentToSdmAt),
+                                                Text(_cfg.Lifecycle.sentToSdmAt),
+                                                Text(_cfg.lifecycle.SentToSdmAt),
+                                                Text(_cfg.lifecycle.sentToSdmAt),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        SentToClientAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.SentToClientAt),
+                                                Text(_cfg.Lifecycle.sentToClientAt),
+                                                Text(_cfg.lifecycle.SentToClientAt),
+                                                Text(_cfg.lifecycle.sentToClientAt),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        DecisionAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.DecisionAt),
+                                                Text(_cfg.Lifecycle.decisionAt),
+                                                Text(_cfg.lifecycle.DecisionAt),
+                                                Text(_cfg.lifecycle.decisionAt),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        DecisionNotes: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.DecisionNotes),
+                                                Text(_cfg.Lifecycle.decisionNotes),
+                                                Text(_cfg.lifecycle.DecisionNotes),
+                                                Text(_cfg.lifecycle.decisionNotes),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
                                         MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
                                         SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
                                         TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
@@ -2024,6 +2508,46 @@ ScrSchedule As screen:
                                 )
                             )
                         )
+                    );
+                    With(
+                        {
+                            _totPortCnt: CountRows(colPortfolioLive),
+                            _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                        },
+                        ClearCollect(
+                            colFunnelStages,
+                            ForAll(
+                                Table(
+                                    { StageOrder: 1, Stage: "Em Estimativa" },
+                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 4, Stage: "Go" },
+                                    { StageOrder: 5, Stage: "No-Go" }
+                                ) As _fs,
+                                With(
+                                    {
+                                        _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                        _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                        _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                    },
+                                    {
+                                        StageOrder: _fs.StageOrder,
+                                        Stage: _fs.Stage,
+                                        StageCount: _stCnt,
+                                        StageHours: _stHrs,
+                                        StageValue: _stVal,
+                                        SharePct: If(
+                                            _totPortVal > 0,
+                                            Round((_stVal / _totPortVal) * 100, 1),
+                                            _totPortCnt > 0,
+                                            Round((_stCnt / _totPortCnt) * 100, 1),
+                                            0
+                                        )
+                                    }
+                                )
+                            )
+                        );
+                        Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
                         ClearCollect(
                         colProjItems,
@@ -2330,6 +2854,13 @@ ScrSchedule As screen:
                                 Stage: Coalesce(varStage, "Em Estimativa"),
                                 SdmName: If(IsBlank(Trim(varSdmName)), "-", Trim(varSdmName)),
                                 ClientRecipientName: If(IsBlank(Trim(varClientRecipientName)), "-", Trim(varClientRecipientName)),
+                                ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                                ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                                EstimationStartedAt: Coalesce(varEstStartDate, ""),
+                                SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                SentToClientAt: Coalesce(varSentClientDate, ""),
+                                DecisionAt: Coalesce(varDecisionDate, ""),
+                                DecisionNotes: Coalesce(varDecisionNotes, ""),
                                 MarginPct: Round(varMarginPct, 2),
                                 SafetyPct: Round(varSafetyPct, 2),
                                 TaxPct: Round(varTaxPct, 4),
@@ -2338,6 +2869,46 @@ ScrSchedule As screen:
                                 EstimatedPrice: Round(varAvgEstimatedPrice, 2)
                             }
                         )
+                    );
+                    With(
+                        {
+                            _totPortCnt: CountRows(colPortfolioLive),
+                            _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                        },
+                        ClearCollect(
+                            colFunnelStages,
+                            ForAll(
+                                Table(
+                                    { StageOrder: 1, Stage: "Em Estimativa" },
+                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 4, Stage: "Go" },
+                                    { StageOrder: 5, Stage: "No-Go" }
+                                ) As _fs,
+                                With(
+                                    {
+                                        _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                        _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                        _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                    },
+                                    {
+                                        StageOrder: _fs.StageOrder,
+                                        Stage: _fs.Stage,
+                                        StageCount: _stCnt,
+                                        StageHours: _stHrs,
+                                        StageValue: _stVal,
+                                        SharePct: If(
+                                            _totPortVal > 0,
+                                            Round((_stVal / _totPortVal) * 100, 1),
+                                            _totPortCnt > 0,
+                                            Round((_stCnt / _totPortCnt) * 100, 1),
+                                            0
+                                        )
+                                    }
+                                )
+                            )
+                        );
+                        Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
                     Set(varStatus, "Orçamento recalculado e gravado com sucesso no Microsoft Dataverse (" & Text(varAvgRoundedHours, "0.0") & " h).")
                 );
@@ -2438,6 +3009,7 @@ ScrSchedule As screen:
                     )
                 );
                 ClearCollect(colEffectiveProfiles, colMasterProfiles);
+                ClearCollect(colGlobalProfiles, colMasterProfiles);
                 ClearCollect(
                     colPortfolioLive,
                     ForAll(
@@ -2498,6 +3070,76 @@ ScrSchedule As screen:
                                         ),
                                         "-"
                                     ),
+                                    ClientRecipientRole: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.ClientRecipientRole),
+                                            Text(_cfg.Lifecycle.clientRecipientRole),
+                                            Text(_cfg.lifecycle.ClientRecipientRole),
+                                            Text(_cfg.lifecycle.clientRecipientRole),
+                                            ""
+                                        ),
+                                        ""
+                                    ),
+                                    ClientRecipientEmail: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.ClientRecipientEmail),
+                                            Text(_cfg.Lifecycle.clientRecipientEmail),
+                                            Text(_cfg.lifecycle.ClientRecipientEmail),
+                                            Text(_cfg.lifecycle.clientRecipientEmail),
+                                            ""
+                                        ),
+                                        ""
+                                    ),
+                                    EstimationStartedAt: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.EstimationStartedAt),
+                                            Text(_cfg.Lifecycle.estimationStartedAt),
+                                            Text(_cfg.lifecycle.EstimationStartedAt),
+                                            Text(_cfg.lifecycle.estimationStartedAt),
+                                            If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                        ),
+                                        ""
+                                    ),
+                                    SentToSdmAt: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.SentToSdmAt),
+                                            Text(_cfg.Lifecycle.sentToSdmAt),
+                                            Text(_cfg.lifecycle.SentToSdmAt),
+                                            Text(_cfg.lifecycle.sentToSdmAt),
+                                            ""
+                                        ),
+                                        ""
+                                    ),
+                                    SentToClientAt: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.SentToClientAt),
+                                            Text(_cfg.Lifecycle.sentToClientAt),
+                                            Text(_cfg.lifecycle.SentToClientAt),
+                                            Text(_cfg.lifecycle.sentToClientAt),
+                                            ""
+                                        ),
+                                        ""
+                                    ),
+                                    DecisionAt: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.DecisionAt),
+                                            Text(_cfg.Lifecycle.decisionAt),
+                                            Text(_cfg.lifecycle.DecisionAt),
+                                            Text(_cfg.lifecycle.decisionAt),
+                                            ""
+                                        ),
+                                        ""
+                                    ),
+                                    DecisionNotes: IfError(
+                                        Coalesce(
+                                            Text(_cfg.Lifecycle.DecisionNotes),
+                                            Text(_cfg.Lifecycle.decisionNotes),
+                                            Text(_cfg.lifecycle.DecisionNotes),
+                                            Text(_cfg.lifecycle.decisionNotes),
+                                            ""
+                                        ),
+                                        ""
+                                    ),
                                     MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
                                     SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
                                     TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
@@ -2527,12 +3169,54 @@ ScrSchedule As screen:
                         )
                     )
                 );
+                With(
+                    {
+                        _totPortCnt: CountRows(colPortfolioLive),
+                        _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                    },
+                    ClearCollect(
+                        colFunnelStages,
+                        ForAll(
+                            Table(
+                                { StageOrder: 1, Stage: "Em Estimativa" },
+                                { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                { StageOrder: 4, Stage: "Go" },
+                                { StageOrder: 5, Stage: "No-Go" }
+                            ) As _fs,
+                            With(
+                                {
+                                    _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                    _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                    _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                },
+                                {
+                                    StageOrder: _fs.StageOrder,
+                                    Stage: _fs.Stage,
+                                    StageCount: _stCnt,
+                                    StageHours: _stHrs,
+                                    StageValue: _stVal,
+                                    SharePct: If(
+                                        _totPortVal > 0,
+                                        Round((_stVal / _totPortVal) * 100, 1),
+                                        _totPortCnt > 0,
+                                        Round((_stCnt / _totPortCnt) * 100, 1),
+                                        0
+                                    )
+                                }
+                            )
+                        )
+                    );
+                    Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
+                );
                 If(
                     !IsBlank(varCurrentProject),
                     With(
                         { _reloadedProj: LookUp(Projetos, Projeto = varCurrentProject.Projeto) },
                                 Set(varCurrentProject, Coalesce(_reloadedProj, First(Projetos)));
                         Set(varTeamReqFilter, "Todos os requisitos");
+                        Set(varSchedReqFilter, "Todos os requisitos");
+                        Set(varSchedProfileFilter, "Todos os perfis");
                         Set(varSelectedReqId, Blank());
                         Set(varEditingItemRecord, Blank());
                         Set(varEditingItemKey, "");
@@ -2604,6 +3288,7 @@ ScrSchedule As screen:
                                             "Em Estimativa"
                                         )
                                     );
+                                    Set(varLcStage, varStage);
                                     Set(
                                         varSdmName,
                                         IfError(
@@ -2682,6 +3367,7 @@ ScrSchedule As screen:
                                             ""
                                         )
                                     );
+                                    Set(varLcSentSdmAt, varSentSdmDate);
                                     Set(
                                         varSentClientDate,
                                         IfError(
@@ -2695,6 +3381,7 @@ ScrSchedule As screen:
                                             ""
                                         )
                                     );
+                                    Set(varLcSentClientAt, varSentClientDate);
                                     Set(
                                         varDecisionDate,
                                         IfError(
@@ -2708,6 +3395,7 @@ ScrSchedule As screen:
                                             ""
                                         )
                                     );
+                                    Set(varLcDecisionAt, varDecisionDate);
                                     Set(
                                         varDecisionNotes,
                                         IfError(
@@ -3080,13 +3768,99 @@ ScrSchedule As screen:
                                 colProjHolidays,
                                 Filter(Feriados, IsBlank('Projeto (vazio = global)') || 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto)
                             );
-                            Clear(colProjSchedule);
+                            Set(
+                                varScheduleStartDate,
+                                If(
+                                    !IsBlank(varCurrentProject) && !IsBlank(varCurrentProject.'Data de início'),
+                                    Date(
+                                        Year(varCurrentProject.'Data de início'),
+                                        Month(varCurrentProject.'Data de início'),
+                                        Day(varCurrentProject.'Data de início')
+                                    ),
+                                    Today()
+                                )
+                            );
+                            Clear(colProjScheduleRaw);
                             ForAll(
                                 colProjEstimates As _estSched,
                                 Collect(
-                                    colProjSchedule,
-                                    Filter('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade')
+                                    colProjScheduleRaw,
+                                    Filter(
+                                        'Item de Cronogramas',
+                                        'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade' &&
+                                        StartsWith('Identificador da Linha', "FITGAP|")
+                                    )
                                 )
+                            );
+                            ClearCollect(
+                                colProjSchedule,
+                                SortByColumns(
+                                    ForAll(
+                                        colProjScheduleRaw As _sr,
+                                        With(
+                                            {
+                                                _estMatch: LookUp(
+                                                    colProjEstimates,
+                                                    'Estimativa de Atividade' = _sr.'Estimativa de Atividade'.'Estimativa de Atividade'
+                                                )
+                                            },
+                                            With(
+                                                {
+                                                    _rqMatch: If(
+                                                        !IsBlank(_estMatch),
+                                                        LookUp(colProjReqs, Requisito = _estMatch.Requisito.Requisito),
+                                                        Blank()
+                                                    ),
+                                                    _rawS: Coalesce(_sr.'Data de Início', varScheduleStartDate),
+                                                    _rawE: Coalesce(_sr.'Data de Término', _sr.'Data de Início', varScheduleStartDate)
+                                                },
+                                                With(
+                                                    {
+                                                        _sDate: Date(Year(_rawS), Month(_rawS), Day(_rawS)),
+                                                        _eDateRaw: Date(Year(_rawE), Month(_rawE), Day(_rawE))
+                                                    },
+                                                    {
+                                                        ScheduleId: Text(_sr.'Item de Cronograma'),
+                                                        LineIdentifier: Coalesce(_sr.'Identificador da Linha', ""),
+                                                        ReqCode: Coalesce(_estMatch.'Código RQ', _rqMatch.'Código RQ', "RQ-01"),
+                                                        ReqTitle: Coalesce(_rqMatch.Título, ""),
+                                                        ReqOrder: Coalesce(_rqMatch.Ordem, 1),
+                                                        ActivityOrder: Coalesce(_sr.Ordem, _estMatch.Ordem, 1),
+                                                        ActivityName: Coalesce(_estMatch.'Nome da atividade', "Atividade"),
+                                                        ProfileName: Coalesce(_estMatch.'Perfil Profissional'.'Nome do perfil', "Senior AD04"),
+                                                        Hours: If(
+                                                            !IsBlank(_sr.'Esforço (Horas)'),
+                                                            Value(_sr.'Esforço (Horas)'),
+                                                            !IsBlank(_estMatch.'Horas ajustadas'),
+                                                            Value(_estMatch.'Horas ajustadas'),
+                                                            !IsBlank(_estMatch.'Esforço provável (h)'),
+                                                            Value(_estMatch.'Esforço provável (h)'),
+                                                            0
+                                                        ),
+                                                        ParallelGroup: Coalesce(_sr.'Grupo de Paralelismo', 1),
+                                                        StartDate: _sDate,
+                                                        EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    ),
+                                    "StartDate",
+                                    SortOrder.Ascending,
+                                    "ReqOrder",
+                                    SortOrder.Ascending,
+                                    "ActivityOrder",
+                                    SortOrder.Ascending
+                                )
+                            );
+                            If(
+                                CountRows(colProjSchedule) > 0,
+                                Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+                                Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+                                Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+                                Set(varSchedMinDate, varScheduleStartDate);
+                                Set(varSchedMaxDate, varScheduleStartDate);
+                                Set(varSchedSpanDays, 1)
                             );
                             ClearCollect(
                                 colProjItems,
@@ -3393,6 +4167,13 @@ ScrSchedule As screen:
                                         Stage: Coalesce(varStage, "Em Estimativa"),
                                         SdmName: If(IsBlank(Trim(varSdmName)), "-", Trim(varSdmName)),
                                         ClientRecipientName: If(IsBlank(Trim(varClientRecipientName)), "-", Trim(varClientRecipientName)),
+                                        ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                                        ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                                        EstimationStartedAt: Coalesce(varEstStartDate, ""),
+                                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                                        DecisionAt: Coalesce(varDecisionDate, ""),
+                                        DecisionNotes: Coalesce(varDecisionNotes, ""),
                                         MarginPct: Round(varMarginPct, 2),
                                         SafetyPct: Round(varSafetyPct, 2),
                                         TaxPct: Round(varTaxPct, 4),
@@ -3401,6 +4182,46 @@ ScrSchedule As screen:
                                         EstimatedPrice: Round(varAvgEstimatedPrice, 2)
                                     }
                                 )
+                            );
+                            With(
+                                {
+                                    _totPortCnt: CountRows(colPortfolioLive),
+                                    _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                                },
+                                ClearCollect(
+                                    colFunnelStages,
+                                    ForAll(
+                                        Table(
+                                            { StageOrder: 1, Stage: "Em Estimativa" },
+                                            { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                            { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                            { StageOrder: 4, Stage: "Go" },
+                                            { StageOrder: 5, Stage: "No-Go" }
+                                        ) As _fs,
+                                        With(
+                                            {
+                                                _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                                _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                                _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                            },
+                                            {
+                                                StageOrder: _fs.StageOrder,
+                                                Stage: _fs.Stage,
+                                                StageCount: _stCnt,
+                                                StageHours: _stHrs,
+                                                StageValue: _stVal,
+                                                SharePct: If(
+                                                    _totPortVal > 0,
+                                                    Round((_stVal / _totPortVal) * 100, 1),
+                                                    _totPortCnt > 0,
+                                                    Round((_stCnt / _totPortCnt) * 100, 1),
+                                                    0
+                                                )
+                                            }
+                                        )
+                                    )
+                                );
+                                Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                             ),
                             Set(varProjName, "Novo Orçamento");
                             Set(varClientName, "");
@@ -3412,6 +4233,19 @@ ScrSchedule As screen:
                             Set(varValidityDays, 30);
                             Set(varWorkHoursDay, 8);
                             Set(varStage, "Em Estimativa");
+                            Set(varLcStage, "Em Estimativa");
+                            Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+                            Set(varSdmName, "");
+                            Set(varSentSdmDate, "");
+                            Set(varLcSentSdmAt, "");
+                            Set(varClientRecipientName, "");
+                            Set(varClientRecipientRole, "");
+                            Set(varClientRecipientEmail, "");
+                            Set(varSentClientDate, "");
+                            Set(varLcSentClientAt, "");
+                            Set(varDecisionDate, "");
+                            Set(varLcDecisionAt, "");
+                            Set(varDecisionNotes, "");
                             Set(varObjective, "");
                             Set(varScope, "");
                             Set(varOutOfScope, "");
@@ -3430,11 +4264,16 @@ ScrSchedule As screen:
                                 { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
                             );
                             Set(varDraftItemReqLabel, "");
+                            Set(varScheduleStartDate, Today());
+                            Set(varSchedMinDate, Today());
+                            Set(varSchedMaxDate, Today());
+                            Set(varSchedSpanDays, 1);
                             Clear(colProjReqs);
                             Clear(colProjItemsRaw);
                             Clear(colProjItems);
                             Clear(colProjEstimates);
                             Clear(colProjHolidays);
+                            Clear(colProjScheduleRaw);
                             Clear(colProjSchedule);
                             Clear(colReqDirectSummary);
                             Clear(colCalcMatrix);
@@ -3443,6 +4282,8 @@ ScrSchedule As screen:
                     ),
                         Set(varCurrentProject, First(Projetos));
                     Set(varTeamReqFilter, "Todos os requisitos");
+                    Set(varSchedReqFilter, "Todos os requisitos");
+                    Set(varSchedProfileFilter, "Todos os perfis");
                     Set(varSelectedReqId, Blank());
                     Set(varEditingItemRecord, Blank());
                     Set(varEditingItemKey, "");
@@ -3514,6 +4355,7 @@ ScrSchedule As screen:
                                         "Em Estimativa"
                                     )
                                 );
+                                Set(varLcStage, varStage);
                                 Set(
                                     varSdmName,
                                     IfError(
@@ -3592,6 +4434,7 @@ ScrSchedule As screen:
                                         ""
                                     )
                                 );
+                                Set(varLcSentSdmAt, varSentSdmDate);
                                 Set(
                                     varSentClientDate,
                                     IfError(
@@ -3605,6 +4448,7 @@ ScrSchedule As screen:
                                         ""
                                     )
                                 );
+                                Set(varLcSentClientAt, varSentClientDate);
                                 Set(
                                     varDecisionDate,
                                     IfError(
@@ -3618,6 +4462,7 @@ ScrSchedule As screen:
                                         ""
                                     )
                                 );
+                                Set(varLcDecisionAt, varDecisionDate);
                                 Set(
                                     varDecisionNotes,
                                     IfError(
@@ -3990,13 +4835,99 @@ ScrSchedule As screen:
                             colProjHolidays,
                             Filter(Feriados, IsBlank('Projeto (vazio = global)') || 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto)
                         );
-                        Clear(colProjSchedule);
+                        Set(
+                            varScheduleStartDate,
+                            If(
+                                !IsBlank(varCurrentProject) && !IsBlank(varCurrentProject.'Data de início'),
+                                Date(
+                                    Year(varCurrentProject.'Data de início'),
+                                    Month(varCurrentProject.'Data de início'),
+                                    Day(varCurrentProject.'Data de início')
+                                ),
+                                Today()
+                            )
+                        );
+                        Clear(colProjScheduleRaw);
                         ForAll(
                             colProjEstimates As _estSched,
                             Collect(
-                                colProjSchedule,
-                                Filter('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade')
+                                colProjScheduleRaw,
+                                Filter(
+                                    'Item de Cronogramas',
+                                    'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade' &&
+                                    StartsWith('Identificador da Linha', "FITGAP|")
+                                )
                             )
+                        );
+                        ClearCollect(
+                            colProjSchedule,
+                            SortByColumns(
+                                ForAll(
+                                    colProjScheduleRaw As _sr,
+                                    With(
+                                        {
+                                            _estMatch: LookUp(
+                                                colProjEstimates,
+                                                'Estimativa de Atividade' = _sr.'Estimativa de Atividade'.'Estimativa de Atividade'
+                                            )
+                                        },
+                                        With(
+                                            {
+                                                _rqMatch: If(
+                                                    !IsBlank(_estMatch),
+                                                    LookUp(colProjReqs, Requisito = _estMatch.Requisito.Requisito),
+                                                    Blank()
+                                                ),
+                                                _rawS: Coalesce(_sr.'Data de Início', varScheduleStartDate),
+                                                _rawE: Coalesce(_sr.'Data de Término', _sr.'Data de Início', varScheduleStartDate)
+                                            },
+                                            With(
+                                                {
+                                                    _sDate: Date(Year(_rawS), Month(_rawS), Day(_rawS)),
+                                                    _eDateRaw: Date(Year(_rawE), Month(_rawE), Day(_rawE))
+                                                },
+                                                {
+                                                    ScheduleId: Text(_sr.'Item de Cronograma'),
+                                                    LineIdentifier: Coalesce(_sr.'Identificador da Linha', ""),
+                                                    ReqCode: Coalesce(_estMatch.'Código RQ', _rqMatch.'Código RQ', "RQ-01"),
+                                                    ReqTitle: Coalesce(_rqMatch.Título, ""),
+                                                    ReqOrder: Coalesce(_rqMatch.Ordem, 1),
+                                                    ActivityOrder: Coalesce(_sr.Ordem, _estMatch.Ordem, 1),
+                                                    ActivityName: Coalesce(_estMatch.'Nome da atividade', "Atividade"),
+                                                    ProfileName: Coalesce(_estMatch.'Perfil Profissional'.'Nome do perfil', "Senior AD04"),
+                                                    Hours: If(
+                                                        !IsBlank(_sr.'Esforço (Horas)'),
+                                                        Value(_sr.'Esforço (Horas)'),
+                                                        !IsBlank(_estMatch.'Horas ajustadas'),
+                                                        Value(_estMatch.'Horas ajustadas'),
+                                                        !IsBlank(_estMatch.'Esforço provável (h)'),
+                                                        Value(_estMatch.'Esforço provável (h)'),
+                                                        0
+                                                    ),
+                                                    ParallelGroup: Coalesce(_sr.'Grupo de Paralelismo', 1),
+                                                    StartDate: _sDate,
+                                                    EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                                }
+                                            )
+                                        )
+                                    )
+                                ),
+                                "StartDate",
+                                SortOrder.Ascending,
+                                "ReqOrder",
+                                SortOrder.Ascending,
+                                "ActivityOrder",
+                                SortOrder.Ascending
+                            )
+                        );
+                        If(
+                            CountRows(colProjSchedule) > 0,
+                            Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+                            Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+                            Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+                            Set(varSchedMinDate, varScheduleStartDate);
+                            Set(varSchedMaxDate, varScheduleStartDate);
+                            Set(varSchedSpanDays, 1)
                         );
                         ClearCollect(
                             colProjItems,
@@ -4303,6 +5234,13 @@ ScrSchedule As screen:
                                     Stage: Coalesce(varStage, "Em Estimativa"),
                                     SdmName: If(IsBlank(Trim(varSdmName)), "-", Trim(varSdmName)),
                                     ClientRecipientName: If(IsBlank(Trim(varClientRecipientName)), "-", Trim(varClientRecipientName)),
+                                    ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                                    ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                                    EstimationStartedAt: Coalesce(varEstStartDate, ""),
+                                    SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                    SentToClientAt: Coalesce(varSentClientDate, ""),
+                                    DecisionAt: Coalesce(varDecisionDate, ""),
+                                    DecisionNotes: Coalesce(varDecisionNotes, ""),
                                     MarginPct: Round(varMarginPct, 2),
                                     SafetyPct: Round(varSafetyPct, 2),
                                     TaxPct: Round(varTaxPct, 4),
@@ -4311,6 +5249,46 @@ ScrSchedule As screen:
                                     EstimatedPrice: Round(varAvgEstimatedPrice, 2)
                                 }
                             )
+                        );
+                        With(
+                            {
+                                _totPortCnt: CountRows(colPortfolioLive),
+                                _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                            },
+                            ClearCollect(
+                                colFunnelStages,
+                                ForAll(
+                                    Table(
+                                        { StageOrder: 1, Stage: "Em Estimativa" },
+                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 4, Stage: "Go" },
+                                        { StageOrder: 5, Stage: "No-Go" }
+                                    ) As _fs,
+                                    With(
+                                        {
+                                            _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                            _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                            _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                        },
+                                        {
+                                            StageOrder: _fs.StageOrder,
+                                            Stage: _fs.Stage,
+                                            StageCount: _stCnt,
+                                            StageHours: _stHrs,
+                                            StageValue: _stVal,
+                                            SharePct: If(
+                                                _totPortVal > 0,
+                                                Round((_stVal / _totPortVal) * 100, 1),
+                                                _totPortCnt > 0,
+                                                Round((_stCnt / _totPortCnt) * 100, 1),
+                                                0
+                                            )
+                                        }
+                                    )
+                                )
+                            );
+                            Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                         ),
                         Set(varProjName, "Novo Orçamento");
                         Set(varClientName, "");
@@ -4322,6 +5300,19 @@ ScrSchedule As screen:
                         Set(varValidityDays, 30);
                         Set(varWorkHoursDay, 8);
                         Set(varStage, "Em Estimativa");
+                        Set(varLcStage, "Em Estimativa");
+                        Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+                        Set(varSdmName, "");
+                        Set(varSentSdmDate, "");
+                        Set(varLcSentSdmAt, "");
+                        Set(varClientRecipientName, "");
+                        Set(varClientRecipientRole, "");
+                        Set(varClientRecipientEmail, "");
+                        Set(varSentClientDate, "");
+                        Set(varLcSentClientAt, "");
+                        Set(varDecisionDate, "");
+                        Set(varLcDecisionAt, "");
+                        Set(varDecisionNotes, "");
                         Set(varObjective, "");
                         Set(varScope, "");
                         Set(varOutOfScope, "");
@@ -4340,11 +5331,16 @@ ScrSchedule As screen:
                             { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
                         );
                         Set(varDraftItemReqLabel, "");
+                        Set(varScheduleStartDate, Today());
+                        Set(varSchedMinDate, Today());
+                        Set(varSchedMaxDate, Today());
+                        Set(varSchedSpanDays, 1);
                         Clear(colProjReqs);
                         Clear(colProjItemsRaw);
                         Clear(colProjItems);
                         Clear(colProjEstimates);
                         Clear(colProjHolidays);
+                        Clear(colProjScheduleRaw);
                         Clear(colProjSchedule);
                         Clear(colReqDirectSummary);
                         Clear(colCalcMatrix);
@@ -4354,6 +5350,9 @@ ScrSchedule As screen:
                 Reset(s06_txtHdrProject);
                 Reset(s06_txtHdrClient);
                 Reset(s06_txtHdrCode);
+                Reset(s06_dpStartDate);
+                Reset(s06_ddReqFilter);
+                Reset(s06_ddProfileFilter);
                 Set(varStatus, "Dados sincronizados diretamente das 8 tabelas atos_* do Microsoft Dataverse.");
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
@@ -4497,51 +5496,863 @@ ScrSchedule As screen:
             X: =918
             Y: =22
 
-    s06_cntModuleShellCard As groupContainer.manualLayoutContainer:
+    s06_cntToolbar As groupContainer.manualLayoutContainer:
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =630
+        Height: =64
         LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
-        Y: =122
+        Y: =118
 
-        s06_rectModuleBanner As rectangle:
+        s06_lblStartDateCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =8
+            Text: ="Data de Início do Projeto"
+            Width: =164
+            X: =14
+            Y: =6
+
+        s06_dpStartDate As datepicker:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            DefaultDate: =Coalesce(varScheduleStartDate, Today())
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            OnChange: =If(!IsBlank(Self.SelectedDate), Set(varScheduleStartDate, Self.SelectedDate))
+            Size: =9
+            Width: =164
+            X: =14
+            Y: =24
+
+        s06_lblReqFilterCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =8
+            Text: ="Filtrar por RQ"
+            Width: =278
+            X: =192
+            Y: =6
+
+        s06_ddReqFilter As dropdown:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =varSchedReqFilter
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            Items: |-
+                =Ungroup(
+                    Table(
+                        { Items: Table({ Value: "Todos os requisitos", ReqCode: "TODOS" }) },
+                        {
+                            Items: ForAll(
+                                colProjReqs As _rqS06,
+                                {
+                                    Value: Coalesce(_rqS06.'Código RQ', "RQ-01") & " — " & Coalesce(_rqS06.Título, ""),
+                                    ReqCode: Coalesce(_rqS06.'Código RQ', "RQ-01")
+                                }
+                            )
+                        }
+                    ),
+                    "Items"
+                )
+            OnChange: =Set(varSchedReqFilter, Self.Selected.Value)
+            Size: =8.5
+            Value: =Value
+            Width: =278
+            X: =192
+            Y: =24
+
+        s06_lblProfileFilterCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =8
+            Text: ="Filtrar por Perfil"
+            Width: =258
+            X: =484
+            Y: =6
+
+        s06_ddProfileFilter As dropdown:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =varSchedProfileFilter
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            Items: |-
+                =Ungroup(
+                    Table(
+                        { Items: Table({ Value: "Todos os perfis" }) },
+                        {
+                            Items: ForAll(
+                                Sort(colEffectiveProfiles, Order, SortOrder.Ascending) As _pfS06,
+                                {
+                                    Value: _pfS06.Name
+                                }
+                            )
+                        }
+                    ),
+                    "Items"
+                )
+            OnChange: =Set(varSchedProfileFilter, Self.Selected.Value)
+            Size: =8.5
+            Value: =Value
+            Width: =258
+            X: =484
+            Y: =24
+
+        s06_btnRecalcSchedule As button:
+            BorderThickness: =0
+            Color: =RGBA(18, 4, 42, 1)
+            Fill: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =If(
+                    !IsBlank(varCurrentProject),
+                    Set(varScheduleStartDate, Coalesce(s06_dpStartDate.SelectedDate, varScheduleStartDate, Today()));
+                    ForAll(
+                        colProjReqs As _rqSyncSched,
+                                ForAll(
+                            Filter(colCalcMatrix, ReqId = _rqSyncSched.Requisito) As _cm,
+                            With(
+                                {
+                                    _exEst: LookUp(
+                                        'Estimativas de Atividade',
+                                        Requisito.Requisito = _rqSyncSched.Requisito && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                    ),
+                                    _profRec: LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                },
+                                If(
+                                    !IsBlank(_exEst),
+                                    Patch('Estimativas de Atividade', _exEst, {
+                                        'Código RQ': _cm.ReqCode,
+                                        Ordem: _cm.ActivityOrder,
+                                        'Tipo de atividade': _cm.ActivityName,
+                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                    }),
+                                    If(
+                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                        Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                            'Nome da atividade': _cm.ActivityName,
+                                            'Tipo de atividade': _cm.ActivityName,
+                                            'Código RQ': _cm.ReqCode,
+                                            Ordem: _cm.ActivityOrder,
+                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                            Requisito: _rqSyncSched,
+                                            'Perfil Profissional': _profRec
+                                        })
+                                    )
+                                )
+                            )
+                        )
+                    );
+                    Refresh('Estimativas de Atividade');
+                        Clear(colProjEstimates);
+                    ForAll(
+                        colProjReqs As _rqReloadEst,
+                        Collect(colProjEstimates, Filter('Estimativas de Atividade', Requisito.Requisito = _rqReloadEst.Requisito))
+                    );
+                    Set(
+                        varCurrentProject,
+                        Patch(
+                            Projetos,
+                            varCurrentProject,
+                            {
+                                'Data de início': s06_dpStartDate.SelectedDate
+                            }
+                        )
+                    );
+                    Refresh('Item de Cronogramas');
+                        Set(
+                        varScheduleStartDate,
+                        If(
+                            !IsBlank(varCurrentProject) && !IsBlank(varCurrentProject.'Data de início'),
+                            Date(
+                                Year(varCurrentProject.'Data de início'),
+                                Month(varCurrentProject.'Data de início'),
+                                Day(varCurrentProject.'Data de início')
+                            ),
+                            Today()
+                        )
+                    );
+                    Clear(colProjScheduleRaw);
+                    ForAll(
+                        colProjEstimates As _estSched,
+                        Collect(
+                            colProjScheduleRaw,
+                            Filter(
+                                'Item de Cronogramas',
+                                'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade' &&
+                                StartsWith('Identificador da Linha', "FITGAP|")
+                            )
+                        )
+                    );
+                    ClearCollect(
+                        colProjSchedule,
+                        SortByColumns(
+                            ForAll(
+                                colProjScheduleRaw As _sr,
+                                With(
+                                    {
+                                        _estMatch: LookUp(
+                                            colProjEstimates,
+                                            'Estimativa de Atividade' = _sr.'Estimativa de Atividade'.'Estimativa de Atividade'
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _rqMatch: If(
+                                                !IsBlank(_estMatch),
+                                                LookUp(colProjReqs, Requisito = _estMatch.Requisito.Requisito),
+                                                Blank()
+                                            ),
+                                            _rawS: Coalesce(_sr.'Data de Início', varScheduleStartDate),
+                                            _rawE: Coalesce(_sr.'Data de Término', _sr.'Data de Início', varScheduleStartDate)
+                                        },
+                                        With(
+                                            {
+                                                _sDate: Date(Year(_rawS), Month(_rawS), Day(_rawS)),
+                                                _eDateRaw: Date(Year(_rawE), Month(_rawE), Day(_rawE))
+                                            },
+                                            {
+                                                ScheduleId: Text(_sr.'Item de Cronograma'),
+                                                LineIdentifier: Coalesce(_sr.'Identificador da Linha', ""),
+                                                ReqCode: Coalesce(_estMatch.'Código RQ', _rqMatch.'Código RQ', "RQ-01"),
+                                                ReqTitle: Coalesce(_rqMatch.Título, ""),
+                                                ReqOrder: Coalesce(_rqMatch.Ordem, 1),
+                                                ActivityOrder: Coalesce(_sr.Ordem, _estMatch.Ordem, 1),
+                                                ActivityName: Coalesce(_estMatch.'Nome da atividade', "Atividade"),
+                                                ProfileName: Coalesce(_estMatch.'Perfil Profissional'.'Nome do perfil', "Senior AD04"),
+                                                Hours: If(
+                                                    !IsBlank(_sr.'Esforço (Horas)'),
+                                                    Value(_sr.'Esforço (Horas)'),
+                                                    !IsBlank(_estMatch.'Horas ajustadas'),
+                                                    Value(_estMatch.'Horas ajustadas'),
+                                                    !IsBlank(_estMatch.'Esforço provável (h)'),
+                                                    Value(_estMatch.'Esforço provável (h)'),
+                                                    0
+                                                ),
+                                                ParallelGroup: Coalesce(_sr.'Grupo de Paralelismo', 1),
+                                                StartDate: _sDate,
+                                                EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                            }
+                                        )
+                                    )
+                                )
+                            ),
+                            "StartDate",
+                            SortOrder.Ascending,
+                            "ReqOrder",
+                            SortOrder.Ascending,
+                            "ActivityOrder",
+                            SortOrder.Ascending
+                        )
+                    );
+                    If(
+                        CountRows(colProjSchedule) > 0,
+                        Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+                        Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+                        Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+                        Set(varSchedMinDate, varScheduleStartDate);
+                        Set(varSchedMaxDate, varScheduleStartDate);
+                        Set(varSchedSpanDays, 1)
+                    );
+                        ClearCollect(
+                        colPortfolioLive,
+                        ForAll(
+                            Filter(Projetos, !IsBlank(Projeto)) As _p,
+                            With(
+                                {
+                                    _rawCfg: Coalesce(_p.'Configurações da proposta', "{}"),
+                                    mVal: Coalesce(_p.'Margem (%)', 35),
+                                    sVal: Coalesce(_p.'Coeficiente de segurança (%)', 40),
+                                    tVal: Coalesce(_p.'Impostos (%)', 11.05),
+                                    aVal: Coalesce(_p.'Adicional (%)', 5)
+                                },
+                                With(
+                                    {
+                                        _cfg: IfError(ParseJSON(_rawCfg), ParseJSON("{}"))
+                                    },
+                                    {
+                                        ProjectId: _p.Projeto,
+                                        ProjectRecord: _p,
+                                        ProposalCode: IfError(
+                                            If(
+                                                !IsBlank(Coalesce(Text(_cfg.ProposalCode), Text(_cfg.code))),
+                                                Coalesce(Text(_cfg.ProposalCode), Text(_cfg.code)),
+                                                "S/C"
+                                            ),
+                                            "S/C"
+                                        ),
+                                        Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
+                                        Client: Coalesce(_p.Cliente, "-"),
+                                        StartDate: _p.'Data de início',
+                                        Stage: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.Stage),
+                                                Text(_cfg.Lifecycle.stage),
+                                                Text(_cfg.lifecycle.Stage),
+                                                Text(_cfg.lifecycle.stage),
+                                                "Em Estimativa"
+                                            ),
+                                            "Em Estimativa"
+                                        ),
+                                        SdmName: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.SdmName),
+                                                Text(_cfg.Lifecycle.sdmName),
+                                                Text(_cfg.lifecycle.SdmName),
+                                                Text(_cfg.lifecycle.sdmName),
+                                                "-"
+                                            ),
+                                            "-"
+                                        ),
+                                        ClientRecipientName: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.ClientRecipientName),
+                                                Text(_cfg.Lifecycle.clientRecipientName),
+                                                Text(_cfg.lifecycle.ClientRecipientName),
+                                                Text(_cfg.lifecycle.clientRecipientName),
+                                                "-"
+                                            ),
+                                            "-"
+                                        ),
+                                        ClientRecipientRole: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.ClientRecipientRole),
+                                                Text(_cfg.Lifecycle.clientRecipientRole),
+                                                Text(_cfg.lifecycle.ClientRecipientRole),
+                                                Text(_cfg.lifecycle.clientRecipientRole),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        ClientRecipientEmail: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.ClientRecipientEmail),
+                                                Text(_cfg.Lifecycle.clientRecipientEmail),
+                                                Text(_cfg.lifecycle.ClientRecipientEmail),
+                                                Text(_cfg.lifecycle.clientRecipientEmail),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        EstimationStartedAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.EstimationStartedAt),
+                                                Text(_cfg.Lifecycle.estimationStartedAt),
+                                                Text(_cfg.lifecycle.EstimationStartedAt),
+                                                Text(_cfg.lifecycle.estimationStartedAt),
+                                                If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                            ),
+                                            ""
+                                        ),
+                                        SentToSdmAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.SentToSdmAt),
+                                                Text(_cfg.Lifecycle.sentToSdmAt),
+                                                Text(_cfg.lifecycle.SentToSdmAt),
+                                                Text(_cfg.lifecycle.sentToSdmAt),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        SentToClientAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.SentToClientAt),
+                                                Text(_cfg.Lifecycle.sentToClientAt),
+                                                Text(_cfg.lifecycle.SentToClientAt),
+                                                Text(_cfg.lifecycle.sentToClientAt),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        DecisionAt: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.DecisionAt),
+                                                Text(_cfg.Lifecycle.decisionAt),
+                                                Text(_cfg.lifecycle.DecisionAt),
+                                                Text(_cfg.lifecycle.decisionAt),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        DecisionNotes: IfError(
+                                            Coalesce(
+                                                Text(_cfg.Lifecycle.DecisionNotes),
+                                                Text(_cfg.Lifecycle.decisionNotes),
+                                                Text(_cfg.lifecycle.DecisionNotes),
+                                                Text(_cfg.lifecycle.decisionNotes),
+                                                ""
+                                            ),
+                                            ""
+                                        ),
+                                        MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
+                                        SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
+                                        TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
+                                        AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
+                                        AverageHours: IfError(
+                                            If(
+                                                !IsBlank(_cfg.CachedSummary.AverageHours),
+                                                Value(_cfg.CachedSummary.AverageHours),
+                                                !IsBlank(_cfg.cachedSummary.averageHours),
+                                                Value(_cfg.cachedSummary.averageHours),
+                                                0
+                                            ),
+                                            0
+                                        ),
+                                        EstimatedPrice: IfError(
+                                            If(
+                                                !IsBlank(_cfg.CachedSummary.EstimatedPrice),
+                                                Value(_cfg.CachedSummary.EstimatedPrice),
+                                                !IsBlank(_cfg.cachedSummary.estimatedPrice),
+                                                Value(_cfg.cachedSummary.estimatedPrice),
+                                                0
+                                            ),
+                                            0
+                                        )
+                                    }
+                                )
+                            )
+                        )
+                    );
+                    With(
+                        {
+                            _totPortCnt: CountRows(colPortfolioLive),
+                            _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                        },
+                        ClearCollect(
+                            colFunnelStages,
+                            ForAll(
+                                Table(
+                                    { StageOrder: 1, Stage: "Em Estimativa" },
+                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 4, Stage: "Go" },
+                                    { StageOrder: 5, Stage: "No-Go" }
+                                ) As _fs,
+                                With(
+                                    {
+                                        _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                        _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                        _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                    },
+                                    {
+                                        StageOrder: _fs.StageOrder,
+                                        Stage: _fs.Stage,
+                                        StageCount: _stCnt,
+                                        StageHours: _stHrs,
+                                        StageValue: _stVal,
+                                        SharePct: If(
+                                            _totPortVal > 0,
+                                            Round((_stVal / _totPortVal) * 100, 1),
+                                            _totPortCnt > 0,
+                                            Round((_stCnt / _totPortCnt) * 100, 1),
+                                            0
+                                        )
+                                    }
+                                )
+                            )
+                        );
+                        Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
+                    );
+                    Set(
+                        varStatus,
+                        "Cronograma recalculado pelo servidor Dataverse (" & CountRows(colProjSchedule) & " itens FITGAP| sincronizados)."
+                    )
+                )
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.5
+            Text: ="Atualizar / Recalcular Cronograma no Dataverse"
+            Width: =348
+            X: =756
+            Y: =20
+
+    s06_kpiStart_cnt As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =64
+        LayoutMode: =LayoutMode.Manual
+        Width: =364
+        X: =234
+        Y: =188
+
+        s06_kpiStart_rectAccent As rectangle:
+            Fill: =RGBA(90, 23, 154, 1)
+            Height: =64
+            Width: =5
+            X: =0
+            Y: =0
+
+        s06_kpiStart_lblTitle As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8
+            Text: ="Início do Projeto"
+            Width: =340
+            X: =16
+            Y: =4
+
+        s06_kpiStart_lblVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            Size: =12
+            Text: =If(CountRows(colProjSchedule) > 0, Text(varSchedMinDate, "dd/mm/yyyy"), Text(Coalesce(varScheduleStartDate, Today()), "dd/mm/yyyy"))
+            Width: =340
+            X: =16
+            Y: =21
+
+        s06_kpiStart_lblSub As label:
+            Color: =RGBA(110, 96, 145, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.5
+            Text: ="Calendário útil Semantix • " & CountRows(colProjHolidays) & " feriado(s) considerados"
+            Width: =340
+            X: =16
+            Y: =44
+
+    s06_kpiEnd_cnt As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =64
+        LayoutMode: =LayoutMode.Manual
+        Width: =364
+        X: =611
+        Y: =188
+
+        s06_kpiEnd_rectAccent As rectangle:
+            Fill: =RGBA(127, 53, 253, 1)
+            Height: =64
+            Width: =5
+            X: =0
+            Y: =0
+
+        s06_kpiEnd_lblTitle As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8
+            Text: ="Término Previsto"
+            Width: =340
+            X: =16
+            Y: =4
+
+        s06_kpiEnd_lblVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            Size: =12
+            Text: =If(CountRows(colProjSchedule) > 0, Text(varSchedMaxDate, "dd/mm/yyyy"), "—")
+            Width: =340
+            X: =16
+            Y: =21
+
+        s06_kpiEnd_lblSub As label:
+            Color: =RGBA(110, 96, 145, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.5
+            Text: =If(CountRows(colProjSchedule) > 0, "Calculado via ScheduleRecalculationPlugin", "Clique em Atualizar / Recalcular Cronograma")
+            Width: =340
+            X: =16
+            Y: =44
+
+    s06_kpiSpan_cnt As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =64
+        LayoutMode: =LayoutMode.Manual
+        Width: =364
+        X: =988
+        Y: =188
+
+        s06_kpiSpan_rectAccent As rectangle:
+            Fill: =RGBA(0, 148, 198, 1)
+            Height: =64
+            Width: =5
+            X: =0
+            Y: =0
+
+        s06_kpiSpan_lblTitle As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8
+            Text: ="Dias Corridos / Atividades"
+            Width: =340
+            X: =16
+            Y: =4
+
+        s06_kpiSpan_lblVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            Size: =12
+            Text: =If(CountRows(colProjSchedule) > 0, Text(varSchedSpanDays) & " dias • " & Text(CountRows(colProjSchedule)) & " ativ.", "0 dias • 0 ativ.")
+            Width: =340
+            X: =16
+            Y: =21
+
+        s06_kpiSpan_lblSub As label:
+            Color: =RGBA(110, 96, 145, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.5
+            Text: ="Esforço total cronogramado: " & Text(Coalesce(Sum(colProjSchedule, Hours), 0), "0.0") & " h"
+            Width: =340
+            X: =16
+            Y: =44
+
+    s06_cntGanttCard As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =498
+        LayoutMode: =LayoutMode.Manual
+        Width: =1118
+        X: =234
+        Y: =258
+
+        s06_rectGanttHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =52
+            Height: =36
             Width: =1118
             X: =0
             Y: =0
 
-        s06_lblModuleTitle As label:
+        s06_lblColRq As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: ="RQ"
+            Width: =68
+            X: =10
+            Y: =0
+
+        s06_lblColAct As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
-            Size: =13
-            Text: ="06 Cronograma"
-            Width: =520
-            X: =20
-            Y: =10
+            Height: =36
+            Size: =8
+            Text: ="ATIVIDADE"
+            Width: =156
+            X: =84
+            Y: =0
 
-        s06_lblModuleSubtitle As label:
+        s06_lblColProf As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: ="PERFIL"
+            Width: =148
+            X: =244
+            Y: =0
+
+        s06_lblColHrs As label:
+            Align: =Align.Right
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: ="HORAS"
+            Width: =58
+            X: =396
+            Y: =0
+
+        s06_lblColWindow As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: ="INÍCIO -> TÉRMINO"
+            Width: =124
+            X: =458
+            Y: =0
+
+        s06_lblColTimeline As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: ="LINHA DO TEMPO GANTT (520px • " & Text(varSchedMinDate, "dd/mm/yyyy") & " -> " & Text(varSchedMaxDate, "dd/mm/yyyy") & ")"
+            Width: =520
+            X: =586
+            Y: =0
+
+        s06_lblEmptySchedule As label:
+            Align: =Align.Center
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =32
-            Size: =10.5
-            Text: ="Cronograma executivo e gráfico de Gantt nativo conectado a Item de Cronogramas"
-            Width: =1078
-            X: =20
-            Y: =68
+            Height: =64
+            Size: =9.5
+            Text: ="Nenhum item FITGAP| de cronograma encontrado para o filtro atual. Clique em 'Atualizar / Recalcular Cronograma no Dataverse' para acionar o ScheduleRecalculationPlugin no servidor."
+            Visible: =CountRows(colProjSchedule) = 0
+            Width: =960
+            X: =79
+            Y: =196
 
-        s06_lblModuleSummary As label:
-            Color: =RGBA(18, 4, 42, 1)
-            FontWeight: =FontWeight.Normal
-            Height: =36
-            Size: =10
-            Text: |-
-                ="Orçamento ativo: " & Coalesce(varProjName, "-") & " • Horas Médias: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • Preço Estimado: R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00")
-            Width: =1078
-            X: =20
-            Y: =108
+        s06_galGantt As gallery.galleryVertical:
+            Height: =460
+            Items: |-
+                =Filter(
+                    colProjSchedule,
+                    (
+                        IsBlank(s06_ddReqFilter.Selected.ReqCode) ||
+                        s06_ddReqFilter.Selected.ReqCode = "TODOS" ||
+                        s06_ddReqFilter.Selected.Value = "Todos os requisitos" ||
+                        ReqCode = s06_ddReqFilter.Selected.ReqCode
+                    ) &&
+                    (
+                        IsBlank(s06_ddProfileFilter.Selected.Value) ||
+                        s06_ddProfileFilter.Selected.Value = "Todos os perfis" ||
+                        Lower(Trim(ProfileName)) = Lower(Trim(s06_ddProfileFilter.Selected.Value))
+                    )
+                )
+            Layout: =Layout.Vertical
+            TemplateFill: =RGBA(255, 255, 255, 1)
+            TemplatePadding: =0
+            TemplateSize: =48
+            Visible: =CountRows(colProjSchedule) > 0
+            Width: =1118
+            X: =0
+            Y: =36
+
+            s06_rectRowSep As rectangle:
+                Fill: =RGBA(238, 233, 248, 1)
+                Height: =1
+                Width: =1118
+                X: =0
+                Y: =47
+
+            s06_btnRowRqBadge As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =7.5
+                Text: =ThisItem.ReqCode
+                Width: =68
+                X: =10
+                Y: =12
+
+            s06_lblRowActivity As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =36
+                Size: =8.5
+                Text: =ThisItem.ActivityName
+                Width: =156
+                X: =84
+                Y: =6
+
+            s06_lblRowProfile As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =36
+                Size: =8
+                Text: =ThisItem.ProfileName
+                Width: =148
+                X: =244
+                Y: =6
+
+            s06_lblRowHours As label:
+                Align: =Align.Right
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8.5
+                Text: =Text(ThisItem.Hours, "0.0") & "h"
+                Width: =58
+                X: =396
+                Y: =6
+
+            s06_lblRowDates As label:
+                Color: =RGBA(58, 46, 86, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =36
+                Size: =8
+                Text: =Text(ThisItem.StartDate, "dd/mm") & " -> " & Text(ThisItem.EndDate, "dd/mm")
+                Width: =124
+                X: =458
+                Y: =6
+
+            s06_cntGanttTrack As groupContainer.manualLayoutContainer:
+                BorderColor: =RGBA(225, 216, 245, 1)
+                BorderStyle: =BorderStyle.Solid
+                BorderThickness: =1
+                Fill: =RGBA(246, 242, 255, 1)
+                Height: =26
+                LayoutMode: =LayoutMode.Manual
+                Width: =520
+                X: =586
+                Y: =11
+
+                s06_btnGanttBar As button:
+                    BorderThickness: =0
+                    Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: |-
+                        =Switch(
+                            Lower(Trim(ThisItem.ActivityName)),
+                            "gerenciamento do projeto", RGBA(37, 8, 74, 1),
+                            "análise", RGBA(90, 23, 154, 1),
+                            "analise", RGBA(90, 23, 154, 1),
+                            "funcional", RGBA(127, 53, 253, 1),
+                            "arquitetura", RGBA(0, 118, 168, 1),
+                            "desenvolvimento", RGBA(109, 40, 217, 1),
+                            "testes", RGBA(15, 118, 110, 1),
+                            "homologação", RGBA(147, 51, 234, 1),
+                            "homologacao", RGBA(147, 51, 234, 1),
+                            "documentação", RGBA(67, 56, 202, 1),
+                            "documentacao", RGBA(67, 56, 202, 1),
+                            "instalação", RGBA(16, 124, 65, 1),
+                            "instalacao", RGBA(16, 124, 65, 1),
+                            RGBA(90, 23, 154, 1)
+                        )
+                    FontWeight: =FontWeight.Bold
+                    Height: =20
+                    RadiusBottomLeft: =10
+                    RadiusBottomRight: =10
+                    RadiusTopLeft: =10
+                    RadiusTopRight: =10
+                    Size: =7
+                    Text: =""
+                    Width: =Max(12, Min(520, Round(520 * (DateDiff(ThisItem.StartDate, ThisItem.EndDate, TimeUnit.Days) + 1) / Max(1, varSchedSpanDays), 0)))
+                    X: =Max(0, Min(508, Round(520 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))
+                    Y: =2

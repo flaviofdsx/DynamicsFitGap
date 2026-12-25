@@ -649,7 +649,10 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s04_galProfiles: 1,
         s04_galRates: 1,
         s04_galHolidays: 1,
-        s05_galCommercialSummary: 1
+        s05_galCommercialSummary: 1,
+        s06_galGantt: 1,
+        s07_galFunnel: 1,
+        s08_galNlqResults: 1
     });
 });
 
@@ -1085,3 +1088,266 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
 
 
 
+test("Task 4: All 9 screens in ScreenOrder are full native implementations (zero placeholder shells) and Task 4 modules have zero Coalesce(Value(...) hazards", () => {
+    const expectedModules = [
+        { file: "screenSchedule.js", fn: "buildScrSchedule" },
+        { file: "screenLifecycle.js", fn: "buildScrLifecycle" },
+        { file: "screenNaturalSearch.js", fn: "buildScrNaturalSearch" }
+    ];
+
+    for (const { file, fn } of expectedModules) {
+        const modPath = path.join(powerPlatformDir, "scripts", "native-canvas", file);
+        assert.ok(fs.existsSync(modPath), `PowerPlatform/scripts/native-canvas/${file} must exist`);
+
+        const modSrc = fs.readFileSync(modPath, "utf8");
+        assert.ok(
+            !/Coalesce\(\s*Value\(/.test(modSrc),
+            `${file} must never use Coalesce(Value(...); check !IsBlank(...) before Value(...)`
+        );
+
+        const mod = require(modPath);
+        assert.equal(typeof mod[fn], "function", `${file} must export ${fn}`);
+    }
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
+    const expectedScreens = [
+        "ScrPortfolio",
+        "ScrOverview",
+        "ScrFitGap",
+        "ScrTeam",
+        "ScrSettings",
+        "ScrProposals",
+        "ScrSchedule",
+        "ScrLifecycle",
+        "ScrNaturalSearch"
+    ];
+    assert.deepEqual(manifest.ScreenOrder, expectedScreens);
+
+    const srcDir = path.join(nativeSrcDir, "Src");
+    for (const scr of expectedScreens) {
+        const fx = fs.readFileSync(path.join(srcDir, `${scr}.fx.yaml`), "utf8");
+        assert.ok(
+            !fx.includes("_cntModuleShellCard"),
+            `${scr}.fx.yaml must be a full native screen implementation, not a _cntModuleShellCard stub`
+        );
+        assert.ok(
+            fx.includes("As gallery.galleryVertical:"),
+            `${scr}.fx.yaml must contain at least one native gallery.galleryVertical`
+        );
+        assert.ok(
+            !fx.includes("As galleryTemplate:"),
+            `${scr}.fx.yaml must never declare manual As galleryTemplate:`
+        );
+    }
+});
+
+test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationPlugin, filters FITGAP| items, guards varSchedSpanDays with Max(1,...), and compiles dropdown Value rules", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+
+    // Top controls & resets
+    assert.ok(scrSchedule.includes("s06_dpStartDate As datepicker:"), "ScrSchedule must include s06_dpStartDate As datepicker");
+    assert.ok(scrSchedule.includes("s06_ddReqFilter As dropdown:"), "ScrSchedule must include s06_ddReqFilter As dropdown");
+    assert.ok(scrSchedule.includes("s06_ddProfileFilter As dropdown:"), "ScrSchedule must include s06_ddProfileFilter As dropdown");
+    assert.ok(
+        scrSchedule.includes("\"Atualizar / Recalcular Cronograma no Dataverse\""),
+        "ScrSchedule must include 'Atualizar / Recalcular Cronograma no Dataverse' button"
+    );
+    for (const resetCtrl of [
+        "Reset(s06_dpStartDate)",
+        "Reset(s06_ddReqFilter)",
+        "Reset(s06_ddProfileFilter)"
+    ]) {
+        assert.ok(scrSchedule.includes(resetCtrl), `ScrSchedule OnVisible/extraResetFx must include ${resetCtrl}`);
+    }
+
+    // Triggers server-side ScheduleRecalculationPlugin via Patch(Projetos, ..., { 'Data de início': ... }) + Refresh('Item de Cronogramas') + FITGAP| filter
+    assert.match(
+        scrSchedule,
+        /Patch\(\s*Projetos[\s\S]*?'Data de início'\s*:\s*s06_dpStartDate\.SelectedDate/,
+        "ScrSchedule must Patch(Projetos, ..., { 'Data de início': s06_dpStartDate.SelectedDate }) to trigger ScheduleRecalculationPlugin"
+    );
+    assert.ok(
+        scrSchedule.includes("Refresh('Item de Cronogramas')"),
+        "ScrSchedule must call Refresh('Item de Cronogramas')"
+    );
+    assert.ok(
+        scrSchedule.includes("StartsWith('Identificador da Linha', \"FITGAP|\")") &&
+        appFx.includes("StartsWith('Identificador da Linha', \"FITGAP|\")"),
+        "Schedule loader must filter 'Item de Cronogramas' using StartsWith('Identificador da Linha', \"FITGAP|\")"
+    );
+
+    // 3 KPI cards
+    for (const kpiLabel of ["\"Início do Projeto\"", "\"Término Previsto\"", "\"Dias Corridos / Atividades\""]) {
+        assert.ok(scrSchedule.includes(kpiLabel), `ScrSchedule must include KPI card ${kpiLabel}`);
+    }
+
+    // Native Gantt gallery + 520px timeline track + zero-division guard Max(1, varSchedSpanDays)
+    assert.ok(scrSchedule.includes("s06_galGantt As gallery.galleryVertical:"), "ScrSchedule must include s06_galGantt");
+    assert.ok(scrSchedule.includes("Width: =520"), "ScrSchedule Gantt timeline track must be 520px wide");
+    assert.match(
+        scrSchedule,
+        /Max\(\s*0\s*,\s*Min\(\s*508\s*,\s*Round\(\s*520\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        "Gantt bar X must use exact formula guarded by Max(1, varSchedSpanDays)"
+    );
+    assert.match(
+        scrSchedule,
+        /Max\(\s*12\s*,\s*Min\(\s*520\s*,\s*Round\(\s*520\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        "Gantt bar Width must use exact formula guarded by Max(1, varSchedSpanDays)"
+    );
+
+    // Dropdown Value rules inside packed .msapp
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const entries = readZipEntries(msappPath);
+    function findCtrl(node, targetName) {
+        if (!node || typeof node !== "object") return null;
+        if (node.Name === targetName) return node;
+        for (const child of node.Children || []) {
+            const found = findCtrl(child, targetName);
+            if (found) return found;
+        }
+        return null;
+    }
+    for (const ddName of ["s06_ddReqFilter", "s06_ddProfileFilter"]) {
+        let ddNode = null;
+        for (const cf of Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"))) {
+            const parsed = JSON.parse(entries[cf].toString("utf8"));
+            ddNode = findCtrl(parsed.TopParent, ddName);
+            if (ddNode) break;
+        }
+        assert.ok(ddNode, `${ddName} must exist inside packed .msapp Controls JSON`);
+        assert.ok(
+            (ddNode.Rules || []).some((r) => r.Property === "Value"),
+            `${ddName} inside packed .msapp must compile a Value rule`
+        );
+    }
+});
+
+test("Task 4: ScrLifecycle (07 Fluxo & Funil) implements 5 stage steppers (auto-filling dates only when blank), SDM/Client inputs, safe GO conversion %, and s07_galFunnel", () => {
+    const scrLifecycle = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrLifecycle.fx.yaml"), "utf8");
+
+    // 5 stage steppers setting varLcStage and auto-filling Today() ONLY when blank
+    for (const st of ["\"Em Estimativa\"", "\"Em Revisão SDM\"", "\"Enviada ao Cliente\"", "\"Go\"", "\"No-Go\""]) {
+        assert.ok(
+            scrLifecycle.includes(`Set(varLcStage, ${st})`),
+            `ScrLifecycle must include stepper button setting varLcStage = ${st}`
+        );
+    }
+    assert.match(
+        scrLifecycle,
+        /If\(\s*IsBlank\(\s*Trim\(\s*varLcSentSdmAt\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
+        "Stepping to Em Revisão SDM must auto-fill varLcSentSdmAt with Today() ONLY when blank"
+    );
+    assert.match(
+        scrLifecycle,
+        /If\(\s*IsBlank\(\s*Trim\(\s*varLcSentClientAt\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
+        "Stepping to Enviada ao Cliente must auto-fill varLcSentClientAt with Today() ONLY when blank"
+    );
+    assert.match(
+        scrLifecycle,
+        /If\(\s*IsBlank\(\s*Trim\(\s*varLcDecisionAt\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
+        "Stepping to Go/No-Go must auto-fill varLcDecisionAt with Today() ONLY when blank"
+    );
+
+    // Exact required controls & OnVisible resets
+    const requiredControls = [
+        ["s07_dpEstStart", "datepicker"],
+        ["s07_txtSdmName", "text"],
+        ["s07_dpSentSdm", "datepicker"],
+        ["s07_txtClientName", "text"],
+        ["s07_txtClientRole", "text"],
+        ["s07_txtClientEmail", "text"],
+        ["s07_dpSentClient", "datepicker"],
+        ["s07_dpDecision", "datepicker"],
+        ["s07_txtDecisionNotes", "text"]
+    ];
+    for (const [ctrlName, ctrlType] of requiredControls) {
+        assert.ok(
+            scrLifecycle.includes(`${ctrlName} As ${ctrlType}:`),
+            `ScrLifecycle must declare ${ctrlName} As ${ctrlType}:`
+        );
+        assert.ok(
+            scrLifecycle.includes(`Reset(${ctrlName})`),
+            `ScrLifecycle OnVisible/extraResetFx must Reset(${ctrlName})`
+        );
+    }
+    assert.ok(
+        scrLifecycle.includes("\"Salvar Fluxo no Dataverse\""),
+        "ScrLifecycle must include 'Salvar Fluxo no Dataverse' button"
+    );
+    assert.ok(
+        scrLifecycle.includes("Patch(\n                Projetos") || scrLifecycle.includes("Patch(Projetos"),
+        "Salvar Fluxo no Dataverse must Patch(Projetos, ...) updating atos_detalhesproposta"
+    );
+
+    // Lower Card: 4 Funnel KPIs + safe Go/No-Go conversion + s07_galFunnel + proportional 420px bar
+    for (const kpiTitle of [
+        "\"Total na Carteira\"",
+        "\"Aguardando Cliente\"",
+        "\"Aprovados em GO\"",
+        "\"Taxa de Conversão GO %\""
+    ]) {
+        assert.ok(scrLifecycle.includes(kpiTitle), `ScrLifecycle must include KPI card ${kpiTitle}`);
+    }
+    assert.match(
+        scrLifecycle,
+        /If\(\s*CountRows\(\s*Filter\(\s*colPortfolioLive\s*,\s*Stage\s*=\s*"Go"\s*\|\|\s*Stage\s*=\s*"No-Go"\s*\)\s*\)\s*=\s*0\s*,\s*0\s*,/,
+        "ScrLifecycle GO conversion KPI must guard zero division when Go + No-Go count is 0"
+    );
+    assert.ok(scrLifecycle.includes("s07_galFunnel As gallery.galleryVertical:"), "ScrLifecycle must include s07_galFunnel");
+    assert.match(
+        scrLifecycle,
+        /Max\(\s*8\s*,\s*Round\(\s*420\s*\*\s*ThisItem\.StageValue\s*\/\s*Max\(\s*1\s*,\s*varFunnelMaxStageValue\s*\)\s*,\s*0\s*\)\s*\)/,
+        "s07_galFunnel proportional bar Width must use Max(8, Round(420 * ThisItem.StageValue / Max(1, varFunnelMaxStageValue), 0))"
+    );
+});
+
+test("Task 4: ScrNaturalSearch (08 Busca Natural) implements s08_txtQuery, Perguntar, 5 quick chips, PT-BR semantic evaluator, answer banner, and s08_galNlqResults", () => {
+    const scrNaturalSearch = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrNaturalSearch.fx.yaml"), "utf8");
+
+    assert.ok(scrNaturalSearch.includes("s08_txtQuery As text:"), "ScrNaturalSearch must include s08_txtQuery As text");
+    assert.ok(scrNaturalSearch.includes("Reset(s08_txtQuery)"), "ScrNaturalSearch OnVisible/extraResetFx must Reset(s08_txtQuery)");
+    assert.ok(scrNaturalSearch.includes("\"Perguntar\""), "ScrNaturalSearch must include 'Perguntar' button");
+
+    const expectedChips = [
+        "\"Resumo do funil\"",
+        "\"Enviados ao cliente\"",
+        "\"Quem recebeu cada proposta?\"",
+        "\"Tabela oficial de custos ARC/AD/PM\"",
+        "\"Requisitos do orçamento ativo\""
+    ];
+    for (const chipLabel of expectedChips) {
+        assert.ok(
+            scrNaturalSearch.includes(chipLabel),
+            `ScrNaturalSearch must include quick-chip button ${chipLabel}`
+        );
+    }
+
+    // Answer banner + structured results gallery
+    assert.ok(scrNaturalSearch.includes("varNlqAnswer"), "ScrNaturalSearch must bind answer banner to varNlqAnswer");
+    assert.ok(scrNaturalSearch.includes("colNlqRows"), "ScrNaturalSearch must populate and display colNlqRows");
+    assert.ok(
+        scrNaturalSearch.includes("s08_galNlqResults As gallery.galleryVertical:"),
+        "ScrNaturalSearch must include s08_galNlqResults As gallery.galleryVertical"
+    );
+
+    // Live data sources & PT-BR semantic rules (accent normalization, No-Go before Go, graceful empty stage message)
+    for (const ds of ["colPortfolioLive", "colProjReqs", "colProjItems", "colGlobalProfiles"]) {
+        assert.ok(
+            scrNaturalSearch.includes(ds),
+            `ScrNaturalSearch evaluator must query live ${ds}`
+        );
+    }
+    assert.ok(
+        scrNaturalSearch.includes("Substitute(") && scrNaturalSearch.includes("\"ç\", \"c\""),
+        "ScrNaturalSearch evaluator must normalize accents via Substitute(...)"
+    );
+    const noGoIdx = scrNaturalSearch.indexOf("\"no-go\" in _q");
+    const goIdx = scrNaturalSearch.indexOf("\"aprovad\" in _q");
+    assert.ok(noGoIdx >= 0 && goIdx > noGoIdx, "ScrNaturalSearch must evaluate No-Go stage intent before Go stage intent");
+    assert.ok(
+        scrNaturalSearch.includes("Nenhum orçamento encontrado atualmente na etapa"),
+        "ScrNaturalSearch must display graceful Portuguese message when a queried stage is empty"
+    );
+});

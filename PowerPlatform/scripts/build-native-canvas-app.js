@@ -9,7 +9,12 @@
  *   - Src/ScrPortfolio.fx.yaml (00 Orçamentos)
  *   - Src/ScrOverview.fx.yaml  (01 Visão geral)
  *   - Src/ScrFitGap.fx.yaml    (02 Fit-Gap)
- *   - Src/ScrTeam.fx.yaml .. Src/ScrNaturalSearch.fx.yaml (shells válidos para compilação das 9 abas)
+ *   - Src/ScrTeam.fx.yaml      (03 Equipe por RQ)
+ *   - Src/ScrSettings.fx.yaml  (04 Parâmetros)
+ *   - Src/ScrProposals.fx.yaml (05 Propostas)
+ *   - Src/ScrSchedule.fx.yaml  (06 Cronograma)
+ *   - Src/ScrLifecycle.fx.yaml (07 Fluxo & Funil)
+ *   - Src/ScrNaturalSearch.fx.yaml (08 Busca Natural)
  *   - Src/EditorState/*.editorstate.json
  *   - ScreenOrder em CanvasManifest.json e GUIDs em atos_fitgapnativo_b8f42_AdditionalUris0_identity.json
  */
@@ -29,6 +34,9 @@ const {
 const { buildScrTeam } = require("./native-canvas/screenTeam");
 const { buildScrSettings } = require("./native-canvas/screenSettings");
 const { buildScrProposals } = require("./native-canvas/screenProposals");
+const { buildScrSchedule } = require("./native-canvas/screenSchedule");
+const { buildScrLifecycle } = require("./native-canvas/screenLifecycle");
+const { buildScrNaturalSearch } = require("./native-canvas/screenNaturalSearch");
 
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 
@@ -109,6 +117,9 @@ function buildNativeCanvasApp(options = {}) {
         ScrTeam: buildScrTeam,
         ScrSettings: buildScrSettings,
         ScrProposals: buildScrProposals,
+        ScrSchedule: buildScrSchedule,
+        ScrLifecycle: buildScrLifecycle,
+        ScrNaturalSearch: buildScrNaturalSearch,
         ...(options.screenBuilders || {})
     };
 

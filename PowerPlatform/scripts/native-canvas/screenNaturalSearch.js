@@ -1,0 +1,756 @@
+"use strict";
+
+/**
+ * Tela 08 Busca Natural (ScrNaturalSearch) — Motor Semântico PT-BR 100% Nativo em Power Fx.
+ *
+ * Controles nativos:
+ *   - s08_txtQuery (caixa de pergunta em português natural) + s08_btnAsk ("Perguntar")
+ *   - 5 chips rápidos nativos:
+ *       1. "Resumo do funil"
+ *       2. "Enviados ao cliente"
+ *       3. "Quem recebeu cada proposta?"
+ *       4. "Tabela oficial de custos ARC/AD/PM"
+ *       5. "Requisitos do orçamento ativo"
+ *   - s08_cntAnswerBanner (groupContainer.manualLayoutContainer exibindo varNlqAnswer)
+ *   - s08_galNlqResults (gallery.galleryVertical exibindo colNlqRows)
+ */
+
+const { yamlProp, indentLines } = require("./constants");
+const { renderShell } = require("./shell");
+
+function stripAccentsFx(expr) {
+    return `Substitute(
+    Substitute(
+        Substitute(
+            Substitute(
+                Substitute(
+                    Substitute(
+                        Substitute(
+                            Substitute(
+                                Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(Lower(Trim(Coalesce(${expr}, ""))), "á", "a"),
+                                            "à", "a"
+                                        ),
+                                        "ã", "a"
+                                    ),
+                                    "â", "a"
+                                ),
+                                "é", "e"
+                            ),
+                            "ê", "e"
+                        ),
+                        "í", "i"
+                    ),
+                    "ó", "o"
+                ),
+                "ô", "o"
+            ),
+            "õ", "o"
+        ),
+        "ú", "u"
+    ),
+    "ç", "c"
+)`;
+}
+
+function fxEvaluateNaturalQuery(rawQueryExpr) {
+    return `With(
+    {
+        _q: ${indentLines(stripAccentsFx(rawQueryExpr), 8).trim()}
+    },
+    With(
+        {
+            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+        },
+        With(
+            {
+                _isCostIntent: (
+                    "custo" in _q ||
+                    "custos" in _q ||
+                    "tarifa" in _q ||
+                    "tarifas" in _q ||
+                    "valor hora" in _q ||
+                    "perfil" in _q ||
+                    "perfis" in _q ||
+                    "profissiona" in _q ||
+                    "arquiteto" in _q ||
+                    "arc/ad/pm" in _q ||
+                    "arc0" in _q ||
+                    "ad0" in _q ||
+                    "pm0" in _q ||
+                    "junior" in _q ||
+                    "pleno" in _q ||
+                    "senior" in _q ||
+                    "especialista" in _q ||
+                    "gerente" in _q
+                ) && !(
+                    "quem receb" in _q ||
+                    "enviad" in _q ||
+                    "funil" in _q ||
+                    "no-go" in _q ||
+                    "nogo" in _q ||
+                    " go " in _qPad
+                ),
+                _isRecipientIntent: (
+                    "quem receb" in _q ||
+                    "destinatario" in _q ||
+                    "contato no cliente" in _q ||
+                    "pessoa no cliente" in _q ||
+                    "recebeu" in _q ||
+                    "sdm" in _q ||
+                    "service delivery" in _q ||
+                    "quando envi" in _q ||
+                    "quando inici" in _q ||
+                    "data de envio" in _q ||
+                    "data da decisao" in _q ||
+                    "data da resposta" in _q
+                ),
+                _isReqIntent: (
+                    "requisito" in _q ||
+                    "requisitos" in _q ||
+                    " rq " in _qPad ||
+                    "rq-" in _q ||
+                    "maior esforco" in _q ||
+                    "mais horas" in _q ||
+                    "complex" in _q ||
+                    "item" in _q ||
+                    "itens" in _q ||
+                    "homologacao" in _q ||
+                    "orcamento ativo" in _q
+                ),
+                _targetStage: If(
+                    "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
+                    "No-Go",
+                    " go " in _qPad || "aprovad" in _q || "fechad" in _q || "ganh" in _q,
+                    "Go",
+                    "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
+                    "Enviada ao Cliente",
+                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                    "Em Revisão SDM",
+                    "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
+                    "Em Estimativa",
+                    ""
+                )
+            },
+        If(
+            _isCostIntent,
+            With(
+                {
+                    _matchedProfs: Filter(
+                        Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                        (Lower(Code) in _q) ||
+                        ("arquiteto" in _q && "arquiteto" in Lower(Name)) ||
+                        ("gerente" in _q && "gerente" in Lower(Name)) ||
+                        ("junior" in _q && "junior" in Lower(Name)) ||
+                        ("pleno" in _q && "pleno" in Lower(Name)) ||
+                        ("senior" in _q && "senior" in Lower(Name)) ||
+                        ("especialista" in _q && "especialista" in Lower(Name))
+                    )
+                },
+                With(
+                    {
+                        _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                    },
+                    With(
+                        {
+                            _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                        },
+                        Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                        Set(varNlqHdrBadge, "CÓDIGO");
+                        Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                        Set(varNlqHdr2, "TARIFA / HORA");
+                        Set(varNlqHdr3, "JORNADA");
+                        Set(varNlqHdr4, "CAPACIDADE");
+                        Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                        Set(
+                            varNlqAnswer,
+                            If(
+                                _useAllProfs,
+                                "Tabela oficial vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06) conectada a 'Perfis Profissionais', variando de R$ 44,15/h (Junior AD02) a R$ 320,49/h (Arquiteto ARC06).",
+                                "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                            )
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                _finalProfs As _gp,
+                                {
+                                    RowOrder: _gp.Order,
+                                    Badge: _gp.Code,
+                                    Col1: _gp.Name,
+                                    Col2: "R$ " & Text(_gp.Rate, "[$-pt-BR]#,##0.00") & "/h",
+                                    Col3: Text(_gp.DailyHours) & "h / dia",
+                                    Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                    Col5: "R$ " & Text(_gp.Rate * 168, "[$-pt-BR]#,##0.00"),
+                                    Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                }
+                            )
+                        )
+                    )
+                )
+            ),
+            _isRecipientIntent,
+            With(
+                {
+                    _matchedPort: Filter(
+                        colPortfolioLive,
+                        (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                        (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && ${indentLines(stripAccentsFx("Client"), 24).trim()} in _q) ||
+                        (!IsBlank(Name) && Len(Name) >= 5 && ${indentLines(stripAccentsFx("Name"), 24).trim()} in _q)
+                    )
+                },
+                With(
+                    {
+                        _recPort: If(CountRows(_matchedPort) > 0, _matchedPort, colPortfolioLive)
+                    },
+                    Set(varNlqIntentTitle, "Governança de Envio: SDM, Destinatário no Cliente e Datas");
+                    Set(varNlqHdrBadge, "PROPOSTA");
+                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                    Set(varNlqHdr2, "ETAPA ATUAL");
+                    Set(varNlqHdr3, "SDM RESPONSÁVEL");
+                    Set(varNlqHdr4, "QUEM RECEBEU NO CLIENTE");
+                    Set(varNlqHdr5, "DATAS DE MARCO");
+                    If(
+                        CountRows(_recPort) = 0,
+                        Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira do Microsoft Dataverse.");
+                        Clear(colNlqRows),
+                        CountRows(_recPort) = 1,
+                        With(
+                            { _oneP: First(_recPort) },
+                            Set(
+                                varNlqAnswer,
+                                "Proposta " & _oneP.ProposalCode & " (" & _oneP.Name & " — " & _oneP.Client & "): destinatário no cliente é " &
+                                If(IsBlank(Trim(_oneP.ClientRecipientName)) || _oneP.ClientRecipientName = "-", "Não informado", _oneP.ClientRecipientName) &
+                                If(!IsBlank(Trim(_oneP.ClientRecipientRole)), " (" & _oneP.ClientRecipientRole & ")", "") &
+                                If(!IsBlank(Trim(_oneP.ClientRecipientEmail)), " <" & _oneP.ClientRecipientEmail & ">", "") &
+                                " • SDM: " & If(IsBlank(Trim(_oneP.SdmName)) || _oneP.SdmName = "-", "Não informado", _oneP.SdmName) &
+                                " • Etapa: " & _oneP.Stage &
+                                " (Início: " & If(!IsBlank(Trim(_oneP.EstimationStartedAt)), _oneP.EstimationStartedAt, "—") &
+                                ", Envio Cliente: " & If(!IsBlank(Trim(_oneP.SentToClientAt)), _oneP.SentToClientAt, "pendente") & ")."
+                            )
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(_recPort)) As _idxR1,
+                                With(
+                                    { _rp1: Index(_recPort, _idxR1.Value) },
+                                    {
+                                        RowOrder: _idxR1.Value,
+                                        Badge: _rp1.ProposalCode,
+                                        Col1: _rp1.Name & " (" & _rp1.Client & ")",
+                                        Col2: _rp1.Stage,
+                                        Col3: If(IsBlank(Trim(_rp1.SdmName)) || _rp1.SdmName = "-", "Não informado", _rp1.SdmName),
+                                        Col4: If(IsBlank(Trim(_rp1.ClientRecipientName)) || _rp1.ClientRecipientName = "-", "Não informado", _rp1.ClientRecipientName & If(!IsBlank(Trim(_rp1.ClientRecipientRole)), " • " & _rp1.ClientRecipientRole, "")),
+                                        Col5: If(!IsBlank(Trim(_rp1.SentToClientAt)), "Envio: " & _rp1.SentToClientAt, "Envio pendente"),
+                                        Highlight: true
+                                    }
+                                )
+                            )
+                        ),
+                        Set(
+                            varNlqAnswer,
+                            "Relação completa de responsáveis SDM, destinatários no cliente e datas de envio dos " & CountRows(_recPort) & " orçamento(s) da carteira no Dataverse."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(_recPort)) As _idxR,
+                                With(
+                                    { _rp: Index(_recPort, _idxR.Value) },
+                                    {
+                                        RowOrder: _idxR.Value,
+                                        Badge: _rp.ProposalCode,
+                                        Col1: _rp.Name & " (" & _rp.Client & ")",
+                                        Col2: _rp.Stage,
+                                        Col3: If(IsBlank(Trim(_rp.SdmName)) || _rp.SdmName = "-", "Não informado", _rp.SdmName),
+                                        Col4: If(IsBlank(Trim(_rp.ClientRecipientName)) || _rp.ClientRecipientName = "-", "Não informado", _rp.ClientRecipientName & If(!IsBlank(Trim(_rp.ClientRecipientRole)), " • " & _rp.ClientRecipientRole, "")),
+                                        Col5: If(!IsBlank(Trim(_rp.SentToClientAt)), "Envio: " & _rp.SentToClientAt, "Envio pendente"),
+                                        Highlight: _rp.Stage = "Enviada ao Cliente" || _rp.Stage = "Go"
+                                    }
+                                )
+                            )
+                        )
+                    )
+                )
+            ),
+            _isReqIntent,
+            Set(varNlqIntentTitle, "Análise de Requisitos (RQs) e Itens Fit-Gap do Orçamento Ativo");
+            Set(varNlqHdrBadge, "CÓD. RQ");
+            Set(varNlqHdr1, "REQUISITO FUNCIONAL");
+            Set(varNlqHdr2, "ITENS FIT-GAP");
+            Set(varNlqHdr3, "ESFORÇO DIRETO (MÉDIA)");
+            Set(varNlqHdr4, "PARTICIPAÇÃO %");
+            Set(varNlqHdr5, "PREÇO PROPORCIONAL");
+            If(
+                CountRows(colProjReqs) = 0,
+                Set(
+                    varNlqAnswer,
+                    "O orçamento ativo '" & Coalesce(varProjName, "Sem nome") & "' ainda não possui requisitos cadastrados na tabela Requisitos do Dataverse."
+                );
+                Clear(colNlqRows),
+                With(
+                    {
+                        _sortedReqs: Sort(colReqDirectSummary, Avg, SortOrder.Descending),
+                        _topRq: First(Sort(colReqDirectSummary, Avg, SortOrder.Descending))
+                    },
+                    Set(
+                        varNlqAnswer,
+                        "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
+                        _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
+                        Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00") & ")."
+                    );
+                    ClearCollect(
+                        colNlqRows,
+                        ForAll(
+                            Sequence(CountRows(_sortedReqs)) As _idxRq,
+                            With(
+                                { _rRow: Index(_sortedReqs, _idxRq.Value) },
+                                {
+                                    RowOrder: _idxRq.Value,
+                                    Badge: _rRow.Code,
+                                    Col1: _rRow.Title,
+                                    Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
+                                    Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
+                                    Col4: Text(_rRow.SharePct, "0.0") & "%",
+                                    Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+                                    Highlight: _idxRq.Value = 1
+                                }
+                            )
+                        )
+                    )
+                )
+            ),
+            !IsBlank(_targetStage),
+            With(
+                {
+                    _stFiltered: Filter(colPortfolioLive, Stage = _targetStage)
+                },
+                Set(varNlqIntentTitle, "Filtro Semântico por Etapa Comercial: " & _targetStage);
+                Set(varNlqHdrBadge, "PROPOSTA");
+                Set(varNlqHdr1, "PROJETO / ORÇAMENTO");
+                Set(varNlqHdr2, "CLIENTE");
+                Set(varNlqHdr3, "DESTINATÁRIO NO CLIENTE");
+                Set(varNlqHdr4, "HORAS MÉDIAS");
+                Set(varNlqHdr5, "VALOR ESTIMADO");
+                If(
+                    CountRows(_stFiltered) = 0,
+                    Set(
+                        varNlqAnswer,
+                        "Nenhum orçamento encontrado atualmente na etapa '" & _targetStage & "' na carteira conectada ao Microsoft Dataverse."
+                    );
+                    Clear(colNlqRows),
+                    Set(
+                        varNlqAnswer,
+                        "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
+                        Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
+                        Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & "."
+                    );
+                    ClearCollect(
+                        colNlqRows,
+                        ForAll(
+                            Sequence(CountRows(_stFiltered)) As _idxSt,
+                            With(
+                                { _sp: Index(_stFiltered, _idxSt.Value) },
+                                {
+                                    RowOrder: _idxSt.Value,
+                                    Badge: _sp.ProposalCode,
+                                    Col1: _sp.Name,
+                                    Col2: _sp.Client,
+                                    Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
+                                    Col4: Text(_sp.AverageHours, "0.0") & " h",
+                                    Col5: "R$ " & Text(_sp.EstimatedPrice, "[$-pt-BR]#,##0.00"),
+                                    Highlight: _targetStage = "Go"
+                                }
+                            )
+                        )
+                    )
+                )
+            ),
+            With(
+                {
+                    _totC: CountRows(colPortfolioLive),
+                    _totH: Coalesce(Sum(colPortfolioLive, AverageHours), 0),
+                    _totV: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0),
+                    _waitC: CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")),
+                    _waitV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0),
+                    _goC: CountRows(Filter(colPortfolioLive, Stage = "Go")),
+                    _goV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0),
+                    _decC: CountRows(Filter(colPortfolioLive, Stage = "Go" || Stage = "No-Go"))
+                },
+                Set(varNlqIntentTitle, "Funil Executivo da Carteira (Microsoft Dataverse)");
+                Set(varNlqHdrBadge, "ETAPA");
+                Set(varNlqHdr1, "DESCRIÇÃO DA ETAPA");
+                Set(varNlqHdr2, "QTD ORÇAMENTOS");
+                Set(varNlqHdr3, "HORAS MÉDIAS");
+                Set(varNlqHdr4, "VALOR TOTAL (R$)");
+                Set(varNlqHdr5, "% CARTEIRA");
+                Set(
+                    varNlqAnswer,
+                    "Resumo da carteira no Dataverse: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
+                    Text(_totV, "[$-pt-BR]#,##0.00") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "[$-pt-BR]#,##0.00") & ")" &
+                    " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "[$-pt-BR]#,##0.00") & ", conversão " &
+                    Text(If(_decC = 0, 0, Round((_goC / _decC) * 100, 1)), "0.0") & "%)."
+                );
+                ClearCollect(
+                    colNlqRows,
+                    ForAll(
+                        colFunnelStages As _fsNlq,
+                        {
+                            RowOrder: _fsNlq.StageOrder,
+                            Badge: Text(_fsNlq.StageOrder) & "ª Etapa",
+                            Col1: _fsNlq.Stage,
+                            Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
+                            Col3: Text(_fsNlq.StageHours, "0.0") & " h",
+                            Col4: "R$ " & Text(_fsNlq.StageValue, "[$-pt-BR]#,##0.00"),
+                            Col5: Text(_fsNlq.SharePct, "0.0") & "%",
+                            Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
+                        }
+                    )
+                )
+            )
+        )
+        )
+    )
+)`;
+}
+
+function renderQuickChip(name, x, width, chipText) {
+    const chipSelectFx = `Set(varNlqQuery, "${chipText}");
+Reset(s08_txtQuery);
+${fxEvaluateNaturalQuery(`"${chipText}"`)}`;
+
+    return `        ${name} As button:
+            BorderColor: =If(varNlqQuery = "${chipText}", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+            BorderThickness: =1
+            Color: =If(varNlqQuery = "${chipText}", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+            Fill: =If(varNlqQuery = "${chipText}", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", chipSelectFx, 12)}
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Size: =7.8
+            Text: ="${chipText}"
+            Width: =${width}
+            X: =${x}
+            Y: =60`;
+}
+
+function buildScrNaturalSearch() {
+    const askButtonFx = `Set(varNlqQuery, s08_txtQuery.Text);
+${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
+
+    const onVisibleEvalFx = `If(
+    IsBlank(Trim(varNlqAnswer)),
+    ${indentLines(fxEvaluateNaturalQuery("varNlqQuery"), 4).trim()}
+)`;
+
+    const chipsYaml = [
+        renderQuickChip("s08_btnChipFunnel", 14, 154, "Resumo do funil"),
+        renderQuickChip("s08_btnChipSentClient", 176, 174, "Enviados ao cliente"),
+        renderQuickChip("s08_btnChipRecipients", 358, 224, "Quem recebeu cada proposta?"),
+        renderQuickChip("s08_btnChipCosts", 590, 268, "Tabela oficial de custos ARC/AD/PM"),
+        renderQuickChip("s08_btnChipReqs", 866, 238, "Requisitos do orçamento ativo")
+    ].join("\n\n");
+
+    const bodyYaml = `    s08_cntQueryCard As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =96
+        LayoutMode: =LayoutMode.Manual
+        Width: =1118
+        X: =234
+        Y: =118
+
+        s08_lblQueryCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8
+            Text: ="Pergunte em Português Natural sobre a Carteira, Destinatários, Custos ARC/AD/PM ou Requisitos no Dataverse"
+            Width: =940
+            X: =14
+            Y: =4
+
+        s08_txtQuery As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =varNlqQuery
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =32
+            HintText: ="Ex.: Quem recebeu a proposta no cliente? | Quais projetos estão em No-Go? | Custos de arquiteto ARC06..."
+            OnChange: =Set(varNlqQuery, Self.Text)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =9
+            Width: =942
+            X: =14
+            Y: =23
+
+        s08_btnAsk As button:
+            BorderThickness: =0
+            Color: =RGBA(18, 4, 42, 1)
+            Fill: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", askButtonFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =9
+            Text: ="Perguntar"
+            Width: =138
+            X: =966
+            Y: =23
+
+${chipsYaml}
+
+    s08_cntAnswerBanner As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(127, 53, 253, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(246, 242, 255, 1)
+        Height: =84
+        LayoutMode: =LayoutMode.Manual
+        Width: =1118
+        X: =234
+        Y: =222
+
+        s08_rectAnsAccent As rectangle:
+            Fill: =RGBA(127, 53, 253, 1)
+            Height: =84
+            Width: =6
+            X: =0
+            Y: =0
+
+        s08_btnIntentBadge As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            DisplayMode: =DisplayMode.View
+            Fill: =RGBA(37, 8, 74, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =22
+            RadiusBottomLeft: =11
+            RadiusBottomRight: =11
+            RadiusTopLeft: =11
+            RadiusTopRight: =11
+            Size: =7.5
+            Text: =Coalesce(varNlqIntentTitle, "Resposta Semântica")
+            Width: =420
+            X: =18
+            Y: =8
+
+        s08_lblNlqAnswer As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =48
+            Size: =9
+            Text: =varNlqAnswer
+            Width: =1084
+            X: =18
+            Y: =32
+
+    s08_cntResultsCard As groupContainer.manualLayoutContainer:
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =442
+        LayoutMode: =LayoutMode.Manual
+        Width: =1118
+        X: =234
+        Y: =314
+
+        s08_rectResHdr As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =36
+            Width: =1118
+            X: =0
+            Y: =0
+
+        s08_lblHdrBadge As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: =varNlqHdrBadge
+            Width: =108
+            X: =12
+            Y: =0
+
+        s08_lblHdrCol1 As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: =varNlqHdr1
+            Width: =284
+            X: =126
+            Y: =0
+
+        s08_lblHdrCol2 As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: =varNlqHdr2
+            Width: =156
+            X: =416
+            Y: =0
+
+        s08_lblHdrCol3 As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: =varNlqHdr3
+            Width: =176
+            X: =578
+            Y: =0
+
+        s08_lblHdrCol4 As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: =varNlqHdr4
+            Width: =196
+            X: =760
+            Y: =0
+
+        s08_lblHdrCol5 As label:
+            Align: =Align.Right
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =8
+            Text: =varNlqHdr5
+            Width: =144
+            X: =962
+            Y: =0
+
+        s08_lblEmptyResults As label:
+            Align: =Align.Center
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =56
+            Size: =9.5
+            Text: =Coalesce(varNlqAnswer, "Nenhum registro retornado para esta consulta.")
+            Visible: =CountRows(colNlqRows) = 0
+            Width: =920
+            X: =99
+            Y: =180
+
+        s08_galNlqResults As gallery.galleryVertical:
+            Height: =404
+            Items: =colNlqRows
+            Layout: =Layout.Vertical
+            TemplateFill: =If(ThisItem.Highlight, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
+            TemplatePadding: =0
+            TemplateSize: =48
+            Visible: =CountRows(colNlqRows) > 0
+            Width: =1118
+            X: =0
+            Y: =36
+
+            s08_rectResRowSep As rectangle:
+                Fill: =RGBA(238, 233, 248, 1)
+                Height: =1
+                Width: =1118
+                X: =0
+                Y: =47
+
+            s08_btnRowBadge As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =If(ThisItem.Highlight, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =26
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =7.5
+                Text: =ThisItem.Badge
+                Width: =104
+                X: =12
+                Y: =11
+
+            s08_lblRowCol1 As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8.5
+                Text: =ThisItem.Col1
+                Width: =284
+                X: =126
+                Y: =6
+
+            s08_lblRowCol2 As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =36
+                Size: =8.5
+                Text: =ThisItem.Col2
+                Width: =156
+                X: =416
+                Y: =6
+
+            s08_lblRowCol3 As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =36
+                Size: =8.2
+                Text: =ThisItem.Col3
+                Width: =176
+                X: =578
+                Y: =6
+
+            s08_lblRowCol4 As label:
+                Color: =RGBA(58, 46, 86, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =36
+                Size: =8.2
+                Text: =ThisItem.Col4
+                Width: =196
+                X: =760
+                Y: =6
+
+            s08_lblRowCol5 As label:
+                Align: =Align.Right
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8.5
+                Text: =ThisItem.Col5
+                Width: =144
+                X: =962
+                Y: =6`;
+
+    return renderShell("s08", 8, {
+        screenName: "ScrNaturalSearch",
+        bodyYaml,
+        extraResetFx: "Reset(s08_txtQuery);",
+        extraOnVisibleFx: onVisibleEvalFx
+    });
+}
+
+module.exports = {
+    buildScrNaturalSearch
+};

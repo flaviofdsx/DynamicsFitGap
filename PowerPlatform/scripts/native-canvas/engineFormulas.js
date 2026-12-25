@@ -97,7 +97,148 @@ ForAll(
         )
     )
 );
-ClearCollect(colEffectiveProfiles, colMasterProfiles);`;
+ClearCollect(colEffectiveProfiles, colMasterProfiles);
+ClearCollect(colGlobalProfiles, colMasterProfiles);`;
+}
+
+function fxRefreshFunnelSummary() {
+    return `With(
+    {
+        _totPortCnt: CountRows(colPortfolioLive),
+        _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+    },
+    ClearCollect(
+        colFunnelStages,
+        ForAll(
+            Table(
+                { StageOrder: 1, Stage: "Em Estimativa" },
+                { StageOrder: 2, Stage: "Em Revisão SDM" },
+                { StageOrder: 3, Stage: "Enviada ao Cliente" },
+                { StageOrder: 4, Stage: "Go" },
+                { StageOrder: 5, Stage: "No-Go" }
+            ) As _fs,
+            With(
+                {
+                    _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                    _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                    _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                },
+                {
+                    StageOrder: _fs.StageOrder,
+                    Stage: _fs.Stage,
+                    StageCount: _stCnt,
+                    StageHours: _stHrs,
+                    StageValue: _stVal,
+                    SharePct: If(
+                        _totPortVal > 0,
+                        Round((_stVal / _totPortVal) * 100, 1),
+                        _totPortCnt > 0,
+                        Round((_stCnt / _totPortCnt) * 100, 1),
+                        0
+                    )
+                }
+            )
+        )
+    );
+    Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
+);`;
+}
+
+function fxReloadProjectSchedule() {
+    return `Set(
+    varScheduleStartDate,
+    If(
+        !IsBlank(varCurrentProject) && !IsBlank(varCurrentProject.'Data de início'),
+        Date(
+            Year(varCurrentProject.'Data de início'),
+            Month(varCurrentProject.'Data de início'),
+            Day(varCurrentProject.'Data de início')
+        ),
+        Today()
+    )
+);
+Clear(colProjScheduleRaw);
+ForAll(
+    colProjEstimates As _estSched,
+    Collect(
+        colProjScheduleRaw,
+        Filter(
+            'Item de Cronogramas',
+            'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade' &&
+            StartsWith('Identificador da Linha', "FITGAP|")
+        )
+    )
+);
+ClearCollect(
+    colProjSchedule,
+    SortByColumns(
+        ForAll(
+            colProjScheduleRaw As _sr,
+            With(
+                {
+                    _estMatch: LookUp(
+                        colProjEstimates,
+                        'Estimativa de Atividade' = _sr.'Estimativa de Atividade'.'Estimativa de Atividade'
+                    )
+                },
+                With(
+                    {
+                        _rqMatch: If(
+                            !IsBlank(_estMatch),
+                            LookUp(colProjReqs, Requisito = _estMatch.Requisito.Requisito),
+                            Blank()
+                        ),
+                        _rawS: Coalesce(_sr.'Data de Início', varScheduleStartDate),
+                        _rawE: Coalesce(_sr.'Data de Término', _sr.'Data de Início', varScheduleStartDate)
+                    },
+                    With(
+                        {
+                            _sDate: Date(Year(_rawS), Month(_rawS), Day(_rawS)),
+                            _eDateRaw: Date(Year(_rawE), Month(_rawE), Day(_rawE))
+                        },
+                        {
+                            ScheduleId: Text(_sr.'Item de Cronograma'),
+                            LineIdentifier: Coalesce(_sr.'Identificador da Linha', ""),
+                            ReqCode: Coalesce(_estMatch.'Código RQ', _rqMatch.'Código RQ', "RQ-01"),
+                            ReqTitle: Coalesce(_rqMatch.Título, ""),
+                            ReqOrder: Coalesce(_rqMatch.Ordem, 1),
+                            ActivityOrder: Coalesce(_sr.Ordem, _estMatch.Ordem, 1),
+                            ActivityName: Coalesce(_estMatch.'Nome da atividade', "Atividade"),
+                            ProfileName: Coalesce(_estMatch.'Perfil Profissional'.'Nome do perfil', "Senior AD04"),
+                            Hours: If(
+                                !IsBlank(_sr.'Esforço (Horas)'),
+                                Value(_sr.'Esforço (Horas)'),
+                                !IsBlank(_estMatch.'Horas ajustadas'),
+                                Value(_estMatch.'Horas ajustadas'),
+                                !IsBlank(_estMatch.'Esforço provável (h)'),
+                                Value(_estMatch.'Esforço provável (h)'),
+                                0
+                            ),
+                            ParallelGroup: Coalesce(_sr.'Grupo de Paralelismo', 1),
+                            StartDate: _sDate,
+                            EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                        }
+                    )
+                )
+            )
+        ),
+        "StartDate",
+        SortOrder.Ascending,
+        "ReqOrder",
+        SortOrder.Ascending,
+        "ActivityOrder",
+        SortOrder.Ascending
+    )
+);
+If(
+    CountRows(colProjSchedule) > 0,
+    Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+    Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+    Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+    Set(varSchedMinDate, varScheduleStartDate);
+    Set(varSchedMaxDate, varScheduleStartDate);
+    Set(varSchedSpanDays, 1)
+);`;
 }
 
 function fxBuildPortfolioLive() {
@@ -161,6 +302,76 @@ function fxBuildPortfolioLive() {
                         ),
                         "-"
                     ),
+                    ClientRecipientRole: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.ClientRecipientRole),
+                            Text(_cfg.Lifecycle.clientRecipientRole),
+                            Text(_cfg.lifecycle.ClientRecipientRole),
+                            Text(_cfg.lifecycle.clientRecipientRole),
+                            ""
+                        ),
+                        ""
+                    ),
+                    ClientRecipientEmail: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.ClientRecipientEmail),
+                            Text(_cfg.Lifecycle.clientRecipientEmail),
+                            Text(_cfg.lifecycle.ClientRecipientEmail),
+                            Text(_cfg.lifecycle.clientRecipientEmail),
+                            ""
+                        ),
+                        ""
+                    ),
+                    EstimationStartedAt: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.EstimationStartedAt),
+                            Text(_cfg.Lifecycle.estimationStartedAt),
+                            Text(_cfg.lifecycle.EstimationStartedAt),
+                            Text(_cfg.lifecycle.estimationStartedAt),
+                            If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                        ),
+                        ""
+                    ),
+                    SentToSdmAt: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.SentToSdmAt),
+                            Text(_cfg.Lifecycle.sentToSdmAt),
+                            Text(_cfg.lifecycle.SentToSdmAt),
+                            Text(_cfg.lifecycle.sentToSdmAt),
+                            ""
+                        ),
+                        ""
+                    ),
+                    SentToClientAt: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.SentToClientAt),
+                            Text(_cfg.Lifecycle.sentToClientAt),
+                            Text(_cfg.lifecycle.SentToClientAt),
+                            Text(_cfg.lifecycle.sentToClientAt),
+                            ""
+                        ),
+                        ""
+                    ),
+                    DecisionAt: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.DecisionAt),
+                            Text(_cfg.Lifecycle.decisionAt),
+                            Text(_cfg.lifecycle.DecisionAt),
+                            Text(_cfg.lifecycle.decisionAt),
+                            ""
+                        ),
+                        ""
+                    ),
+                    DecisionNotes: IfError(
+                        Coalesce(
+                            Text(_cfg.Lifecycle.DecisionNotes),
+                            Text(_cfg.Lifecycle.decisionNotes),
+                            Text(_cfg.lifecycle.DecisionNotes),
+                            Text(_cfg.lifecycle.decisionNotes),
+                            ""
+                        ),
+                        ""
+                    ),
                     MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
                     SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
                     TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
@@ -189,7 +400,8 @@ function fxBuildPortfolioLive() {
             )
         )
     )
-);`;
+);
+${fxRefreshFunnelSummary()}`;
 }
 
 function fxRecalculateMemory() {
@@ -498,6 +710,13 @@ If(
             Stage: Coalesce(varStage, "Em Estimativa"),
             SdmName: If(IsBlank(Trim(varSdmName)), "-", Trim(varSdmName)),
             ClientRecipientName: If(IsBlank(Trim(varClientRecipientName)), "-", Trim(varClientRecipientName)),
+            ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+            ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+            EstimationStartedAt: Coalesce(varEstStartDate, ""),
+            SentToSdmAt: Coalesce(varSentSdmDate, ""),
+            SentToClientAt: Coalesce(varSentClientDate, ""),
+            DecisionAt: Coalesce(varDecisionDate, ""),
+            DecisionNotes: Coalesce(varDecisionNotes, ""),
             MarginPct: Round(varMarginPct, 2),
             SafetyPct: Round(varSafetyPct, 2),
             TaxPct: Round(varTaxPct, 4),
@@ -506,12 +725,15 @@ If(
             EstimatedPrice: Round(varAvgEstimatedPrice, 2)
         }
     )
-);`;
+);
+${fxRefreshFunnelSummary()}`;
 }
 
 function fxLoadProjectAndRecalc(projectExpr) {
     return `Set(varCurrentProject, ${projectExpr});
 Set(varTeamReqFilter, "Todos os requisitos");
+Set(varSchedReqFilter, "Todos os requisitos");
+Set(varSchedProfileFilter, "Todos os perfis");
 Set(varSelectedReqId, Blank());
 Set(varEditingItemRecord, Blank());
 Set(varEditingItemKey, "");
@@ -583,6 +805,7 @@ If(
                     "Em Estimativa"
                 )
             );
+            Set(varLcStage, varStage);
             Set(
                 varSdmName,
                 IfError(
@@ -661,6 +884,7 @@ If(
                     ""
                 )
             );
+            Set(varLcSentSdmAt, varSentSdmDate);
             Set(
                 varSentClientDate,
                 IfError(
@@ -674,6 +898,7 @@ If(
                     ""
                 )
             );
+            Set(varLcSentClientAt, varSentClientDate);
             Set(
                 varDecisionDate,
                 IfError(
@@ -687,6 +912,7 @@ If(
                     ""
                 )
             );
+            Set(varLcDecisionAt, varDecisionDate);
             Set(
                 varDecisionNotes,
                 IfError(
@@ -1059,14 +1285,7 @@ If(
         colProjHolidays,
         Filter(Feriados, IsBlank('Projeto (vazio = global)') || 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto)
     );
-    Clear(colProjSchedule);
-    ForAll(
-        colProjEstimates As _estSched,
-        Collect(
-            colProjSchedule,
-            Filter('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _estSched.'Estimativa de Atividade')
-        )
-    );
+${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
 ${indentLines(stripSemi(fxRecalculateMemory()), 4)},
     Set(varProjName, "Novo Orçamento");
     Set(varClientName, "");
@@ -1078,6 +1297,19 @@ ${indentLines(stripSemi(fxRecalculateMemory()), 4)},
     Set(varValidityDays, 30);
     Set(varWorkHoursDay, 8);
     Set(varStage, "Em Estimativa");
+    Set(varLcStage, "Em Estimativa");
+    Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+    Set(varSdmName, "");
+    Set(varSentSdmDate, "");
+    Set(varLcSentSdmAt, "");
+    Set(varClientRecipientName, "");
+    Set(varClientRecipientRole, "");
+    Set(varClientRecipientEmail, "");
+    Set(varSentClientDate, "");
+    Set(varLcSentClientAt, "");
+    Set(varDecisionDate, "");
+    Set(varLcDecisionAt, "");
+    Set(varDecisionNotes, "");
     Set(varObjective, "");
     Set(varScope, "");
     Set(varOutOfScope, "");
@@ -1096,11 +1328,16 @@ ${indentLines(stripSemi(fxRecalculateMemory()), 4)},
         { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
     );
     Set(varDraftItemReqLabel, "");
+    Set(varScheduleStartDate, Today());
+    Set(varSchedMinDate, Today());
+    Set(varSchedMaxDate, Today());
+    Set(varSchedSpanDays, 1);
     Clear(colProjReqs);
     Clear(colProjItemsRaw);
     Clear(colProjItems);
     Clear(colProjEstimates);
     Clear(colProjHolidays);
+    Clear(colProjScheduleRaw);
     Clear(colProjSchedule);
     Clear(colReqDirectSummary);
     Clear(colCalcMatrix);
@@ -1584,7 +1821,20 @@ function buildAppFxYaml() {
         `Set(varSettingsTab, "FIN");`,
         `Set(varProposalTab, "OBJ_ESC");`,
         `Set(varTeamReqFilter, "Todos os requisitos");`,
+        `Set(varSchedReqFilter, "Todos os requisitos");`,
+        `Set(varSchedProfileFilter, "Todos os perfis");`,
         `Set(varCompCatFilter, "Todas as categorias");`,
+        `Set(varNlqQuery, "Resumo do funil");`,
+        `Set(varNlqIntentTitle, "Funil Executivo da Carteira");`,
+        `Set(varNlqAnswer, "");`,
+        `Set(varNlqHdrBadge, "ETAPA");`,
+        `Set(varNlqHdr1, "ETAPA COMERCIAL");`,
+        `Set(varNlqHdr2, "ORÇAMENTOS");`,
+        `Set(varNlqHdr3, "HORAS MÉDIAS");`,
+        `Set(varNlqHdr4, "VALOR TOTAL (R$)");`,
+        `Set(varNlqHdr5, "% CARTEIRA");`,
+        `ClearCollect(\n            colNlqRows,\n            { RowOrder: 1, Badge: "", Col1: "", Col2: "", Col3: "", Col4: "", Col5: "", Highlight: false }\n        );`,
+        `Clear(colNlqRows);`,
         `Set(varMarginPct, 35);`,
         `Set(varSafetyPct, 40);`,
         `Set(varTaxPct, 11.05);`,
@@ -1639,6 +1889,8 @@ ${indentedOnStart}
 
 module.exports = {
     fxRefreshMasterCatalogs,
+    fxRefreshFunnelSummary,
+    fxReloadProjectSchedule,
     fxBuildPortfolioLive,
     fxRecalculateMemory,
     fxLoadProjectAndRecalc,

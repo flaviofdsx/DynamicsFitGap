@@ -200,6 +200,9 @@ const SEMANTIX_LOGO_SVG =
     "</svg>";
 
 const STUDIO_DOCX_EXPORT_URL = "https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html";
+const BLANK_GUID_FX = 'If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())';
+const BLANK_NUMBER_FX = "If(false, 0, Blank())";
+const BLANK_DATE_FX = "If(false, Today(), Blank())";
 
 /**
  * Formata uma propriedade Power Fx em YAML (.fx.yaml v0.30).
@@ -237,6 +240,9 @@ module.exports = {
     DEFAULT_COMPLEXITY_RATES,
     SEMANTIX_LOGO_SVG,
     STUDIO_DOCX_EXPORT_URL,
+    BLANK_GUID_FX,
+    BLANK_NUMBER_FX,
+    BLANK_DATE_FX,
     yamlProp,
     indentLines
 };

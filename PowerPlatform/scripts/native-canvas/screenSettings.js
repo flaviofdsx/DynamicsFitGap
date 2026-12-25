@@ -15,6 +15,7 @@ const { renderShell } = require("./shell");
 const {
     fxRefreshMasterCatalogs,
     fxReloadProjectEstimates,
+    fxReloadProjectHolidays,
     fxRecalculateMemory,
     fxSaveCurrentProjectToDataverse
 } = require("./engineFormulas");
@@ -113,19 +114,35 @@ Reset(s04_txtTaxPct);
 ${stripSemi(fxRecalculateMemory())};
 Set(varStatus, "Tributo removido da composição do projeto.")`;
 
+    const preserveCustomProfilesTailFx = `With(
+    {
+        _missingCustProfs: Filter(
+            colPrevProjectOnlyProfiles As _pCust,
+            IsBlank(LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_pCust.Name))))
+        )
+    },
+    If(
+        CountRows(_missingCustProfs) > 0,
+        Collect(colEffectiveProfiles, _missingCustProfs)
+    )
+)`;
+
     const syncOfficialProfilesFx = `ForAll(
     colOfficialProfiles As _opSync,
     With(
         {
-            _exProf: LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_opSync.Name)))
+            _exProfCap: LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_opSync.Name))).'Capacidade paralela'
         },
         With(
             {
-                _capKeep: If(!IsBlank(_exProf) && !IsBlank(_exProf.'Capacidade paralela'), RoundDown(Value(_exProf.'Capacidade paralela'), 0), 1)
+                _capKeep: If(!IsBlank(_exProfCap), RoundDown(Value(_exProfCap), 0), 1)
             },
             Patch(
                 'Perfis Profissionais',
-                Coalesce(_exProf, Defaults('Perfis Profissionais')),
+                Coalesce(
+                    LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_opSync.Name))),
+                    Defaults('Perfis Profissionais')
+                ),
                 {
                     'Nome do perfil': _opSync.Name,
                     Especialidade: _opSync.Code,
@@ -141,15 +158,9 @@ Set(varStatus, "Tributo removido da composição do projeto.")`;
 ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
 Refresh('Perfis Profissionais');
 ${stripSemi(fxRefreshMasterCatalogs())};
-ForAll(
-    colPrevProjectOnlyProfiles As _pCust,
-    If(
-        IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_pCust.Name)))),
-        Collect(colEffectiveProfiles, _pCust)
-    )
-);
+${preserveCustomProfilesTailFx};
 If(
-    !IsBlank(varCurrentProject),
+    !IsBlank(varCurrentProjectId),
     ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)}
 );
 ${stripSemi(fxRecalculateMemory())};
@@ -182,15 +193,9 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
     ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
     Refresh('Perfis Profissionais');
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
-    ForAll(
-        colPrevProjectOnlyProfiles As _pCustRow,
-        If(
-            IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_pCustRow.Name)))),
-            Collect(colEffectiveProfiles, _pCustRow)
-        )
-    );
+    ${indentLines(preserveCustomProfilesTailFx, 4)};
     If(
-        !IsBlank(varCurrentProject),
+        !IsBlank(varCurrentProjectId),
         ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)}
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
@@ -219,15 +224,9 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
     ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
     Refresh('Perfis Profissionais');
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
-    ForAll(
-        colPrevProjectOnlyProfiles As _pCustRow,
-        If(
-            IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_pCustRow.Name)))),
-            Collect(colEffectiveProfiles, _pCustRow)
-        )
-    );
+    ${indentLines(preserveCustomProfilesTailFx, 4)};
     If(
-        !IsBlank(varCurrentProject),
+        !IsBlank(varCurrentProjectId),
         ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)}
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
@@ -303,22 +302,19 @@ Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned
         {
             'Nome do feriado': _holName,
             'Data do feriado': _holDate,
-            'Projeto (vazio = global)': varCurrentProject
+            'Projeto (vazio = global)': If(!IsBlank(varCurrentProjectId), LookUp(Projetos, Projeto = varCurrentProjectId), Blank())
         }
     );
     Reset(s04_txtHolidayName);
     Reset(s04_dpHolidayDate);
     Refresh(Feriados);
-    ClearCollect(
-        colProjHolidays,
-        Filter(Feriados, IsBlank('Projeto (vazio = global)') || (!IsBlank(varCurrentProject) && 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto))
-    );
+    ${indentLines(stripSemi(fxReloadProjectHolidays()), 4)};
     Set(varStatus, "Feriado '" & _holName & "' gravado na tabela Feriados.")
 )`;
 
     const genNationalHolidaysFx = `With(
     {
-        _yr: Year(Coalesce(varCurrentProject.'Data de início', Today()))
+        _yr: Year(Coalesce(varProjectStartDate, Today()))
     },
     ForAll(
         Table(
@@ -340,25 +336,19 @@ Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned
                 {
                     'Nome do feriado': _nat.Title,
                     'Data do feriado': _nat.DateVal,
-                    'Projeto (vazio = global)': varCurrentProject
+                    'Projeto (vazio = global)': If(!IsBlank(varCurrentProjectId), LookUp(Projetos, Projeto = varCurrentProjectId), Blank())
                 }
             )
         )
     );
     Refresh(Feriados);
-    ClearCollect(
-        colProjHolidays,
-        Filter(Feriados, IsBlank('Projeto (vazio = global)') || (!IsBlank(varCurrentProject) && 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto))
-    );
+    ${indentLines(stripSemi(fxReloadProjectHolidays()), 4)};
     Set(varStatus, "Calendário nacional de feriados (" & Text(_yr) & ") gerado na tabela Feriados.")
 )`;
 
-    const deleteHolidayFx = `Remove(Feriados, ThisItem);
+    const deleteHolidayFx = `RemoveIf(Feriados, Feriado = ThisItem.HolidayId);
 Refresh(Feriados);
-ClearCollect(
-    colProjHolidays,
-    Filter(Feriados, IsBlank('Projeto (vazio = global)') || (!IsBlank(varCurrentProject) && 'Projeto (vazio = global)'.Projeto = varCurrentProject.Projeto))
-);
+${stripSemi(fxReloadProjectHolidays())};
 Set(varStatus, "Feriado removido da tabela Feriados no Dataverse.")`;
 
     const subtabsBar = [
@@ -1515,9 +1505,9 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
 
                 s04_btnHolRowScope As button:
                     BorderThickness: =0
-                    Color: =If(IsBlank(ThisItem.'Projeto (vazio = global)'), RGBA(18, 4, 42, 1), RGBA(255, 255, 255, 1))
+                    Color: =If(ThisItem.IsGlobal, RGBA(18, 4, 42, 1), RGBA(255, 255, 255, 1))
                     DisplayMode: =DisplayMode.View
-                    Fill: =If(IsBlank(ThisItem.'Projeto (vazio = global)'), RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+                    Fill: =If(ThisItem.IsGlobal, RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
                     FontWeight: =FontWeight.Bold
                     Height: =24
                     RadiusBottomLeft: =10
@@ -1525,7 +1515,7 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                     RadiusTopLeft: =10
                     RadiusTopRight: =10
                     Size: =7.5
-                    Text: =If(IsBlank(ThisItem.'Projeto (vazio = global)'), "Global", "Projeto")
+                    Text: =If(ThisItem.IsGlobal, "Global", "Projeto")
                     Width: =110
                     X: =876
                     Y: =10

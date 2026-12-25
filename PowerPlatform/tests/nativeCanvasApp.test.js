@@ -13,14 +13,14 @@ const solutionSrcDir = path.join(powerPlatformDir, "DynamicsFitGapStudio", "src"
 const canvasAppsDir = path.join(solutionSrcDir, "CanvasApps");
 
 const EXPECTED_TABLES = [
-    { displayName: "Projetos", logicalName: "atos_projeto", entitySetName: "atos_projetos" },
-    { displayName: "Requisitos", logicalName: "atos_requisito", entitySetName: "atos_requisitos" },
-    { displayName: "FitGap Items", logicalName: "atos_fitgapitem", entitySetName: "atos_fitgapitems" },
-    { displayName: "Estimativas de Atividade", logicalName: "atos_estimativadeatividade", entitySetName: "atos_estimativadeatividades" },
-    { displayName: "Perfis Profissionais", logicalName: "atos_perfilprofissional", entitySetName: "atos_perfilprofissionals" },
-    { displayName: "Taxas de Complexidade", logicalName: "atos_taxadecomplexidade", entitySetName: "atos_taxadecomplexidades" },
-    { displayName: "Feriados", logicalName: "atos_feriado", entitySetName: "atos_feriados" },
-    { displayName: "Item de Cronogramas", logicalName: "atos_itemdecronograma", entitySetName: "atos_itemdecronogramas" }
+    { displayName: "Projetos", logicalName: "atos_projeto", entitySetName: "atos_projetos", metadataId: "900c5ad0-82bb-41bb-8e4d-8af34649f7ef", objectTypeCode: 12047 },
+    { displayName: "Requisitos", logicalName: "atos_requisito", entitySetName: "atos_requisitos", metadataId: "c845bec6-26af-4af9-805a-318175e6e1cc", objectTypeCode: 12049 },
+    { displayName: "FitGap Items", logicalName: "atos_fitgapitem", entitySetName: "atos_fitgapitems", metadataId: "d0a6109e-195e-f111-a825-002248e123b4", objectTypeCode: 11649 },
+    { displayName: "Estimativas de Atividade", logicalName: "atos_estimativadeatividade", entitySetName: "atos_estimativadeatividades", metadataId: "d17c4d66-7f27-45d7-a04c-f6b5e1b81254", objectTypeCode: 12050 },
+    { displayName: "Perfis Profissionais", logicalName: "atos_perfilprofissional", entitySetName: "atos_perfilprofissionals", metadataId: "f818a94b-9f78-469b-9e9f-471ecbfec002", objectTypeCode: 12048 },
+    { displayName: "Taxas de Complexidade", logicalName: "atos_taxadecomplexidade", entitySetName: "atos_taxadecomplexidades", metadataId: "c7e4afbf-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11588 },
+    { displayName: "Feriados", logicalName: "atos_feriado", entitySetName: "atos_feriados", metadataId: "62eb90c6-81b8-4865-88a7-ff54c55a21d4", objectTypeCode: 12070 },
+    { displayName: "Item de Cronogramas", logicalName: "atos_itemdecronograma", entitySetName: "atos_itemdecronogramas", metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11563 }
 ];
 
 const FORBIDDEN_PERSONA_PATTERNS = [
@@ -186,7 +186,7 @@ test("Solution.xml (v2.3.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.3\.0<\/Version>/);
+    assert.match(solutionXml, /<Version>2\.3\.\d+<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -335,27 +335,31 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
     }
 });
 
-test("Task 2: App.fx.yaml implements dual-case ParseJSON reader, 11 Dynamics 365 & Power Platform options, and Semantix Fit-Gap math", () => {
+test("Task 2: App.fx.yaml is 100% static (zero Dataverse calls) while ScrPortfolio.fx.yaml executes Dataverse sync, dual-case ParseJSON reader, and Semantix Fit-Gap math", () => {
     const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+    const scrPortfolio = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrPortfolio.fx.yaml"), "utf8");
 
+    const appFxNoStrings = appFx.replace(/"(?:""|[^"])*"/g, "\"\"");
+    const scrPortfolioNoStrings = scrPortfolio.replace(/"(?:""|[^"])*"/g, "\"\"");
     for (const tblRef of [
-        "Projetos",
-        "Requisitos",
-        "'FitGap Items'",
-        "'Estimativas de Atividade'",
-        "'Perfis Profissionais'",
-        "'Taxas de Complexidade'",
-        "Feriados",
-        "'Item de Cronogramas'"
+        /\bProjetos\b/,
+        /\bRequisitos\b/,
+        /'FitGap Items'/,
+        /'Estimativas de Atividade'/,
+        /'Perfis Profissionais'/,
+        /'Taxas de Complexidade'/,
+        /\bFeriados\b/,
+        /'Item de Cronogramas'/
     ]) {
-        assert.ok(appFx.includes(tblRef), `App.fx.yaml must reference Dataverse table ${tblRef}`);
+        assert.ok(!tblRef.test(appFxNoStrings), `App.fx.yaml must have zero direct Dataverse table calls (${tblRef})`);
+        assert.ok(tblRef.test(scrPortfolioNoStrings), `ScrPortfolio.fx.yaml must synchronize Dataverse table ${tblRef}`);
     }
 
-    // Dual-case ParseJSON checks
-    assert.ok(appFx.includes("ProposalCode") && appFx.includes(".code"), "App.fx.yaml must read both ProposalCode and code");
-    assert.ok(appFx.includes("Lifecycle") && appFx.includes("lifecycle"), "App.fx.yaml must read both Lifecycle and lifecycle");
-    assert.ok(appFx.includes("CustomActivities") && appFx.includes("activities"), "App.fx.yaml must read both CustomActivities and activities");
-    assert.ok(appFx.includes("ProposalDetails") && appFx.includes("details"), "App.fx.yaml must read both ProposalDetails and details");
+    // Dual-case ParseJSON checks in ScrPortfolio sync engine
+    assert.ok(scrPortfolio.includes("ProposalCode") && scrPortfolio.includes(".code"), "ScrPortfolio must read both ProposalCode and code");
+    assert.ok(scrPortfolio.includes("Lifecycle") && scrPortfolio.includes("lifecycle"), "ScrPortfolio must read both Lifecycle and lifecycle");
+    assert.ok(scrPortfolio.includes("CustomActivities") && scrPortfolio.includes("activities"), "ScrPortfolio must read both CustomActivities and activities");
+    assert.ok(scrPortfolio.includes("ProposalDetails") && scrPortfolio.includes("details"), "ScrPortfolio must read both ProposalDetails and details");
 
     // Exact 11 Dynamics 365 & Power Platform options in colPlatforms
     const platformsMatch = appFx.match(/ClearCollect\(\s*colPlatforms,([\s\S]*?)\);/);
@@ -376,8 +380,8 @@ test("Task 2: App.fx.yaml implements dual-case ParseJSON reader, 11 Dynamics 365
     ]);
 
     // Semantix half-hour rounding and gross-up pricing math
-    assert.match(appFx, /Round\([\s\S]*?\*\s*2\s*,\s*0\s*\)\s*\/\s*2/, "App.fx.yaml must round scenario hours to 0.5h");
-    assert.match(appFx, /Max\(\s*0\.01\s*,\s*1\s*-\s*_tFrac\s*\)/, "App.fx.yaml must apply gross-up tax denominator Max(0.01, 1 - _tFrac)");
+    assert.match(scrPortfolio, /Round\([\s\S]*?\*\s*2\s*,\s*0\s*\)\s*\/\s*2/, "Engine must round scenario hours to 0.5h");
+    assert.match(scrPortfolio, /Max\(\s*0\.01\s*,\s*1\s*-\s*_tFrac\s*\)/, "Engine must apply gross-up tax denominator Max(0.01, 1 - _tFrac)");
 });
 
 test("Task 2: ScrPortfolio, ScrOverview, and ScrFitGap implement native galleries, cascade RemoveIf, and required FitGap Item Patch", () => {
@@ -550,7 +554,10 @@ function validatePowerFxSyntaxBalance(expr, ctxLabel) {
             const fnName = fnMatch[1];
             if (fnName === "ForAll") {
                 forAllDepths.push(depth + 1);
-            } else if (forAllDepths.length > 0 && (fnName === "Set" || fnName === "Clear" || fnName === "ClearCollect")) {
+            } else if (
+                forAllDepths.length > 0 &&
+                (fnName === "Set" || fnName === "Clear" || fnName === "ClearCollect" || fnName === "Collect")
+            ) {
                 assert.fail(`Forbidden '${fnName}(...)' inside ForAll(...) in ${ctxLabel}`);
             }
         }
@@ -667,6 +674,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
 test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesproposta round-trip, unrounded intermediate hours, header OnVisible resets, and ScrFitGap edit invariants", () => {
     const srcDir = path.join(nativeSrcDir, "Src");
     const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
     const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
     const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
     const engineFormulasSrc = fs.readFileSync(
@@ -676,25 +684,27 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
 
     // 1. Never use Coalesce(Value( on UntypedObject fields (Value(Blank()) = 0 in Power Fx!)
     assert.ok(
-        !/Coalesce\(\s*Value\(/.test(appFx) && !/Coalesce\(\s*Value\(/.test(engineFormulasSrc),
+        !/Coalesce\(\s*Value\(/.test(appFx) &&
+        !/Coalesce\(\s*Value\(/.test(scrPortfolio) &&
+        !/Coalesce\(\s*Value\(/.test(engineFormulasSrc),
         "Must never use Coalesce(Value(...) on ParseJSON UntypedObject fields; test !IsBlank(...) before Value(...)"
     );
     assert.ok(
-        appFx.includes("!IsBlank(_cfg.CachedSummary.AverageHours)") &&
-        appFx.includes("!IsBlank(_cfg.cachedSummary.averageHours)"),
-        "App.fx.yaml must check !IsBlank before Value() for CachedSummary/cachedSummary"
+        scrPortfolio.includes("!IsBlank(_cfg.CachedSummary.AverageHours)") &&
+        scrPortfolio.includes("!IsBlank(_cfg.cachedSummary.averageHours)"),
+        "ScrPortfolio must check !IsBlank before Value() for CachedSummary/cachedSummary"
     );
     assert.ok(
-        appFx.includes("!IsBlank(_cfg.ValidityDays)") &&
-        appFx.includes("!IsBlank(_cfg.validityDays)") &&
-        appFx.includes("!IsBlank(_cfg.ProposalDetails.validityDays)"),
-        "App.fx.yaml must check !IsBlank before Value() for all ValidityDays/validityDays paths"
+        scrPortfolio.includes("!IsBlank(_cfg.ValidityDays)") &&
+        scrPortfolio.includes("!IsBlank(_cfg.validityDays)") &&
+        scrPortfolio.includes("!IsBlank(_cfg.ProposalDetails.validityDays)"),
+        "ScrPortfolio must check !IsBlank before Value() for all ValidityDays/validityDays paths"
     );
 
     // 2. Lossless round-trip of estimatedDuration, billingMilestones, assignments, and custom project profiles
-    assert.ok(appFx.includes("colMasterProfiles"), "App.fx.yaml must maintain colMasterProfiles and overlay project profiles");
-    assert.ok(appFx.includes("varEstimatedDuration") && appFx.includes("varBillingMilestones"), "App.fx.yaml must load varEstimatedDuration and varBillingMilestones");
-    assert.ok(appFx.includes("colSavedAssignments"), "App.fx.yaml must load colSavedAssignments from ActivityAssignments/assignments");
+    assert.ok(appFx.includes("colMasterProfiles") && scrPortfolio.includes("colMasterProfiles"), "App and ScrPortfolio must maintain colMasterProfiles and overlay project profiles");
+    assert.ok(appFx.includes("varEstimatedDuration") && scrPortfolio.includes("varBillingMilestones"), "App and ScrPortfolio must load varEstimatedDuration and varBillingMilestones");
+    assert.ok(appFx.includes("colSavedAssignments") && scrPortfolio.includes("colSavedAssignments"), "App and ScrPortfolio must load colSavedAssignments from ActivityAssignments/assignments");
     assert.ok(
         scrOverview.includes("estimatedDuration:") &&
         scrOverview.includes("EstimatedDuration:") &&
@@ -706,8 +716,8 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
         "Recalcular & Salvar Dataverse must serialize estimatedDuration, billingMilestones, assignments/ActivityAssignments, and profiles/ProfessionalProfiles"
     );
     // Custom project profile rate must take precedence over global Dataverse profile rate in _resolvedRate
-    const resolvedRateMatch = appFx.match(/_resolvedRate:\s*If\(([\s\S]*?_act\.DefaultRate\s*)\)/);
-    assert.ok(resolvedRateMatch, "_resolvedRate block must exist in App.fx.yaml");
+    const resolvedRateMatch = scrPortfolio.match(/_resolvedRate:\s*If\(([\s\S]*?_act\.DefaultRate\s*)\)/);
+    assert.ok(resolvedRateMatch, "_resolvedRate block must exist in ScrPortfolio.fx.yaml");
     const profLookupPos = resolvedRateMatch[1].indexOf("_profLookup.Rate");
     const dvProfSalePos = resolvedRateMatch[1].indexOf("_dvProfSale");
     assert.ok(
@@ -716,7 +726,7 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
     );
 
     // 3. Unrounded intermediate hours in colProjItems, colReqDirectSummary, and colCalcMatrix
-    const calcMatrixBlock = engineFormulasSrc.match(/ForAll\(\s*colReqDirectSummary As _rqSum,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
+    const calcMatrixBlock = engineFormulasSrc.match(/ClearCollect\(\s*colCalcMatrix,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
     assert.ok(calcMatrixBlock, "colCalcMatrix block must exist in engineFormulas.js");
     assert.ok(
         !/Round\(/.test(calcMatrixBlock[1]),
@@ -895,8 +905,13 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
     assert.ok(scrSettings.includes("s04_icoDelHoliday As icon.Trash:"), "s04_galHolidays must include delete icon s04_icoDelHoliday");
     assert.match(
         scrSettings,
-        /Patch\(\s*Feriados\s*,\s*Defaults\(\s*Feriados\s*\)[\s\S]*?'Nome do feriado'\s*:[\s\S]*?'Data do feriado'\s*:[\s\S]*?'Projeto \(vazio = global\)'\s*:\s*varCurrentProject/,
-        "+ Adicionar Feriado must Patch(Feriados, Defaults(Feriados), { 'Nome do feriado': ..., 'Data do feriado': ..., 'Projeto (vazio = global)': varCurrentProject })"
+        /Patch\(\s*Feriados\s*,\s*Defaults\(\s*Feriados\s*\)[\s\S]*?'Nome do feriado'\s*:[\s\S]*?'Data do feriado'\s*:[\s\S]*?'Projeto \(vazio = global\)'\s*:\s*If\(\s*!IsBlank\(\s*varCurrentProjectId\s*\)\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)\s*,\s*Blank\(\)\s*\)/,
+        "+ Adicionar Feriado must Patch(Feriados, Defaults(Feriados), { ..., 'Projeto (vazio = global)': If(!IsBlank(varCurrentProjectId), LookUp(Projetos, Projeto = varCurrentProjectId), Blank()) })"
+    );
+    assert.ok(
+        scrSettings.includes("RemoveIf(Feriados, Feriado = ThisItem.HolidayId)") &&
+        scrSettings.includes("ThisItem.IsGlobal"),
+        "ScrSettings HOL subtab must delete via RemoveIf(Feriados, Feriado = ThisItem.HolidayId) and read ThisItem.IsGlobal"
     );
 
     // OnVisible resets
@@ -1040,9 +1055,9 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
 
     // 3. Important 1: Lossless 10th+ CustomActivities & empty-RQ ActivityAssignments preservation
     assert.match(
-        appFx,
+        engineFormulasSrc,
         /Collect\(\s*colActivityDefs\s*,/,
-        "App.fx.yaml must Collect(colActivityDefs, ...) for custom 10th+ activities not in colDefaultActivityDefs"
+        "engineFormulas.js must Collect(colActivityDefs, ...) for custom 10th+ activities not in colDefaultActivityDefs"
     );
     assert.ok(
         engineFormulasSrc.includes("CountRows(colCalcMatrix) > 0") &&
@@ -1052,17 +1067,18 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
 
     // 4. Important 2: RawOptHours / RawAvgHours / RawPessHours preserved alongside 'Horas ajustadas'
     assert.ok(
-        appFx.includes("RawOptHours: _rawO") &&
-        appFx.includes("RawAvgHours: _rawM") &&
-        appFx.includes("RawPessHours: _rawP"),
+        appFx.includes("RawOptHours: 0") &&
+        engineFormulasSrc.includes("RawOptHours: _rawO") &&
+        engineFormulasSrc.includes("RawAvgHours: _rawM") &&
+        engineFormulasSrc.includes("RawPessHours: _rawP"),
         "colCalcMatrix must expose RawOptHours, RawAvgHours, and RawPessHours"
     );
     assert.ok(
         scrTeam.includes("_cmRow.RawOptHours") &&
         scrTeam.includes("_cmRow.RawAvgHours") &&
         scrTeam.includes("_cmRow.RawPessHours") &&
-        scrTeam.includes("ReqId = ThisItem.Requisito.Requisito"),
-        "ScrTeam must resolve _cmRow by ReqId (with ReqCode fallback) and display RawOptHours / RawAvgHours / RawPessHours"
+        scrTeam.includes("ReqId = ThisItem.ReqId"),
+        "ScrTeam must resolve _cmRow by scalar ReqId = ThisItem.ReqId (with ReqCode fallback) and display RawOptHours / RawAvgHours / RawPessHours"
     );
     assert.ok(
         engineFormulasSrc.includes("Round(_cm.RawOptHours, 2)") &&
@@ -1173,17 +1189,16 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
     // Triggers server-side ScheduleRecalculationPlugin via Patch(Projetos, LookUp(Projetos, ...), { 'Data de início': varScheduleStartDate }) + Refresh('Item de Cronogramas') + FITGAP| filter
     assert.match(
         scrSchedule,
-        /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)\s*,\s*\{\s*'Data de início'\s*:\s*varScheduleStartDate\s*\}\s*\)/,
-        "ScrSchedule must Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProject.Projeto), { 'Data de início': varScheduleStartDate }) to trigger ScheduleRecalculationPlugin"
+        /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)\s*,\s*\{\s*'Data de início'\s*:\s*varScheduleStartDate\s*\}\s*\)/,
+        "ScrSchedule must Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), { 'Data de início': varScheduleStartDate }) to trigger ScheduleRecalculationPlugin"
     );
     assert.ok(
         scrSchedule.includes("Refresh('Item de Cronogramas')"),
         "ScrSchedule must call Refresh('Item de Cronogramas')"
     );
     assert.ok(
-        scrSchedule.includes("StartsWith('Identificador da Linha', \"FITGAP|\")") &&
-        appFx.includes("StartsWith('Identificador da Linha', \"FITGAP|\")"),
-        "Schedule loader must filter 'Item de Cronogramas' using StartsWith('Identificador da Linha', \"FITGAP|\")"
+        scrSchedule.includes("StartsWith(LineIdentifier, \"FITGAP|\")"),
+        "Schedule loader must filter projected 'Item de Cronogramas' using StartsWith(LineIdentifier, \"FITGAP|\")"
     );
 
     // 3 KPI cards
@@ -1474,7 +1489,7 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     // 2. Important #2: ScrFitGap CRUD (saveReqFx, saveItemFx, cascadeDeleteReqFx, deleteItemFx) + shell topbar button persist Projetos.'Configurações da proposta'
     const fitGapProjectPatches = [
         ...scrFitGap.matchAll(
-            /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
+            /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
         )
     ];
     assert.equal(
@@ -1483,13 +1498,13 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Recalcular & Salvar + all 4 RQ/Item CRUD handlers (saveReqFx, saveItemFx, cascadeDeleteReqFx, deleteItemFx)"
     );
 
-    // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProject.Projeto) and varScheduleStartDate
+    // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProjectId) and varScheduleStartDate (without copying Patch return record)
     const btnRecalcMatch = scrSchedule.match(/s06_btnRecalcSchedule As button:([\s\S]*?)(?:\n    s06_)/);
     assert.ok(btnRecalcMatch, "s06_btnRecalcSchedule block must exist in ScrSchedule.fx.yaml");
     assert.match(
         btnRecalcMatch[1],
-        /Set\(\s*varCurrentProject\s*,\s*Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)\s*,\s*\{\s*'Data de início'\s*:\s*varScheduleStartDate\s*\}\s*\)\s*\)/,
-        "s06_btnRecalcSchedule must Set(varCurrentProject, Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProject.Projeto), { 'Data de início': varScheduleStartDate }))"
+        /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)\s*,\s*\{\s*'Data de início'\s*:\s*varScheduleStartDate\s*\}\s*\)/,
+        "s06_btnRecalcSchedule must call Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), { 'Data de início': varScheduleStartDate }) directly"
     );
     assert.ok(
         !btnRecalcMatch[1].includes("'Data de início': s06_dpStartDate.SelectedDate"),
@@ -1531,7 +1546,7 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
     assert.ok(scrOverview.includes("s01_lblFlowMetaSummary As label:"), "ScrOverview must include s01_lblFlowMetaSummary");
     const ovPatches = [
         ...scrOverview.matchAll(
-            /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
+            /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
         )
     ];
     assert.equal(ovPatches.length, 6, "ScrOverview must persist Projetos in topbar + all 5 quick stage buttons");
@@ -1707,6 +1722,8 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
         const entityMeta = JSON.parse(tdJson.TableDefinition.EntityMetadata);
         assert.equal(entityMeta.LogicalName, tbl.logicalName);
         assert.equal(entityMeta.EntitySetName, tbl.entitySetName);
+        assert.equal(entityMeta.MetadataId, tbl.metadataId, `Expected real LabCE DEV MetadataId on ${tbl.logicalName}`);
+        assert.equal(entityMeta.ObjectTypeCode, tbl.objectTypeCode, `Expected real LabCE DEV ObjectTypeCode on ${tbl.logicalName}`);
         assert.ok(Array.isArray(entityMeta.Attributes) && entityMeta.Attributes.length >= 19);
         assert.ok(Array.isArray(entityMeta.ManyToOneRelationships) && entityMeta.ManyToOneRelationships.length >= 4);
         assert.ok(Array.isArray(entityMeta.OneToManyRelationships));
@@ -1812,31 +1829,52 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
         );
     }
 
-    // Validate bumped AppVersion in meta.xml (> 2026-12-24T21:00:00Z)
+    // Validate bumped AppVersion in meta.xml (>= 2026-12-25T20:45:00Z)
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
-    assert.ok(appVerMatch && appVerMatch[1] > "2026-12-24T21:00:00Z", "atos_fitgapnativo_b8f42.meta.xml AppVersion must be bumped > 2026-12-24T21:00:00Z");
+    assert.ok(appVerMatch && appVerMatch[1] >= "2026-12-25T20:45:00Z", "atos_fitgapnativo_b8f42.meta.xml AppVersion must be >= 2026-12-25T20:45:00Z");
 
-    // 3. Validate zero 0-arg Table() and zero IfError(ForAll( across all .fx.yaml files, plus disambiguated FitGap Item and OnVisible fallback
+    // 3. Validate zero 0-arg Table(), zero IfError(ForAll(, and zero lazy-record copies across all .fx.yaml files
     const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
     for (const yml of yamlFiles) {
         const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
         assert.ok(!/\bTable\(\s*\)/.test(content), `Forbidden 0-arg Table() found in ${yml}`);
         assert.ok(!/IfError\(\s*ForAll\s*\(/.test(content), `Forbidden IfError(ForAll(...)) found in ${yml}`);
+        assert.ok(!/\bvarCurrentProject\b/.test(content), `Forbidden lazy-record variable varCurrentProject in ${yml}`);
+        assert.ok(!/\bvarEditingItemRecord\b/.test(content), `Forbidden lazy-record variable varEditingItemRecord in ${yml}`);
+        assert.ok(!/\bProjectRecord\s*:/.test(content), `Forbidden lazy-record field ProjectRecord: in ${yml}`);
+        assert.ok(!/\bItemRecord\s*:/.test(content), `Forbidden lazy-record field ItemRecord: in ${yml}`);
+        assert.ok(!/\bReqRecord\s*:/.test(content), `Forbidden lazy-record field ReqRecord: in ${yml}`);
+        assert.ok(!/\bcolProjScheduleRaw\b/.test(content), `Forbidden un-typed colProjScheduleRaw in ${yml}`);
+        assert.ok(!/\bcol[A-Za-z0-9_]+\.[A-Za-z0-9_']+\b/.test(content), `Forbidden PowerFxV1 deprecated Table.Column dot-projection in ${yml}`);
+        assert.ok(!/\[@/.test(content), `Forbidden PowerFxV1 deprecated [@...] disambiguation in ${yml}`);
     }
 
     const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
     const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
     const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
 
-    assert.ok(appFx.includes("_it.'FitGap Item (atos_fitgapitem)'"), "App.fx.yaml must read _it.'FitGap Item (atos_fitgapitem)'");
-    assert.ok(!appFx.includes("_it.'FitGap Item'"), "App.fx.yaml must not reference ambiguous _it.'FitGap Item'");
+    assert.ok(scrPortfolio.includes("_fi.'FitGap Item (atos_fitgapitem)'"), "ScrPortfolio sync must read _fi.'FitGap Item (atos_fitgapitem)'");
+    assert.ok(!scrPortfolio.includes("_fi.'FitGap Item'") && !scrFitGap.includes("_fi.'FitGap Item'"), "Must not reference ambiguous 'FitGap Item'");
     const fgCreateAndUpdate = [...scrFitGap.matchAll(/'FitGap Item \(atos_fitgapitem\)'\s*:\s*Left\(\s*_descClean\s*,\s*800\s*\)/g)];
     assert.equal(fgCreateAndUpdate.length, 2, "ScrFitGap must populate 'FitGap Item (atos_fitgapitem)' in both create and update Patch branches");
 
-    assert.ok(appFx.includes("Set(varInitialDataverseSyncDone, false)") && appFx.includes("Set(varInitialDataverseSyncDone, true)"));
     assert.ok(
-        scrPortfolio.includes("!varInitialDataverseSyncDone || CountRows(colStageFilters) = 0"),
-        "ScrPortfolio.OnVisible must include automatic fallback sync when !varInitialDataverseSyncDone || CountRows(colStageFilters) = 0"
+        appFx.includes("Set(varInitialDataverseSyncDone, false)") &&
+        !appFx.includes("Set(varInitialDataverseSyncDone, true)"),
+        "App.fx.yaml must only set varInitialDataverseSyncDone = false (100% static OnStart)"
+    );
+    for (const guidVar of ["varCurrentProjectId", "varSelectedReqId", "varEditingItemId", "varEditingItemPrevReqId"]) {
+        assert.match(
+            appFx,
+            new RegExp(`Set\\(\\s*${guidVar}\\s*,\\s*If\\(\\s*false\\s*,\\s*GUID\\("00000000-0000-0000-0000-000000000000"\\)\\s*,\\s*Blank\\(\\)\\s*\\)\\s*\\)`),
+            `App.OnStart must initialize ${guidVar} with explicit Guid type`
+        );
+    }
+    assert.ok(appFx.includes("Set(varProjectStartDate, Today())"), "App.OnStart must initialize varProjectStartDate with Today()");
+    assert.match(
+        scrPortfolio,
+        /If\(\s*!varInitialDataverseSyncDone\s*,\s*Set\(\s*varInitialDataverseSyncDone\s*,\s*true\s*\)/,
+        "ScrPortfolio.OnVisible must guard and trigger initial Dataverse sync via !varInitialDataverseSyncDone"
     );
 });

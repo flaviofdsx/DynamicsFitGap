@@ -108,23 +108,21 @@ function buildScrSchedule() {
 )`;
 
     const recalcScheduleFx = `If(
-    !IsBlank(varCurrentProject),
-    Set(varScheduleStartDate, Coalesce(s06_dpStartDate.SelectedDate, varScheduleStartDate, Today()));
+    !IsBlank(varCurrentProjectId),
+    Set(varScheduleStartDate, Coalesce(s06_dpStartDate.SelectedDate, varScheduleStartDate, varProjectStartDate, Today()));
+    Set(varProjectStartDate, varScheduleStartDate);
     ForAll(
         colProjReqs As _rqSyncSched,
-        ${indentLines(fxSyncRequirementEstimatesUpsertOnly("_rqSyncSched"), 8)}
+        ${indentLines(fxSyncRequirementEstimatesUpsertOnly("_rqSyncSched.ReqId"), 8)}
     );
     Refresh('Estimativas de Atividade');
     ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
-    Set(
-        varCurrentProject,
-        Patch(
-            Projetos,
-            LookUp(Projetos, Projeto = varCurrentProject.Projeto),
-            {
-                'Data de início': varScheduleStartDate
-            }
-        )
+    Patch(
+        Projetos,
+        LookUp(Projetos, Projeto = varCurrentProjectId),
+        {
+            'Data de início': varScheduleStartDate
+        }
     );
     Refresh('Item de Cronogramas');
     ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};

@@ -7,15 +7,17 @@
  *   - ScrFitGap    (02 Fit-Gap)
  */
 
-const { yamlProp, indentLines } = require("./constants");
+const { BLANK_GUID_FX, yamlProp, indentLines } = require("./constants");
 const { renderShell } = require("./shell");
 const {
     fxBuildPortfolioLive,
     fxRefreshFunnelSummary,
+    fxReloadProjectReqs,
+    fxReloadProjectItemsRaw,
+    fxReloadProjectEstimates,
     fxRecalculateMemory,
     fxLoadProjectAndRecalc,
     fxSyncRequirementEstimatesUpsertOnly,
-    fxReloadProjectEstimates,
     fxSyncRequirementEstimates,
     fxSaveCurrentProjectToDataverse,
     fxRefreshAllFromDataverse,
@@ -34,67 +36,65 @@ function buildScrPortfolio() {
         _cliIn: If(IsBlank(Trim(s00_txtNewClient.Text)), "Cliente Corporativo", Trim(s00_txtNewClient.Text)),
         _dtIn: Coalesce(s00_dpRefDate.SelectedDate, Today())
     },
-    With(
-        {
-            _newProj: Patch(Projetos, Defaults(Projetos), {
-                'Nome do projeto': _nameIn,
-                    Cliente: _cliIn,
-                    'Data de início': _dtIn,
-                    'Coeficiente de segurança (%)': 40,
-                    'Margem (%)': 35,
-                    'Impostos (%)': 11.05,
-                    'Adicional (%)': 5,
-                    'Configurações da proposta': JSON(
-                        {
-                            schemaVersion: 3,
-                            code: _codeIn,
-                            ProposalCode: _codeIn,
-                            validityDays: 30,
-                            workHoursPerDay: 8,
-                            additionalChargePercent: 0.05,
-                            lifecycle: {
-                                Stage: "Em Estimativa",
-                                EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
-                                SdmName: "",
-                                ClientRecipientName: ""
-                            },
-                            Lifecycle: {
-                                Stage: "Em Estimativa",
-                                EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
-                                SdmName: "",
-                                ClientRecipientName: ""
-                            },
-                            cachedSummary: {
-                                averageHours: 0,
-                                optimisticHours: 0,
-                                pessimisticHours: 0,
-                                estimatedPrice: 0,
-                                requirementsCount: 0,
-                                itemsCount: 0
-                            }
+    Set(
+        varNewProjId,
+        Patch(Projetos, Defaults(Projetos), {
+            'Nome do projeto': _nameIn,
+                Cliente: _cliIn,
+                'Data de início': _dtIn,
+                'Coeficiente de segurança (%)': 40,
+                'Margem (%)': 35,
+                'Impostos (%)': 11.05,
+                'Adicional (%)': 5,
+                'Configurações da proposta': JSON(
+                    {
+                        schemaVersion: 3,
+                        code: _codeIn,
+                        ProposalCode: _codeIn,
+                        validityDays: 30,
+                        workHoursPerDay: 8,
+                        additionalChargePercent: 0.05,
+                        lifecycle: {
+                            Stage: "Em Estimativa",
+                            EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
+                            SdmName: "",
+                            ClientRecipientName: ""
                         },
-                        JSONFormat.Compact
-                    )
-                }
-            )
-        },
-        Reset(s00_txtNewCode);
-        Reset(s00_txtNewProjName);
-        Reset(s00_txtNewClient);
-        Refresh(Projetos);
-        ${indentLines(stripSemi(fxBuildPortfolioLive()), 8)};
-        ${indentLines(stripSemi(fxLoadProjectAndRecalc("_newProj")), 8)};
-        Reset(s00_txtHdrProject);
-        Reset(s00_txtHdrClient);
-        Reset(s00_txtHdrCode);
-        Set(varStatus, "Orçamento '" & _codeIn & " — " & _nameIn & "' criado no Dataverse.")
-    )
+                        Lifecycle: {
+                            Stage: "Em Estimativa",
+                            EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
+                            SdmName: "",
+                            ClientRecipientName: ""
+                        },
+                        cachedSummary: {
+                            averageHours: 0,
+                            optimisticHours: 0,
+                            pessimisticHours: 0,
+                            estimatedPrice: 0,
+                            requirementsCount: 0,
+                            itemsCount: 0
+                        }
+                    },
+                    JSONFormat.Compact
+                )
+        }).Projeto
+    );
+    Reset(s00_txtNewCode);
+    Reset(s00_txtNewProjName);
+    Reset(s00_txtNewClient);
+    Refresh(Projetos);
+    ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
+    ${indentLines(stripSemi(fxLoadProjectAndRecalc("varNewProjId")), 4)};
+    Reset(s00_txtHdrProject);
+    Reset(s00_txtHdrClient);
+    Reset(s00_txtHdrCode);
+    Set(varStatus, "Orçamento '" & _codeIn & " — " & _nameIn & "' criado no Dataverse.")
 )`;
 
     const refreshListFx = `Refresh(Projetos);
 ${stripSemi(fxBuildPortfolioLive())};
 If(
-    !IsBlank(varCurrentProject),
+    !IsBlank(varCurrentProjectId),
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)}
 );
 Set(varStatus, "Lista de orçamentos atualizada diretamente da tabela Projetos.")`;
@@ -135,7 +135,7 @@ Set(varStatus, "Lista de orçamentos atualizada diretamente da tabela Projetos."
 
     const rowPriceFormula = `"R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
 
-    const openProjectFx = `${stripSemi(fxLoadProjectAndRecalc("LookUp(Projetos, Projeto = ThisItem.ProjectId)"))};
+    const openProjectFx = `${stripSemi(fxLoadProjectAndRecalc("ThisItem.ProjectId"))};
 Set(varStatus, "Orçamento carregado: " & ThisItem.Name);
 Navigate(ScrOverview, ScreenTransition.Fade)`;
 
@@ -143,16 +143,22 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
     {
         _delId: ThisItem.ProjectId,
         _delName: ThisItem.Name,
-        _delReqs: Filter(Requisitos, Projeto.Projeto = ThisItem.ProjectId)
+        _delReqIds: ForAll(
+            Filter(Requisitos, Projeto.Projeto = ThisItem.ProjectId) As _dr0,
+            { ReqId: _dr0.Requisito }
+        )
     },
     ForAll(
-        _delReqs As _dr,
+        _delReqIds As _dr,
         ForAll(
-            Filter('Estimativas de Atividade', Requisito.Requisito = _dr.Requisito) As _de,
-            RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _de.'Estimativa de Atividade')
+            ForAll(
+                Filter('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId) As _de0,
+                { EstId: _de0.'Estimativa de Atividade' }
+            ) As _de,
+            RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _de.EstId)
         );
-        RemoveIf('Estimativas de Atividade', Requisito.Requisito = _dr.Requisito);
-        RemoveIf('FitGap Items', Requisito.Requisito = _dr.Requisito)
+        RemoveIf('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId);
+        RemoveIf('FitGap Items', Requisito.Requisito = _dr.ReqId)
     );
     RemoveIf(Feriados, 'Projeto (vazio = global)'.Projeto = _delId);
     RemoveIf(Requisitos, Projeto.Projeto = _delId);
@@ -160,8 +166,8 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
     Refresh(Projetos);
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
     If(
-        !IsBlank(varCurrentProject) && varCurrentProject.Projeto = _delId,
-        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos)")), 8)};
+        !IsBlank(varCurrentProjectId) && varCurrentProjectId = _delId,
+        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos).Projeto")), 8)};
         Reset(s00_txtHdrProject);
         Reset(s00_txtHdrClient);
         Reset(s00_txtHdrCode)
@@ -555,7 +561,7 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             Height: =454
 ${yamlProp("Items", galleryItemsFx, 12)}
             Layout: =Layout.Vertical
-            TemplateFill: =If(!IsBlank(varCurrentProject) && ThisItem.ProjectId = varCurrentProject.Projeto, RGBA(243, 235, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(!IsBlank(varCurrentProjectId) && ThisItem.ProjectId = varCurrentProjectId, RGBA(243, 235, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =58
             Width: =1118
@@ -1434,7 +1440,7 @@ ${yamlProp("Text", rqEstPriceFx, 16)}
 
 function buildScrFitGap() {
     const saveReqFx = `If(
-    !IsBlank(varCurrentProject),
+    !IsBlank(varCurrentProjectId),
     With(
         {
             _codeIn: If(
@@ -1454,10 +1460,10 @@ function buildScrFitGap() {
             Título: _titleIn,
             Ordem: _ordIn,
             'Tipo Fit-Gap': "Gap",
-            Projeto: LookUp(Projetos, Projeto = varCurrentProject.Projeto)
+            Projeto: LookUp(Projetos, Projeto = varCurrentProjectId)
         });
         Refresh(Requisitos);
-        ClearCollect(colProjReqs, Filter(Requisitos, Projeto.Projeto = varCurrentProject.Projeto));
+        ${indentLines(stripSemi(fxReloadProjectReqs()), 8)};
         Set(varDraftItemReqLabel, _codeIn & " — " & _titleIn);
         Reset(s02_ddReq);
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
@@ -1472,7 +1478,7 @@ function buildScrFitGap() {
     colProjReqs As _rqOpt,
     {
         Value: Coalesce(_rqOpt.'Código RQ', "RQ-01") & " — " & Coalesce(_rqOpt.Título, ""),
-        ReqId: _rqOpt.Requisito,
+        ReqId: _rqOpt.ReqId,
         ReqCode: Coalesce(_rqOpt.'Código RQ', "RQ-01")
     }
 )`;
@@ -1487,10 +1493,11 @@ function buildScrFitGap() {
 )`;
 
     const saveItemFx = `If(
-    !IsBlank(varCurrentProject) && !IsBlank(s02_ddReq.Selected.ReqId),
+    !IsBlank(varCurrentProjectId) && !IsBlank(s02_ddReq.Selected.ReqId),
     With(
         {
-            _targetReq: LookUp(Requisitos, Requisito = s02_ddReq.Selected.ReqId),
+            _targetReqId: s02_ddReq.Selected.ReqId,
+            _targetReqCode: Coalesce(s02_ddReq.Selected.ReqCode, "RQ"),
             _prevReqId: varEditingItemPrevReqId,
             _descClean: If(
                 IsBlank(Trim(s02_txtItemDesc.Text)),
@@ -1502,49 +1509,47 @@ function buildScrFitGap() {
             _compVal: Coalesce(s02_ddComp.Selected.Value, "Média")
         },
         If(
-            IsBlank(varEditingItemRecord),
+            IsBlank(varEditingItemId),
             Patch('FitGap Items', Defaults('FitGap Items'), {
                 'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
                 Descrição: _descClean,
                 'Plataforma ou recurso': _platVal,
                 Categoria: _catVal,
                 Complexidade: _compVal,
-                Requisito: _targetReq
+                Requisito: LookUp(Requisitos, Requisito = _targetReqId)
             }),
-            Patch('FitGap Items', varEditingItemRecord, {
-                'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
-                Descrição: _descClean,
-                'Plataforma ou recurso': _platVal,
-                Categoria: _catVal,
-                Complexidade: _compVal,
-                Requisito: _targetReq
-            })
+            Patch(
+                'FitGap Items',
+                LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = varEditingItemId),
+                {
+                    'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
+                    Descrição: _descClean,
+                    'Plataforma ou recurso': _platVal,
+                    Categoria: _catVal,
+                    Complexidade: _compVal,
+                    Requisito: LookUp(Requisitos, Requisito = _targetReqId)
+                }
+            )
         );
         Refresh('FitGap Items');
-        Clear(colProjItemsRaw);
-        ForAll(
-            colProjReqs As _rqRef,
-            Collect(colProjItemsRaw, Filter('FitGap Items', Requisito.Requisito = _rqRef.Requisito))
-        );
+        ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 8)};
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
-        ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_targetReq")), 8)};
+        ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_targetReqId")), 8)};
         If(
-            !IsBlank(_prevReqId) && _prevReqId <> _targetReq.Requisito,
-            With(
-                {
-                    _prevReq: LookUp(Requisitos, Requisito = _prevReqId)
-                },
+            !IsBlank(_prevReqId) && _prevReqId <> _targetReqId,
+            If(
+                !IsBlank(LookUp(Requisitos, Requisito = _prevReqId).Requisito),
                 If(
-                    !IsBlank(_prevReq),
-                    If(
-                        CountRows(Filter(colProjItems, ReqId = _prevReqId)) = 0,
+                    CountRows(Filter(colProjItems, ReqId = _prevReqId)) = 0,
+                    ForAll(
                         ForAll(
-                            Filter('Estimativas de Atividade', Requisito.Requisito = _prevReqId) As _oldEst,
-                            RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _oldEst.'Estimativa de Atividade')
-                        );
-                        RemoveIf('Estimativas de Atividade', Requisito.Requisito = _prevReqId),
-                        ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_prevReq")), 24)}
-                    )
+                            Filter('Estimativas de Atividade', Requisito.Requisito = _prevReqId) As _oldEst0,
+                            { EstId: _oldEst0.'Estimativa de Atividade' }
+                        ) As _oldEst,
+                        RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _oldEst.EstId)
+                    );
+                    RemoveIf('Estimativas de Atividade', Requisito.Requisito = _prevReqId),
+                    ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_prevReqId")), 20)}
                 )
             )
         );
@@ -1552,18 +1557,18 @@ function buildScrFitGap() {
         ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)};
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
-        Set(varEditingItemRecord, Blank());
+        Set(varEditingItemId, ${BLANK_GUID_FX});
         Set(varEditingItemKey, "");
-        Set(varEditingItemPrevReqId, Blank());
+        Set(varEditingItemPrevReqId, ${BLANK_GUID_FX});
         Set(varDraftItemDesc, "");
         Reset(s02_txtItemDesc);
-        Set(varStatus, "Item Fit-Gap gravado e Estimativas de Atividade atualizadas para " & Coalesce(_targetReq.'Código RQ', "RQ") & ".")
+        Set(varStatus, "Item Fit-Gap gravado e Estimativas de Atividade atualizadas para " & _targetReqCode & ".")
     )
 )`;
 
-    const clearItemEditFx = `Set(varEditingItemRecord, Blank());
+    const clearItemEditFx = `Set(varEditingItemId, ${BLANK_GUID_FX});
 Set(varEditingItemKey, "");
-Set(varEditingItemPrevReqId, Blank());
+Set(varEditingItemPrevReqId, ${BLANK_GUID_FX});
 Set(varDraftItemDesc, "");
 Reset(s02_ddReq);
 Reset(s02_ddPlatform);
@@ -1578,23 +1583,26 @@ Set(varStatus, "Formulário de item Fit-Gap limpo para novo lançamento.")`;
         _delRqCode: ThisItem.Code
     },
     ForAll(
-        Filter('Estimativas de Atividade', Requisito.Requisito = _delRqId) As _estDel,
-        RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _estDel.'Estimativa de Atividade')
+        ForAll(
+            Filter('Estimativas de Atividade', Requisito.Requisito = _delRqId) As _estDel0,
+            { EstId: _estDel0.'Estimativa de Atividade' }
+        ) As _estDel,
+        RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _estDel.EstId)
     );
     RemoveIf('Estimativas de Atividade', Requisito.Requisito = _delRqId);
     RemoveIf('FitGap Items', Requisito.Requisito = _delRqId);
-    Remove(Requisitos, LookUp(Requisitos, Requisito = _delRqId));
-    If(varSelectedReqId = _delRqId, Set(varSelectedReqId, Blank()));
+    RemoveIf(Requisitos, Requisito = _delRqId);
+    If(varSelectedReqId = _delRqId, Set(varSelectedReqId, ${BLANK_GUID_FX}));
     If(
         varEditingItemPrevReqId = _delRqId,
-        Set(varEditingItemRecord, Blank());
+        Set(varEditingItemId, ${BLANK_GUID_FX});
         Set(varEditingItemKey, "");
-        Set(varEditingItemPrevReqId, Blank())
+        Set(varEditingItemPrevReqId, ${BLANK_GUID_FX})
     );
     Refresh(Requisitos);
     Refresh('FitGap Items');
     Refresh('Estimativas de Atividade');
-    ClearCollect(colProjReqs, Filter(Requisitos, Projeto.Projeto = varCurrentProject.Projeto));
+    ${indentLines(stripSemi(fxReloadProjectReqs()), 4)};
     Set(
         varDraftItemReqLabel,
         If(
@@ -1604,22 +1612,14 @@ Set(varStatus, "Formulário de item Fit-Gap limpo para novo lançamento.")`;
         )
     );
     Reset(s02_ddReq);
-    Clear(colProjItemsRaw);
-    ForAll(
-        colProjReqs As _rqAfterDel,
-        Collect(colProjItemsRaw, Filter('FitGap Items', Requisito.Requisito = _rqAfterDel.Requisito))
-    );
-    Clear(colProjEstimates);
-    ForAll(
-        colProjReqs As _rqEstAfterDel,
-        Collect(colProjEstimates, Filter('Estimativas de Atividade', Requisito.Requisito = _rqEstAfterDel.Requisito))
-    );
+    ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 4)};
+    ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Requisito " & _delRqCode & " e seus itens/estimativas foram removidos em cascata.")
 )`;
 
-    const editItemSelectFx = `Set(varEditingItemRecord, ThisItem.ItemRecord);
+    const editItemSelectFx = `Set(varEditingItemId, ThisItem.ItemId);
 Set(varEditingItemKey, ThisItem.RowKey);
 Set(varEditingItemPrevReqId, ThisItem.ReqId);
 Set(varDraftItemReqLabel, ThisItem.ReqCode & " — " & ThisItem.ReqTitle);
@@ -1637,37 +1637,36 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
 
     const deleteItemFx = `With(
     {
-        _itemReqRec: LookUp(Requisitos, Requisito = ThisItem.ReqId),
+        _itemId: ThisItem.ItemId,
         _itemReqId: ThisItem.ReqId,
         _itemReqCode: ThisItem.ReqCode,
         _deletedRowKey: ThisItem.RowKey
     },
-    Remove('FitGap Items', ThisItem.ItemRecord);
+    RemoveIf('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _itemId);
     If(
         varEditingItemKey = _deletedRowKey,
-        Set(varEditingItemRecord, Blank());
+        Set(varEditingItemId, ${BLANK_GUID_FX});
         Set(varEditingItemKey, "");
-        Set(varEditingItemPrevReqId, Blank())
+        Set(varEditingItemPrevReqId, ${BLANK_GUID_FX})
     );
     Refresh('FitGap Items');
-    Clear(colProjItemsRaw);
-    ForAll(
-        colProjReqs As _rqAfterItDel,
-        Collect(colProjItemsRaw, Filter('FitGap Items', Requisito.Requisito = _rqAfterItDel.Requisito))
-    );
+    ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 4)};
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     If(
-        !IsBlank(_itemReqRec),
+        !IsBlank(LookUp(Requisitos, Requisito = _itemReqId).Requisito),
         If(
             CountRows(Filter(colProjItems, ReqId = _itemReqId)) = 0,
             ForAll(
-                Filter('Estimativas de Atividade', Requisito.Requisito = _itemReqId) As _delZeroEst,
-                RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _delZeroEst.'Estimativa de Atividade')
+                ForAll(
+                    Filter('Estimativas de Atividade', Requisito.Requisito = _itemReqId) As _delZeroEst0,
+                    { EstId: _delZeroEst0.'Estimativa de Atividade' }
+                ) As _delZeroEst,
+                RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _delZeroEst.EstId)
             );
             RemoveIf('Estimativas de Atividade', Requisito.Requisito = _itemReqId);
             Refresh('Estimativas de Atividade');
             ${indentLines(stripSemi(fxReloadProjectEstimates()), 12)},
-            ${indentLines(stripSemi(fxSyncRequirementEstimates("_itemReqRec")), 12)}
+            ${indentLines(stripSemi(fxSyncRequirementEstimates("_itemReqId")), 12)}
         )
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
@@ -1880,7 +1879,7 @@ ${yamlProp("OnSelect", saveItemFx, 12)}
             RadiusTopLeft: =5
             RadiusTopRight: =5
             Size: =8.5
-            Text: =If(IsBlank(varEditingItemRecord), "+ Gravar Item", "Salvar Item")
+            Text: =If(IsBlank(varEditingItemId), "+ Gravar Item", "Salvar Item")
             Width: =136
             X: =898
             Y: =22
@@ -1976,7 +1975,7 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
             Fill: =If(IsBlank(varSelectedReqId), RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
             FontWeight: =FontWeight.Bold
             Height: =24
-            OnSelect: =Set(varSelectedReqId, Blank())
+${yamlProp("OnSelect", `Set(varSelectedReqId, ${BLANK_GUID_FX})`, 12)}
             RadiusBottomLeft: =10
             RadiusBottomRight: =10
             RadiusTopLeft: =10
@@ -2012,7 +2011,7 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 OnSelect: |-
-                    =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, Blank(), ThisItem.ReqId));
+                    =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, ${BLANK_GUID_FX}, ThisItem.ReqId));
                     Set(varDraftItemReqLabel, ThisItem.Code & " — " & ThisItem.Title);
                     Reset(s02_ddReq)
                 RadiusBottomLeft: =4
@@ -2040,7 +2039,7 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
                 FontWeight: =FontWeight.Semibold
                 Height: =46
                 OnSelect: |-
-                    =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, Blank(), ThisItem.ReqId));
+                    =Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, ${BLANK_GUID_FX}, ThisItem.ReqId));
                     Set(varDraftItemReqLabel, ThisItem.Code & " — " & ThisItem.Title);
                     Reset(s02_ddReq)
                 Size: =8.5

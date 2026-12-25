@@ -12,7 +12,7 @@
  *   - s03_btnSaveRow ("Salvar Linha" -> Patch('Estimativas de Atividade', LookUp(...), ...))
  */
 
-const { yamlProp, indentLines } = require("./constants");
+const { BLANK_NUMBER_FX, yamlProp, indentLines } = require("./constants");
 const { renderShell } = require("./shell");
 const {
     fxReloadProjectEstimates,
@@ -64,7 +64,7 @@ function buildScrTeam() {
         _cmRow: Coalesce(
             LookUp(
                 colCalcMatrix,
-                ReqId = ThisItem.Requisito.Requisito &&
+                ReqId = ThisItem.ReqId &&
                 Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
             ),
             LookUp(
@@ -90,7 +90,7 @@ function buildScrTeam() {
 )`;
 
     const rowProfileDefaultFx = `Coalesce(
-    ThisItem.'Perfil Profissional'.'Nome do perfil',
+    If(!IsBlank(Trim(ThisItem.ProfileName)), ThisItem.ProfileName, Blank()),
     LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))).DefaultProfile,
     "Senior AD04"
 )`;
@@ -100,7 +100,7 @@ function buildScrTeam() {
         _cmRowCost: Coalesce(
             LookUp(
                 colCalcMatrix,
-                ReqId = ThisItem.Requisito.Requisito &&
+                ReqId = ThisItem.ReqId &&
                 Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
             ),
             LookUp(
@@ -139,10 +139,10 @@ function buildScrTeam() {
 
     const saveRowFx = `With(
     {
-        _selProf: LookUp('Perfis Profissionais', 'Perfil Profissional' = s03_ddRowProfile.Selected.ProfileId),
+        _selProfId: s03_ddRowProfile.Selected.ProfileId,
         _hasAdjTxt: !IsBlank(Trim(s03_txtRowAdjHours.Text)),
-        _adjHoursVal: If(!IsBlank(Trim(s03_txtRowAdjHours.Text)), Value(Trim(s03_txtRowAdjHours.Text)), Blank()),
-        _estId: ThisItem.'Estimativa de Atividade',
+        _adjHoursVal: If(!IsBlank(Trim(s03_txtRowAdjHours.Text)), Value(Trim(s03_txtRowAdjHours.Text)), ${BLANK_NUMBER_FX}),
+        _estId: ThisItem.EstimateId,
         _rqCodeRow: Coalesce(ThisItem.'Código RQ', "RQ"),
         _actNameRow: Coalesce(ThisItem.'Nome da atividade', "Atividade")
     },
@@ -150,7 +150,7 @@ function buildScrTeam() {
         'Estimativas de Atividade',
         LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _estId),
         {
-            'Perfil Profissional': _selProf,
+            'Perfil Profissional': LookUp('Perfis Profissionais', 'Perfil Profissional' = _selProfId),
             'Horas ajustadas': _adjHoursVal
         }
     );
@@ -327,7 +327,7 @@ ${yamlProp("OnSelect", stripSemi(fxSyncAllEstimatesToDataverse()), 12)}
             Height: =528
 ${yamlProp("Items", galleryItemsFx, 12)}
             Layout: =Layout.Vertical
-            TemplateFill: =If(!IsBlank(ThisItem.'Horas ajustadas'), RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(ThisItem.HasAdjustedHours, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =52
             Width: =1118
@@ -398,7 +398,7 @@ ${yamlProp("Items", rowProfileItemsFx, 16)}
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
-                Default: =If(!IsBlank(ThisItem.'Horas ajustadas'), Text(ThisItem.'Horas ajustadas'), "")
+                Default: =If(ThisItem.HasAdjustedHours, Text(ThisItem.'Horas ajustadas'), "")
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =32

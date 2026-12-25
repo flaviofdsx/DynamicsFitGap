@@ -26,6 +26,7 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
+const MIN_APP_VERSION = "2026-12-25T20:45:00Z";
 
 const TABLE_SPECS = [
     {
@@ -33,56 +34,64 @@ const TABLE_SPECS = [
         displayName: "Projetos",
         logicalName: "atos_projeto",
         entitySetName: "atos_projetos",
-        objectTypeCode: 10101
+        metadataId: "900c5ad0-82bb-41bb-8e4d-8af34649f7ef",
+        objectTypeCode: 12047
     },
     {
         folderName: "atos_Requisito",
         displayName: "Requisitos",
         logicalName: "atos_requisito",
         entitySetName: "atos_requisitos",
-        objectTypeCode: 10102
+        metadataId: "c845bec6-26af-4af9-805a-318175e6e1cc",
+        objectTypeCode: 12049
     },
     {
         folderName: "atos_fitgapitem",
         displayName: "FitGap Items",
         logicalName: "atos_fitgapitem",
         entitySetName: "atos_fitgapitems",
-        objectTypeCode: 10103
+        metadataId: "d0a6109e-195e-f111-a825-002248e123b4",
+        objectTypeCode: 11649
     },
     {
         folderName: "atos_EstimativadeAtividade",
         displayName: "Estimativas de Atividade",
         logicalName: "atos_estimativadeatividade",
         entitySetName: "atos_estimativadeatividades",
-        objectTypeCode: 10104
+        metadataId: "d17c4d66-7f27-45d7-a04c-f6b5e1b81254",
+        objectTypeCode: 12050
     },
     {
         folderName: "atos_PerfilProfissional",
         displayName: "Perfis Profissionais",
         logicalName: "atos_perfilprofissional",
         entitySetName: "atos_perfilprofissionals",
-        objectTypeCode: 10105
+        metadataId: "f818a94b-9f78-469b-9e9f-471ecbfec002",
+        objectTypeCode: 12048
     },
     {
         folderName: "atos_TaxadeComplexidade",
         displayName: "Taxas de Complexidade",
         logicalName: "atos_taxadecomplexidade",
         entitySetName: "atos_taxadecomplexidades",
-        objectTypeCode: 10106
+        metadataId: "c7e4afbf-505d-f111-a825-7ced8da7fa4f",
+        objectTypeCode: 11588
     },
     {
         folderName: "atos_Feriado",
         displayName: "Feriados",
         logicalName: "atos_feriado",
         entitySetName: "atos_feriados",
-        objectTypeCode: 10107
+        metadataId: "62eb90c6-81b8-4865-88a7-ff54c55a21d4",
+        objectTypeCode: 12070
     },
     {
         folderName: "atos_ItemdeCronograma",
         displayName: "Item de Cronogramas",
         logicalName: "atos_itemdecronograma",
         entitySetName: "atos_itemdecronogramas",
-        objectTypeCode: 10108
+        metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f",
+        objectTypeCode: 11563
     }
 ];
 
@@ -1242,7 +1251,7 @@ function buildMetaXml(databaseReferencesJson, cdsDependenciesJson) {
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
         "<CanvasApp xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">",
         "  <Name>atos_fitgapnativo_b8f42</Name>",
-        "  <AppVersion>2026-12-25T09:30:00Z</AppVersion>",
+        `  <AppVersion>${MIN_APP_VERSION}</AppVersion>`,
         "  <Status>Ready</Status>",
         "  <CreatedByClientVersion>3.26112.12.0</CreatedByClientVersion>",
         "  <MinClientVersion>3.26112.12.0</MinClientVersion>",
@@ -1448,7 +1457,7 @@ function generateNativeDataSources(options = {}) {
 
         const entityMetadataObj = {
             "@odata.context": `${ODATA_BASE_URL}#EntityDefinitions(MetadataId,LogicalName,DisplayCollectionName,EntitySetName,Description,HasNotes,IsActivity,IsIntersect,IsManaged,TableType,IsPrivate,IsLogicalEntity,PrimaryIdAttribute,PrimaryNameAttribute,ObjectTypeCode,OwnershipType,Privileges,IsAvailableOffline,IsOfflineInMobileClient,Attributes(),ManyToOneRelationships(),OneToManyRelationships(),ManyToManyRelationships())/$entity`,
-            MetadataId: deterministicGuid(`entity:${spec.logicalName}`),
+            MetadataId: spec.metadataId || deterministicGuid(`entity:${spec.logicalName}`),
             IsActivity: false,
             IsAvailableOffline: false,
             IsIntersect: false,
@@ -1600,7 +1609,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/25/2026 09:30:00",
+        HeaderLastSavedDateTimeUTC: "12/25/2026 20:45:00",
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,
@@ -1667,7 +1676,10 @@ function generateNativeDataSources(options = {}) {
         const hasDbRefs = /<DatabaseReferences>[\s\S]*?<\/DatabaseReferences>/.test(existingMetaXml);
         const hasCdsDeps = /<CdsDependencies>[\s\S]*?<\/CdsDependencies>/.test(existingMetaXml);
         if (hasDbRefs && hasCdsDeps) {
-            const updatedMetaXml = existingMetaXml
+            const curVerMatch = existingMetaXml.match(/<AppVersion>([^<]*)<\/AppVersion>/);
+            const nextAppVersion =
+                curVerMatch && curVerMatch[1] >= MIN_APP_VERSION ? curVerMatch[1] : MIN_APP_VERSION;
+            let updatedMetaXml = existingMetaXml
                 .replace(
                     /<DatabaseReferences>[\s\S]*?<\/DatabaseReferences>/,
                     () => `<DatabaseReferences>${encodeXmlText(databaseReferencesJson)}</DatabaseReferences>`
@@ -1676,6 +1688,12 @@ function generateNativeDataSources(options = {}) {
                     /<CdsDependencies>[\s\S]*?<\/CdsDependencies>/,
                     () => `<CdsDependencies>${encodeXmlText(cdsDependenciesJson)}</CdsDependencies>`
                 );
+            if (/<AppVersion>[\s\S]*?<\/AppVersion>/.test(updatedMetaXml)) {
+                updatedMetaXml = updatedMetaXml.replace(
+                    /<AppVersion>[\s\S]*?<\/AppVersion>/,
+                    `<AppVersion>${nextAppVersion}</AppVersion>`
+                );
+            }
             if (updatedMetaXml !== existingMetaXml) {
                 fs.writeFileSync(metaXmlPath, updatedMetaXml, "utf8");
             }
@@ -1702,6 +1720,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+    MIN_APP_VERSION,
     TABLE_SPECS,
     deterministicGuid,
     generateNativeDataSources

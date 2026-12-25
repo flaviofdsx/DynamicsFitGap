@@ -52,6 +52,32 @@ test("generateNativeDataSources exports reusable generator function and returns 
     assert.equal(result.tables.length, 8);
 });
 
+test("generateNativeDataSources updates DatabaseReferences and CdsDependencies in place while preserving existing AppVersion, Description, and CommitMessage", () => {
+    const mod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
+    const originalMeta = fs.readFileSync(metaPath, "utf8");
+
+    try {
+        const mutatedMeta = originalMeta
+            .replace(/<AppVersion>[^<]*<\/AppVersion>/, "<AppVersion>2026-12-31T23:59:59Z</AppVersion>")
+            .replace(/<Description>[^<]*<\/Description>/, "<Description>Descrição customizada preservada.</Description>")
+            .replace(/<CommitMessage>[^<]*<\/CommitMessage>/, "<CommitMessage>Mensagem de versão preservada.</CommitMessage>")
+            .replace(/<DatabaseReferences>[\s\S]*?<\/DatabaseReferences>/, "<DatabaseReferences>{}</DatabaseReferences>");
+        fs.writeFileSync(metaPath, mutatedMeta, "utf8");
+
+        mod.generateNativeDataSources();
+
+        const updatedMeta = fs.readFileSync(metaPath, "utf8");
+        assert.match(updatedMeta, /<AppVersion>2026-12-31T23:59:59Z<\/AppVersion>/);
+        assert.match(updatedMeta, /<Description>Descrição customizada preservada\.<\/Description>/);
+        assert.match(updatedMeta, /<CommitMessage>Mensagem de versão preservada\.<\/CommitMessage>/);
+        assert.doesNotMatch(updatedMeta, /<DatabaseReferences>\{\}<\/DatabaseReferences>/);
+        assert.match(updatedMeta, /atos_projetos/);
+    } finally {
+        fs.writeFileSync(metaPath, originalMeta, "utf8");
+    }
+});
+
 test("CanvasManifest.json declares unique app GUIDs, official display name, and all 8 Dataverse tables in LocalDatabaseReferences", () => {
     const manifestPath = path.join(nativeSrcDir, "CanvasManifest.json");
     const legacyManifestPath = path.join(legacySrcDir, "CanvasManifest.json");
@@ -230,4 +256,19 @@ test("CanvasAppNativeSrc has zero htmlViewer, zero session personas, unique cont
     );
     assert.ok(scrPortfolio.includes("data:image/svg+xml;utf8,"), "ScrPortfolio.fx.yaml must include Semantix SVG image");
     assert.match(scrPortfolio, /Filter\(\s*Projetos\b/, "ScrPortfolio.fx.yaml must read Proyectos via Filter(Projetos, ...)");
+    assert.ok(
+        !scrPortfolio.includes("Coalesce(ThisItem.'Margem (%)', 0) * 100") &&
+        !scrPortfolio.includes("Coalesce(ThisItem.'Coeficiente de segurança (%)', 0) * 100"),
+        "ScrPortfolio.fx.yaml must not multiply 0..100 Dataverse percentage columns unconditionally by 100"
+    );
+    assert.match(
+        scrPortfolio,
+        /If\(\s*Abs\(\s*mVal\s*\)\s*>\s*1\s*,\s*mVal\s*,\s*mVal\s*\*\s*100\s*\)/,
+        "ScrPortfolio.fx.yaml must normalize Margem (%) with If(Abs(val) > 1, val, val * 100)"
+    );
+    assert.match(
+        scrPortfolio,
+        /If\(\s*Abs\(\s*sVal\s*\)\s*>\s*1\s*,\s*sVal\s*,\s*sVal\s*\*\s*100\s*\)/,
+        "ScrPortfolio.fx.yaml must normalize Coeficiente de segurança (%) with If(Abs(val) > 1, val, val * 100)"
+    );
 });

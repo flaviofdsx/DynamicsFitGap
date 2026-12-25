@@ -348,7 +348,14 @@ ScrPortfolio As screen:
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =44
                 Size: =9.5
-                Text: =Text(Coalesce(ThisItem.'Margem (%)', 0) * 100, "0") & "% / " & Text(Coalesce(ThisItem.'Coeficiente de segurança (%)', 0) * 100, "0") & "%"
+                Text: |-
+                    =With(
+                        {
+                            mVal: Coalesce(ThisItem.'Margem (%)', 0),
+                            sVal: Coalesce(ThisItem.'Coeficiente de segurança (%)', 0)
+                        },
+                        Text(Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2)) & "% / " & Text(Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2)) & "%"
+                    )
                 Width: =140
                 X: =848
                 Y: =5

@@ -286,7 +286,29 @@ function generateNativeDataSources(options = {}) {
     }
 
     fs.mkdirSync(path.dirname(metaXmlPath), { recursive: true });
-    fs.writeFileSync(metaXmlPath, buildMetaXml(databaseReferencesJson, cdsDependenciesJson), "utf8");
+    if (fs.existsSync(metaXmlPath)) {
+        const existingMetaXml = fs.readFileSync(metaXmlPath, "utf8");
+        const hasDbRefs = /<DatabaseReferences>[\s\S]*?<\/DatabaseReferences>/.test(existingMetaXml);
+        const hasCdsDeps = /<CdsDependencies>[\s\S]*?<\/CdsDependencies>/.test(existingMetaXml);
+        if (hasDbRefs && hasCdsDeps) {
+            const updatedMetaXml = existingMetaXml
+                .replace(
+                    /<DatabaseReferences>[\s\S]*?<\/DatabaseReferences>/,
+                    () => `<DatabaseReferences>${encodeXmlText(databaseReferencesJson)}</DatabaseReferences>`
+                )
+                .replace(
+                    /<CdsDependencies>[\s\S]*?<\/CdsDependencies>/,
+                    () => `<CdsDependencies>${encodeXmlText(cdsDependenciesJson)}</CdsDependencies>`
+                );
+            if (updatedMetaXml !== existingMetaXml) {
+                fs.writeFileSync(metaXmlPath, updatedMetaXml, "utf8");
+            }
+        } else {
+            fs.writeFileSync(metaXmlPath, buildMetaXml(databaseReferencesJson, cdsDependenciesJson), "utf8");
+        }
+    } else {
+        fs.writeFileSync(metaXmlPath, buildMetaXml(databaseReferencesJson, cdsDependenciesJson), "utf8");
+    }
 
     return {
         tables: generatedTables,

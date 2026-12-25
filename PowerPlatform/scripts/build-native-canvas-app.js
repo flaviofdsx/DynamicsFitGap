@@ -26,6 +26,9 @@ const {
     buildScrOverview,
     buildScrFitGap
 } = require("./native-canvas/screensPortfolioOverviewFitGap");
+const { buildScrTeam } = require("./native-canvas/screenTeam");
+const { buildScrSettings } = require("./native-canvas/screenSettings");
+const { buildScrProposals } = require("./native-canvas/screenProposals");
 
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 
@@ -103,6 +106,9 @@ function buildNativeCanvasApp(options = {}) {
         ScrPortfolio: buildScrPortfolio,
         ScrOverview: buildScrOverview,
         ScrFitGap: buildScrFitGap,
+        ScrTeam: buildScrTeam,
+        ScrSettings: buildScrSettings,
+        ScrProposals: buildScrProposals,
         ...(options.screenBuilders || {})
     };
 

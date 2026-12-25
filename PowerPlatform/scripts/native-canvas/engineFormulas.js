@@ -508,6 +508,7 @@ If(
 
 function fxLoadProjectAndRecalc(projectExpr) {
     return `Set(varCurrentProject, ${projectExpr});
+Set(varTeamReqFilter, "Todos os requisitos");
 Set(varSelectedReqId, Blank());
 Set(varEditingItemRecord, Blank());
 Set(varEditingItemKey, "");
@@ -874,6 +875,8 @@ If(
             IfError(
                 ForAll(
                     If(
+                        !IsBlank(_cfg.CustomProfiles),
+                        Table(_cfg.CustomProfiles),
                         !IsBlank(_cfg.ProfessionalProfiles),
                         Table(_cfg.ProfessionalProfiles),
                         !IsBlank(_cfg.Profiles),
@@ -1048,6 +1051,33 @@ If(
         )
     );
 ${indentLines(stripSemi(fxRecalculateMemory()), 4)},
+    Set(varProjName, "Novo Orçamento");
+    Set(varClientName, "");
+    Set(varProposalCode, "");
+    Set(varMarginPct, 35);
+    Set(varSafetyPct, 40);
+    Set(varTaxPct, 11.05);
+    Set(varAdditionalPct, 5);
+    Set(varValidityDays, 30);
+    Set(varWorkHoursDay, 8);
+    Set(varStage, "Em Estimativa");
+    Set(varObjective, "");
+    Set(varScope, "");
+    Set(varOutOfScope, "");
+    Set(varAssumptions, "");
+    Set(varResponsibilities, "");
+    Set(varDeliverables, "");
+    Set(varRisks, "");
+    Set(varEstimatedDuration, "");
+    Set(varPaymentTerms, "");
+    Set(varBillingMilestones, "");
+    ClearCollect(colActivityDefs, colDefaultActivityDefs);
+    ClearCollect(
+        colProjectTaxes,
+        { Name: "PIS", Percent: 0.0065 },
+        { Name: "COFINS", Percent: 0.03 },
+        { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
+    );
     Set(varDraftItemReqLabel, "");
     Clear(colProjReqs);
     Clear(colProjItemsRaw);
@@ -1112,6 +1142,86 @@ ForAll(
 function fxSyncRequirementEstimates(reqRecordVarName) {
     return `${fxSyncRequirementEstimatesUpsertOnly(reqRecordVarName)};
 ${fxReloadProjectEstimates()}`;
+}
+
+function fxSyncAllEstimatesToDataverse() {
+    return `If(
+    !IsBlank(varCurrentProject),
+    Refresh('Taxas de Complexidade');
+    Refresh('Perfis Profissionais');
+    If(
+        CountRows('Perfis Profissionais') = 0,
+        ForAll(
+            colOfficialProfiles As _opAuto,
+            Patch(
+                'Perfis Profissionais',
+                Defaults('Perfis Profissionais'),
+                {
+                    'Nome do perfil': _opAuto.Name,
+                    Especialidade: _opAuto.Code,
+                    'Custo por hora': _opAuto.Rate,
+                    'Valor de venda por hora': _opAuto.Rate,
+                    'Horas produtivas por dia': 8,
+                    'Capacidade paralela': Max(1, 1)
+                }
+            )
+        );
+        Refresh('Perfis Profissionais')
+    );
+    Refresh(Requisitos);
+    Refresh('FitGap Items');
+    ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
+    ClearCollect(colProjReqs, Filter(Requisitos, Projeto.Projeto = varCurrentProject.Projeto));
+    Clear(colProjItemsRaw);
+    ForAll(
+        colProjReqs As _rqLoadGen,
+        Collect(colProjItemsRaw, Filter('FitGap Items', Requisito.Requisito = _rqLoadGen.Requisito))
+    );
+    ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
+    ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
+    ForAll(
+        colProjReqs As _rqGen,
+        ForAll(
+            Filter(colCalcMatrix, ReqId = _rqGen.Requisito) As _cmGen,
+            With(
+                {
+                    _exEstGen: LookUp(
+                        'Estimativas de Atividade',
+                        Requisito.Requisito = _rqGen.Requisito && Lower(Trim('Nome da atividade')) = Lower(Trim(_cmGen.ActivityName))
+                    ),
+                    _profRecGen: LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cmGen.ProfileName)))
+                },
+                If(
+                    !IsBlank(_exEstGen),
+                    Patch('Estimativas de Atividade', _exEstGen, {
+                        'Código RQ': _cmGen.ReqCode,
+                        Ordem: _cmGen.ActivityOrder,
+                        'Tipo de atividade': _cmGen.ActivityName,
+                        'Esforço otimista (h)': Round(_cmGen.OptHours, 2),
+                        'Esforço provável (h)': Round(_cmGen.AvgHours, 2),
+                        'Esforço pessimista (h)': Round(_cmGen.PessHours, 2),
+                        'Perfil Profissional': If(!IsBlank(_exEstGen.'Perfil Profissional'), _exEstGen.'Perfil Profissional', _profRecGen)
+                    }),
+                    Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                        'Nome da atividade': _cmGen.ActivityName,
+                        'Tipo de atividade': _cmGen.ActivityName,
+                        'Código RQ': _cmGen.ReqCode,
+                        Ordem: _cmGen.ActivityOrder,
+                        'Esforço otimista (h)': Round(_cmGen.OptHours, 2),
+                        'Esforço provável (h)': Round(_cmGen.AvgHours, 2),
+                        'Esforço pessimista (h)': Round(_cmGen.PessHours, 2),
+                        Requisito: _rqGen,
+                        'Perfil Profissional': _profRecGen
+                    })
+                )
+            )
+        )
+    );
+    Refresh('Estimativas de Atividade');
+    ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
+    Set(varStatus, "9 atividades por RQ regeradas e sincronizadas em 'Estimativas de Atividade' no Dataverse.")
+);`;
 }
 
 function fxSaveCurrentProjectToDataverse() {
@@ -1206,6 +1316,14 @@ function fxSaveCurrentProjectToDataverse() {
                             ParallelCapacity: _profSer2.Capacity
                         }
                     ),
+                    CustomProfiles: ForAll(
+                        colEffectiveProfiles As _profSer3,
+                        {
+                            Name: _profSer3.Name,
+                            HourlyRate: _profSer3.Rate,
+                            ParallelCapacity: _profSer3.Capacity
+                        }
+                    ),
                     assignments: ForAll(
                         colCalcMatrix As _cmSer,
                         {
@@ -1229,6 +1347,13 @@ function fxSaveCurrentProjectToDataverse() {
                         {
                             name: _taxSer.Name,
                             percent: _taxSer.Percent
+                        }
+                    ),
+                    Taxes: ForAll(
+                        colProjectTaxes As _taxSer2,
+                        {
+                            Name: _taxSer2.Name,
+                            Percent: _taxSer2.Percent
                         }
                     ),
                     details: {
@@ -1288,10 +1413,11 @@ function fxSaveCurrentProjectToDataverse() {
 );`;
 }
 
-function fxRefreshAllFromDataverse(screenPrefix) {
+function fxRefreshAllFromDataverse(screenPrefix, extraResetFx) {
     const resetHdrTail = screenPrefix
         ? `\nReset(${screenPrefix}_txtHdrProject);\nReset(${screenPrefix}_txtHdrClient);\nReset(${screenPrefix}_txtHdrCode);`
         : "";
+    const extraTail = extraResetFx ? `\n${stripSemi(extraResetFx)};` : "";
     return `Refresh(Projetos);
 Refresh(Requisitos);
 Refresh('FitGap Items');
@@ -1309,14 +1435,15 @@ If(
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("Coalesce(_reloadedProj, First(Projetos))")), 8)}
     ),
     ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos)")), 4)}
-);${resetHdrTail}
+);${resetHdrTail}${extraTail}
 Set(varStatus, "Dados sincronizados diretamente das 8 tabelas atos_* do Microsoft Dataverse.");`;
 }
 
-function fxCreateNewBudgetQuick(navigateToOverview, screenPrefix) {
+function fxCreateNewBudgetQuick(navigateToOverview, screenPrefix, extraResetFx) {
     const resetHdr = screenPrefix
         ? `\nReset(${screenPrefix}_txtHdrProject);\nReset(${screenPrefix}_txtHdrClient);\nReset(${screenPrefix}_txtHdrCode);`
         : "";
+    const extraTail = !navigateToOverview && extraResetFx ? `\n${stripSemi(extraResetFx)};` : "";
     const navTail = navigateToOverview ? "\nNavigate(ScrOverview, ScreenTransition.Fade);" : "";
     return `With(
     {
@@ -1371,7 +1498,7 @@ function fxCreateNewBudgetQuick(navigateToOverview, screenPrefix) {
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("_createdProj")), 8)};
         Set(varStatus, "Novo orçamento '" & _newCode & "' criado na tabela Projetos do Dataverse.")
     )
-);${resetHdr}${navTail}`;
+);${resetHdr}${extraTail}${navTail}`;
 }
 
 function buildAppFxYaml() {
@@ -1413,6 +1540,24 @@ function buildAppFxYaml() {
         `Set(varDraftItemPlatform, "Dynamics 365 Sales");`,
         `Set(varDraftItemCat, "Desenvolvimento");`,
         `Set(varDraftItemComp, "Média");`,
+        `Set(varSettingsTab, "FIN");`,
+        `Set(varProposalTab, "OBJ_ESC");`,
+        `Set(varTeamReqFilter, "Todos os requisitos");`,
+        `Set(varCompCatFilter, "Todas as categorias");`,
+        `Set(varMarginPct, 35);`,
+        `Set(varSafetyPct, 40);`,
+        `Set(varTaxPct, 11.05);`,
+        `Set(varAdditionalPct, 5);`,
+        `Set(varValidityDays, 30);`,
+        `Set(varWorkHoursDay, 8);`,
+        `Set(varObjective, "");`,
+        `Set(varScope, "");`,
+        `Set(varOutOfScope, "");`,
+        `Set(varAssumptions, "");`,
+        `Set(varResponsibilities, "");`,
+        `Set(varDeliverables, "");`,
+        `Set(varRisks, "");`,
+        `Set(varPaymentTerms, "");`,
         `Set(varEstimatedDuration, "");`,
         `Set(varBillingMilestones, "");`,
         `ClearCollect(\n            colSavedAssignments,\n            { RequirementCode: "", ActivityName: "", ProfessionalProfile: "", HasOverride: false, HoursOverride: 0 }\n        );`,
@@ -1422,6 +1567,8 @@ function buildAppFxYaml() {
         `ClearCollect(\n            colCategories,\n${categoriesLines}\n        );`,
         `ClearCollect(\n            colStageFilters,\n${stageLines}\n        );`,
         `ClearCollect(\n            colDefaultActivityDefs,\n${actLines}\n        );`,
+        `ClearCollect(colActivityDefs, colDefaultActivityDefs);`,
+        `ClearCollect(\n            colProjectTaxes,\n            { Name: "PIS", Percent: 0.0065 },\n            { Name: "COFINS", Percent: 0.03 },\n            { Name: "Tributos adicionais não detalhados", Percent: 0.074 }\n        );`,
         `ClearCollect(\n            colDefaultComplexityRates,\n${rateLines}\n        );`,
         fxRefreshMasterCatalogs(),
         fxBuildPortfolioLive(),
@@ -1457,6 +1604,7 @@ module.exports = {
     fxSyncRequirementEstimatesUpsertOnly,
     fxReloadProjectEstimates,
     fxSyncRequirementEstimates,
+    fxSyncAllEstimatesToDataverse,
     fxSaveCurrentProjectToDataverse,
     fxRefreshAllFromDataverse,
     fxCreateNewBudgetQuick,

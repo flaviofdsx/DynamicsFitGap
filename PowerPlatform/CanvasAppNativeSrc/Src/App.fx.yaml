@@ -12,6 +12,24 @@ App As appinfo:
         Set(varDraftItemPlatform, "Dynamics 365 Sales");
         Set(varDraftItemCat, "Desenvolvimento");
         Set(varDraftItemComp, "Média");
+        Set(varSettingsTab, "FIN");
+        Set(varProposalTab, "OBJ_ESC");
+        Set(varTeamReqFilter, "Todos os requisitos");
+        Set(varCompCatFilter, "Todas as categorias");
+        Set(varMarginPct, 35);
+        Set(varSafetyPct, 40);
+        Set(varTaxPct, 11.05);
+        Set(varAdditionalPct, 5);
+        Set(varValidityDays, 30);
+        Set(varWorkHoursDay, 8);
+        Set(varObjective, "");
+        Set(varScope, "");
+        Set(varOutOfScope, "");
+        Set(varAssumptions, "");
+        Set(varResponsibilities, "");
+        Set(varDeliverables, "");
+        Set(varRisks, "");
+        Set(varPaymentTerms, "");
         Set(varEstimatedDuration, "");
         Set(varBillingMilestones, "");
         ClearCollect(
@@ -75,6 +93,13 @@ App As appinfo:
                     { Order: 7, Name: "Documentação", Coeff: 0.20, DefaultRate: 65.32, DefaultProfile: "Pleno AD03", Kind: "DERIVED" },
                     { Order: 8, Name: "Gerenciamento do projeto", Coeff: 0.20, DefaultRate: 127.79, DefaultProfile: "Gerente de Projetos Senior PM04", Kind: "DERIVED" },
                     { Order: 9, Name: "Instalação", Coeff: 0.00, DefaultRate: 65.32, DefaultProfile: "Pleno AD03", Kind: "INST" }
+                );
+        ClearCollect(colActivityDefs, colDefaultActivityDefs);
+        ClearCollect(
+                    colProjectTaxes,
+                    { Name: "PIS", Percent: 0.0065 },
+                    { Name: "COFINS", Percent: 0.03 },
+                    { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
                 );
         ClearCollect(
                     colDefaultComplexityRates,
@@ -271,6 +296,7 @@ App As appinfo:
             )
         );
         Set(varCurrentProject, First(Projetos));
+        Set(varTeamReqFilter, "Todos os requisitos");
         Set(varSelectedReqId, Blank());
         Set(varEditingItemRecord, Blank());
         Set(varEditingItemKey, "");
@@ -637,6 +663,8 @@ App As appinfo:
                     IfError(
                         ForAll(
                             If(
+                                !IsBlank(_cfg.CustomProfiles),
+                                Table(_cfg.CustomProfiles),
                                 !IsBlank(_cfg.ProfessionalProfiles),
                                 Table(_cfg.ProfessionalProfiles),
                                 !IsBlank(_cfg.Profiles),
@@ -1121,6 +1149,33 @@ App As appinfo:
                     }
                 )
             ),
+            Set(varProjName, "Novo Orçamento");
+            Set(varClientName, "");
+            Set(varProposalCode, "");
+            Set(varMarginPct, 35);
+            Set(varSafetyPct, 40);
+            Set(varTaxPct, 11.05);
+            Set(varAdditionalPct, 5);
+            Set(varValidityDays, 30);
+            Set(varWorkHoursDay, 8);
+            Set(varStage, "Em Estimativa");
+            Set(varObjective, "");
+            Set(varScope, "");
+            Set(varOutOfScope, "");
+            Set(varAssumptions, "");
+            Set(varResponsibilities, "");
+            Set(varDeliverables, "");
+            Set(varRisks, "");
+            Set(varEstimatedDuration, "");
+            Set(varPaymentTerms, "");
+            Set(varBillingMilestones, "");
+            ClearCollect(colActivityDefs, colDefaultActivityDefs);
+            ClearCollect(
+                colProjectTaxes,
+                { Name: "PIS", Percent: 0.0065 },
+                { Name: "COFINS", Percent: 0.03 },
+                { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
+            );
             Set(varDraftItemReqLabel, "");
             Clear(colProjReqs);
             Clear(colProjItemsRaw);

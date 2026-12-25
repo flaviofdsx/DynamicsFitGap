@@ -642,7 +642,14 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s01_galActivities: 1,
         s01_galReqSummary: 1,
         s02_galReqs: 1,
-        s02_galItems: 1
+        s02_galItems: 1,
+        s03_galEstimates: 1,
+        s04_galActCoeffs: 1,
+        s04_galTaxes: 1,
+        s04_galProfiles: 1,
+        s04_galRates: 1,
+        s04_galHolidays: 1,
+        s05_galCommercialSummary: 1
     });
 });
 
@@ -738,6 +745,228 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
     assert.ok(
         scrFitGap.includes("ThisItem.RowKey = varEditingItemKey"),
         "s02_galItems.TemplateFill must highlight using deterministic RowKey = varEditingItemKey"
+    );
+});
+
+test("Task 3: screenTeam.js, screenSettings.js, and screenProposals.js export builders with zero Coalesce(Value(...) hazards", () => {
+    const expectedModules = [
+        { file: "screenTeam.js", fn: "buildScrTeam" },
+        { file: "screenSettings.js", fn: "buildScrSettings" },
+        { file: "screenProposals.js", fn: "buildScrProposals" }
+    ];
+
+    for (const { file, fn } of expectedModules) {
+        const modPath = path.join(powerPlatformDir, "scripts", "native-canvas", file);
+        assert.ok(fs.existsSync(modPath), `PowerPlatform/scripts/native-canvas/${file} must exist`);
+
+        const modSrc = fs.readFileSync(modPath, "utf8");
+        assert.ok(
+            !/Coalesce\(\s*Value\(/.test(modSrc),
+            `${file} must never use Coalesce(Value(...); check !IsBlank(...) before Value(...)`
+        );
+
+        const mod = require(modPath);
+        assert.equal(typeof mod[fn], "function", `${file} must export ${fn}`);
+    }
+});
+
+test("Task 3: ScrTeam (03 Equipe por RQ) implements RQ filter, regenerate standard activities, native profile dropdown, adjusted hours override, and Salvar Linha", () => {
+    const scrTeam = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrTeam.fx.yaml"), "utf8");
+
+    assert.ok(!scrTeam.includes("As galleryTemplate:"), "ScrTeam must not declare manual As galleryTemplate:");
+    assert.ok(scrTeam.includes("s03_ddReqFilter As dropdown:"), "ScrTeam must include requirement filter dropdown s03_ddReqFilter");
+    assert.ok(scrTeam.includes("\"Todos os requisitos\"") && scrTeam.includes("colProjReqs"), "s03_ddReqFilter must offer 'Todos os requisitos' + colProjReqs");
+    assert.ok(
+        scrTeam.includes("\"Regerar Atividades Padrão no Dataverse\""),
+        "ScrTeam must include 'Regerar Atividades Padrão no Dataverse' button"
+    );
+    assert.ok(scrTeam.includes("s03_galEstimates As gallery.galleryVertical:"), "ScrTeam must include native gallery s03_galEstimates");
+    assert.ok(scrTeam.includes("colProjEstimates"), "s03_galEstimates must operate over colProjEstimates");
+    assert.ok(scrTeam.includes("'Código RQ'") && scrTeam.includes("'Nome da atividade'"), "s03_galEstimates must display Código RQ and Nome da atividade");
+    assert.ok(scrTeam.includes("s03_ddRowProfile As dropdown:") && scrTeam.includes("'Perfis Profissionais'"), "s03_galEstimates must include native dropdown of 'Perfis Profissionais'");
+    assert.ok(scrTeam.includes("s03_txtRowAdjHours As text:") && scrTeam.includes("'Horas ajustadas'"), "s03_galEstimates must include numeric text input for 'Horas ajustadas'");
+    assert.ok(scrTeam.includes("\"Salvar Linha\""), "s03_galEstimates must include 'Salvar Linha' button");
+    assert.match(
+        scrTeam,
+        /Patch\(\s*'Estimativas de Atividade'\s*,\s*LookUp\(\s*'Estimativas de Atividade'[\s\S]*?'Perfil Profissional'\s*:[\s\S]*?'Horas ajustadas'\s*:/,
+        "Salvar Linha must Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', ...), { 'Perfil Profissional': ..., 'Horas ajustadas': ... })"
+    );
+    assert.ok(scrTeam.includes("Reset(s03_ddReqFilter)"), "ScrTeam OnVisible must Reset(s03_ddReqFilter)");
+});
+
+test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP, HOL), 9 ARC/AD/PM Semantix tiers, Max(1,...) capacity, OrgOwned alternate-key rate upsert, and datepicker holidays", () => {
+    const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrSettings.fx.yaml"), "utf8");
+
+    assert.ok(!scrSettings.includes("As galleryTemplate:"), "ScrSettings must not declare manual As galleryTemplate:");
+
+    // 4 subtabs
+    for (const tabCode of ["\"FIN\"", "\"PROF\"", "\"COMP\"", "\"HOL\""]) {
+        assert.ok(
+            scrSettings.includes(`Set(varSettingsTab, ${tabCode})`),
+            `ScrSettings must include subtab switcher button for varSettingsTab = ${tabCode}`
+        );
+    }
+
+    // 1. FIN subtab
+    for (const finCtrl of [
+        "s04_txtMarginPct As text:",
+        "s04_txtAdditionalPct As text:",
+        "s04_txtSafetyPct As text:",
+        "s04_txtTaxPct As text:",
+        "s04_galActCoeffs As gallery.galleryVertical:",
+        "s04_galTaxes As gallery.galleryVertical:"
+    ]) {
+        assert.ok(scrSettings.includes(finCtrl), `ScrSettings FIN subtab missing ${finCtrl}`);
+    }
+    assert.ok(scrSettings.includes("\"Salvar Parâmetros no Projeto\""), "ScrSettings FIN subtab must include 'Salvar Parâmetros no Projeto' button");
+    assert.ok(scrSettings.includes("Patch(\n                Projetos") || scrSettings.includes("Patch(Projetos"), "ScrSettings must Patch(Projetos, ...) preserving atos_detalhesproposta");
+
+    // 2. PROF subtab & 9 Semantix ARC/AD/PM rates
+    assert.ok(
+        scrSettings.includes("\"Sincronizar 9 Perfis Oficiais Semantix no Dataverse\""),
+        "ScrSettings PROF subtab must include 'Sincronizar 9 Perfis Oficiais Semantix no Dataverse' button"
+    );
+    assert.ok(scrSettings.includes("s04_galProfiles As gallery.galleryVertical:"), "ScrSettings PROF subtab must include s04_galProfiles");
+    const expectedProfiles = [
+        ["Junior AD02", "44.15"],
+        ["Pleno AD03", "65.32"],
+        ["Senior AD04", "115.68"],
+        ["Especialista AD05", "190.11"],
+        ["Arquiteto ARC05", "175.57"],
+        ["Arquiteto ARC06", "320.49"],
+        ["Gerente de Projetos Senior PM04", "127.79"],
+        ["Gerente de Projetos Especialista PM05", "190.11"],
+        ["Gerente de Projetos Padrao PM06", "271.08"]
+    ];
+    for (const [profName, profRate] of expectedProfiles) {
+        assert.ok(
+            appFx.includes(`"${profName}"`) && appFx.includes(profRate),
+            `App.fx.yaml colOfficialProfiles must define ${profName} (${profRate})`
+        );
+    }
+
+    // Every Patch('Perfis Profissionais', ...) in ScrSettings must pass 'Capacidade paralela': Max(1, ...)
+    const profPatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Perfis Profissionais'[\s\S]*?\}\s*\)/g)];
+    assert.ok(profPatchMatches.length >= 3, "ScrSettings must support syncing 9 profiles, adding a profile, and editing row profiles");
+    for (const m of profPatchMatches) {
+        assert.match(
+            m[0],
+            /'Capacidade paralela'\s*:\s*Max\(\s*1\s*,/,
+            `Every Patch('Perfis Profissionais', ...) must enforce 'Capacidade paralela': Max(1, ...): ${m[0]}`
+        );
+    }
+
+    // 3. COMP subtab: OrgOwned alternate key upsert with all 5 required columns
+    assert.ok(scrSettings.includes("s04_ddCompCatFilter As dropdown:"), "ScrSettings COMP subtab must include category filter dropdown");
+    assert.ok(scrSettings.includes("s04_galRates As gallery.galleryVertical:"), "ScrSettings COMP subtab must include s04_galRates");
+    assert.ok(scrSettings.includes("\"Salvar Taxa\""), "ScrSettings COMP subtab must include 'Salvar Taxa' button");
+    const ratePatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Taxas de Complexidade'[\s\S]*?\}\s*\)/g)];
+    assert.ok(ratePatchMatches.length >= 1, "ScrSettings must Patch('Taxas de Complexidade', ...)");
+    for (const m of ratePatchMatches) {
+        assert.match(
+            m[0],
+            /Coalesce\(\s*LookUp\(\s*'Taxas de Complexidade'\s*,\s*Categoria\s*=[\s\S]*?&&\s*Complexidade\s*=[\s\S]*?\)\s*,\s*Defaults\(\s*'Taxas de Complexidade'\s*\)\s*\)/,
+            "Patch('Taxas de Complexidade', ...) must upsert via Coalesce(LookUp('Taxas de Complexidade', Categoria = ... && Complexidade = ...), Defaults('Taxas de Complexidade'))"
+        );
+        for (const reqCol of ["Name:", "Categoria:", "Complexidade:", "'Horas Otimistas':", "'Horas Pessimistas':"]) {
+            assert.ok(m[0].includes(reqCol), `Patch('Taxas de Complexidade', ...) must populate required column ${reqCol}`);
+        }
+        assert.ok(!/Proprietário|ownerid/i.test(m[0]), "OrgOwned 'Taxas de Complexidade' must never set Proprietário/ownerid");
+    }
+
+    // 4. HOL subtab: lowercase datepicker, + Adicionar Feriado, Gerar Feriados Nacionais, s04_galHolidays with Trash icon
+    assert.ok(scrSettings.includes("s04_dpHolidayDate As datepicker:"), "ScrSettings HOL subtab must include lowercase As datepicker: s04_dpHolidayDate");
+    assert.ok(scrSettings.includes("s04_txtHolidayName As text:"), "ScrSettings HOL subtab must include s04_txtHolidayName");
+    assert.ok(scrSettings.includes("\"+ Adicionar Feriado\""), "ScrSettings HOL subtab must include '+ Adicionar Feriado' button");
+    assert.ok(scrSettings.includes("\"Gerar Feriados Nacionais\""), "ScrSettings HOL subtab must include 'Gerar Feriados Nacionais' button");
+    assert.ok(scrSettings.includes("s04_galHolidays As gallery.galleryVertical:"), "ScrSettings HOL subtab must include s04_galHolidays");
+    assert.ok(scrSettings.includes("s04_icoDelHoliday As icon.Trash:"), "s04_galHolidays must include delete icon s04_icoDelHoliday");
+    assert.match(
+        scrSettings,
+        /Patch\(\s*Feriados\s*,\s*Defaults\(\s*Feriados\s*\)[\s\S]*?'Nome do feriado'\s*:[\s\S]*?'Data do feriado'\s*:[\s\S]*?'Projeto \(vazio = global\)'\s*:\s*varCurrentProject/,
+        "+ Adicionar Feriado must Patch(Feriados, Defaults(Feriados), { 'Nome do feriado': ..., 'Data do feriado': ..., 'Projeto (vazio = global)': varCurrentProject })"
+    );
+
+    // OnVisible resets
+    for (const resetCtrl of [
+        "Reset(s04_txtMarginPct)",
+        "Reset(s04_txtAdditionalPct)",
+        "Reset(s04_txtSafetyPct)",
+        "Reset(s04_txtTaxPct)",
+        "Reset(s04_dpHolidayDate)",
+        "Reset(s04_txtHolidayName)"
+    ]) {
+        assert.ok(scrSettings.includes(resetCtrl), `ScrSettings OnVisible must include ${resetCtrl}`);
+    }
+});
+
+test("Task 3: ScrProposals (05 Propostas) implements 3 section subtabs, 8 multiline proposal editors + validity/duration/milestones, lossless atos_detalhesproposta save, and Word (.docx) exporter", () => {
+    const scrProposals = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrProposals.fx.yaml"), "utf8");
+
+    assert.ok(!scrProposals.includes("As galleryTemplate:"), "ScrProposals must not declare manual As galleryTemplate:");
+
+    // 3 section subtabs
+    for (const secTab of ["\"OBJ_ESC\"", "\"FORA_PREM\"", "\"RESP_ENT_RIS_PAG\""]) {
+        assert.ok(
+            scrProposals.includes(`Set(varProposalTab, ${secTab})`),
+            `ScrProposals must include section subtab button for varProposalTab = ${secTab}`
+        );
+    }
+
+    // All 8 proposal section multiline editors + ValidityDays + EstimatedDuration + BillingMilestones
+    const multilineControls = [
+        "s05_txtObjective",
+        "s05_txtScope",
+        "s05_txtOutOfScope",
+        "s05_txtAssumptions",
+        "s05_txtResponsibilities",
+        "s05_txtDeliverables",
+        "s05_txtRisks",
+        "s05_txtPaymentTerms",
+        "s05_txtBillingMilestones"
+    ];
+    for (const ctrl of multilineControls) {
+        const blockMatch = scrProposals.match(new RegExp(`${ctrl} As text:([\\s\\S]*?)(?:\\n        [a-z0-9_]+ As |\\n    [a-z0-9_]+ As |\\n$)`));
+        assert.ok(blockMatch, `ScrProposals missing editor ${ctrl}`);
+        assert.ok(blockMatch[1].includes("Mode: =TextMode.MultiLine"), `${ctrl} must use Mode: =TextMode.MultiLine`);
+        assert.ok(scrProposals.includes(`Reset(${ctrl})`), `ScrProposals OnVisible must Reset(${ctrl})`);
+    }
+    assert.ok(scrProposals.includes("s05_txtValidityDays As text:"), "ScrProposals must include Validade (dias) input s05_txtValidityDays");
+    assert.ok(scrProposals.includes("s05_txtEstimatedDuration As text:"), "ScrProposals must include Prazo Estimado input s05_txtEstimatedDuration");
+    assert.ok(scrProposals.includes("Reset(s05_txtValidityDays)") && scrProposals.includes("Reset(s05_txtEstimatedDuration)"), "ScrProposals OnVisible must reset validity and duration inputs");
+
+    // Save button preserving CustomActivities, CustomProfiles, ProfessionalProfiles, Taxes, Lifecycle, cachedSummary
+    assert.ok(
+        scrProposals.includes("\"Salvar Textos da Proposta no Dataverse\""),
+        "ScrProposals must include 'Salvar Textos da Proposta no Dataverse' button"
+    );
+    for (const preservedKey of [
+        "CustomActivities:",
+        "CustomProfiles:",
+        "ProfessionalProfiles:",
+        "ActivityAssignments:",
+        "Taxes:",
+        "taxes:",
+        "Lifecycle:",
+        "cachedSummary:",
+        "ProposalDetails:"
+    ]) {
+        assert.ok(
+            scrProposals.includes(preservedKey),
+            `ScrProposals save formula must preserve ${preservedKey} when reconstructing atos_detalhesproposta`
+        );
+    }
+
+    // Word exporter CTA + commercial summary gallery
+    assert.ok(
+        scrProposals.includes("\"Abrir Exportador Word Oficial (.docx)\"") &&
+        scrProposals.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html\")"),
+        "ScrProposals must include 'Abrir Exportador Word Oficial (.docx)' button launching atos_FitGapStudio.html"
+    );
+    assert.ok(
+        scrProposals.includes("s05_galCommercialSummary As gallery.galleryVertical:"),
+        "ScrProposals must include native commercial summary gallery s05_galCommercialSummary"
     );
 });
 

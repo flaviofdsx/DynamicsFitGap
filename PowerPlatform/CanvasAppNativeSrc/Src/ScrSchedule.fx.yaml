@@ -444,6 +444,7 @@ ScrSchedule As screen:
                             )
                         );
                                 Set(varCurrentProject, _createdProj);
+                        Set(varTeamReqFilter, "Todos os requisitos");
                         Set(varSelectedReqId, Blank());
                         Set(varEditingItemRecord, Blank());
                         Set(varEditingItemKey, "");
@@ -810,6 +811,8 @@ ScrSchedule As screen:
                                     IfError(
                                         ForAll(
                                             If(
+                                                !IsBlank(_cfg.CustomProfiles),
+                                                Table(_cfg.CustomProfiles),
                                                 !IsBlank(_cfg.ProfessionalProfiles),
                                                 Table(_cfg.ProfessionalProfiles),
                                                 !IsBlank(_cfg.Profiles),
@@ -1294,6 +1297,33 @@ ScrSchedule As screen:
                                     }
                                 )
                             ),
+                            Set(varProjName, "Novo Orçamento");
+                            Set(varClientName, "");
+                            Set(varProposalCode, "");
+                            Set(varMarginPct, 35);
+                            Set(varSafetyPct, 40);
+                            Set(varTaxPct, 11.05);
+                            Set(varAdditionalPct, 5);
+                            Set(varValidityDays, 30);
+                            Set(varWorkHoursDay, 8);
+                            Set(varStage, "Em Estimativa");
+                            Set(varObjective, "");
+                            Set(varScope, "");
+                            Set(varOutOfScope, "");
+                            Set(varAssumptions, "");
+                            Set(varResponsibilities, "");
+                            Set(varDeliverables, "");
+                            Set(varRisks, "");
+                            Set(varEstimatedDuration, "");
+                            Set(varPaymentTerms, "");
+                            Set(varBillingMilestones, "");
+                            ClearCollect(colActivityDefs, colDefaultActivityDefs);
+                            ClearCollect(
+                                colProjectTaxes,
+                                { Name: "PIS", Percent: 0.0065 },
+                                { Name: "COFINS", Percent: 0.03 },
+                                { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
+                            );
                             Set(varDraftItemReqLabel, "");
                             Clear(colProjReqs);
                             Clear(colProjItemsRaw);
@@ -1731,6 +1761,14 @@ ScrSchedule As screen:
                                             ParallelCapacity: _profSer2.Capacity
                                         }
                                     ),
+                                    CustomProfiles: ForAll(
+                                        colEffectiveProfiles As _profSer3,
+                                        {
+                                            Name: _profSer3.Name,
+                                            HourlyRate: _profSer3.Rate,
+                                            ParallelCapacity: _profSer3.Capacity
+                                        }
+                                    ),
                                     assignments: ForAll(
                                         colCalcMatrix As _cmSer,
                                         {
@@ -1754,6 +1792,13 @@ ScrSchedule As screen:
                                         {
                                             name: _taxSer.Name,
                                             percent: _taxSer.Percent
+                                        }
+                                    ),
+                                    Taxes: ForAll(
+                                        colProjectTaxes As _taxSer2,
+                                        {
+                                            Name: _taxSer2.Name,
+                                            Percent: _taxSer2.Percent
                                         }
                                     ),
                                     details: {
@@ -2440,6 +2485,7 @@ ScrSchedule As screen:
                     With(
                         { _reloadedProj: LookUp(Projetos, Projeto = varCurrentProject.Projeto) },
                                 Set(varCurrentProject, Coalesce(_reloadedProj, First(Projetos)));
+                        Set(varTeamReqFilter, "Todos os requisitos");
                         Set(varSelectedReqId, Blank());
                         Set(varEditingItemRecord, Blank());
                         Set(varEditingItemKey, "");
@@ -2806,6 +2852,8 @@ ScrSchedule As screen:
                                     IfError(
                                         ForAll(
                                             If(
+                                                !IsBlank(_cfg.CustomProfiles),
+                                                Table(_cfg.CustomProfiles),
                                                 !IsBlank(_cfg.ProfessionalProfiles),
                                                 Table(_cfg.ProfessionalProfiles),
                                                 !IsBlank(_cfg.Profiles),
@@ -3290,6 +3338,33 @@ ScrSchedule As screen:
                                     }
                                 )
                             ),
+                            Set(varProjName, "Novo Orçamento");
+                            Set(varClientName, "");
+                            Set(varProposalCode, "");
+                            Set(varMarginPct, 35);
+                            Set(varSafetyPct, 40);
+                            Set(varTaxPct, 11.05);
+                            Set(varAdditionalPct, 5);
+                            Set(varValidityDays, 30);
+                            Set(varWorkHoursDay, 8);
+                            Set(varStage, "Em Estimativa");
+                            Set(varObjective, "");
+                            Set(varScope, "");
+                            Set(varOutOfScope, "");
+                            Set(varAssumptions, "");
+                            Set(varResponsibilities, "");
+                            Set(varDeliverables, "");
+                            Set(varRisks, "");
+                            Set(varEstimatedDuration, "");
+                            Set(varPaymentTerms, "");
+                            Set(varBillingMilestones, "");
+                            ClearCollect(colActivityDefs, colDefaultActivityDefs);
+                            ClearCollect(
+                                colProjectTaxes,
+                                { Name: "PIS", Percent: 0.0065 },
+                                { Name: "COFINS", Percent: 0.03 },
+                                { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
+                            );
                             Set(varDraftItemReqLabel, "");
                             Clear(colProjReqs);
                             Clear(colProjItemsRaw);
@@ -3303,6 +3378,7 @@ ScrSchedule As screen:
                         )
                     ),
                         Set(varCurrentProject, First(Projetos));
+                    Set(varTeamReqFilter, "Todos os requisitos");
                     Set(varSelectedReqId, Blank());
                     Set(varEditingItemRecord, Blank());
                     Set(varEditingItemKey, "");
@@ -3669,6 +3745,8 @@ ScrSchedule As screen:
                                 IfError(
                                     ForAll(
                                         If(
+                                            !IsBlank(_cfg.CustomProfiles),
+                                            Table(_cfg.CustomProfiles),
                                             !IsBlank(_cfg.ProfessionalProfiles),
                                             Table(_cfg.ProfessionalProfiles),
                                             !IsBlank(_cfg.Profiles),
@@ -4153,6 +4231,33 @@ ScrSchedule As screen:
                                 }
                             )
                         ),
+                        Set(varProjName, "Novo Orçamento");
+                        Set(varClientName, "");
+                        Set(varProposalCode, "");
+                        Set(varMarginPct, 35);
+                        Set(varSafetyPct, 40);
+                        Set(varTaxPct, 11.05);
+                        Set(varAdditionalPct, 5);
+                        Set(varValidityDays, 30);
+                        Set(varWorkHoursDay, 8);
+                        Set(varStage, "Em Estimativa");
+                        Set(varObjective, "");
+                        Set(varScope, "");
+                        Set(varOutOfScope, "");
+                        Set(varAssumptions, "");
+                        Set(varResponsibilities, "");
+                        Set(varDeliverables, "");
+                        Set(varRisks, "");
+                        Set(varEstimatedDuration, "");
+                        Set(varPaymentTerms, "");
+                        Set(varBillingMilestones, "");
+                        ClearCollect(colActivityDefs, colDefaultActivityDefs);
+                        ClearCollect(
+                            colProjectTaxes,
+                            { Name: "PIS", Percent: 0.0065 },
+                            { Name: "COFINS", Percent: 0.03 },
+                            { Name: "Tributos adicionais não detalhados", Percent: 0.074 }
+                        );
                         Set(varDraftItemReqLabel, "");
                         Clear(colProjReqs);
                         Clear(colProjItemsRaw);

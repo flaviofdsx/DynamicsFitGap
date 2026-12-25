@@ -70,8 +70,12 @@ function renderShell(screenPrefix, activeTabIndex, options = {}) {
     const onVisibleFx = [
         `Reset(${screenPrefix}_txtHdrProject);`,
         `Reset(${screenPrefix}_txtHdrClient);`,
-        `Reset(${screenPrefix}_txtHdrCode)`
-    ].concat(options.extraOnVisibleFx ? [options.extraOnVisibleFx] : []).join("\n");
+        `Reset(${screenPrefix}_txtHdrCode);`
+    ]
+        .concat(options.extraResetFx ? [String(options.extraResetFx).trim()] : [])
+        .concat(options.extraOnVisibleFx ? [String(options.extraOnVisibleFx).trim()] : [])
+        .join("\n")
+        .replace(/;+\s*$/, "");
 
     return `${screenName} As screen:
     Fill: =RGBA(251, 250, 253, 1)
@@ -180,7 +184,7 @@ ${yamlProp("Fill", stageFillFormula, 12)}
             Height: =32
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
-${yamlProp("OnSelect", fxCreateNewBudgetQuick(activeTabIndex === 0, screenPrefix), 12)}
+${yamlProp("OnSelect", fxCreateNewBudgetQuick(activeTabIndex === 0, screenPrefix, options.extraResetFx), 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
@@ -219,7 +223,7 @@ ${yamlProp("OnSelect", fxSaveCurrentProjectToDataverse(), 12)}
             Height: =32
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
-${yamlProp("OnSelect", fxRefreshAllFromDataverse(screenPrefix), 12)}
+${yamlProp("OnSelect", fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx), 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6

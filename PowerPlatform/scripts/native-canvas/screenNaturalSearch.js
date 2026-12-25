@@ -62,7 +62,15 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
     },
     With(
         {
-            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+            _isSdmStagePhrase: (
+                "revisao sdm" in _q ||
+                "em revisao" in _q ||
+                "com sdm" in _q ||
+                "com o sdm" in _q ||
+                "no sdm" in _q ||
+                "etapa sdm" in _q
+            )
         },
         With(
             {
@@ -91,7 +99,8 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "funil" in _q ||
                     "no-go" in _q ||
                     "nogo" in _q ||
-                    " go " in _qPad
+                    " go " in _qPad ||
+                    _isSdmStagePhrase
                 ),
                 _isRecipientIntent: (
                     "quem receb" in _q ||
@@ -99,8 +108,12 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "contato no cliente" in _q ||
                     "pessoa no cliente" in _q ||
                     "recebeu" in _q ||
-                    "sdm" in _q ||
-                    "service delivery" in _q ||
+                    "quem e o sdm" in _q ||
+                    "qual o sdm" in _q ||
+                    "qual sdm" in _q ||
+                    "sdm responsavel" in _q ||
+                    "responsavel sdm" in _q ||
+                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                     "quando envi" in _q ||
                     "quando inici" in _q ||
                     "data de envio" in _q ||
@@ -127,7 +140,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "Go",
                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                     "Enviada ao Cliente",
-                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                    _isSdmStagePhrase,
                     "Em Revisão SDM",
                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                     "Em Estimativa",
@@ -447,10 +460,10 @@ function buildScrNaturalSearch() {
     const askButtonFx = `Set(varNlqQuery, s08_txtQuery.Text);
 ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
 
-    const onVisibleEvalFx = `If(
-    IsBlank(Trim(varNlqAnswer)),
-    ${indentLines(fxEvaluateNaturalQuery("varNlqQuery"), 4).trim()}
-)`;
+    const refreshNlqResetFx = [
+        `Reset(s08_txtQuery);`,
+        `${fxEvaluateNaturalQuery('If(IsBlank(Trim(varNlqQuery)), "Resumo do funil", varNlqQuery)')};`
+    ].join("\n");
 
     const chipsYaml = [
         renderQuickChip("s08_btnChipFunnel", 14, 154, "Resumo do funil"),
@@ -746,8 +759,7 @@ ${chipsYaml}
     return renderShell("s08", 8, {
         screenName: "ScrNaturalSearch",
         bodyYaml,
-        extraResetFx: "Reset(s08_txtQuery);",
-        extraOnVisibleFx: onVisibleEvalFx
+        extraResetFx: refreshNlqResetFx
     });
 }
 

@@ -1351,3 +1351,63 @@ test("Task 4: ScrNaturalSearch (08 Busca Natural) implements s08_txtQuery, Pergu
         "ScrNaturalSearch must display graceful Portuguese message when a queried stage is empty"
     );
 });
+
+test("Task 4 Fix Round 1: ScrNaturalSearch routes 'Em Revisão SDM' without recipient shadowing, re-evaluates unconditionally on OnVisible, and ScrLifecycle optional datepickers default to Blank() + Reset on Limpar", () => {
+    const scrLifecycle = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrLifecycle.fx.yaml"), "utf8");
+    const scrNaturalSearch = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrNaturalSearch.fx.yaml"), "utf8");
+
+    // 1a. ScrNaturalSearch: SDM stage phrases ("revisao sdm", "em revisao", "com sdm", "no sdm") must NOT be swallowed by _isRecipientIntent
+    assert.ok(
+        scrNaturalSearch.includes("_isSdmStagePhrase") &&
+        scrNaturalSearch.includes("!_isSdmStagePhrase") &&
+        scrNaturalSearch.includes("\"quem e o sdm\" in _q"),
+        "ScrNaturalSearch must distinguish SDM stage-filter phrases (_isSdmStagePhrase -> 'Em Revisão SDM') from SDM recipient queries ('quem e o sdm' / !_isSdmStagePhrase)"
+    );
+
+    // 1b. ScrNaturalSearch: OnVisible must re-evaluate unconditionally (never gated on IsBlank(Trim(varNlqAnswer)))
+    assert.ok(
+        !scrNaturalSearch.includes("IsBlank(Trim(varNlqAnswer))"),
+        "ScrNaturalSearch OnVisible must re-evaluate unconditionally so portfolio/stage/RQ edits never show stale NLQ answers"
+    );
+    assert.ok(
+        scrNaturalSearch.includes("If(IsBlank(Trim(varNlqQuery)), \"Resumo do funil\", varNlqQuery)"),
+        "ScrNaturalSearch OnVisible/extraResetFx must evaluate If(IsBlank(Trim(varNlqQuery)), \"Resumo do funil\", varNlqQuery)"
+    );
+
+    // 2a. ScrLifecycle: Optional milestone datepickers must default to Blank() (never Today()) when milestone string is empty
+    for (const [dpCtrl, lcVar] of [
+        ["s07_dpSentSdm", "varLcSentSdmAt"],
+        ["s07_dpSentClient", "varLcSentClientAt"],
+        ["s07_dpDecision", "varLcDecisionAt"]
+    ]) {
+        const dpMatch = scrLifecycle.match(new RegExp(`${dpCtrl} As datepicker:([\\s\\S]*?)(?:\\n        s07_)`));
+        assert.ok(dpMatch, `${dpCtrl} block must exist in ScrLifecycle.fx.yaml`);
+        assert.ok(
+            !dpMatch[1].includes("Today()"),
+            `${dpCtrl}.DefaultDate must never fall back to Today() when ${lcVar} is blank`
+        );
+        assert.match(
+            dpMatch[1],
+            new RegExp(`DefaultDate:\\s*=If\\(\\s*!IsBlank\\(\\s*Trim\\(\\s*${lcVar}\\s*\\)\\s*\\)\\s*,\\s*IfError\\(\\s*DateValue\\(\\s*${lcVar}\\s*\\)\\s*,\\s*Blank\\(\\)\\s*\\)\\s*,\\s*Blank\\(\\)\\s*\\)`),
+            `${dpCtrl}.DefaultDate must evaluate to Blank() when ${lcVar} is empty`
+        );
+        assert.ok(
+            dpMatch[1].includes("InputTextPlaceholder: =\"Pendente\""),
+            `${dpCtrl} must set InputTextPlaceholder: =\"Pendente\"`
+        );
+    }
+
+    // 2b. ScrLifecycle: All 3 'Limpar' buttons must call Reset(...) on their corresponding optional datepicker
+    for (const [clearBtn, dpCtrl] of [
+        ["s07_btnClearSentSdm", "s07_dpSentSdm"],
+        ["s07_btnClearSentClient", "s07_dpSentClient"],
+        ["s07_btnClearDecision", "s07_dpDecision"]
+    ]) {
+        const btnMatch = scrLifecycle.match(new RegExp(`${clearBtn} As button:([\\s\\S]*?)(?:\\n        s07_)`));
+        assert.ok(btnMatch, `${clearBtn} block must exist in ScrLifecycle.fx.yaml`);
+        assert.ok(
+            btnMatch[1].includes(`Reset(${dpCtrl})`),
+            `${clearBtn}.OnSelect must call Reset(${dpCtrl}) after clearing the milestone date variable`
+        );
+    }
+});

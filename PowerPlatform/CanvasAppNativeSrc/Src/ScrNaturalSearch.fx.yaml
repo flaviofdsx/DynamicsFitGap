@@ -6,11 +6,10 @@ ScrNaturalSearch As screen:
         Reset(s08_txtHdrClient);
         Reset(s08_txtHdrCode);
         Reset(s08_txtQuery);
-        If(
-            IsBlank(Trim(varNlqAnswer)),
-            With(
-                {
-                    _q: Substitute(
+        With(
+            {
+                _q: Substitute(
+                    Substitute(
                         Substitute(
                             Substitute(
                                 Substitute(
@@ -20,169 +19,182 @@ ScrNaturalSearch As screen:
                                                 Substitute(
                                                     Substitute(
                                                         Substitute(
-                                                            Substitute(
-                                                                Substitute(Lower(Trim(Coalesce(varNlqQuery, ""))), "á", "a"),
-                                                                "à", "a"
-                                                            ),
-                                                            "ã", "a"
+                                                            Substitute(Lower(Trim(Coalesce(If(IsBlank(Trim(varNlqQuery)), "Resumo do funil", varNlqQuery), ""))), "á", "a"),
+                                                            "à", "a"
                                                         ),
-                                                        "â", "a"
+                                                        "ã", "a"
                                                     ),
-                                                    "é", "e"
+                                                    "â", "a"
                                                 ),
-                                                "ê", "e"
+                                                "é", "e"
                                             ),
-                                            "í", "i"
+                                            "ê", "e"
                                         ),
-                                        "ó", "o"
+                                        "í", "i"
                                     ),
-                                    "ô", "o"
+                                    "ó", "o"
                                 ),
-                                "õ", "o"
+                                "ô", "o"
                             ),
-                            "ú", "u"
+                            "õ", "o"
                         ),
-                        "ç", "c"
+                        "ú", "u"
+                    ),
+                    "ç", "c"
+                )
+            },
+            With(
+                {
+                    _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                    _isSdmStagePhrase: (
+                        "revisao sdm" in _q ||
+                        "em revisao" in _q ||
+                        "com sdm" in _q ||
+                        "com o sdm" in _q ||
+                        "no sdm" in _q ||
+                        "etapa sdm" in _q
                     )
                 },
                 With(
                     {
-                        _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                        _isCostIntent: (
+                            "custo" in _q ||
+                            "custos" in _q ||
+                            "tarifa" in _q ||
+                            "tarifas" in _q ||
+                            "valor hora" in _q ||
+                            "perfil" in _q ||
+                            "perfis" in _q ||
+                            "profissiona" in _q ||
+                            "arquiteto" in _q ||
+                            "arc/ad/pm" in _q ||
+                            "arc0" in _q ||
+                            "ad0" in _q ||
+                            "pm0" in _q ||
+                            "junior" in _q ||
+                            "pleno" in _q ||
+                            "senior" in _q ||
+                            "especialista" in _q ||
+                            "gerente" in _q
+                        ) && !(
+                            "quem receb" in _q ||
+                            "enviad" in _q ||
+                            "funil" in _q ||
+                            "no-go" in _q ||
+                            "nogo" in _q ||
+                            " go " in _qPad ||
+                            _isSdmStagePhrase
+                        ),
+                        _isRecipientIntent: (
+                            "quem receb" in _q ||
+                            "destinatario" in _q ||
+                            "contato no cliente" in _q ||
+                            "pessoa no cliente" in _q ||
+                            "recebeu" in _q ||
+                            "quem e o sdm" in _q ||
+                            "qual o sdm" in _q ||
+                            "qual sdm" in _q ||
+                            "sdm responsavel" in _q ||
+                            "responsavel sdm" in _q ||
+                            (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
+                            "quando envi" in _q ||
+                            "quando inici" in _q ||
+                            "data de envio" in _q ||
+                            "data da decisao" in _q ||
+                            "data da resposta" in _q
+                        ),
+                        _isReqIntent: (
+                            "requisito" in _q ||
+                            "requisitos" in _q ||
+                            " rq " in _qPad ||
+                            "rq-" in _q ||
+                            "maior esforco" in _q ||
+                            "mais horas" in _q ||
+                            "complex" in _q ||
+                            "item" in _q ||
+                            "itens" in _q ||
+                            "homologacao" in _q ||
+                            "orcamento ativo" in _q
+                        ),
+                        _targetStage: If(
+                            "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
+                            "No-Go",
+                            " go " in _qPad || "aprovad" in _q || "fechad" in _q || "ganh" in _q,
+                            "Go",
+                            "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
+                            "Enviada ao Cliente",
+                            _isSdmStagePhrase,
+                            "Em Revisão SDM",
+                            "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
+                            "Em Estimativa",
+                            ""
+                        )
                     },
+                If(
+                    _isCostIntent,
                     With(
                         {
-                            _isCostIntent: (
-                                "custo" in _q ||
-                                "custos" in _q ||
-                                "tarifa" in _q ||
-                                "tarifas" in _q ||
-                                "valor hora" in _q ||
-                                "perfil" in _q ||
-                                "perfis" in _q ||
-                                "profissiona" in _q ||
-                                "arquiteto" in _q ||
-                                "arc/ad/pm" in _q ||
-                                "arc0" in _q ||
-                                "ad0" in _q ||
-                                "pm0" in _q ||
-                                "junior" in _q ||
-                                "pleno" in _q ||
-                                "senior" in _q ||
-                                "especialista" in _q ||
-                                "gerente" in _q
-                            ) && !(
-                                "quem receb" in _q ||
-                                "enviad" in _q ||
-                                "funil" in _q ||
-                                "no-go" in _q ||
-                                "nogo" in _q ||
-                                " go " in _qPad
-                            ),
-                            _isRecipientIntent: (
-                                "quem receb" in _q ||
-                                "destinatario" in _q ||
-                                "contato no cliente" in _q ||
-                                "pessoa no cliente" in _q ||
-                                "recebeu" in _q ||
-                                "sdm" in _q ||
-                                "service delivery" in _q ||
-                                "quando envi" in _q ||
-                                "quando inici" in _q ||
-                                "data de envio" in _q ||
-                                "data da decisao" in _q ||
-                                "data da resposta" in _q
-                            ),
-                            _isReqIntent: (
-                                "requisito" in _q ||
-                                "requisitos" in _q ||
-                                " rq " in _qPad ||
-                                "rq-" in _q ||
-                                "maior esforco" in _q ||
-                                "mais horas" in _q ||
-                                "complex" in _q ||
-                                "item" in _q ||
-                                "itens" in _q ||
-                                "homologacao" in _q ||
-                                "orcamento ativo" in _q
-                            ),
-                            _targetStage: If(
-                                "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
-                                "No-Go",
-                                " go " in _qPad || "aprovad" in _q || "fechad" in _q || "ganh" in _q,
-                                "Go",
-                                "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
-                                "Enviada ao Cliente",
-                                "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
-                                "Em Revisão SDM",
-                                "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
-                                "Em Estimativa",
-                                ""
+                            _matchedProfs: Filter(
+                                Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                                (Lower(Code) in _q) ||
+                                ("arquiteto" in _q && "arquiteto" in Lower(Name)) ||
+                                ("gerente" in _q && "gerente" in Lower(Name)) ||
+                                ("junior" in _q && "junior" in Lower(Name)) ||
+                                ("pleno" in _q && "pleno" in Lower(Name)) ||
+                                ("senior" in _q && "senior" in Lower(Name)) ||
+                                ("especialista" in _q && "especialista" in Lower(Name))
                             )
                         },
-                    If(
-                        _isCostIntent,
                         With(
                             {
-                                _matchedProfs: Filter(
-                                    Sort(colGlobalProfiles, Order, SortOrder.Ascending),
-                                    (Lower(Code) in _q) ||
-                                    ("arquiteto" in _q && "arquiteto" in Lower(Name)) ||
-                                    ("gerente" in _q && "gerente" in Lower(Name)) ||
-                                    ("junior" in _q && "junior" in Lower(Name)) ||
-                                    ("pleno" in _q && "pleno" in Lower(Name)) ||
-                                    ("senior" in _q && "senior" in Lower(Name)) ||
-                                    ("especialista" in _q && "especialista" in Lower(Name))
-                                )
+                                _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
                             },
                             With(
                                 {
-                                    _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                                    _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
                                 },
-                                With(
-                                    {
-                                        _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
-                                    },
-                                    Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
-                                    Set(varNlqHdrBadge, "CÓDIGO");
-                                    Set(varNlqHdr1, "PERFIL PROFISSIONAL");
-                                    Set(varNlqHdr2, "TARIFA / HORA");
-                                    Set(varNlqHdr3, "JORNADA");
-                                    Set(varNlqHdr4, "CAPACIDADE");
-                                    Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
-                                    Set(
-                                        varNlqAnswer,
-                                        If(
-                                            _useAllProfs,
-                                            "Tabela oficial vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06) conectada a 'Perfis Profissionais', variando de R$ 44,15/h (Junior AD02) a R$ 320,49/h (Arquiteto ARC06).",
-                                            "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
-                                        )
-                                    );
-                                    ClearCollect(
-                                        colNlqRows,
-                                        ForAll(
-                                            _finalProfs As _gp,
-                                            {
-                                                RowOrder: _gp.Order,
-                                                Badge: _gp.Code,
-                                                Col1: _gp.Name,
-                                                Col2: "R$ " & Text(_gp.Rate, "[$-pt-BR]#,##0.00") & "/h",
-                                                Col3: Text(_gp.DailyHours) & "h / dia",
-                                                Col4: "Paralelo " & Text(_gp.Capacity) & "x",
-                                                Col5: "R$ " & Text(_gp.Rate * 168, "[$-pt-BR]#,##0.00"),
-                                                Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
-                                            }
-                                        )
+                                Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                                Set(varNlqHdrBadge, "CÓDIGO");
+                                Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                                Set(varNlqHdr2, "TARIFA / HORA");
+                                Set(varNlqHdr3, "JORNADA");
+                                Set(varNlqHdr4, "CAPACIDADE");
+                                Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                                Set(
+                                    varNlqAnswer,
+                                    If(
+                                        _useAllProfs,
+                                        "Tabela oficial vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06) conectada a 'Perfis Profissionais', variando de R$ 44,15/h (Junior AD02) a R$ 320,49/h (Arquiteto ARC06).",
+                                        "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                                    )
+                                );
+                                ClearCollect(
+                                    colNlqRows,
+                                    ForAll(
+                                        _finalProfs As _gp,
+                                        {
+                                            RowOrder: _gp.Order,
+                                            Badge: _gp.Code,
+                                            Col1: _gp.Name,
+                                            Col2: "R$ " & Text(_gp.Rate, "[$-pt-BR]#,##0.00") & "/h",
+                                            Col3: Text(_gp.DailyHours) & "h / dia",
+                                            Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                            Col5: "R$ " & Text(_gp.Rate * 168, "[$-pt-BR]#,##0.00"),
+                                            Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                        }
                                     )
                                 )
                             )
-                        ),
-                        _isRecipientIntent,
-                        With(
-                            {
-                                _matchedPort: Filter(
-                                    colPortfolioLive,
-                                    (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
-                                    (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                        )
+                    ),
+                    _isRecipientIntent,
+                    With(
+                        {
+                            _matchedPort: Filter(
+                                colPortfolioLive,
+                                (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                    Substitute(
                                         Substitute(
                                             Substitute(
                                                 Substitute(
@@ -192,278 +204,276 @@ ScrNaturalSearch As screen:
                                                                 Substitute(
                                                                     Substitute(
                                                                         Substitute(
-                                                                            Substitute(
-                                                                                Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
-                                                                                "à", "a"
-                                                                            ),
-                                                                            "ã", "a"
+                                                                            Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                            "à", "a"
                                                                         ),
-                                                                        "â", "a"
+                                                                        "ã", "a"
                                                                     ),
-                                                                    "é", "e"
+                                                                    "â", "a"
                                                                 ),
-                                                                "ê", "e"
+                                                                "é", "e"
                                                             ),
-                                                            "í", "i"
+                                                            "ê", "e"
                                                         ),
-                                                        "ó", "o"
+                                                        "í", "i"
                                                     ),
-                                                    "ô", "o"
+                                                    "ó", "o"
                                                 ),
-                                                "õ", "o"
+                                                "ô", "o"
                                             ),
-                                            "ú", "u"
+                                            "õ", "o"
                                         ),
-                                        "ç", "c"
-                                    ) in _q) ||
-                                    (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
-                                        Substitute(
-                                            Substitute(
-                                                Substitute(
-                                                    Substitute(
-                                                        Substitute(
-                                                            Substitute(
-                                                                Substitute(
-                                                                    Substitute(
-                                                                        Substitute(
-                                                                            Substitute(
-                                                                                Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
-                                                                                "à", "a"
-                                                                            ),
-                                                                            "ã", "a"
-                                                                        ),
-                                                                        "â", "a"
-                                                                    ),
-                                                                    "é", "e"
-                                                                ),
-                                                                "ê", "e"
-                                                            ),
-                                                            "í", "i"
-                                                        ),
-                                                        "ó", "o"
-                                                    ),
-                                                    "ô", "o"
-                                                ),
-                                                "õ", "o"
-                                            ),
-                                            "ú", "u"
-                                        ),
-                                        "ç", "c"
-                                    ) in _q)
-                                )
-                            },
-                            With(
-                                {
-                                    _recPort: If(CountRows(_matchedPort) > 0, _matchedPort, colPortfolioLive)
-                                },
-                                Set(varNlqIntentTitle, "Governança de Envio: SDM, Destinatário no Cliente e Datas");
-                                Set(varNlqHdrBadge, "PROPOSTA");
-                                Set(varNlqHdr1, "PROJETO • CLIENTE");
-                                Set(varNlqHdr2, "ETAPA ATUAL");
-                                Set(varNlqHdr3, "SDM RESPONSÁVEL");
-                                Set(varNlqHdr4, "QUEM RECEBEU NO CLIENTE");
-                                Set(varNlqHdr5, "DATAS DE MARCO");
-                                If(
-                                    CountRows(_recPort) = 0,
-                                    Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira do Microsoft Dataverse.");
-                                    Clear(colNlqRows),
-                                    CountRows(_recPort) = 1,
-                                    With(
-                                        { _oneP: First(_recPort) },
-                                        Set(
-                                            varNlqAnswer,
-                                            "Proposta " & _oneP.ProposalCode & " (" & _oneP.Name & " — " & _oneP.Client & "): destinatário no cliente é " &
-                                            If(IsBlank(Trim(_oneP.ClientRecipientName)) || _oneP.ClientRecipientName = "-", "Não informado", _oneP.ClientRecipientName) &
-                                            If(!IsBlank(Trim(_oneP.ClientRecipientRole)), " (" & _oneP.ClientRecipientRole & ")", "") &
-                                            If(!IsBlank(Trim(_oneP.ClientRecipientEmail)), " <" & _oneP.ClientRecipientEmail & ">", "") &
-                                            " • SDM: " & If(IsBlank(Trim(_oneP.SdmName)) || _oneP.SdmName = "-", "Não informado", _oneP.SdmName) &
-                                            " • Etapa: " & _oneP.Stage &
-                                            " (Início: " & If(!IsBlank(Trim(_oneP.EstimationStartedAt)), _oneP.EstimationStartedAt, "—") &
-                                            ", Envio Cliente: " & If(!IsBlank(Trim(_oneP.SentToClientAt)), _oneP.SentToClientAt, "pendente") & ")."
-                                        )
-                                    );
-                                    ClearCollect(
-                                        colNlqRows,
-                                        ForAll(
-                                            Sequence(CountRows(_recPort)) As _idxR1,
-                                            With(
-                                                { _rp1: Index(_recPort, _idxR1.Value) },
-                                                {
-                                                    RowOrder: _idxR1.Value,
-                                                    Badge: _rp1.ProposalCode,
-                                                    Col1: _rp1.Name & " (" & _rp1.Client & ")",
-                                                    Col2: _rp1.Stage,
-                                                    Col3: If(IsBlank(Trim(_rp1.SdmName)) || _rp1.SdmName = "-", "Não informado", _rp1.SdmName),
-                                                    Col4: If(IsBlank(Trim(_rp1.ClientRecipientName)) || _rp1.ClientRecipientName = "-", "Não informado", _rp1.ClientRecipientName & If(!IsBlank(Trim(_rp1.ClientRecipientRole)), " • " & _rp1.ClientRecipientRole, "")),
-                                                    Col5: If(!IsBlank(Trim(_rp1.SentToClientAt)), "Envio: " & _rp1.SentToClientAt, "Envio pendente"),
-                                                    Highlight: true
-                                                }
-                                            )
-                                        )
+                                        "ú", "u"
                                     ),
+                                    "ç", "c"
+                                ) in _q) ||
+                                (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                            "à", "a"
+                                                                        ),
+                                                                        "ã", "a"
+                                                                    ),
+                                                                    "â", "a"
+                                                                ),
+                                                                "é", "e"
+                                                            ),
+                                                            "ê", "e"
+                                                        ),
+                                                        "í", "i"
+                                                    ),
+                                                    "ó", "o"
+                                                ),
+                                                "ô", "o"
+                                            ),
+                                            "õ", "o"
+                                        ),
+                                        "ú", "u"
+                                    ),
+                                    "ç", "c"
+                                ) in _q)
+                            )
+                        },
+                        With(
+                            {
+                                _recPort: If(CountRows(_matchedPort) > 0, _matchedPort, colPortfolioLive)
+                            },
+                            Set(varNlqIntentTitle, "Governança de Envio: SDM, Destinatário no Cliente e Datas");
+                            Set(varNlqHdrBadge, "PROPOSTA");
+                            Set(varNlqHdr1, "PROJETO • CLIENTE");
+                            Set(varNlqHdr2, "ETAPA ATUAL");
+                            Set(varNlqHdr3, "SDM RESPONSÁVEL");
+                            Set(varNlqHdr4, "QUEM RECEBEU NO CLIENTE");
+                            Set(varNlqHdr5, "DATAS DE MARCO");
+                            If(
+                                CountRows(_recPort) = 0,
+                                Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira do Microsoft Dataverse.");
+                                Clear(colNlqRows),
+                                CountRows(_recPort) = 1,
+                                With(
+                                    { _oneP: First(_recPort) },
                                     Set(
                                         varNlqAnswer,
-                                        "Relação completa de responsáveis SDM, destinatários no cliente e datas de envio dos " & CountRows(_recPort) & " orçamento(s) da carteira no Dataverse."
-                                    );
-                                    ClearCollect(
-                                        colNlqRows,
-                                        ForAll(
-                                            Sequence(CountRows(_recPort)) As _idxR,
-                                            With(
-                                                { _rp: Index(_recPort, _idxR.Value) },
-                                                {
-                                                    RowOrder: _idxR.Value,
-                                                    Badge: _rp.ProposalCode,
-                                                    Col1: _rp.Name & " (" & _rp.Client & ")",
-                                                    Col2: _rp.Stage,
-                                                    Col3: If(IsBlank(Trim(_rp.SdmName)) || _rp.SdmName = "-", "Não informado", _rp.SdmName),
-                                                    Col4: If(IsBlank(Trim(_rp.ClientRecipientName)) || _rp.ClientRecipientName = "-", "Não informado", _rp.ClientRecipientName & If(!IsBlank(Trim(_rp.ClientRecipientRole)), " • " & _rp.ClientRecipientRole, "")),
-                                                    Col5: If(!IsBlank(Trim(_rp.SentToClientAt)), "Envio: " & _rp.SentToClientAt, "Envio pendente"),
-                                                    Highlight: _rp.Stage = "Enviada ao Cliente" || _rp.Stage = "Go"
-                                                }
-                                            )
-                                        )
+                                        "Proposta " & _oneP.ProposalCode & " (" & _oneP.Name & " — " & _oneP.Client & "): destinatário no cliente é " &
+                                        If(IsBlank(Trim(_oneP.ClientRecipientName)) || _oneP.ClientRecipientName = "-", "Não informado", _oneP.ClientRecipientName) &
+                                        If(!IsBlank(Trim(_oneP.ClientRecipientRole)), " (" & _oneP.ClientRecipientRole & ")", "") &
+                                        If(!IsBlank(Trim(_oneP.ClientRecipientEmail)), " <" & _oneP.ClientRecipientEmail & ">", "") &
+                                        " • SDM: " & If(IsBlank(Trim(_oneP.SdmName)) || _oneP.SdmName = "-", "Não informado", _oneP.SdmName) &
+                                        " • Etapa: " & _oneP.Stage &
+                                        " (Início: " & If(!IsBlank(Trim(_oneP.EstimationStartedAt)), _oneP.EstimationStartedAt, "—") &
+                                        ", Envio Cliente: " & If(!IsBlank(Trim(_oneP.SentToClientAt)), _oneP.SentToClientAt, "pendente") & ")."
                                     )
-                                )
-                            )
-                        ),
-                        _isReqIntent,
-                        Set(varNlqIntentTitle, "Análise de Requisitos (RQs) e Itens Fit-Gap do Orçamento Ativo");
-                        Set(varNlqHdrBadge, "CÓD. RQ");
-                        Set(varNlqHdr1, "REQUISITO FUNCIONAL");
-                        Set(varNlqHdr2, "ITENS FIT-GAP");
-                        Set(varNlqHdr3, "ESFORÇO DIRETO (MÉDIA)");
-                        Set(varNlqHdr4, "PARTICIPAÇÃO %");
-                        Set(varNlqHdr5, "PREÇO PROPORCIONAL");
-                        If(
-                            CountRows(colProjReqs) = 0,
-                            Set(
-                                varNlqAnswer,
-                                "O orçamento ativo '" & Coalesce(varProjName, "Sem nome") & "' ainda não possui requisitos cadastrados na tabela Requisitos do Dataverse."
-                            );
-                            Clear(colNlqRows),
-                            With(
-                                {
-                                    _sortedReqs: Sort(colReqDirectSummary, Avg, SortOrder.Descending),
-                                    _topRq: First(Sort(colReqDirectSummary, Avg, SortOrder.Descending))
-                                },
-                                Set(
-                                    varNlqAnswer,
-                                    "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
-                                    _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
-                                    Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00") & ")."
                                 );
                                 ClearCollect(
                                     colNlqRows,
                                     ForAll(
-                                        Sequence(CountRows(_sortedReqs)) As _idxRq,
+                                        Sequence(CountRows(_recPort)) As _idxR1,
                                         With(
-                                            { _rRow: Index(_sortedReqs, _idxRq.Value) },
+                                            { _rp1: Index(_recPort, _idxR1.Value) },
                                             {
-                                                RowOrder: _idxRq.Value,
-                                                Badge: _rRow.Code,
-                                                Col1: _rRow.Title,
-                                                Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
-                                                Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
-                                                Col4: Text(_rRow.SharePct, "0.0") & "%",
-                                                Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
-                                                Highlight: _idxRq.Value = 1
+                                                RowOrder: _idxR1.Value,
+                                                Badge: _rp1.ProposalCode,
+                                                Col1: _rp1.Name & " (" & _rp1.Client & ")",
+                                                Col2: _rp1.Stage,
+                                                Col3: If(IsBlank(Trim(_rp1.SdmName)) || _rp1.SdmName = "-", "Não informado", _rp1.SdmName),
+                                                Col4: If(IsBlank(Trim(_rp1.ClientRecipientName)) || _rp1.ClientRecipientName = "-", "Não informado", _rp1.ClientRecipientName & If(!IsBlank(Trim(_rp1.ClientRecipientRole)), " • " & _rp1.ClientRecipientRole, "")),
+                                                Col5: If(!IsBlank(Trim(_rp1.SentToClientAt)), "Envio: " & _rp1.SentToClientAt, "Envio pendente"),
+                                                Highlight: true
+                                            }
+                                        )
+                                    )
+                                ),
+                                Set(
+                                    varNlqAnswer,
+                                    "Relação completa de responsáveis SDM, destinatários no cliente e datas de envio dos " & CountRows(_recPort) & " orçamento(s) da carteira no Dataverse."
+                                );
+                                ClearCollect(
+                                    colNlqRows,
+                                    ForAll(
+                                        Sequence(CountRows(_recPort)) As _idxR,
+                                        With(
+                                            { _rp: Index(_recPort, _idxR.Value) },
+                                            {
+                                                RowOrder: _idxR.Value,
+                                                Badge: _rp.ProposalCode,
+                                                Col1: _rp.Name & " (" & _rp.Client & ")",
+                                                Col2: _rp.Stage,
+                                                Col3: If(IsBlank(Trim(_rp.SdmName)) || _rp.SdmName = "-", "Não informado", _rp.SdmName),
+                                                Col4: If(IsBlank(Trim(_rp.ClientRecipientName)) || _rp.ClientRecipientName = "-", "Não informado", _rp.ClientRecipientName & If(!IsBlank(Trim(_rp.ClientRecipientRole)), " • " & _rp.ClientRecipientRole, "")),
+                                                Col5: If(!IsBlank(Trim(_rp.SentToClientAt)), "Envio: " & _rp.SentToClientAt, "Envio pendente"),
+                                                Highlight: _rp.Stage = "Enviada ao Cliente" || _rp.Stage = "Go"
                                             }
                                         )
                                     )
                                 )
                             )
-                        ),
-                        !IsBlank(_targetStage),
+                        )
+                    ),
+                    _isReqIntent,
+                    Set(varNlqIntentTitle, "Análise de Requisitos (RQs) e Itens Fit-Gap do Orçamento Ativo");
+                    Set(varNlqHdrBadge, "CÓD. RQ");
+                    Set(varNlqHdr1, "REQUISITO FUNCIONAL");
+                    Set(varNlqHdr2, "ITENS FIT-GAP");
+                    Set(varNlqHdr3, "ESFORÇO DIRETO (MÉDIA)");
+                    Set(varNlqHdr4, "PARTICIPAÇÃO %");
+                    Set(varNlqHdr5, "PREÇO PROPORCIONAL");
+                    If(
+                        CountRows(colProjReqs) = 0,
+                        Set(
+                            varNlqAnswer,
+                            "O orçamento ativo '" & Coalesce(varProjName, "Sem nome") & "' ainda não possui requisitos cadastrados na tabela Requisitos do Dataverse."
+                        );
+                        Clear(colNlqRows),
                         With(
                             {
-                                _stFiltered: Filter(colPortfolioLive, Stage = _targetStage)
+                                _sortedReqs: Sort(colReqDirectSummary, Avg, SortOrder.Descending),
+                                _topRq: First(Sort(colReqDirectSummary, Avg, SortOrder.Descending))
                             },
-                            Set(varNlqIntentTitle, "Filtro Semântico por Etapa Comercial: " & _targetStage);
-                            Set(varNlqHdrBadge, "PROPOSTA");
-                            Set(varNlqHdr1, "PROJETO / ORÇAMENTO");
-                            Set(varNlqHdr2, "CLIENTE");
-                            Set(varNlqHdr3, "DESTINATÁRIO NO CLIENTE");
-                            Set(varNlqHdr4, "HORAS MÉDIAS");
-                            Set(varNlqHdr5, "VALOR ESTIMADO");
-                            If(
-                                CountRows(_stFiltered) = 0,
-                                Set(
-                                    varNlqAnswer,
-                                    "Nenhum orçamento encontrado atualmente na etapa '" & _targetStage & "' na carteira conectada ao Microsoft Dataverse."
-                                );
-                                Clear(colNlqRows),
-                                Set(
-                                    varNlqAnswer,
-                                    "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
-                                    Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
-                                    Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & "."
-                                );
-                                ClearCollect(
-                                    colNlqRows,
-                                    ForAll(
-                                        Sequence(CountRows(_stFiltered)) As _idxSt,
-                                        With(
-                                            { _sp: Index(_stFiltered, _idxSt.Value) },
-                                            {
-                                                RowOrder: _idxSt.Value,
-                                                Badge: _sp.ProposalCode,
-                                                Col1: _sp.Name,
-                                                Col2: _sp.Client,
-                                                Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
-                                                Col4: Text(_sp.AverageHours, "0.0") & " h",
-                                                Col5: "R$ " & Text(_sp.EstimatedPrice, "[$-pt-BR]#,##0.00"),
-                                                Highlight: _targetStage = "Go"
-                                            }
-                                        )
-                                    )
-                                )
-                            )
-                        ),
-                        With(
-                            {
-                                _totC: CountRows(colPortfolioLive),
-                                _totH: Coalesce(Sum(colPortfolioLive, AverageHours), 0),
-                                _totV: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0),
-                                _waitC: CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")),
-                                _waitV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0),
-                                _goC: CountRows(Filter(colPortfolioLive, Stage = "Go")),
-                                _goV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0),
-                                _decC: CountRows(Filter(colPortfolioLive, Stage = "Go" || Stage = "No-Go"))
-                            },
-                            Set(varNlqIntentTitle, "Funil Executivo da Carteira (Microsoft Dataverse)");
-                            Set(varNlqHdrBadge, "ETAPA");
-                            Set(varNlqHdr1, "DESCRIÇÃO DA ETAPA");
-                            Set(varNlqHdr2, "QTD ORÇAMENTOS");
-                            Set(varNlqHdr3, "HORAS MÉDIAS");
-                            Set(varNlqHdr4, "VALOR TOTAL (R$)");
-                            Set(varNlqHdr5, "% CARTEIRA");
                             Set(
                                 varNlqAnswer,
-                                "Resumo da carteira no Dataverse: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
-                                Text(_totV, "[$-pt-BR]#,##0.00") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "[$-pt-BR]#,##0.00") & ")" &
-                                " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "[$-pt-BR]#,##0.00") & ", conversão " &
-                                Text(If(_decC = 0, 0, Round((_goC / _decC) * 100, 1)), "0.0") & "%)."
+                                "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
+                                _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
+                                Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00") & ")."
                             );
                             ClearCollect(
                                 colNlqRows,
                                 ForAll(
-                                    colFunnelStages As _fsNlq,
-                                    {
-                                        RowOrder: _fsNlq.StageOrder,
-                                        Badge: Text(_fsNlq.StageOrder) & "ª Etapa",
-                                        Col1: _fsNlq.Stage,
-                                        Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
-                                        Col3: Text(_fsNlq.StageHours, "0.0") & " h",
-                                        Col4: "R$ " & Text(_fsNlq.StageValue, "[$-pt-BR]#,##0.00"),
-                                        Col5: Text(_fsNlq.SharePct, "0.0") & "%",
-                                        Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
-                                    }
+                                    Sequence(CountRows(_sortedReqs)) As _idxRq,
+                                    With(
+                                        { _rRow: Index(_sortedReqs, _idxRq.Value) },
+                                        {
+                                            RowOrder: _idxRq.Value,
+                                            Badge: _rRow.Code,
+                                            Col1: _rRow.Title,
+                                            Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
+                                            Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
+                                            Col4: Text(_rRow.SharePct, "0.0") & "%",
+                                            Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+                                            Highlight: _idxRq.Value = 1
+                                        }
+                                    )
                                 )
                             )
                         )
+                    ),
+                    !IsBlank(_targetStage),
+                    With(
+                        {
+                            _stFiltered: Filter(colPortfolioLive, Stage = _targetStage)
+                        },
+                        Set(varNlqIntentTitle, "Filtro Semântico por Etapa Comercial: " & _targetStage);
+                        Set(varNlqHdrBadge, "PROPOSTA");
+                        Set(varNlqHdr1, "PROJETO / ORÇAMENTO");
+                        Set(varNlqHdr2, "CLIENTE");
+                        Set(varNlqHdr3, "DESTINATÁRIO NO CLIENTE");
+                        Set(varNlqHdr4, "HORAS MÉDIAS");
+                        Set(varNlqHdr5, "VALOR ESTIMADO");
+                        If(
+                            CountRows(_stFiltered) = 0,
+                            Set(
+                                varNlqAnswer,
+                                "Nenhum orçamento encontrado atualmente na etapa '" & _targetStage & "' na carteira conectada ao Microsoft Dataverse."
+                            );
+                            Clear(colNlqRows),
+                            Set(
+                                varNlqAnswer,
+                                "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
+                                Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
+                                Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & "."
+                            );
+                            ClearCollect(
+                                colNlqRows,
+                                ForAll(
+                                    Sequence(CountRows(_stFiltered)) As _idxSt,
+                                    With(
+                                        { _sp: Index(_stFiltered, _idxSt.Value) },
+                                        {
+                                            RowOrder: _idxSt.Value,
+                                            Badge: _sp.ProposalCode,
+                                            Col1: _sp.Name,
+                                            Col2: _sp.Client,
+                                            Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
+                                            Col4: Text(_sp.AverageHours, "0.0") & " h",
+                                            Col5: "R$ " & Text(_sp.EstimatedPrice, "[$-pt-BR]#,##0.00"),
+                                            Highlight: _targetStage = "Go"
+                                        }
+                                    )
+                                )
+                            )
+                        )
+                    ),
+                    With(
+                        {
+                            _totC: CountRows(colPortfolioLive),
+                            _totH: Coalesce(Sum(colPortfolioLive, AverageHours), 0),
+                            _totV: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0),
+                            _waitC: CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")),
+                            _waitV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0),
+                            _goC: CountRows(Filter(colPortfolioLive, Stage = "Go")),
+                            _goV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0),
+                            _decC: CountRows(Filter(colPortfolioLive, Stage = "Go" || Stage = "No-Go"))
+                        },
+                        Set(varNlqIntentTitle, "Funil Executivo da Carteira (Microsoft Dataverse)");
+                        Set(varNlqHdrBadge, "ETAPA");
+                        Set(varNlqHdr1, "DESCRIÇÃO DA ETAPA");
+                        Set(varNlqHdr2, "QTD ORÇAMENTOS");
+                        Set(varNlqHdr3, "HORAS MÉDIAS");
+                        Set(varNlqHdr4, "VALOR TOTAL (R$)");
+                        Set(varNlqHdr5, "% CARTEIRA");
+                        Set(
+                            varNlqAnswer,
+                            "Resumo da carteira no Dataverse: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
+                            Text(_totV, "[$-pt-BR]#,##0.00") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "[$-pt-BR]#,##0.00") & ")" &
+                            " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "[$-pt-BR]#,##0.00") & ", conversão " &
+                            Text(If(_decC = 0, 0, Round((_goC / _decC) * 100, 1)), "0.0") & "%)."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                colFunnelStages As _fsNlq,
+                                {
+                                    RowOrder: _fsNlq.StageOrder,
+                                    Badge: Text(_fsNlq.StageOrder) & "ª Etapa",
+                                    Col1: _fsNlq.Stage,
+                                    Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
+                                    Col3: Text(_fsNlq.StageHours, "0.0") & " h",
+                                    Col4: "R$ " & Text(_fsNlq.StageValue, "[$-pt-BR]#,##0.00"),
+                                    Col5: Text(_fsNlq.SharePct, "0.0") & "%",
+                                    Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
+                                }
+                            )
+                        )
                     )
-                    )
+                )
                 )
             )
         )
@@ -2088,6 +2098,477 @@ ScrNaturalSearch As screen:
                 Reset(s08_txtHdrClient);
                 Reset(s08_txtHdrCode);
                 Reset(s08_txtQuery);
+                With(
+                    {
+                        _q: Substitute(
+                            Substitute(
+                                Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(Lower(Trim(Coalesce(If(IsBlank(Trim(varNlqQuery)), "Resumo do funil", varNlqQuery), ""))), "á", "a"),
+                                                                    "à", "a"
+                                                                ),
+                                                                "ã", "a"
+                                                            ),
+                                                            "â", "a"
+                                                        ),
+                                                        "é", "e"
+                                                    ),
+                                                    "ê", "e"
+                                                ),
+                                                "í", "i"
+                                            ),
+                                            "ó", "o"
+                                        ),
+                                        "ô", "o"
+                                    ),
+                                    "õ", "o"
+                                ),
+                                "ú", "u"
+                            ),
+                            "ç", "c"
+                        )
+                    },
+                    With(
+                        {
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
+                        },
+                        With(
+                            {
+                                _isCostIntent: (
+                                    "custo" in _q ||
+                                    "custos" in _q ||
+                                    "tarifa" in _q ||
+                                    "tarifas" in _q ||
+                                    "valor hora" in _q ||
+                                    "perfil" in _q ||
+                                    "perfis" in _q ||
+                                    "profissiona" in _q ||
+                                    "arquiteto" in _q ||
+                                    "arc/ad/pm" in _q ||
+                                    "arc0" in _q ||
+                                    "ad0" in _q ||
+                                    "pm0" in _q ||
+                                    "junior" in _q ||
+                                    "pleno" in _q ||
+                                    "senior" in _q ||
+                                    "especialista" in _q ||
+                                    "gerente" in _q
+                                ) && !(
+                                    "quem receb" in _q ||
+                                    "enviad" in _q ||
+                                    "funil" in _q ||
+                                    "no-go" in _q ||
+                                    "nogo" in _q ||
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
+                                ),
+                                _isRecipientIntent: (
+                                    "quem receb" in _q ||
+                                    "destinatario" in _q ||
+                                    "contato no cliente" in _q ||
+                                    "pessoa no cliente" in _q ||
+                                    "recebeu" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
+                                    "quando envi" in _q ||
+                                    "quando inici" in _q ||
+                                    "data de envio" in _q ||
+                                    "data da decisao" in _q ||
+                                    "data da resposta" in _q
+                                ),
+                                _isReqIntent: (
+                                    "requisito" in _q ||
+                                    "requisitos" in _q ||
+                                    " rq " in _qPad ||
+                                    "rq-" in _q ||
+                                    "maior esforco" in _q ||
+                                    "mais horas" in _q ||
+                                    "complex" in _q ||
+                                    "item" in _q ||
+                                    "itens" in _q ||
+                                    "homologacao" in _q ||
+                                    "orcamento ativo" in _q
+                                ),
+                                _targetStage: If(
+                                    "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
+                                    "No-Go",
+                                    " go " in _qPad || "aprovad" in _q || "fechad" in _q || "ganh" in _q,
+                                    "Go",
+                                    "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
+                                    "Enviada ao Cliente",
+                                    _isSdmStagePhrase,
+                                    "Em Revisão SDM",
+                                    "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
+                                    "Em Estimativa",
+                                    ""
+                                )
+                            },
+                        If(
+                            _isCostIntent,
+                            With(
+                                {
+                                    _matchedProfs: Filter(
+                                        Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                                        (Lower(Code) in _q) ||
+                                        ("arquiteto" in _q && "arquiteto" in Lower(Name)) ||
+                                        ("gerente" in _q && "gerente" in Lower(Name)) ||
+                                        ("junior" in _q && "junior" in Lower(Name)) ||
+                                        ("pleno" in _q && "pleno" in Lower(Name)) ||
+                                        ("senior" in _q && "senior" in Lower(Name)) ||
+                                        ("especialista" in _q && "especialista" in Lower(Name))
+                                    )
+                                },
+                                With(
+                                    {
+                                        _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                                    },
+                                    With(
+                                        {
+                                            _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                        },
+                                        Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                                        Set(varNlqHdrBadge, "CÓDIGO");
+                                        Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                                        Set(varNlqHdr2, "TARIFA / HORA");
+                                        Set(varNlqHdr3, "JORNADA");
+                                        Set(varNlqHdr4, "CAPACIDADE");
+                                        Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                                        Set(
+                                            varNlqAnswer,
+                                            If(
+                                                _useAllProfs,
+                                                "Tabela oficial vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06) conectada a 'Perfis Profissionais', variando de R$ 44,15/h (Junior AD02) a R$ 320,49/h (Arquiteto ARC06).",
+                                                "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                                            )
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                _finalProfs As _gp,
+                                                {
+                                                    RowOrder: _gp.Order,
+                                                    Badge: _gp.Code,
+                                                    Col1: _gp.Name,
+                                                    Col2: "R$ " & Text(_gp.Rate, "[$-pt-BR]#,##0.00") & "/h",
+                                                    Col3: Text(_gp.DailyHours) & "h / dia",
+                                                    Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                                    Col5: "R$ " & Text(_gp.Rate * 168, "[$-pt-BR]#,##0.00"),
+                                                    Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            _isRecipientIntent,
+                            With(
+                                {
+                                    _matchedPort: Filter(
+                                        colPortfolioLive,
+                                        (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                        (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                    "à", "a"
+                                                                                ),
+                                                                                "ã", "a"
+                                                                            ),
+                                                                            "â", "a"
+                                                                        ),
+                                                                        "é", "e"
+                                                                    ),
+                                                                    "ê", "e"
+                                                                ),
+                                                                "í", "i"
+                                                            ),
+                                                            "ó", "o"
+                                                        ),
+                                                        "ô", "o"
+                                                    ),
+                                                    "õ", "o"
+                                                ),
+                                                "ú", "u"
+                                            ),
+                                            "ç", "c"
+                                        ) in _q) ||
+                                        (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                    "à", "a"
+                                                                                ),
+                                                                                "ã", "a"
+                                                                            ),
+                                                                            "â", "a"
+                                                                        ),
+                                                                        "é", "e"
+                                                                    ),
+                                                                    "ê", "e"
+                                                                ),
+                                                                "í", "i"
+                                                            ),
+                                                            "ó", "o"
+                                                        ),
+                                                        "ô", "o"
+                                                    ),
+                                                    "õ", "o"
+                                                ),
+                                                "ú", "u"
+                                            ),
+                                            "ç", "c"
+                                        ) in _q)
+                                    )
+                                },
+                                With(
+                                    {
+                                        _recPort: If(CountRows(_matchedPort) > 0, _matchedPort, colPortfolioLive)
+                                    },
+                                    Set(varNlqIntentTitle, "Governança de Envio: SDM, Destinatário no Cliente e Datas");
+                                    Set(varNlqHdrBadge, "PROPOSTA");
+                                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                    Set(varNlqHdr2, "ETAPA ATUAL");
+                                    Set(varNlqHdr3, "SDM RESPONSÁVEL");
+                                    Set(varNlqHdr4, "QUEM RECEBEU NO CLIENTE");
+                                    Set(varNlqHdr5, "DATAS DE MARCO");
+                                    If(
+                                        CountRows(_recPort) = 0,
+                                        Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira do Microsoft Dataverse.");
+                                        Clear(colNlqRows),
+                                        CountRows(_recPort) = 1,
+                                        With(
+                                            { _oneP: First(_recPort) },
+                                            Set(
+                                                varNlqAnswer,
+                                                "Proposta " & _oneP.ProposalCode & " (" & _oneP.Name & " — " & _oneP.Client & "): destinatário no cliente é " &
+                                                If(IsBlank(Trim(_oneP.ClientRecipientName)) || _oneP.ClientRecipientName = "-", "Não informado", _oneP.ClientRecipientName) &
+                                                If(!IsBlank(Trim(_oneP.ClientRecipientRole)), " (" & _oneP.ClientRecipientRole & ")", "") &
+                                                If(!IsBlank(Trim(_oneP.ClientRecipientEmail)), " <" & _oneP.ClientRecipientEmail & ">", "") &
+                                                " • SDM: " & If(IsBlank(Trim(_oneP.SdmName)) || _oneP.SdmName = "-", "Não informado", _oneP.SdmName) &
+                                                " • Etapa: " & _oneP.Stage &
+                                                " (Início: " & If(!IsBlank(Trim(_oneP.EstimationStartedAt)), _oneP.EstimationStartedAt, "—") &
+                                                ", Envio Cliente: " & If(!IsBlank(Trim(_oneP.SentToClientAt)), _oneP.SentToClientAt, "pendente") & ")."
+                                            )
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_recPort)) As _idxR1,
+                                                With(
+                                                    { _rp1: Index(_recPort, _idxR1.Value) },
+                                                    {
+                                                        RowOrder: _idxR1.Value,
+                                                        Badge: _rp1.ProposalCode,
+                                                        Col1: _rp1.Name & " (" & _rp1.Client & ")",
+                                                        Col2: _rp1.Stage,
+                                                        Col3: If(IsBlank(Trim(_rp1.SdmName)) || _rp1.SdmName = "-", "Não informado", _rp1.SdmName),
+                                                        Col4: If(IsBlank(Trim(_rp1.ClientRecipientName)) || _rp1.ClientRecipientName = "-", "Não informado", _rp1.ClientRecipientName & If(!IsBlank(Trim(_rp1.ClientRecipientRole)), " • " & _rp1.ClientRecipientRole, "")),
+                                                        Col5: If(!IsBlank(Trim(_rp1.SentToClientAt)), "Envio: " & _rp1.SentToClientAt, "Envio pendente"),
+                                                        Highlight: true
+                                                    }
+                                                )
+                                            )
+                                        ),
+                                        Set(
+                                            varNlqAnswer,
+                                            "Relação completa de responsáveis SDM, destinatários no cliente e datas de envio dos " & CountRows(_recPort) & " orçamento(s) da carteira no Dataverse."
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_recPort)) As _idxR,
+                                                With(
+                                                    { _rp: Index(_recPort, _idxR.Value) },
+                                                    {
+                                                        RowOrder: _idxR.Value,
+                                                        Badge: _rp.ProposalCode,
+                                                        Col1: _rp.Name & " (" & _rp.Client & ")",
+                                                        Col2: _rp.Stage,
+                                                        Col3: If(IsBlank(Trim(_rp.SdmName)) || _rp.SdmName = "-", "Não informado", _rp.SdmName),
+                                                        Col4: If(IsBlank(Trim(_rp.ClientRecipientName)) || _rp.ClientRecipientName = "-", "Não informado", _rp.ClientRecipientName & If(!IsBlank(Trim(_rp.ClientRecipientRole)), " • " & _rp.ClientRecipientRole, "")),
+                                                        Col5: If(!IsBlank(Trim(_rp.SentToClientAt)), "Envio: " & _rp.SentToClientAt, "Envio pendente"),
+                                                        Highlight: _rp.Stage = "Enviada ao Cliente" || _rp.Stage = "Go"
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            _isReqIntent,
+                            Set(varNlqIntentTitle, "Análise de Requisitos (RQs) e Itens Fit-Gap do Orçamento Ativo");
+                            Set(varNlqHdrBadge, "CÓD. RQ");
+                            Set(varNlqHdr1, "REQUISITO FUNCIONAL");
+                            Set(varNlqHdr2, "ITENS FIT-GAP");
+                            Set(varNlqHdr3, "ESFORÇO DIRETO (MÉDIA)");
+                            Set(varNlqHdr4, "PARTICIPAÇÃO %");
+                            Set(varNlqHdr5, "PREÇO PROPORCIONAL");
+                            If(
+                                CountRows(colProjReqs) = 0,
+                                Set(
+                                    varNlqAnswer,
+                                    "O orçamento ativo '" & Coalesce(varProjName, "Sem nome") & "' ainda não possui requisitos cadastrados na tabela Requisitos do Dataverse."
+                                );
+                                Clear(colNlqRows),
+                                With(
+                                    {
+                                        _sortedReqs: Sort(colReqDirectSummary, Avg, SortOrder.Descending),
+                                        _topRq: First(Sort(colReqDirectSummary, Avg, SortOrder.Descending))
+                                    },
+                                    Set(
+                                        varNlqAnswer,
+                                        "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
+                                        _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
+                                        Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00") & ")."
+                                    );
+                                    ClearCollect(
+                                        colNlqRows,
+                                        ForAll(
+                                            Sequence(CountRows(_sortedReqs)) As _idxRq,
+                                            With(
+                                                { _rRow: Index(_sortedReqs, _idxRq.Value) },
+                                                {
+                                                    RowOrder: _idxRq.Value,
+                                                    Badge: _rRow.Code,
+                                                    Col1: _rRow.Title,
+                                                    Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
+                                                    Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
+                                                    Col4: Text(_rRow.SharePct, "0.0") & "%",
+                                                    Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+                                                    Highlight: _idxRq.Value = 1
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            !IsBlank(_targetStage),
+                            With(
+                                {
+                                    _stFiltered: Filter(colPortfolioLive, Stage = _targetStage)
+                                },
+                                Set(varNlqIntentTitle, "Filtro Semântico por Etapa Comercial: " & _targetStage);
+                                Set(varNlqHdrBadge, "PROPOSTA");
+                                Set(varNlqHdr1, "PROJETO / ORÇAMENTO");
+                                Set(varNlqHdr2, "CLIENTE");
+                                Set(varNlqHdr3, "DESTINATÁRIO NO CLIENTE");
+                                Set(varNlqHdr4, "HORAS MÉDIAS");
+                                Set(varNlqHdr5, "VALOR ESTIMADO");
+                                If(
+                                    CountRows(_stFiltered) = 0,
+                                    Set(
+                                        varNlqAnswer,
+                                        "Nenhum orçamento encontrado atualmente na etapa '" & _targetStage & "' na carteira conectada ao Microsoft Dataverse."
+                                    );
+                                    Clear(colNlqRows),
+                                    Set(
+                                        varNlqAnswer,
+                                        "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
+                                        Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
+                                        Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & "."
+                                    );
+                                    ClearCollect(
+                                        colNlqRows,
+                                        ForAll(
+                                            Sequence(CountRows(_stFiltered)) As _idxSt,
+                                            With(
+                                                { _sp: Index(_stFiltered, _idxSt.Value) },
+                                                {
+                                                    RowOrder: _idxSt.Value,
+                                                    Badge: _sp.ProposalCode,
+                                                    Col1: _sp.Name,
+                                                    Col2: _sp.Client,
+                                                    Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
+                                                    Col4: Text(_sp.AverageHours, "0.0") & " h",
+                                                    Col5: "R$ " & Text(_sp.EstimatedPrice, "[$-pt-BR]#,##0.00"),
+                                                    Highlight: _targetStage = "Go"
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            With(
+                                {
+                                    _totC: CountRows(colPortfolioLive),
+                                    _totH: Coalesce(Sum(colPortfolioLive, AverageHours), 0),
+                                    _totV: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0),
+                                    _waitC: CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")),
+                                    _waitV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0),
+                                    _goC: CountRows(Filter(colPortfolioLive, Stage = "Go")),
+                                    _goV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0),
+                                    _decC: CountRows(Filter(colPortfolioLive, Stage = "Go" || Stage = "No-Go"))
+                                },
+                                Set(varNlqIntentTitle, "Funil Executivo da Carteira (Microsoft Dataverse)");
+                                Set(varNlqHdrBadge, "ETAPA");
+                                Set(varNlqHdr1, "DESCRIÇÃO DA ETAPA");
+                                Set(varNlqHdr2, "QTD ORÇAMENTOS");
+                                Set(varNlqHdr3, "HORAS MÉDIAS");
+                                Set(varNlqHdr4, "VALOR TOTAL (R$)");
+                                Set(varNlqHdr5, "% CARTEIRA");
+                                Set(
+                                    varNlqAnswer,
+                                    "Resumo da carteira no Dataverse: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
+                                    Text(_totV, "[$-pt-BR]#,##0.00") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "[$-pt-BR]#,##0.00") & ")" &
+                                    " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "[$-pt-BR]#,##0.00") & ", conversão " &
+                                    Text(If(_decC = 0, 0, Round((_goC / _decC) * 100, 1)), "0.0") & "%)."
+                                );
+                                ClearCollect(
+                                    colNlqRows,
+                                    ForAll(
+                                        colFunnelStages As _fsNlq,
+                                        {
+                                            RowOrder: _fsNlq.StageOrder,
+                                            Badge: Text(_fsNlq.StageOrder) & "ª Etapa",
+                                            Col1: _fsNlq.Stage,
+                                            Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
+                                            Col3: Text(_fsNlq.StageHours, "0.0") & " h",
+                                            Col4: "R$ " & Text(_fsNlq.StageValue, "[$-pt-BR]#,##0.00"),
+                                            Col5: Text(_fsNlq.SharePct, "0.0") & "%",
+                                            Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
+                                        }
+                                    )
+                                )
+                            )
+                        )
+                        )
+                    )
+                );
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
@@ -5714,6 +6195,477 @@ ScrNaturalSearch As screen:
                 Reset(s08_txtHdrClient);
                 Reset(s08_txtHdrCode);
                 Reset(s08_txtQuery);
+                With(
+                    {
+                        _q: Substitute(
+                            Substitute(
+                                Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(Lower(Trim(Coalesce(If(IsBlank(Trim(varNlqQuery)), "Resumo do funil", varNlqQuery), ""))), "á", "a"),
+                                                                    "à", "a"
+                                                                ),
+                                                                "ã", "a"
+                                                            ),
+                                                            "â", "a"
+                                                        ),
+                                                        "é", "e"
+                                                    ),
+                                                    "ê", "e"
+                                                ),
+                                                "í", "i"
+                                            ),
+                                            "ó", "o"
+                                        ),
+                                        "ô", "o"
+                                    ),
+                                    "õ", "o"
+                                ),
+                                "ú", "u"
+                            ),
+                            "ç", "c"
+                        )
+                    },
+                    With(
+                        {
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
+                        },
+                        With(
+                            {
+                                _isCostIntent: (
+                                    "custo" in _q ||
+                                    "custos" in _q ||
+                                    "tarifa" in _q ||
+                                    "tarifas" in _q ||
+                                    "valor hora" in _q ||
+                                    "perfil" in _q ||
+                                    "perfis" in _q ||
+                                    "profissiona" in _q ||
+                                    "arquiteto" in _q ||
+                                    "arc/ad/pm" in _q ||
+                                    "arc0" in _q ||
+                                    "ad0" in _q ||
+                                    "pm0" in _q ||
+                                    "junior" in _q ||
+                                    "pleno" in _q ||
+                                    "senior" in _q ||
+                                    "especialista" in _q ||
+                                    "gerente" in _q
+                                ) && !(
+                                    "quem receb" in _q ||
+                                    "enviad" in _q ||
+                                    "funil" in _q ||
+                                    "no-go" in _q ||
+                                    "nogo" in _q ||
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
+                                ),
+                                _isRecipientIntent: (
+                                    "quem receb" in _q ||
+                                    "destinatario" in _q ||
+                                    "contato no cliente" in _q ||
+                                    "pessoa no cliente" in _q ||
+                                    "recebeu" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
+                                    "quando envi" in _q ||
+                                    "quando inici" in _q ||
+                                    "data de envio" in _q ||
+                                    "data da decisao" in _q ||
+                                    "data da resposta" in _q
+                                ),
+                                _isReqIntent: (
+                                    "requisito" in _q ||
+                                    "requisitos" in _q ||
+                                    " rq " in _qPad ||
+                                    "rq-" in _q ||
+                                    "maior esforco" in _q ||
+                                    "mais horas" in _q ||
+                                    "complex" in _q ||
+                                    "item" in _q ||
+                                    "itens" in _q ||
+                                    "homologacao" in _q ||
+                                    "orcamento ativo" in _q
+                                ),
+                                _targetStage: If(
+                                    "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
+                                    "No-Go",
+                                    " go " in _qPad || "aprovad" in _q || "fechad" in _q || "ganh" in _q,
+                                    "Go",
+                                    "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
+                                    "Enviada ao Cliente",
+                                    _isSdmStagePhrase,
+                                    "Em Revisão SDM",
+                                    "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
+                                    "Em Estimativa",
+                                    ""
+                                )
+                            },
+                        If(
+                            _isCostIntent,
+                            With(
+                                {
+                                    _matchedProfs: Filter(
+                                        Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                                        (Lower(Code) in _q) ||
+                                        ("arquiteto" in _q && "arquiteto" in Lower(Name)) ||
+                                        ("gerente" in _q && "gerente" in Lower(Name)) ||
+                                        ("junior" in _q && "junior" in Lower(Name)) ||
+                                        ("pleno" in _q && "pleno" in Lower(Name)) ||
+                                        ("senior" in _q && "senior" in Lower(Name)) ||
+                                        ("especialista" in _q && "especialista" in Lower(Name))
+                                    )
+                                },
+                                With(
+                                    {
+                                        _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                                    },
+                                    With(
+                                        {
+                                            _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                        },
+                                        Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                                        Set(varNlqHdrBadge, "CÓDIGO");
+                                        Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                                        Set(varNlqHdr2, "TARIFA / HORA");
+                                        Set(varNlqHdr3, "JORNADA");
+                                        Set(varNlqHdr4, "CAPACIDADE");
+                                        Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                                        Set(
+                                            varNlqAnswer,
+                                            If(
+                                                _useAllProfs,
+                                                "Tabela oficial vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06) conectada a 'Perfis Profissionais', variando de R$ 44,15/h (Junior AD02) a R$ 320,49/h (Arquiteto ARC06).",
+                                                "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                                            )
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                _finalProfs As _gp,
+                                                {
+                                                    RowOrder: _gp.Order,
+                                                    Badge: _gp.Code,
+                                                    Col1: _gp.Name,
+                                                    Col2: "R$ " & Text(_gp.Rate, "[$-pt-BR]#,##0.00") & "/h",
+                                                    Col3: Text(_gp.DailyHours) & "h / dia",
+                                                    Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                                    Col5: "R$ " & Text(_gp.Rate * 168, "[$-pt-BR]#,##0.00"),
+                                                    Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            _isRecipientIntent,
+                            With(
+                                {
+                                    _matchedPort: Filter(
+                                        colPortfolioLive,
+                                        (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                        (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                    "à", "a"
+                                                                                ),
+                                                                                "ã", "a"
+                                                                            ),
+                                                                            "â", "a"
+                                                                        ),
+                                                                        "é", "e"
+                                                                    ),
+                                                                    "ê", "e"
+                                                                ),
+                                                                "í", "i"
+                                                            ),
+                                                            "ó", "o"
+                                                        ),
+                                                        "ô", "o"
+                                                    ),
+                                                    "õ", "o"
+                                                ),
+                                                "ú", "u"
+                                            ),
+                                            "ç", "c"
+                                        ) in _q) ||
+                                        (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                    "à", "a"
+                                                                                ),
+                                                                                "ã", "a"
+                                                                            ),
+                                                                            "â", "a"
+                                                                        ),
+                                                                        "é", "e"
+                                                                    ),
+                                                                    "ê", "e"
+                                                                ),
+                                                                "í", "i"
+                                                            ),
+                                                            "ó", "o"
+                                                        ),
+                                                        "ô", "o"
+                                                    ),
+                                                    "õ", "o"
+                                                ),
+                                                "ú", "u"
+                                            ),
+                                            "ç", "c"
+                                        ) in _q)
+                                    )
+                                },
+                                With(
+                                    {
+                                        _recPort: If(CountRows(_matchedPort) > 0, _matchedPort, colPortfolioLive)
+                                    },
+                                    Set(varNlqIntentTitle, "Governança de Envio: SDM, Destinatário no Cliente e Datas");
+                                    Set(varNlqHdrBadge, "PROPOSTA");
+                                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                    Set(varNlqHdr2, "ETAPA ATUAL");
+                                    Set(varNlqHdr3, "SDM RESPONSÁVEL");
+                                    Set(varNlqHdr4, "QUEM RECEBEU NO CLIENTE");
+                                    Set(varNlqHdr5, "DATAS DE MARCO");
+                                    If(
+                                        CountRows(_recPort) = 0,
+                                        Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira do Microsoft Dataverse.");
+                                        Clear(colNlqRows),
+                                        CountRows(_recPort) = 1,
+                                        With(
+                                            { _oneP: First(_recPort) },
+                                            Set(
+                                                varNlqAnswer,
+                                                "Proposta " & _oneP.ProposalCode & " (" & _oneP.Name & " — " & _oneP.Client & "): destinatário no cliente é " &
+                                                If(IsBlank(Trim(_oneP.ClientRecipientName)) || _oneP.ClientRecipientName = "-", "Não informado", _oneP.ClientRecipientName) &
+                                                If(!IsBlank(Trim(_oneP.ClientRecipientRole)), " (" & _oneP.ClientRecipientRole & ")", "") &
+                                                If(!IsBlank(Trim(_oneP.ClientRecipientEmail)), " <" & _oneP.ClientRecipientEmail & ">", "") &
+                                                " • SDM: " & If(IsBlank(Trim(_oneP.SdmName)) || _oneP.SdmName = "-", "Não informado", _oneP.SdmName) &
+                                                " • Etapa: " & _oneP.Stage &
+                                                " (Início: " & If(!IsBlank(Trim(_oneP.EstimationStartedAt)), _oneP.EstimationStartedAt, "—") &
+                                                ", Envio Cliente: " & If(!IsBlank(Trim(_oneP.SentToClientAt)), _oneP.SentToClientAt, "pendente") & ")."
+                                            )
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_recPort)) As _idxR1,
+                                                With(
+                                                    { _rp1: Index(_recPort, _idxR1.Value) },
+                                                    {
+                                                        RowOrder: _idxR1.Value,
+                                                        Badge: _rp1.ProposalCode,
+                                                        Col1: _rp1.Name & " (" & _rp1.Client & ")",
+                                                        Col2: _rp1.Stage,
+                                                        Col3: If(IsBlank(Trim(_rp1.SdmName)) || _rp1.SdmName = "-", "Não informado", _rp1.SdmName),
+                                                        Col4: If(IsBlank(Trim(_rp1.ClientRecipientName)) || _rp1.ClientRecipientName = "-", "Não informado", _rp1.ClientRecipientName & If(!IsBlank(Trim(_rp1.ClientRecipientRole)), " • " & _rp1.ClientRecipientRole, "")),
+                                                        Col5: If(!IsBlank(Trim(_rp1.SentToClientAt)), "Envio: " & _rp1.SentToClientAt, "Envio pendente"),
+                                                        Highlight: true
+                                                    }
+                                                )
+                                            )
+                                        ),
+                                        Set(
+                                            varNlqAnswer,
+                                            "Relação completa de responsáveis SDM, destinatários no cliente e datas de envio dos " & CountRows(_recPort) & " orçamento(s) da carteira no Dataverse."
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_recPort)) As _idxR,
+                                                With(
+                                                    { _rp: Index(_recPort, _idxR.Value) },
+                                                    {
+                                                        RowOrder: _idxR.Value,
+                                                        Badge: _rp.ProposalCode,
+                                                        Col1: _rp.Name & " (" & _rp.Client & ")",
+                                                        Col2: _rp.Stage,
+                                                        Col3: If(IsBlank(Trim(_rp.SdmName)) || _rp.SdmName = "-", "Não informado", _rp.SdmName),
+                                                        Col4: If(IsBlank(Trim(_rp.ClientRecipientName)) || _rp.ClientRecipientName = "-", "Não informado", _rp.ClientRecipientName & If(!IsBlank(Trim(_rp.ClientRecipientRole)), " • " & _rp.ClientRecipientRole, "")),
+                                                        Col5: If(!IsBlank(Trim(_rp.SentToClientAt)), "Envio: " & _rp.SentToClientAt, "Envio pendente"),
+                                                        Highlight: _rp.Stage = "Enviada ao Cliente" || _rp.Stage = "Go"
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            _isReqIntent,
+                            Set(varNlqIntentTitle, "Análise de Requisitos (RQs) e Itens Fit-Gap do Orçamento Ativo");
+                            Set(varNlqHdrBadge, "CÓD. RQ");
+                            Set(varNlqHdr1, "REQUISITO FUNCIONAL");
+                            Set(varNlqHdr2, "ITENS FIT-GAP");
+                            Set(varNlqHdr3, "ESFORÇO DIRETO (MÉDIA)");
+                            Set(varNlqHdr4, "PARTICIPAÇÃO %");
+                            Set(varNlqHdr5, "PREÇO PROPORCIONAL");
+                            If(
+                                CountRows(colProjReqs) = 0,
+                                Set(
+                                    varNlqAnswer,
+                                    "O orçamento ativo '" & Coalesce(varProjName, "Sem nome") & "' ainda não possui requisitos cadastrados na tabela Requisitos do Dataverse."
+                                );
+                                Clear(colNlqRows),
+                                With(
+                                    {
+                                        _sortedReqs: Sort(colReqDirectSummary, Avg, SortOrder.Descending),
+                                        _topRq: First(Sort(colReqDirectSummary, Avg, SortOrder.Descending))
+                                    },
+                                    Set(
+                                        varNlqAnswer,
+                                        "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
+                                        _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
+                                        Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00") & ")."
+                                    );
+                                    ClearCollect(
+                                        colNlqRows,
+                                        ForAll(
+                                            Sequence(CountRows(_sortedReqs)) As _idxRq,
+                                            With(
+                                                { _rRow: Index(_sortedReqs, _idxRq.Value) },
+                                                {
+                                                    RowOrder: _idxRq.Value,
+                                                    Badge: _rRow.Code,
+                                                    Col1: _rRow.Title,
+                                                    Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
+                                                    Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
+                                                    Col4: Text(_rRow.SharePct, "0.0") & "%",
+                                                    Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+                                                    Highlight: _idxRq.Value = 1
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            !IsBlank(_targetStage),
+                            With(
+                                {
+                                    _stFiltered: Filter(colPortfolioLive, Stage = _targetStage)
+                                },
+                                Set(varNlqIntentTitle, "Filtro Semântico por Etapa Comercial: " & _targetStage);
+                                Set(varNlqHdrBadge, "PROPOSTA");
+                                Set(varNlqHdr1, "PROJETO / ORÇAMENTO");
+                                Set(varNlqHdr2, "CLIENTE");
+                                Set(varNlqHdr3, "DESTINATÁRIO NO CLIENTE");
+                                Set(varNlqHdr4, "HORAS MÉDIAS");
+                                Set(varNlqHdr5, "VALOR ESTIMADO");
+                                If(
+                                    CountRows(_stFiltered) = 0,
+                                    Set(
+                                        varNlqAnswer,
+                                        "Nenhum orçamento encontrado atualmente na etapa '" & _targetStage & "' na carteira conectada ao Microsoft Dataverse."
+                                    );
+                                    Clear(colNlqRows),
+                                    Set(
+                                        varNlqAnswer,
+                                        "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
+                                        Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
+                                        Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & "."
+                                    );
+                                    ClearCollect(
+                                        colNlqRows,
+                                        ForAll(
+                                            Sequence(CountRows(_stFiltered)) As _idxSt,
+                                            With(
+                                                { _sp: Index(_stFiltered, _idxSt.Value) },
+                                                {
+                                                    RowOrder: _idxSt.Value,
+                                                    Badge: _sp.ProposalCode,
+                                                    Col1: _sp.Name,
+                                                    Col2: _sp.Client,
+                                                    Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
+                                                    Col4: Text(_sp.AverageHours, "0.0") & " h",
+                                                    Col5: "R$ " & Text(_sp.EstimatedPrice, "[$-pt-BR]#,##0.00"),
+                                                    Highlight: _targetStage = "Go"
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            With(
+                                {
+                                    _totC: CountRows(colPortfolioLive),
+                                    _totH: Coalesce(Sum(colPortfolioLive, AverageHours), 0),
+                                    _totV: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0),
+                                    _waitC: CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")),
+                                    _waitV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0),
+                                    _goC: CountRows(Filter(colPortfolioLive, Stage = "Go")),
+                                    _goV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0),
+                                    _decC: CountRows(Filter(colPortfolioLive, Stage = "Go" || Stage = "No-Go"))
+                                },
+                                Set(varNlqIntentTitle, "Funil Executivo da Carteira (Microsoft Dataverse)");
+                                Set(varNlqHdrBadge, "ETAPA");
+                                Set(varNlqHdr1, "DESCRIÇÃO DA ETAPA");
+                                Set(varNlqHdr2, "QTD ORÇAMENTOS");
+                                Set(varNlqHdr3, "HORAS MÉDIAS");
+                                Set(varNlqHdr4, "VALOR TOTAL (R$)");
+                                Set(varNlqHdr5, "% CARTEIRA");
+                                Set(
+                                    varNlqAnswer,
+                                    "Resumo da carteira no Dataverse: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
+                                    Text(_totV, "[$-pt-BR]#,##0.00") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "[$-pt-BR]#,##0.00") & ")" &
+                                    " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "[$-pt-BR]#,##0.00") & ", conversão " &
+                                    Text(If(_decC = 0, 0, Round((_goC / _decC) * 100, 1)), "0.0") & "%)."
+                                );
+                                ClearCollect(
+                                    colNlqRows,
+                                    ForAll(
+                                        colFunnelStages As _fsNlq,
+                                        {
+                                            RowOrder: _fsNlq.StageOrder,
+                                            Badge: Text(_fsNlq.StageOrder) & "ª Etapa",
+                                            Col1: _fsNlq.Stage,
+                                            Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
+                                            Col3: Text(_fsNlq.StageHours, "0.0") & " h",
+                                            Col4: "R$ " & Text(_fsNlq.StageValue, "[$-pt-BR]#,##0.00"),
+                                            Col5: Text(_fsNlq.SharePct, "0.0") & "%",
+                                            Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
+                                        }
+                                    )
+                                )
+                            )
+                        )
+                        )
+                    )
+                );
                 Set(varStatus, "Dados sincronizados diretamente das 8 tabelas atos_* do Microsoft Dataverse.");
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
@@ -5945,7 +6897,15 @@ ScrNaturalSearch As screen:
                     },
                     With(
                         {
-                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
                         },
                         With(
                             {
@@ -5974,7 +6934,8 @@ ScrNaturalSearch As screen:
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
-                                    " go " in _qPad
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -5982,8 +6943,12 @@ ScrNaturalSearch As screen:
                                     "contato no cliente" in _q ||
                                     "pessoa no cliente" in _q ||
                                     "recebeu" in _q ||
-                                    "sdm" in _q ||
-                                    "service delivery" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                                     "quando envi" in _q ||
                                     "quando inici" in _q ||
                                     "data de envio" in _q ||
@@ -6010,7 +6975,7 @@ ScrNaturalSearch As screen:
                                     "Go",
                                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                                     "Enviada ao Cliente",
-                                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                                    _isSdmStagePhrase,
                                     "Em Revisão SDM",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
@@ -6425,7 +7390,15 @@ ScrNaturalSearch As screen:
                     },
                     With(
                         {
-                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
                         },
                         With(
                             {
@@ -6454,7 +7427,8 @@ ScrNaturalSearch As screen:
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
-                                    " go " in _qPad
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -6462,8 +7436,12 @@ ScrNaturalSearch As screen:
                                     "contato no cliente" in _q ||
                                     "pessoa no cliente" in _q ||
                                     "recebeu" in _q ||
-                                    "sdm" in _q ||
-                                    "service delivery" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                                     "quando envi" in _q ||
                                     "quando inici" in _q ||
                                     "data de envio" in _q ||
@@ -6490,7 +7468,7 @@ ScrNaturalSearch As screen:
                                     "Go",
                                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                                     "Enviada ao Cliente",
-                                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                                    _isSdmStagePhrase,
                                     "Em Revisão SDM",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
@@ -6905,7 +7883,15 @@ ScrNaturalSearch As screen:
                     },
                     With(
                         {
-                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
                         },
                         With(
                             {
@@ -6934,7 +7920,8 @@ ScrNaturalSearch As screen:
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
-                                    " go " in _qPad
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -6942,8 +7929,12 @@ ScrNaturalSearch As screen:
                                     "contato no cliente" in _q ||
                                     "pessoa no cliente" in _q ||
                                     "recebeu" in _q ||
-                                    "sdm" in _q ||
-                                    "service delivery" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                                     "quando envi" in _q ||
                                     "quando inici" in _q ||
                                     "data de envio" in _q ||
@@ -6970,7 +7961,7 @@ ScrNaturalSearch As screen:
                                     "Go",
                                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                                     "Enviada ao Cliente",
-                                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                                    _isSdmStagePhrase,
                                     "Em Revisão SDM",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
@@ -7385,7 +8376,15 @@ ScrNaturalSearch As screen:
                     },
                     With(
                         {
-                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
                         },
                         With(
                             {
@@ -7414,7 +8413,8 @@ ScrNaturalSearch As screen:
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
-                                    " go " in _qPad
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -7422,8 +8422,12 @@ ScrNaturalSearch As screen:
                                     "contato no cliente" in _q ||
                                     "pessoa no cliente" in _q ||
                                     "recebeu" in _q ||
-                                    "sdm" in _q ||
-                                    "service delivery" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                                     "quando envi" in _q ||
                                     "quando inici" in _q ||
                                     "data de envio" in _q ||
@@ -7450,7 +8454,7 @@ ScrNaturalSearch As screen:
                                     "Go",
                                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                                     "Enviada ao Cliente",
-                                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                                    _isSdmStagePhrase,
                                     "Em Revisão SDM",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
@@ -7865,7 +8869,15 @@ ScrNaturalSearch As screen:
                     },
                     With(
                         {
-                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
                         },
                         With(
                             {
@@ -7894,7 +8906,8 @@ ScrNaturalSearch As screen:
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
-                                    " go " in _qPad
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -7902,8 +8915,12 @@ ScrNaturalSearch As screen:
                                     "contato no cliente" in _q ||
                                     "pessoa no cliente" in _q ||
                                     "recebeu" in _q ||
-                                    "sdm" in _q ||
-                                    "service delivery" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                                     "quando envi" in _q ||
                                     "quando inici" in _q ||
                                     "data de envio" in _q ||
@@ -7930,7 +8947,7 @@ ScrNaturalSearch As screen:
                                     "Go",
                                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                                     "Enviada ao Cliente",
-                                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                                    _isSdmStagePhrase,
                                     "Em Revisão SDM",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
@@ -8345,7 +9362,15 @@ ScrNaturalSearch As screen:
                     },
                     With(
                         {
-                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " "
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            )
                         },
                         With(
                             {
@@ -8374,7 +9399,8 @@ ScrNaturalSearch As screen:
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
-                                    " go " in _qPad
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -8382,8 +9408,12 @@ ScrNaturalSearch As screen:
                                     "contato no cliente" in _q ||
                                     "pessoa no cliente" in _q ||
                                     "recebeu" in _q ||
-                                    "sdm" in _q ||
-                                    "service delivery" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
                                     "quando envi" in _q ||
                                     "quando inici" in _q ||
                                     "data de envio" in _q ||
@@ -8410,7 +9440,7 @@ ScrNaturalSearch As screen:
                                     "Go",
                                     "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
                                     "Enviada ao Cliente",
-                                    "revisao sdm" in _q || "em revisao" in _q || "com sdm" in _q || "no sdm" in _q,
+                                    _isSdmStagePhrase,
                                     "Em Revisão SDM",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",

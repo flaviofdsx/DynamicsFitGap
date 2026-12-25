@@ -339,9 +339,10 @@ ${steppersYaml}
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
-            DefaultDate: =If(!IsBlank(Trim(varLcSentSdmAt)), IfError(DateValue(varLcSentSdmAt), Today()), Today())
+            DefaultDate: =If(!IsBlank(Trim(varLcSentSdmAt)), IfError(DateValue(varLcSentSdmAt), Blank()), Blank())
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
+            InputTextPlaceholder: ="Pendente"
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varLcSentSdmAt, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varSentSdmDate, Text(Self.SelectedDate, "yyyy-mm-dd")))
             Size: =8.5
             Width: =208
@@ -355,7 +356,7 @@ ${steppersYaml}
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =30
-            OnSelect: =Set(varLcSentSdmAt, ""); Set(varSentSdmDate, "")
+            OnSelect: =Set(varLcSentSdmAt, ""); Set(varSentSdmDate, ""); Reset(s07_dpSentSdm)
             Size: =7.5
             Text: ="Limpar"
             Width: =60
@@ -376,9 +377,10 @@ ${steppersYaml}
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
-            DefaultDate: =If(!IsBlank(Trim(varLcSentClientAt)), IfError(DateValue(varLcSentClientAt), Today()), Today())
+            DefaultDate: =If(!IsBlank(Trim(varLcSentClientAt)), IfError(DateValue(varLcSentClientAt), Blank()), Blank())
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
+            InputTextPlaceholder: ="Pendente"
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varLcSentClientAt, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varSentClientDate, Text(Self.SelectedDate, "yyyy-mm-dd")))
             Size: =8.5
             Width: =216
@@ -392,7 +394,7 @@ ${steppersYaml}
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =30
-            OnSelect: =Set(varLcSentClientAt, ""); Set(varSentClientDate, "")
+            OnSelect: =Set(varLcSentClientAt, ""); Set(varSentClientDate, ""); Reset(s07_dpSentClient)
             Size: =7.5
             Text: ="Limpar"
             Width: =60
@@ -485,9 +487,10 @@ ${steppersYaml}
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
-            DefaultDate: =If(!IsBlank(Trim(varLcDecisionAt)), IfError(DateValue(varLcDecisionAt), Today()), Today())
+            DefaultDate: =If(!IsBlank(Trim(varLcDecisionAt)), IfError(DateValue(varLcDecisionAt), Blank()), Blank())
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
+            InputTextPlaceholder: ="Pendente"
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varLcDecisionAt, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varDecisionDate, Text(Self.SelectedDate, "yyyy-mm-dd")))
             Size: =8.5
             Width: =196
@@ -501,7 +504,7 @@ ${steppersYaml}
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =30
-            OnSelect: =Set(varLcDecisionAt, ""); Set(varDecisionDate, "")
+            OnSelect: =Set(varLcDecisionAt, ""); Set(varDecisionDate, ""); Reset(s07_dpDecision)
             Size: =7.5
             Text: ="Limpar"
             Width: =60

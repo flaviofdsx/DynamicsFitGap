@@ -388,6 +388,9 @@ ForAll(
                                     ActivityName: _act.Name,
                                     ProfileName: _profName,
                                     Rate: _resolvedRate,
+                                    RawOptHours: _rawO,
+                                    RawAvgHours: _rawM,
+                                    RawPessHours: _rawP,
                                     OptHours: _effO,
                                     AvgHours: _effM,
                                     PessHours: _effP,
@@ -858,14 +861,28 @@ If(
                             )
                         },
                         If(
-                            !IsBlank(_caName) && !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
-                            Patch(
-                                colActivityDefs,
-                                LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
-                                {
-                                    Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                    DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
-                                }
+                            !IsBlank(Trim(_caName)),
+                            If(
+                                !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
+                                Patch(
+                                    colActivityDefs,
+                                    LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
+                                    {
+                                        Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                        DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                    }
+                                ),
+                                Collect(
+                                    colActivityDefs,
+                                    {
+                                        Order: CountRows(colActivityDefs) + 1,
+                                        Name: Trim(_caName),
+                                        Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                        DefaultRate: If(_caRate > 0, _caRate, 115.68),
+                                        DefaultProfile: "Senior AD04",
+                                        Kind: "DERIVED"
+                                    }
+                                )
                             )
                         )
                     )
@@ -1108,20 +1125,20 @@ function fxSyncRequirementEstimatesUpsertOnly(reqRecordVarName) {
                 'Código RQ': _cm.ReqCode,
                 Ordem: _cm.ActivityOrder,
                 'Tipo de atividade': _cm.ActivityName,
-                'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                'Esforço pessimista (h)': Round(_cm.PessHours, 2)
+                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
             }),
             If(
-                _cm.AvgHours > 0,
+                _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
                 Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
                     'Nome da atividade': _cm.ActivityName,
                     'Tipo de atividade': _cm.ActivityName,
                     'Código RQ': _cm.ReqCode,
                     Ordem: _cm.ActivityOrder,
-                    'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                    'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                    'Esforço pessimista (h)': Round(_cm.PessHours, 2),
+                    'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                    'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
                     Requisito: ${reqRecordVarName},
                     'Perfil Profissional': _profRec
                 })
@@ -1197,9 +1214,9 @@ function fxSyncAllEstimatesToDataverse() {
                         'Código RQ': _cmGen.ReqCode,
                         Ordem: _cmGen.ActivityOrder,
                         'Tipo de atividade': _cmGen.ActivityName,
-                        'Esforço otimista (h)': Round(_cmGen.OptHours, 2),
-                        'Esforço provável (h)': Round(_cmGen.AvgHours, 2),
-                        'Esforço pessimista (h)': Round(_cmGen.PessHours, 2),
+                        'Esforço otimista (h)': Round(_cmGen.RawOptHours, 2),
+                        'Esforço provável (h)': Round(_cmGen.RawAvgHours, 2),
+                        'Esforço pessimista (h)': Round(_cmGen.RawPessHours, 2),
                         'Perfil Profissional': If(!IsBlank(_exEstGen.'Perfil Profissional'), _exEstGen.'Perfil Profissional', _profRecGen)
                     }),
                     Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
@@ -1207,9 +1224,9 @@ function fxSyncAllEstimatesToDataverse() {
                         'Tipo de atividade': _cmGen.ActivityName,
                         'Código RQ': _cmGen.ReqCode,
                         Ordem: _cmGen.ActivityOrder,
-                        'Esforço otimista (h)': Round(_cmGen.OptHours, 2),
-                        'Esforço provável (h)': Round(_cmGen.AvgHours, 2),
-                        'Esforço pessimista (h)': Round(_cmGen.PessHours, 2),
+                        'Esforço otimista (h)': Round(_cmGen.RawOptHours, 2),
+                        'Esforço provável (h)': Round(_cmGen.RawAvgHours, 2),
+                        'Esforço pessimista (h)': Round(_cmGen.RawPessHours, 2),
                         Requisito: _rqGen,
                         'Perfil Profissional': _profRecGen
                     })
@@ -1324,23 +1341,47 @@ function fxSaveCurrentProjectToDataverse() {
                             ParallelCapacity: _profSer3.Capacity
                         }
                     ),
-                    assignments: ForAll(
-                        colCalcMatrix As _cmSer,
-                        {
-                            RequirementCode: _cmSer.ReqCode,
-                            ActivityName: _cmSer.ActivityName,
-                            ProfessionalProfile: _cmSer.ProfileName,
-                            HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
-                        }
+                    assignments: If(
+                        CountRows(colCalcMatrix) > 0,
+                        ForAll(
+                            colCalcMatrix As _cmSer,
+                            {
+                                RequirementCode: _cmSer.ReqCode,
+                                ActivityName: _cmSer.ActivityName,
+                                ProfessionalProfile: _cmSer.ProfileName,
+                                HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
+                            }
+                        ),
+                        ForAll(
+                            colSavedAssignments As _saSer,
+                            {
+                                RequirementCode: _saSer.RequirementCode,
+                                ActivityName: _saSer.ActivityName,
+                                ProfessionalProfile: _saSer.ProfessionalProfile,
+                                HoursOverride: If(_saSer.HasOverride, _saSer.HoursOverride, Blank())
+                            }
+                        )
                     ),
-                    ActivityAssignments: ForAll(
-                        colCalcMatrix As _cmSer2,
-                        {
-                            RequirementCode: _cmSer2.ReqCode,
-                            ActivityName: _cmSer2.ActivityName,
-                            ProfessionalProfile: _cmSer2.ProfileName,
-                            HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
-                        }
+                    ActivityAssignments: If(
+                        CountRows(colCalcMatrix) > 0,
+                        ForAll(
+                            colCalcMatrix As _cmSer2,
+                            {
+                                RequirementCode: _cmSer2.ReqCode,
+                                ActivityName: _cmSer2.ActivityName,
+                                ProfessionalProfile: _cmSer2.ProfileName,
+                                HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
+                            }
+                        ),
+                        ForAll(
+                            colSavedAssignments As _saSer2,
+                            {
+                                RequirementCode: _saSer2.RequirementCode,
+                                ActivityName: _saSer2.ActivityName,
+                                ProfessionalProfile: _saSer2.ProfessionalProfile,
+                                HoursOverride: If(_saSer2.HasOverride, _saSer2.HoursOverride, Blank())
+                            }
+                        )
                     ),
                     taxes: ForAll(
                         colProjectTaxes As _taxSer,

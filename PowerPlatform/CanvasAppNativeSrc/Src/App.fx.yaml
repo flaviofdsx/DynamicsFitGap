@@ -646,14 +646,28 @@ App As appinfo:
                                     )
                                 },
                                 If(
-                                    !IsBlank(_caName) && !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
-                                    Patch(
-                                        colActivityDefs,
-                                        LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
-                                        {
-                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                            DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
-                                        }
+                                    !IsBlank(Trim(_caName)),
+                                    If(
+                                        !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
+                                        Patch(
+                                            colActivityDefs,
+                                            LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
+                                            {
+                                                Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                            }
+                                        ),
+                                        Collect(
+                                            colActivityDefs,
+                                            {
+                                                Order: CountRows(colActivityDefs) + 1,
+                                                Name: Trim(_caName),
+                                                Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                DefaultRate: If(_caRate > 0, _caRate, 115.68),
+                                                DefaultProfile: "Senior AD04",
+                                                Kind: "DERIVED"
+                                            }
+                                        )
                                     )
                                 )
                             )
@@ -1033,6 +1047,9 @@ App As appinfo:
                                                 ActivityName: _act.Name,
                                                 ProfileName: _profName,
                                                 Rate: _resolvedRate,
+                                                RawOptHours: _rawO,
+                                                RawAvgHours: _rawM,
+                                                RawPessHours: _rawP,
                                                 OptHours: _effO,
                                                 AvgHours: _effM,
                                                 PessHours: _effP,

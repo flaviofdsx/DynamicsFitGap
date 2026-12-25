@@ -795,14 +795,28 @@ ScrTeam As screen:
                                                     )
                                                 },
                                                 If(
-                                                    !IsBlank(_caName) && !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
-                                                    Patch(
-                                                        colActivityDefs,
-                                                        LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
-                                                        {
-                                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                                            DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
-                                                        }
+                                                    !IsBlank(Trim(_caName)),
+                                                    If(
+                                                        !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
+                                                        Patch(
+                                                            colActivityDefs,
+                                                            LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
+                                                            {
+                                                                Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                                DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                                            }
+                                                        ),
+                                                        Collect(
+                                                            colActivityDefs,
+                                                            {
+                                                                Order: CountRows(colActivityDefs) + 1,
+                                                                Name: Trim(_caName),
+                                                                Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                                DefaultRate: If(_caRate > 0, _caRate, 115.68),
+                                                                DefaultProfile: "Senior AD04",
+                                                                Kind: "DERIVED"
+                                                            }
+                                                        )
                                                     )
                                                 )
                                             )
@@ -1182,6 +1196,9 @@ ScrTeam As screen:
                                                                 ActivityName: _act.Name,
                                                                 ProfileName: _profName,
                                                                 Rate: _resolvedRate,
+                                                                RawOptHours: _rawO,
+                                                                RawAvgHours: _rawM,
+                                                                RawPessHours: _rawP,
                                                                 OptHours: _effO,
                                                                 AvgHours: _effM,
                                                                 PessHours: _effP,
@@ -1559,6 +1576,9 @@ ScrTeam As screen:
                                                         ActivityName: _act.Name,
                                                         ProfileName: _profName,
                                                         Rate: _resolvedRate,
+                                                        RawOptHours: _rawO,
+                                                        RawAvgHours: _rawM,
+                                                        RawPessHours: _rawP,
                                                         OptHours: _effO,
                                                         AvgHours: _effM,
                                                         PessHours: _effP,
@@ -1771,23 +1791,47 @@ ScrTeam As screen:
                                             ParallelCapacity: _profSer3.Capacity
                                         }
                                     ),
-                                    assignments: ForAll(
-                                        colCalcMatrix As _cmSer,
-                                        {
-                                            RequirementCode: _cmSer.ReqCode,
-                                            ActivityName: _cmSer.ActivityName,
-                                            ProfessionalProfile: _cmSer.ProfileName,
-                                            HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
-                                        }
+                                    assignments: If(
+                                        CountRows(colCalcMatrix) > 0,
+                                        ForAll(
+                                            colCalcMatrix As _cmSer,
+                                            {
+                                                RequirementCode: _cmSer.ReqCode,
+                                                ActivityName: _cmSer.ActivityName,
+                                                ProfessionalProfile: _cmSer.ProfileName,
+                                                HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
+                                            }
+                                        ),
+                                        ForAll(
+                                            colSavedAssignments As _saSer,
+                                            {
+                                                RequirementCode: _saSer.RequirementCode,
+                                                ActivityName: _saSer.ActivityName,
+                                                ProfessionalProfile: _saSer.ProfessionalProfile,
+                                                HoursOverride: If(_saSer.HasOverride, _saSer.HoursOverride, Blank())
+                                            }
+                                        )
                                     ),
-                                    ActivityAssignments: ForAll(
-                                        colCalcMatrix As _cmSer2,
-                                        {
-                                            RequirementCode: _cmSer2.ReqCode,
-                                            ActivityName: _cmSer2.ActivityName,
-                                            ProfessionalProfile: _cmSer2.ProfileName,
-                                            HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
-                                        }
+                                    ActivityAssignments: If(
+                                        CountRows(colCalcMatrix) > 0,
+                                        ForAll(
+                                            colCalcMatrix As _cmSer2,
+                                            {
+                                                RequirementCode: _cmSer2.ReqCode,
+                                                ActivityName: _cmSer2.ActivityName,
+                                                ProfessionalProfile: _cmSer2.ProfileName,
+                                                HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
+                                            }
+                                        ),
+                                        ForAll(
+                                            colSavedAssignments As _saSer2,
+                                            {
+                                                RequirementCode: _saSer2.RequirementCode,
+                                                ActivityName: _saSer2.ActivityName,
+                                                ProfessionalProfile: _saSer2.ProfessionalProfile,
+                                                HoursOverride: If(_saSer2.HasOverride, _saSer2.HoursOverride, Blank())
+                                            }
+                                        )
                                     ),
                                     taxes: ForAll(
                                         colProjectTaxes As _taxSer,
@@ -1867,20 +1911,20 @@ ScrTeam As screen:
                                         'Código RQ': _cm.ReqCode,
                                         Ordem: _cm.ActivityOrder,
                                         'Tipo de atividade': _cm.ActivityName,
-                                        'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                                        'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                                        'Esforço pessimista (h)': Round(_cm.PessHours, 2)
+                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
                                     }),
                                     If(
-                                        _cm.AvgHours > 0,
+                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
                                         Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
                                             'Nome da atividade': _cm.ActivityName,
                                             'Tipo de atividade': _cm.ActivityName,
                                             'Código RQ': _cm.ReqCode,
                                             Ordem: _cm.ActivityOrder,
-                                            'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                                            'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                                            'Esforço pessimista (h)': Round(_cm.PessHours, 2),
+                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
                                             Requisito: _rqSyncAll,
                                             'Perfil Profissional': _profRec
                                         })
@@ -2178,6 +2222,9 @@ ScrTeam As screen:
                                                         ActivityName: _act.Name,
                                                         ProfileName: _profName,
                                                         Rate: _resolvedRate,
+                                                        RawOptHours: _rawO,
+                                                        RawAvgHours: _rawM,
+                                                        RawPessHours: _rawP,
                                                         OptHours: _effO,
                                                         AvgHours: _effM,
                                                         PessHours: _effP,
@@ -2837,14 +2884,28 @@ ScrTeam As screen:
                                                     )
                                                 },
                                                 If(
-                                                    !IsBlank(_caName) && !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
-                                                    Patch(
-                                                        colActivityDefs,
-                                                        LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
-                                                        {
-                                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                                            DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
-                                                        }
+                                                    !IsBlank(Trim(_caName)),
+                                                    If(
+                                                        !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
+                                                        Patch(
+                                                            colActivityDefs,
+                                                            LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
+                                                            {
+                                                                Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                                DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                                            }
+                                                        ),
+                                                        Collect(
+                                                            colActivityDefs,
+                                                            {
+                                                                Order: CountRows(colActivityDefs) + 1,
+                                                                Name: Trim(_caName),
+                                                                Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                                DefaultRate: If(_caRate > 0, _caRate, 115.68),
+                                                                DefaultProfile: "Senior AD04",
+                                                                Kind: "DERIVED"
+                                                            }
+                                                        )
                                                     )
                                                 )
                                             )
@@ -3224,6 +3285,9 @@ ScrTeam As screen:
                                                                 ActivityName: _act.Name,
                                                                 ProfileName: _profName,
                                                                 Rate: _resolvedRate,
+                                                                RawOptHours: _rawO,
+                                                                RawAvgHours: _rawM,
+                                                                RawPessHours: _rawP,
                                                                 OptHours: _effO,
                                                                 AvgHours: _effM,
                                                                 PessHours: _effP,
@@ -3730,14 +3794,28 @@ ScrTeam As screen:
                                                 )
                                             },
                                             If(
-                                                !IsBlank(_caName) && !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
-                                                Patch(
-                                                    colActivityDefs,
-                                                    LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
-                                                    {
-                                                        Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
-                                                        DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
-                                                    }
+                                                !IsBlank(Trim(_caName)),
+                                                If(
+                                                    !IsBlank(LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName)))),
+                                                    Patch(
+                                                        colActivityDefs,
+                                                        LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))),
+                                                        {
+                                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                            DefaultRate: If(_caRate > 0, _caRate, LookUp(colActivityDefs, Lower(Trim(Name)) = Lower(Trim(_caName))).DefaultRate)
+                                                        }
+                                                    ),
+                                                    Collect(
+                                                        colActivityDefs,
+                                                        {
+                                                            Order: CountRows(colActivityDefs) + 1,
+                                                            Name: Trim(_caName),
+                                                            Coeff: If(Abs(_caCoeff) > 1, _caCoeff / 100, _caCoeff),
+                                                            DefaultRate: If(_caRate > 0, _caRate, 115.68),
+                                                            DefaultProfile: "Senior AD04",
+                                                            Kind: "DERIVED"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -4117,6 +4195,9 @@ ScrTeam As screen:
                                                             ActivityName: _act.Name,
                                                             ProfileName: _profName,
                                                             Rate: _resolvedRate,
+                                                            RawOptHours: _rawO,
+                                                            RawAvgHours: _rawM,
+                                                            RawPessHours: _rawP,
                                                             OptHours: _effO,
                                                             AvgHours: _effM,
                                                             PessHours: _effP,
@@ -4789,6 +4870,9 @@ ScrTeam As screen:
                                                         ActivityName: _act.Name,
                                                         ProfileName: _profName,
                                                         Rate: _resolvedRate,
+                                                        RawOptHours: _rawO,
+                                                        RawAvgHours: _rawM,
+                                                        RawPessHours: _rawP,
                                                         OptHours: _effO,
                                                         AvgHours: _effM,
                                                         PessHours: _effP,
@@ -4923,9 +5007,9 @@ ScrTeam As screen:
                                         'Código RQ': _cmGen.ReqCode,
                                         Ordem: _cmGen.ActivityOrder,
                                         'Tipo de atividade': _cmGen.ActivityName,
-                                        'Esforço otimista (h)': Round(_cmGen.OptHours, 2),
-                                        'Esforço provável (h)': Round(_cmGen.AvgHours, 2),
-                                        'Esforço pessimista (h)': Round(_cmGen.PessHours, 2),
+                                        'Esforço otimista (h)': Round(_cmGen.RawOptHours, 2),
+                                        'Esforço provável (h)': Round(_cmGen.RawAvgHours, 2),
+                                        'Esforço pessimista (h)': Round(_cmGen.RawPessHours, 2),
                                         'Perfil Profissional': If(!IsBlank(_exEstGen.'Perfil Profissional'), _exEstGen.'Perfil Profissional', _profRecGen)
                                     }),
                                     Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
@@ -4933,9 +5017,9 @@ ScrTeam As screen:
                                         'Tipo de atividade': _cmGen.ActivityName,
                                         'Código RQ': _cmGen.ReqCode,
                                         Ordem: _cmGen.ActivityOrder,
-                                        'Esforço otimista (h)': Round(_cmGen.OptHours, 2),
-                                        'Esforço provável (h)': Round(_cmGen.AvgHours, 2),
-                                        'Esforço pessimista (h)': Round(_cmGen.PessHours, 2),
+                                        'Esforço otimista (h)': Round(_cmGen.RawOptHours, 2),
+                                        'Esforço provável (h)': Round(_cmGen.RawAvgHours, 2),
+                                        'Esforço pessimista (h)': Round(_cmGen.RawPessHours, 2),
                                         Requisito: _rqGen,
                                         'Perfil Profissional': _profRecGen
                                     })
@@ -5146,6 +5230,9 @@ ScrTeam As screen:
                                                             ActivityName: _act.Name,
                                                             ProfileName: _profName,
                                                             Rate: _resolvedRate,
+                                                            RawOptHours: _rawO,
+                                                            RawAvgHours: _rawM,
+                                                            RawPessHours: _rawP,
                                                             OptHours: _effO,
                                                             AvgHours: _effM,
                                                             PessHours: _effP,
@@ -5358,23 +5445,47 @@ ScrTeam As screen:
                                                 ParallelCapacity: _profSer3.Capacity
                                             }
                                         ),
-                                        assignments: ForAll(
-                                            colCalcMatrix As _cmSer,
-                                            {
-                                                RequirementCode: _cmSer.ReqCode,
-                                                ActivityName: _cmSer.ActivityName,
-                                                ProfessionalProfile: _cmSer.ProfileName,
-                                                HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
-                                            }
+                                        assignments: If(
+                                            CountRows(colCalcMatrix) > 0,
+                                            ForAll(
+                                                colCalcMatrix As _cmSer,
+                                                {
+                                                    RequirementCode: _cmSer.ReqCode,
+                                                    ActivityName: _cmSer.ActivityName,
+                                                    ProfessionalProfile: _cmSer.ProfileName,
+                                                    HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
+                                                }
+                                            ),
+                                            ForAll(
+                                                colSavedAssignments As _saSer,
+                                                {
+                                                    RequirementCode: _saSer.RequirementCode,
+                                                    ActivityName: _saSer.ActivityName,
+                                                    ProfessionalProfile: _saSer.ProfessionalProfile,
+                                                    HoursOverride: If(_saSer.HasOverride, _saSer.HoursOverride, Blank())
+                                                }
+                                            )
                                         ),
-                                        ActivityAssignments: ForAll(
-                                            colCalcMatrix As _cmSer2,
-                                            {
-                                                RequirementCode: _cmSer2.ReqCode,
-                                                ActivityName: _cmSer2.ActivityName,
-                                                ProfessionalProfile: _cmSer2.ProfileName,
-                                                HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
-                                            }
+                                        ActivityAssignments: If(
+                                            CountRows(colCalcMatrix) > 0,
+                                            ForAll(
+                                                colCalcMatrix As _cmSer2,
+                                                {
+                                                    RequirementCode: _cmSer2.ReqCode,
+                                                    ActivityName: _cmSer2.ActivityName,
+                                                    ProfessionalProfile: _cmSer2.ProfileName,
+                                                    HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
+                                                }
+                                            ),
+                                            ForAll(
+                                                colSavedAssignments As _saSer2,
+                                                {
+                                                    RequirementCode: _saSer2.RequirementCode,
+                                                    ActivityName: _saSer2.ActivityName,
+                                                    ProfessionalProfile: _saSer2.ProfessionalProfile,
+                                                    HoursOverride: If(_saSer2.HasOverride, _saSer2.HoursOverride, Blank())
+                                                }
+                                            )
                                         ),
                                         taxes: ForAll(
                                             colProjectTaxes As _taxSer,
@@ -5454,20 +5565,20 @@ ScrTeam As screen:
                                             'Código RQ': _cm.ReqCode,
                                             Ordem: _cm.ActivityOrder,
                                             'Tipo de atividade': _cm.ActivityName,
-                                            'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                                            'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                                            'Esforço pessimista (h)': Round(_cm.PessHours, 2)
+                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
                                         }),
                                         If(
-                                            _cm.AvgHours > 0,
+                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
                                             Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
                                                 'Nome da atividade': _cm.ActivityName,
                                                 'Tipo de atividade': _cm.ActivityName,
                                                 'Código RQ': _cm.ReqCode,
                                                 Ordem: _cm.ActivityOrder,
-                                                'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                                                'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                                                'Esforço pessimista (h)': Round(_cm.PessHours, 2),
+                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
                                                 Requisito: _rqSyncAll,
                                                 'Perfil Profissional': _profRec
                                             })
@@ -5765,6 +5876,9 @@ ScrTeam As screen:
                                                             ActivityName: _act.Name,
                                                             ProfileName: _profName,
                                                             Rate: _resolvedRate,
+                                                            RawOptHours: _rawO,
+                                                            RawAvgHours: _rawM,
+                                                            RawPessHours: _rawP,
                                                             OptHours: _effO,
                                                             AvgHours: _effM,
                                                             PessHours: _effP,
@@ -6055,15 +6169,22 @@ ScrTeam As screen:
                 Text: |-
                     =With(
                         {
-                            _cmRow: LookUp(
-                                colCalcMatrix,
-                                Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
-                                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                            _cmRow: Coalesce(
+                                LookUp(
+                                    colCalcMatrix,
+                                    ReqId = ThisItem.Requisito.Requisito &&
+                                    Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                                ),
+                                LookUp(
+                                    colCalcMatrix,
+                                    Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
+                                    Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                                )
                             )
                         },
-                        Text(If(!IsBlank(_cmRow), _cmRow.OptHours, Coalesce(ThisItem.'Esforço otimista (h)', 0)), "0.0") & " / " &
-                        Text(If(!IsBlank(_cmRow), _cmRow.AvgHours, Coalesce(ThisItem.'Esforço provável (h)', 0)), "0.0") & " / " &
-                        Text(If(!IsBlank(_cmRow), _cmRow.PessHours, Coalesce(ThisItem.'Esforço pessimista (h)', 0)), "0.0") & " h"
+                        Text(If(!IsBlank(_cmRow), _cmRow.RawOptHours, Coalesce(ThisItem.'Esforço otimista (h)', 0)), "0.0") & " / " &
+                        Text(If(!IsBlank(_cmRow), _cmRow.RawAvgHours, Coalesce(ThisItem.'Esforço provável (h)', 0)), "0.0") & " / " &
+                        Text(If(!IsBlank(_cmRow), _cmRow.RawPessHours, Coalesce(ThisItem.'Esforço pessimista (h)', 0)), "0.0") & " h"
                     )
                 Width: =156
                 X: =338
@@ -6081,8 +6202,18 @@ ScrTeam As screen:
                     )
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
-                Items: =Sort('Perfis Profissionais', 'Nome do perfil', SortOrder.Ascending)
+                Items: |-
+                    =ForAll(
+                        Sort('Perfis Profissionais', 'Nome do perfil', SortOrder.Ascending) As _profOpt,
+                        {
+                            Value: Coalesce(_profOpt.'Nome do perfil', ""),
+                            ProfileId: _profOpt.'Perfil Profissional',
+                            SaleRate: _profOpt.'Valor de venda por hora',
+                            CostRate: _profOpt.'Custo por hora'
+                        }
+                    )
                 Size: =8.5
+                Value: =Value
                 Width: =284
                 X: =508
                 Y: =10
@@ -6115,20 +6246,44 @@ ScrTeam As screen:
                 Text: |-
                     =With(
                         {
-                            _selRate: If(
-                                !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.'Valor de venda por hora') && Value(s03_ddRowProfile.Selected.'Valor de venda por hora') > 0,
-                                Value(s03_ddRowProfile.Selected.'Valor de venda por hora'),
-                                !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.'Custo por hora') && Value(s03_ddRowProfile.Selected.'Custo por hora') > 0,
-                                Value(s03_ddRowProfile.Selected.'Custo por hora'),
-                                Coalesce(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.'Nome do perfil', "")))).Rate, 115.68)
+                            _cmRowCost: Coalesce(
+                                LookUp(
+                                    colCalcMatrix,
+                                    ReqId = ThisItem.Requisito.Requisito &&
+                                    Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                                ),
+                                LookUp(
+                                    colCalcMatrix,
+                                    Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
+                                    Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                                )
                             ),
-                            _effHrs: If(
-                                !IsBlank(Trim(s03_txtRowAdjHours.Text)),
-                                Value(Trim(s03_txtRowAdjHours.Text)),
-                                Coalesce(ThisItem.'Esforço provável (h)', 0)
+                            _selProfLookup: LookUp(
+                                colEffectiveProfiles,
+                                Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.Value, "")))
                             )
                         },
-                        "R$ " & Text(_effHrs * _selRate, "[$-pt-BR]#,##0.00")
+                        With(
+                            {
+                                _selRate: If(
+                                    !IsBlank(_selProfLookup) && _selProfLookup.Rate > 0,
+                                    _selProfLookup.Rate,
+                                    !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.SaleRate) && Value(s03_ddRowProfile.Selected.SaleRate) > 0,
+                                    Value(s03_ddRowProfile.Selected.SaleRate),
+                                    !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.CostRate) && Value(s03_ddRowProfile.Selected.CostRate) > 0,
+                                    Value(s03_ddRowProfile.Selected.CostRate),
+                                    115.68
+                                ),
+                                _effHrs: If(
+                                    !IsBlank(Trim(s03_txtRowAdjHours.Text)),
+                                    Value(Trim(s03_txtRowAdjHours.Text)),
+                                    !IsBlank(_cmRowCost),
+                                    _cmRowCost.RawAvgHours,
+                                    Coalesce(ThisItem.'Esforço provável (h)', 0)
+                                )
+                            },
+                            "R$ " & Text(_effHrs * _selRate, "[$-pt-BR]#,##0.00")
+                        )
                     )
                 Width: =98
                 X: =908
@@ -6145,7 +6300,7 @@ ScrTeam As screen:
                 OnSelect: |-
                     =With(
                         {
-                            _selProf: s03_ddRowProfile.Selected,
+                            _selProf: LookUp('Perfis Profissionais', 'Perfil Profissional' = s03_ddRowProfile.Selected.ProfileId),
                             _hasAdjTxt: !IsBlank(Trim(s03_txtRowAdjHours.Text)),
                             _adjHoursVal: If(!IsBlank(Trim(s03_txtRowAdjHours.Text)), Value(Trim(s03_txtRowAdjHours.Text)), Blank()),
                             _estId: ThisItem.'Estimativa de Atividade',
@@ -6370,6 +6525,9 @@ ScrTeam As screen:
                                                                 ActivityName: _act.Name,
                                                                 ProfileName: _profName,
                                                                 Rate: _resolvedRate,
+                                                                RawOptHours: _rawO,
+                                                                RawAvgHours: _rawM,
+                                                                RawPessHours: _rawP,
                                                                 OptHours: _effO,
                                                                 AvgHours: _effM,
                                                                 PessHours: _effP,
@@ -6582,23 +6740,47 @@ ScrTeam As screen:
                                                     ParallelCapacity: _profSer3.Capacity
                                                 }
                                             ),
-                                            assignments: ForAll(
-                                                colCalcMatrix As _cmSer,
-                                                {
-                                                    RequirementCode: _cmSer.ReqCode,
-                                                    ActivityName: _cmSer.ActivityName,
-                                                    ProfessionalProfile: _cmSer.ProfileName,
-                                                    HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
-                                                }
+                                            assignments: If(
+                                                CountRows(colCalcMatrix) > 0,
+                                                ForAll(
+                                                    colCalcMatrix As _cmSer,
+                                                    {
+                                                        RequirementCode: _cmSer.ReqCode,
+                                                        ActivityName: _cmSer.ActivityName,
+                                                        ProfessionalProfile: _cmSer.ProfileName,
+                                                        HoursOverride: If(_cmSer.HasOverride, _cmSer.AvgHours, Blank())
+                                                    }
+                                                ),
+                                                ForAll(
+                                                    colSavedAssignments As _saSer,
+                                                    {
+                                                        RequirementCode: _saSer.RequirementCode,
+                                                        ActivityName: _saSer.ActivityName,
+                                                        ProfessionalProfile: _saSer.ProfessionalProfile,
+                                                        HoursOverride: If(_saSer.HasOverride, _saSer.HoursOverride, Blank())
+                                                    }
+                                                )
                                             ),
-                                            ActivityAssignments: ForAll(
-                                                colCalcMatrix As _cmSer2,
-                                                {
-                                                    RequirementCode: _cmSer2.ReqCode,
-                                                    ActivityName: _cmSer2.ActivityName,
-                                                    ProfessionalProfile: _cmSer2.ProfileName,
-                                                    HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
-                                                }
+                                            ActivityAssignments: If(
+                                                CountRows(colCalcMatrix) > 0,
+                                                ForAll(
+                                                    colCalcMatrix As _cmSer2,
+                                                    {
+                                                        RequirementCode: _cmSer2.ReqCode,
+                                                        ActivityName: _cmSer2.ActivityName,
+                                                        ProfessionalProfile: _cmSer2.ProfileName,
+                                                        HoursOverride: If(_cmSer2.HasOverride, _cmSer2.AvgHours, Blank())
+                                                    }
+                                                ),
+                                                ForAll(
+                                                    colSavedAssignments As _saSer2,
+                                                    {
+                                                        RequirementCode: _saSer2.RequirementCode,
+                                                        ActivityName: _saSer2.ActivityName,
+                                                        ProfessionalProfile: _saSer2.ProfessionalProfile,
+                                                        HoursOverride: If(_saSer2.HasOverride, _saSer2.HoursOverride, Blank())
+                                                    }
+                                                )
                                             ),
                                             taxes: ForAll(
                                                 colProjectTaxes As _taxSer,
@@ -6678,20 +6860,20 @@ ScrTeam As screen:
                                                 'Código RQ': _cm.ReqCode,
                                                 Ordem: _cm.ActivityOrder,
                                                 'Tipo de atividade': _cm.ActivityName,
-                                                'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                                                'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                                                'Esforço pessimista (h)': Round(_cm.PessHours, 2)
+                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
                                             }),
                                             If(
-                                                _cm.AvgHours > 0,
+                                                _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
                                                 Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
                                                     'Nome da atividade': _cm.ActivityName,
                                                     'Tipo de atividade': _cm.ActivityName,
                                                     'Código RQ': _cm.ReqCode,
                                                     Ordem: _cm.ActivityOrder,
-                                                    'Esforço otimista (h)': Round(_cm.OptHours, 2),
-                                                    'Esforço provável (h)': Round(_cm.AvgHours, 2),
-                                                    'Esforço pessimista (h)': Round(_cm.PessHours, 2),
+                                                    'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                    'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
                                                     Requisito: _rqSyncAll,
                                                     'Perfil Profissional': _profRec
                                                 })
@@ -6989,6 +7171,9 @@ ScrTeam As screen:
                                                                 ActivityName: _act.Name,
                                                                 ProfileName: _profName,
                                                                 Rate: _resolvedRate,
+                                                                RawOptHours: _rawO,
+                                                                RawAvgHours: _rawM,
+                                                                RawPessHours: _rawP,
                                                                 OptHours: _effO,
                                                                 AvgHours: _effM,
                                                                 PessHours: _effP,

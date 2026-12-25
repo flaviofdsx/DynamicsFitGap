@@ -970,5 +970,118 @@ test("Task 3: ScrProposals (05 Propostas) implements 3 section subtabs, 8 multil
     );
 });
 
+test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI % inputs, lossless CustomActivities & ActivityAssignments, RawOpt/RawAvg/RawPess hours, and ScrSettings OnChange/PROF/Reset", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(srcDir, "ScrSettings.fx.yaml"), "utf8");
+    const screenSettingsSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "screenSettings.js"),
+        "utf8"
+    );
+    const engineFormulasSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"),
+        "utf8"
+    );
+
+    // 1. Critical 1: s03_ddRowProfile projects Value and compiles a Value rule in packed .msapp
+    assert.ok(
+        scrTeam.includes("s03_ddRowProfile.Selected.ProfileId") &&
+        scrTeam.includes("Value: Coalesce(_profOpt.'Nome do perfil'"),
+        "s03_ddRowProfile must project { Value: Coalesce(_profOpt.'Nome do perfil', ...), ProfileId: ... }"
+    );
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const entries = readZipEntries(msappPath);
+    let ddRowProfileNode = null;
+    function findControlByName(node, targetName) {
+        if (!node || typeof node !== "object") return null;
+        if (node.Name === targetName) return node;
+        for (const child of node.Children || []) {
+            const found = findControlByName(child, targetName);
+            if (found) return found;
+        }
+        return null;
+    }
+    for (const cf of Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"))) {
+        const parsed = JSON.parse(entries[cf].toString("utf8"));
+        ddRowProfileNode = findControlByName(parsed.TopParent, "s03_ddRowProfile");
+        if (ddRowProfileNode) break;
+    }
+    assert.ok(ddRowProfileNode, "s03_ddRowProfile must exist inside packed .msapp Controls JSON");
+    assert.ok(
+        (ddRowProfileNode.Rules || []).some((r) => r.Property === "Value"),
+        "s03_ddRowProfile in packed .msapp must compile a Value rule so Default matches 'Nome do perfil'"
+    );
+
+    // 2. Critical 2: Unconditional /100 for UI percentage textboxes (never gate <=1% like PIS=0.65% on Abs(...) > 1)
+    assert.ok(
+        !screenSettingsSrc.includes("Abs(_cPctIn) > 1") &&
+        !screenSettingsSrc.includes("Abs(_txPctIn) > 1") &&
+        !screenSettingsSrc.includes("Abs(_rowPctIn) > 1"),
+        "screenSettings.js must never gate 0..100 UI percentage inputs on Abs(...) > 1"
+    );
+    assert.ok(
+        screenSettingsSrc.includes("Max(0, _cPctIn) / 100") &&
+        screenSettingsSrc.includes("Max(0, _txPctIn) / 100") &&
+        screenSettingsSrc.includes("Max(0, _rowPctIn) / 100"),
+        "applyActCoeffFx, addTaxFx, and applyTaxRowFx must unconditionally divide 0..100 UI inputs by 100"
+    );
+
+    // 3. Important 1: Lossless 10th+ CustomActivities & empty-RQ ActivityAssignments preservation
+    assert.match(
+        appFx,
+        /Collect\(\s*colActivityDefs\s*,/,
+        "App.fx.yaml must Collect(colActivityDefs, ...) for custom 10th+ activities not in colDefaultActivityDefs"
+    );
+    assert.ok(
+        engineFormulasSrc.includes("CountRows(colCalcMatrix) > 0") &&
+        engineFormulasSrc.includes("colSavedAssignments As _saSer"),
+        "fxSaveCurrentProjectToDataverse must preserve colSavedAssignments when CountRows(colCalcMatrix) = 0"
+    );
+
+    // 4. Important 2: RawOptHours / RawAvgHours / RawPessHours preserved alongside 'Horas ajustadas'
+    assert.ok(
+        appFx.includes("RawOptHours: _rawO") &&
+        appFx.includes("RawAvgHours: _rawM") &&
+        appFx.includes("RawPessHours: _rawP"),
+        "colCalcMatrix must expose RawOptHours, RawAvgHours, and RawPessHours"
+    );
+    assert.ok(
+        scrTeam.includes("_cmRow.RawOptHours") &&
+        scrTeam.includes("_cmRow.RawAvgHours") &&
+        scrTeam.includes("_cmRow.RawPessHours") &&
+        scrTeam.includes("ReqId = ThisItem.Requisito.Requisito"),
+        "ScrTeam must resolve _cmRow by ReqId (with ReqCode fallback) and display RawOptHours / RawAvgHours / RawPessHours"
+    );
+    assert.ok(
+        engineFormulasSrc.includes("Round(_cm.RawOptHours, 2)") &&
+        engineFormulasSrc.includes("Round(_cm.RawAvgHours, 2)") &&
+        engineFormulasSrc.includes("Round(_cm.RawPessHours, 2)") &&
+        engineFormulasSrc.includes("Round(_cmGen.RawOptHours, 2)"),
+        "Dataverse 'Esforço otimista/provável/pessimista (h)' must persist RawOptHours/RawAvgHours/RawPessHours separate from 'Horas ajustadas'"
+    );
+
+    // 5. Important 3: ScrSettings financial OnChange recalculation, PROF snapshot sync, and draft Reset(...)
+    for (const finInput of ["s04_txtMarginPct", "s04_txtAdditionalPct", "s04_txtSafetyPct", "s04_txtTaxPct"]) {
+        const blk = scrSettings.match(new RegExp(`${finInput} As text:([\\s\\S]*?)(?:\\n            s04_)`));
+        assert.ok(blk && blk[1].includes("Set(varTotalDirectAvgHours"), `${finInput}.OnChange must trigger fxRecalculateMemory()`);
+    }
+    const scrSettingsProjectPatches = [...scrSettings.matchAll(/Patch\(\s*Projetos/g)];
+    assert.ok(
+        scrSettingsProjectPatches.length >= 4,
+        "ScrSettings must persist project snapshot (CustomProfiles) after FIN save, sync 9 profiles, add profile, and save profile row"
+    );
+    for (const draftReset of [
+        "Reset(s04_txtNewTaxName)",
+        "Reset(s04_txtNewTaxPct)",
+        "Reset(s04_txtNewProfName)",
+        "Reset(s04_txtNewProfCost)",
+        "Reset(s04_txtNewProfSale)",
+        "Reset(s04_txtNewProfCap)"
+    ]) {
+        assert.ok(scrSettings.includes(draftReset), `ScrSettings OnVisible/extraResetFx must include ${draftReset}`);
+    }
+});
+
 
 

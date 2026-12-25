@@ -14,6 +14,7 @@ const { yamlProp, indentLines } = require("./constants");
 const { renderShell } = require("./shell");
 const {
     fxRefreshMasterCatalogs,
+    fxReloadProjectEstimates,
     fxRecalculateMemory,
     fxSaveCurrentProjectToDataverse
 } = require("./engineFormulas");
@@ -61,7 +62,7 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
         colActivityDefs,
         LookUp(colActivityDefs, Order = ThisItem.Order),
         {
-            Coeff: If(Abs(_cPctIn) > 1, _cPctIn / 100, _cPctIn),
+            Coeff: Max(0, _cPctIn) / 100,
             DefaultRate: If(_rIn > 0, _rIn, ThisItem.DefaultRate)
         }
     );
@@ -78,7 +79,7 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
         colProjectTaxes,
         {
             Name: _txNameIn,
-            Percent: If(Abs(_txPctIn) > 1, _txPctIn / 100, _txPctIn)
+            Percent: Max(0, _txPctIn) / 100
         }
     );
     Set(varTaxPct, Round(Sum(colProjectTaxes, Percent) * 100, 4));
@@ -97,7 +98,7 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
         colProjectTaxes,
         ThisItem,
         {
-            Percent: If(Abs(_rowPctIn) > 1, _rowPctIn / 100, _rowPctIn)
+            Percent: Max(0, _rowPctIn) / 100
         }
     );
     Set(varTaxPct, Round(Sum(colProjectTaxes, Percent) * 100, 4));
@@ -137,9 +138,22 @@ Set(varStatus, "Tributo removido da composição do projeto.")`;
         )
     )
 );
+ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
 Refresh('Perfis Profissionais');
 ${stripSemi(fxRefreshMasterCatalogs())};
+ForAll(
+    colPrevProjectOnlyProfiles As _pCust,
+    If(
+        IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_pCust.Name)))),
+        Collect(colEffectiveProfiles, _pCust)
+    )
+);
+If(
+    !IsBlank(varCurrentProject),
+    ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)}
+);
 ${stripSemi(fxRecalculateMemory())};
+${stripSemi(fxSaveCurrentProjectToDataverse())};
 Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Profissionais' no Dataverse.")`;
 
     const addProfileFx = `With(
@@ -165,9 +179,22 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
     Reset(s04_txtNewProfCost);
     Reset(s04_txtNewProfSale);
     Reset(s04_txtNewProfCap);
+    ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
     Refresh('Perfis Profissionais');
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
+    ForAll(
+        colPrevProjectOnlyProfiles As _pCustRow,
+        If(
+            IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_pCustRow.Name)))),
+            Collect(colEffectiveProfiles, _pCustRow)
+        )
+    );
+    If(
+        !IsBlank(varCurrentProject),
+        ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)}
+    );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Perfil '" & _pName & "' cadastrado em 'Perfis Profissionais' no Dataverse.")
 )`;
 
@@ -189,9 +216,22 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
             'Capacidade paralela': Max(1, _rCap)
         }
     );
+    ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
     Refresh('Perfis Profissionais');
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
+    ForAll(
+        colPrevProjectOnlyProfiles As _pCustRow,
+        If(
+            IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_pCustRow.Name)))),
+            Collect(colEffectiveProfiles, _pCustRow)
+        )
+    );
+    If(
+        !IsBlank(varCurrentProject),
+        ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)}
+    );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Perfil '" & _rName & "' atualizado no Dataverse.")
 )`;
 
@@ -379,7 +419,7 @@ ${subtabsBar}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =32
-                OnChange: =If(!IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Trim(Self.Text))))
+${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
                 Size: =9.5
                 Width: =170
                 X: =14
@@ -403,7 +443,7 @@ ${subtabsBar}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =32
-                OnChange: =If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Value(Trim(Self.Text))))
+${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
                 Size: =9.5
                 Width: =170
                 X: =198
@@ -427,7 +467,7 @@ ${subtabsBar}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =32
-                OnChange: =If(!IsBlank(Trim(Self.Text)), Set(varSafetyPct, Value(Trim(Self.Text))))
+${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varSafetyPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
                 Size: =9.5
                 Width: =170
                 X: =382
@@ -451,7 +491,7 @@ ${subtabsBar}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =32
-                OnChange: =If(!IsBlank(Trim(Self.Text)), Set(varTaxPct, Value(Trim(Self.Text))))
+${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varTaxPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
                 Size: =9.5
                 Width: =170
                 X: =566
@@ -1503,6 +1543,12 @@ ${yamlProp("OnSelect", deleteHolidayFx, 20)}
         "Reset(s04_txtAdditionalPct);",
         "Reset(s04_txtSafetyPct);",
         "Reset(s04_txtTaxPct);",
+        "Reset(s04_txtNewTaxName);",
+        "Reset(s04_txtNewTaxPct);",
+        "Reset(s04_txtNewProfName);",
+        "Reset(s04_txtNewProfCost);",
+        "Reset(s04_txtNewProfSale);",
+        "Reset(s04_txtNewProfCap);",
         "Reset(s04_ddCompCatFilter);",
         "Reset(s04_dpHolidayDate);",
         "Reset(s04_txtHolidayName);"

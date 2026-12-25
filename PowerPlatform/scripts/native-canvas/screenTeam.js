@@ -61,15 +61,32 @@ function buildScrTeam() {
 
     const rowCalcOmpFx = `With(
     {
-        _cmRow: LookUp(
-            colCalcMatrix,
-            Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
-            Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+        _cmRow: Coalesce(
+            LookUp(
+                colCalcMatrix,
+                ReqId = ThisItem.Requisito.Requisito &&
+                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+            ),
+            LookUp(
+                colCalcMatrix,
+                Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
+                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+            )
         )
     },
-    Text(If(!IsBlank(_cmRow), _cmRow.OptHours, Coalesce(ThisItem.'Esforço otimista (h)', 0)), "0.0") & " / " &
-    Text(If(!IsBlank(_cmRow), _cmRow.AvgHours, Coalesce(ThisItem.'Esforço provável (h)', 0)), "0.0") & " / " &
-    Text(If(!IsBlank(_cmRow), _cmRow.PessHours, Coalesce(ThisItem.'Esforço pessimista (h)', 0)), "0.0") & " h"
+    Text(If(!IsBlank(_cmRow), _cmRow.RawOptHours, Coalesce(ThisItem.'Esforço otimista (h)', 0)), "0.0") & " / " &
+    Text(If(!IsBlank(_cmRow), _cmRow.RawAvgHours, Coalesce(ThisItem.'Esforço provável (h)', 0)), "0.0") & " / " &
+    Text(If(!IsBlank(_cmRow), _cmRow.RawPessHours, Coalesce(ThisItem.'Esforço pessimista (h)', 0)), "0.0") & " h"
+)`;
+
+    const rowProfileItemsFx = `ForAll(
+    Sort('Perfis Profissionais', 'Nome do perfil', SortOrder.Ascending) As _profOpt,
+    {
+        Value: Coalesce(_profOpt.'Nome do perfil', ""),
+        ProfileId: _profOpt.'Perfil Profissional',
+        SaleRate: _profOpt.'Valor de venda por hora',
+        CostRate: _profOpt.'Custo por hora'
+    }
 )`;
 
     const rowProfileDefaultFx = `Coalesce(
@@ -80,25 +97,49 @@ function buildScrTeam() {
 
     const rowCostPreviewFx = `With(
     {
-        _selRate: If(
-            !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.'Valor de venda por hora') && Value(s03_ddRowProfile.Selected.'Valor de venda por hora') > 0,
-            Value(s03_ddRowProfile.Selected.'Valor de venda por hora'),
-            !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.'Custo por hora') && Value(s03_ddRowProfile.Selected.'Custo por hora') > 0,
-            Value(s03_ddRowProfile.Selected.'Custo por hora'),
-            Coalesce(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.'Nome do perfil', "")))).Rate, 115.68)
+        _cmRowCost: Coalesce(
+            LookUp(
+                colCalcMatrix,
+                ReqId = ThisItem.Requisito.Requisito &&
+                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+            ),
+            LookUp(
+                colCalcMatrix,
+                Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
+                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+            )
         ),
-        _effHrs: If(
-            !IsBlank(Trim(s03_txtRowAdjHours.Text)),
-            Value(Trim(s03_txtRowAdjHours.Text)),
-            Coalesce(ThisItem.'Esforço provável (h)', 0)
+        _selProfLookup: LookUp(
+            colEffectiveProfiles,
+            Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.Value, "")))
         )
     },
-    "R$ " & Text(_effHrs * _selRate, "[$-pt-BR]#,##0.00")
+    With(
+        {
+            _selRate: If(
+                !IsBlank(_selProfLookup) && _selProfLookup.Rate > 0,
+                _selProfLookup.Rate,
+                !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.SaleRate) && Value(s03_ddRowProfile.Selected.SaleRate) > 0,
+                Value(s03_ddRowProfile.Selected.SaleRate),
+                !IsBlank(s03_ddRowProfile.Selected) && !IsBlank(s03_ddRowProfile.Selected.CostRate) && Value(s03_ddRowProfile.Selected.CostRate) > 0,
+                Value(s03_ddRowProfile.Selected.CostRate),
+                115.68
+            ),
+            _effHrs: If(
+                !IsBlank(Trim(s03_txtRowAdjHours.Text)),
+                Value(Trim(s03_txtRowAdjHours.Text)),
+                !IsBlank(_cmRowCost),
+                _cmRowCost.RawAvgHours,
+                Coalesce(ThisItem.'Esforço provável (h)', 0)
+            )
+        },
+        "R$ " & Text(_effHrs * _selRate, "[$-pt-BR]#,##0.00")
+    )
 )`;
 
     const saveRowFx = `With(
     {
-        _selProf: s03_ddRowProfile.Selected,
+        _selProf: LookUp('Perfis Profissionais', 'Perfil Profissional' = s03_ddRowProfile.Selected.ProfileId),
         _hasAdjTxt: !IsBlank(Trim(s03_txtRowAdjHours.Text)),
         _adjHoursVal: If(!IsBlank(Trim(s03_txtRowAdjHours.Text)), Value(Trim(s03_txtRowAdjHours.Text)), Blank()),
         _estId: ThisItem.'Estimativa de Atividade',
@@ -344,8 +385,9 @@ ${yamlProp("Text", rowCalcOmpFx, 16)}
 ${yamlProp("Default", rowProfileDefaultFx, 16)}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
-                Items: =Sort('Perfis Profissionais', 'Nome do perfil', SortOrder.Ascending)
+${yamlProp("Items", rowProfileItemsFx, 16)}
                 Size: =8.5
+                Value: =Value
                 Width: =284
                 X: =508
                 Y: =10

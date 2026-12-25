@@ -1162,11 +1162,11 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
         assert.ok(scrSchedule.includes(resetCtrl), `ScrSchedule OnVisible/extraResetFx must include ${resetCtrl}`);
     }
 
-    // Triggers server-side ScheduleRecalculationPlugin via Patch(Projetos, ..., { 'Data de início': ... }) + Refresh('Item de Cronogramas') + FITGAP| filter
+    // Triggers server-side ScheduleRecalculationPlugin via Patch(Projetos, LookUp(Projetos, ...), { 'Data de início': varScheduleStartDate }) + Refresh('Item de Cronogramas') + FITGAP| filter
     assert.match(
         scrSchedule,
-        /Patch\(\s*Projetos[\s\S]*?'Data de início'\s*:\s*s06_dpStartDate\.SelectedDate/,
-        "ScrSchedule must Patch(Projetos, ..., { 'Data de início': s06_dpStartDate.SelectedDate }) to trigger ScheduleRecalculationPlugin"
+        /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)\s*,\s*\{\s*'Data de início'\s*:\s*varScheduleStartDate\s*\}\s*\)/,
+        "ScrSchedule must Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProject.Projeto), { 'Data de início': varScheduleStartDate }) to trigger ScheduleRecalculationPlugin"
     );
     assert.ok(
         scrSchedule.includes("Refresh('Item de Cronogramas')"),
@@ -1410,4 +1410,90 @@ test("Task 4 Fix Round 1: ScrNaturalSearch routes 'Em Revisão SDM' without reci
             `${clearBtn}.OnSelect must call Reset(${dpCtrl}) after clearing the milestone date variable`
         );
     }
+});
+
+test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.json, ScrFitGap CRUD persists cachedSummary in Projetos, ScrSchedule guards Patch(Projetos, LookUp(...)), and ScrNaturalSearch normalizes profile accents", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+    const scrNaturalSearch = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+
+    // 1. Important #1: Every dropdown control across Controls/*.json in packed .msapp compiles Property === "Value"
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const entries = readZipEntries(msappPath);
+    const dropdownControls = [];
+    function collectDropdowns(node) {
+        if (!node || typeof node !== "object") return;
+        if (node.Template && node.Template.Name === "dropdown") {
+            dropdownControls.push({
+                name: node.Name,
+                hasValueRule: (node.Rules || []).some((r) => r.Property === "Value")
+            });
+        }
+        for (const child of node.Children || []) {
+            collectDropdowns(child);
+        }
+    }
+    for (const cf of Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"))) {
+        const parsed = JSON.parse(entries[cf].toString("utf8"));
+        collectDropdowns(parsed.TopParent);
+    }
+    const expectedDropdownNames = [
+        "s00_ddStage",
+        "s02_ddReq",
+        "s02_ddPlatform",
+        "s02_ddCat",
+        "s02_ddComp",
+        "s03_ddReqFilter",
+        "s03_ddRowProfile",
+        "s04_ddCompCatFilter",
+        "s06_ddReqFilter",
+        "s06_ddProfileFilter"
+    ];
+    assert.deepEqual(
+        dropdownControls.map((d) => d.name).sort(),
+        [...expectedDropdownNames].sort(),
+        "Controls/*.json inside packed .msapp must contain all 10 expected dropdown controls"
+    );
+    for (const dd of dropdownControls) {
+        assert.equal(
+            dd.hasValueRule,
+            true,
+            `Dropdown '${dd.name}' inside packed .msapp Controls/*.json must compile a Property === 'Value' rule`
+        );
+    }
+
+    // 2. Important #2: ScrFitGap CRUD (saveReqFx, saveItemFx, cascadeDeleteReqFx, deleteItemFx) + shell topbar button persist Projetos.'Configurações da proposta'
+    const fitGapProjectPatches = [
+        ...scrFitGap.matchAll(
+            /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
+        )
+    ];
+    assert.equal(
+        fitGapProjectPatches.length,
+        5,
+        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Recalcular & Salvar + all 4 RQ/Item CRUD handlers (saveReqFx, saveItemFx, cascadeDeleteReqFx, deleteItemFx)"
+    );
+
+    // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProject.Projeto) and varScheduleStartDate
+    const btnRecalcMatch = scrSchedule.match(/s06_btnRecalcSchedule As button:([\s\S]*?)(?:\n    s06_)/);
+    assert.ok(btnRecalcMatch, "s06_btnRecalcSchedule block must exist in ScrSchedule.fx.yaml");
+    assert.match(
+        btnRecalcMatch[1],
+        /Set\(\s*varCurrentProject\s*,\s*Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProject\.Projeto\s*\)\s*,\s*\{\s*'Data de início'\s*:\s*varScheduleStartDate\s*\}\s*\)\s*\)/,
+        "s06_btnRecalcSchedule must Set(varCurrentProject, Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProject.Projeto), { 'Data de início': varScheduleStartDate }))"
+    );
+    assert.ok(
+        !btnRecalcMatch[1].includes("'Data de início': s06_dpStartDate.SelectedDate"),
+        "s06_btnRecalcSchedule must never pass unguarded s06_dpStartDate.SelectedDate to Patch(Projetos, ...)"
+    );
+
+    // 4. Quick Polish: ScrNaturalSearch _isCostIntent strips accents from profile Name so 'Sênior', 'Júnior', and 'Padrão' match accent-insensitive queries
+    assert.ok(
+        scrNaturalSearch.includes("_normProfName:") &&
+        scrNaturalSearch.includes("\"senior\" in _q && \"senior\" in _normProfName") &&
+        scrNaturalSearch.includes("\"junior\" in _q && \"junior\" in _normProfName") &&
+        scrNaturalSearch.includes("\"padrao\" in _q && \"padrao\" in _normProfName"),
+        "ScrNaturalSearch _isCostIntent must match normalized _normProfName (stripAccentsFx(Name)) for accented Dataverse profile names"
+    );
 });

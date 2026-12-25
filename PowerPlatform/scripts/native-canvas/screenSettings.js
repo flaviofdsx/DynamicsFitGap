@@ -1110,6 +1110,7 @@ ${yamlProp("OnSelect", saveProfileRowFx, 20)}
 ${yamlProp("Items", compFilterItemsFx, 16)}
                 OnChange: =Set(varCompCatFilter, Self.Selected.Value)
                 Size: =9
+                Value: =Value
                 Width: =310
                 X: =14
                 Y: =23

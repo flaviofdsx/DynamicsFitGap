@@ -120,9 +120,9 @@ function buildScrSchedule() {
         varCurrentProject,
         Patch(
             Projetos,
-            varCurrentProject,
+            LookUp(Projetos, Projeto = varCurrentProject.Projeto),
             {
-                'Data de início': s06_dpStartDate.SelectedDate
+                'Data de início': varScheduleStartDate
             }
         )
     );

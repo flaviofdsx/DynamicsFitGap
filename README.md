@@ -10,12 +10,21 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 
 ---
 
-## Visão Visual das Aplicações (`v2.1.0`)
+## Visão Visual das Aplicações (`v2.2.0`)
+
+### `01 Visão Geral` — Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`)
+![Visão Geral no Canvas App 100% Nativo](docs/images/canvas-nativo-visao-geral.png)
+
+### `06 Cronograma` — Gantt Nativo Integrado ao `ScheduleRecalculationPlugin`
+![Cronograma Gantt no Canvas App 100% Nativo](docs/images/canvas-nativo-cronograma.png)
+
+### `07 Fluxo & Funil` — Governança Comercial e Funil Nativo no Dataverse
+![Fluxo e Funil no Canvas App 100% Nativo](docs/images/canvas-nativo-fluxo-funil.png)
 
 ### `00 Orçamentos` — Lista Limpa para Seleção de Orçamentos Existentes
 ![Lista de Orçamentos](docs/images/orcamentos-lista.png)
 
-### `01 Visão Geral` — Aplicativo Windows Desktop e Power Platform
+### `01 Visão Geral` — Aplicativo Windows Desktop e Power Platform Studio Web
 ![Visão Geral no Aplicativo Windows](docs/images/desktop-visao-geral.png)
 
 ### `02 Fit-Gap` — Cadastro Separado e Amplo de Requisitos e Itens Multilinha
@@ -58,26 +67,43 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 
 ---
 
-## Edições e Execução
+## Edições, URLs Publicadas (`LabCE DEV`) e Execução (`v2.2.0`)
 
-| Recurso | Windows Desktop | Power Platform (`v2.1.1` — Model-Driven & Canvas) |
-|---|---|---|
-| Execução | Aplicativo Windows com .NET 10 | Solução Dataverse (`FitGap Admin` + `Dynamics FitGap Studio Canvas`) |
-| Abas do Studio | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` em ambos os apps |
-| Fluxo Comercial & Funil | Nativo em JSON Schema v5 (`Lifecycle`) | Sincronizado no Dataverse (`atos_detalhesproposta`) e no Canvas App (`colPortfolio`) |
-| Busca em Linguagem Natural | Motor PT-BR embutido (`NaturalSearchEngine.cs`) | Motor PT-BR embutido (`answerNaturalQuery` + Power Fx) |
+| Recurso | Windows Desktop | Model-Driven & Studio Web (`v2.2.0`) | Canvas App (`atos_canvasapp_ed7e5`) | Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`) |
+|---|---|---|---|---|
+| Execução | Aplicativo Windows com .NET 10 | `FitGap Admin` + `atos_FitGapStudio.html` | `Dynamics FitGap Studio (Canvas)` | `Dynamics FitGap Studio — Nativo` (zero `htmlViewer`) |
+| Abas do Studio | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` | `00 Orçamentos` a `08 Busca Natural` (`ScrPortfolio`..`ScrNaturalSearch`) |
+| Conexão Dataverse | Importação/Exportação JSON Schema v5 | `Xrm.WebApi` / OData v9.2 | Coleção `colPortfolio` sincronizada | Conexão direta `NativeCDSDataSourceInfo` às 8 tabelas `atos_*` + `ScheduleRecalculationPlugin` |
+| Fluxo Comercial & Funil | Nativo em JSON Schema v5 (`Lifecycle`) | Sincronizado em `atos_detalhesproposta` | Sincronizado em `colPortfolio` | Leitura/gravação direta em `Projetos` (`ParseJSON` dual-case + `colPortfolioLive`) |
+| Busca em Linguagem Natural | Motor PT-BR (`NaturalSearchEngine.cs`) | Motor PT-BR (`answerNaturalQuery`) | Motor PT-BR em Power Fx | Motor semântico PT-BR 100% Power Fx sobre dados vivos do Dataverse |
 
-### Executar e Testar
+### Ambientes Publicados (`LabCE DEV`)
+
+- **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`, schema `atos_fitgapnativo_b8f42`):**
+  https://apps.powerapps.com/play/e/d91a66a7-015b-e0bc-8a8c-6211c3d46dea/a/1071800b-b4ee-4c21-9c6b-c3ef8b1128eb?tenantId=6a984700-cf7d-4b24-a7c4-795b1b7f4da2
+- **Canvas App (`Dynamics FitGap Studio - Canvas`, schema `atos_canvasapp_ed7e5`):**
+  https://apps.powerapps.com/play/e/d91a66a7-015b-e0bc-8a8c-6211c3d46dea/a/8b3ab047-29f7-4294-8761-39a5ef90b36a?tenantId=6a984700-cf7d-4b24-a7c4-795b1b7f4da2
+- **Model-Driven App (`FitGap Admin`):**
+  https://labce.crm2.dynamics.com/main.aspx?appid=f7817065-d8ee-f111-84ea-e4fade0364bc
+- **FitGap Studio Web (`atos_FitGapStudio.html`):**
+  https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html
+
+### Executar, Gerar e Empacotar
 
 ```powershell
 # Testes automatizados Desktop (.NET 10):
 dotnet run --project DynamicsFitGap.csproj -- --self-test
 
-# Testes automatizados Power Platform (26 testes: motor, funil, busca natural, propostas e Gantt):
+# Testes automatizados Power Platform (motor Fit-Gap, Canvas Nativo, funil, busca natural, propostas e Gantt):
 Set-Location PowerPlatform
 node --test
+Set-Location ..
 
-# Empacotar Canvas App e Solução Power Platform:
-pac canvas pack --sources PowerPlatform\CanvasAppSrc --msapp PowerPlatform\DynamicsFitGapStudio\src\CanvasApps\atos_canvasapp_ed7e5_DocumentUri.msapp --overwrite
-pac solution pack --folder PowerPlatform\DynamicsFitGapStudio\src --zipfile PowerPlatform\artifacts\DynamicsFitGapStudio_unmanaged.zip --packagetype Unmanaged --allowWrite
+# Gerar código-fonte Power Fx e empacotar o Canvas App 100% Nativo (atos_fitgapnativo_b8f42):
+node PowerPlatform/scripts/build-native-canvas-app.js
+pac canvas pack --msapp PowerPlatform/DynamicsFitGapStudio/src/CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp --sources PowerPlatform/CanvasAppNativeSrc --overwrite
+
+# Empacotar o Canvas App complementar (atos_canvasapp_ed7e5) e a Solução Power Platform (v2.2.0):
+pac canvas pack --sources PowerPlatform/CanvasAppSrc --msapp PowerPlatform/DynamicsFitGapStudio/src/CanvasApps/atos_canvasapp_ed7e5_DocumentUri.msapp --overwrite
+pac solution pack --zipfile PowerPlatform/artifacts/DynamicsFitGapStudio_unmanaged.zip --folder PowerPlatform/DynamicsFitGapStudio/src --packagetype Unmanaged
 ```

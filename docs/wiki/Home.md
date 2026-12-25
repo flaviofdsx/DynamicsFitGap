@@ -15,24 +15,27 @@ Bem-vindo à documentação oficial do **Dynamics FitGap Studio**, plataforma un
 3. **[Fluxo Comercial (SDM / Cliente / Go-NoGo), Funil e Busca Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)**
    - Governança da proposta após a estimativa, rastreamento do **Service Delivery Manager (SDM)** e da **pessoa que recebe a proposta no cliente**, métricas de conversão do funil e exemplos de consultas em português.
 4. **[Arquitetura Multicanal e Subagentes da Sessão](Arquitetura-e-Personas.md)**
-   - Paridade entre **Windows Desktop (.NET 10)**, **Model-Driven App / Studio Web (`atos_FitGapStudio.html`)** e **Canvas App**, modelo de dados Dataverse, Plug-in C# de servidor e atuação nos bastidores dos subagentes **Especialista Power Platform**, **Analista de Testes Fit-Gap** e **Key User** (fora da interface dos aplicativos).
+   - Paridade entre **Windows Desktop (.NET 10)**, **Model-Driven App / Studio Web (`atos_FitGapStudio.html`)**, **Canvas App (`atos_canvasapp_ed7e5`)** e **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`, `atos_fitgapnativo_b8f42`)**, modelo de dados Dataverse, Plug-in C# de servidor e atuação nos bastidores dos subagentes **Especialista Power Platform**, **Analista de Testes Fit-Gap** e **Key User** (fora da interface dos aplicativos).
 
 ---
 
-## Ambientes e Endereços Oficiais (`LabCE DEV`)
+## Ambientes e Endereços Oficiais (`LabCE DEV` • `v2.2.0`)
 
 - **Organização Dataverse:** https://labce.crm2.dynamics.com/
+- **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`, `atos_fitgapnativo_b8f42`):** https://apps.powerapps.com/play/e/d91a66a7-015b-e0bc-8a8c-6211c3d46dea/a/1071800b-b4ee-4c21-9c6b-c3ef8b1128eb?tenantId=6a984700-cf7d-4b24-a7c4-795b1b7f4da2
+- **Canvas App (`Dynamics FitGap Studio - Canvas`, `atos_canvasapp_ed7e5`):** https://apps.powerapps.com/play/e/d91a66a7-015b-e0bc-8a8c-6211c3d46dea/a/8b3ab047-29f7-4294-8761-39a5ef90b36a?tenantId=6a984700-cf7d-4b24-a7c4-795b1b7f4da2
 - **FitGap Studio Web (Workspace completo no Dataverse):** https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html
 - **Model-Driven App (`FitGap Admin`):** https://labce.crm2.dynamics.com/main.aspx?appid=f7817065-d8ee-f111-84ea-e4fade0364bc
-- **Canvas App (`Dynamics FitGap Studio - Canvas`):** https://apps.powerapps.com/play/e/d91a66a7-015b-e0bc-8a8c-6211c3d46dea/a/8b3ab047-29f7-4294-8761-39a5ef90b36a?tenantId=6a984700-cf7d-4b24-a7c4-795b1b7f4da2
 
 ---
 
-## Galeria Rápida da Plataforma (`v2.1.0`)
+## Galeria Rápida da Plataforma (`v2.2.0`)
 
 | Tela | Destaque |
 |---|---|
+| ![Visão Geral Canvas Nativo](../images/canvas-nativo-visao-geral.png) | **`01 Visão geral` (Canvas Nativo)**: Cartões Otimista/Média/Pessimista e galerias nativas conectadas diretamente às 8 tabelas `atos_*` do Dataverse. |
+| ![Cronograma Canvas Nativo](../images/canvas-nativo-cronograma.png) | **`06 Cronograma` (Canvas Nativo)**: Gantt 100% nativo integrado ao `ScheduleRecalculationPlugin` server-side no Dataverse. |
+| ![Fluxo e Funil Canvas Nativo](../images/canvas-nativo-fluxo-funil.png) | **`07 Fluxo & Funil` (Canvas Nativo)**: Stepper comercial SDM/Cliente/Go-NoGo e funil executivo com barras proporcionais em tempo real. |
 | ![Lista de Orçamentos](../images/orcamentos-lista.png) | **`00 Orçamentos`**: Lista limpa e pesquisável para seleção de orçamentos existentes com filtro por etapa comercial. |
 | ![Formulário Amplo Fit-Gap](../images/fitgap-formulario-amplo.png) | **`02 Fit-Gap`**: Cadastro separado e espaçoso de **Novo Requisito** e **Novo Item Fit-Gap** com descrição multilinha. |
-| ![Fluxo Comercial e Funil](../images/fluxo-e-funil.png) | **`07 Fluxo & Funil`**: Controle de início da estimativa, envio ao SDM, envio ao cliente, destinatário no cliente e decisão Go/No-Go. |
 | ![Busca em Linguagem Natural](../images/busca-linguagem-natural.png) | **`08 Busca Natural`**: Respostas imediatas em português sobre funil, destinatários, datas, esforços e tarifas de profissionais. |

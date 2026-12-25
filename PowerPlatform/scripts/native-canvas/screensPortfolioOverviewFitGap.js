@@ -16,6 +16,7 @@ const {
     fxSyncRequirementEstimatesUpsertOnly,
     fxReloadProjectEstimates,
     fxSyncRequirementEstimates,
+    fxSaveCurrentProjectToDataverse,
     fxRefreshAllFromDataverse
 } = require("./engineFormulas");
 
@@ -232,6 +233,7 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
             Height: =30
             Items: =colStageFilters
             Size: =9.5
+            Value: =Value
             Width: =204
             X: =416
             Y: =22
@@ -1225,6 +1227,7 @@ function buildScrFitGap() {
         Set(varDraftItemReqLabel, _codeIn & " — " & _titleIn);
         Reset(s02_ddReq);
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         Reset(s02_txtReqCode);
         Reset(s02_txtReqTitle);
         Set(varStatus, "Requisito '" & _codeIn & " — " & _titleIn & "' gravado na tabela Requisitos.")
@@ -1314,6 +1317,7 @@ function buildScrFitGap() {
         Refresh('Estimativas de Atividade');
         ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)};
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         Set(varEditingItemRecord, Blank());
         Set(varEditingItemKey, "");
         Set(varEditingItemPrevReqId, Blank());
@@ -1377,6 +1381,7 @@ Set(varStatus, "Formulário de item Fit-Gap limpo para novo lançamento.")`;
         Collect(colProjEstimates, Filter('Estimativas de Atividade', Requisito.Requisito = _rqEstAfterDel.Requisito))
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Requisito " & _delRqCode & " e seus itens/estimativas foram removidos em cascata.")
 )`;
 
@@ -1432,6 +1437,7 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
         )
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Item Fit-Gap removido e estimativas recalculadas para " & _itemReqCode & ".")
 )`;
 
@@ -1549,6 +1555,7 @@ ${yamlProp("OnSelect", saveReqFx, 12)}
             Height: =30
 ${yamlProp("Items", ddReqItemsFx, 12)}
             Size: =9
+            Value: =Value
             Width: =232
             X: =16
             Y: =22
@@ -1572,6 +1579,7 @@ ${yamlProp("Items", ddReqItemsFx, 12)}
             Height: =30
             Items: =colPlatforms
             Size: =9
+            Value: =Value
             Width: =256
             X: =258
             Y: =22
@@ -1595,6 +1603,7 @@ ${yamlProp("Items", ddReqItemsFx, 12)}
             Height: =30
             Items: =colCategories
             Size: =9
+            Value: =Value
             Width: =184
             X: =524
             Y: =22
@@ -1618,6 +1627,7 @@ ${yamlProp("Items", ddReqItemsFx, 12)}
             Height: =30
 ${yamlProp("Items", ddCompItemsFx, 12)}
             Size: =9
+            Value: =Value
             Width: =170
             X: =718
             Y: =22

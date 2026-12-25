@@ -198,6 +198,7 @@ function buildScrTeam() {
 ${yamlProp("Items", reqFilterItemsFx, 12)}
             OnChange: =Set(varTeamReqFilter, Self.Selected.Value)
             Size: =9
+            Value: =Value
             Width: =340
             X: =14
             Y: =24

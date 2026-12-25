@@ -92,7 +92,8 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "pleno" in _q ||
                     "senior" in _q ||
                     "especialista" in _q ||
-                    "gerente" in _q
+                    "gerente" in _q ||
+                    "padrao" in _q
                 ) && !(
                     "quem receb" in _q ||
                     "enviad" in _q ||
@@ -153,13 +154,19 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                 {
                     _matchedProfs: Filter(
                         Sort(colGlobalProfiles, Order, SortOrder.Ascending),
-                        (Lower(Code) in _q) ||
-                        ("arquiteto" in _q && "arquiteto" in Lower(Name)) ||
-                        ("gerente" in _q && "gerente" in Lower(Name)) ||
-                        ("junior" in _q && "junior" in Lower(Name)) ||
-                        ("pleno" in _q && "pleno" in Lower(Name)) ||
-                        ("senior" in _q && "senior" in Lower(Name)) ||
-                        ("especialista" in _q && "especialista" in Lower(Name))
+                        With(
+                            {
+                                _normProfName: ${indentLines(stripAccentsFx("Name"), 32).trim()}
+                            },
+                            (Lower(Code) in _q) ||
+                            ("arquiteto" in _q && "arquiteto" in _normProfName) ||
+                            ("gerente" in _q && "gerente" in _normProfName) ||
+                            ("junior" in _q && "junior" in _normProfName) ||
+                            ("pleno" in _q && "pleno" in _normProfName) ||
+                            ("senior" in _q && "senior" in _normProfName) ||
+                            ("especialista" in _q && "especialista" in _normProfName) ||
+                            ("padrao" in _q && "padrao" in _normProfName)
+                        )
                     )
                 },
                 With(

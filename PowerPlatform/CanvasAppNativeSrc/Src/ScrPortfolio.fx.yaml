@@ -7879,6 +7879,7 @@ ScrPortfolio As screen:
             Height: =30
             Items: =colStageFilters
             Size: =9.5
+            Value: =Value
             Width: =204
             X: =416
             Y: =22

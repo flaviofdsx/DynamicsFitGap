@@ -1,6 +1,8 @@
-# Guia de Uso e Navegação pelas 9 Abas
+# Guia de Uso e Navegação pelas 9 Abas (`v2.2.0`)
 
-O **Dynamics FitGap Studio** mantém a mesma estrutura de navegação lateral em todas as três edições (**Windows Desktop**, **Power Platform Studio Web / Model-Driven** e **Canvas App**), numerada de `00` a `08`.
+O **Dynamics FitGap Studio** mantém a mesma estrutura de navegação lateral em todas as edições (**Windows Desktop**, **Power Platform Studio Web / Model-Driven**, **Canvas App (`atos_canvasapp_ed7e5`)** e **Canvas App 100% Nativo — `Dynamics FitGap Studio — Nativo` (`atos_fitgapnativo_b8f42`)**), numerada de `00` a `08`.
+
+No **Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`)**, todas as 9 telas (`ScrPortfolio` a `ScrNaturalSearch`) são construídas exclusivamente com controles nativos Power Apps (`gallery`, `groupContainer`, `dropdown`, `datepicker`, `text`, `button`, `icon`, `image` — zero `htmlViewer`) conectados diretamente via `NativeCDSDataSourceInfo` às 8 tabelas `atos_*` do Microsoft Dataverse.
 
 ---
 
@@ -24,6 +26,8 @@ Apresenta a fotografia consolidada do orçamento ativo:
 - **3 Cartões Executivos (`Otimista`, `Média` e `Pessimista`):** horas totais arredondadas em múltiplos de `0,5 h` e preço final estimado com impostos, margem, adicional e coeficiente de segurança.
 - **Quadro Esforço e Custo por Atividade:** detalha as 9 atividades oficiais (`Análise`, `Funcional`, `Desenvolvimento`, `Testes`, `Homologação`, `Documentação`, `Arquitetura`, `Gerenciamento do projeto` e `Instalação`) mais a linha de `Coeficiente de segurança` e `TOTAL FINAL (arredondado)`.
 - **Quadro Esforço Direto por Requisito:** soma direta por `RQ-01`, `RQ-02`, ..., facilitando a conferência com a planilha de estimativa.
+
+![Visão Geral no Canvas App 100% Nativo](../images/canvas-nativo-visao-geral.png)
 
 ---
 
@@ -72,10 +76,14 @@ Reúne a governança matemática do orçamento:
 ## `06 Cronograma` — Macro Cronograma Executivo e Gantt por Perfil
 
 - **Cronograma Macro Semanal/Mensal:** barras executivas por requisito mais barra dedicada de **Homologação Integrada**.
-- **Gantt Detalhado por Perfil e Capacidade Paralela:** respeita fins de semana, feriados nacionais e capacidade simultânea de cada perfil profissional, sincronizado também via Plug-in C# server-side no Dataverse.
+- **Gantt Detalhado por Perfil e Capacidade Paralela:** respeita fins de semana, feriados nacionais e capacidade simultânea de cada perfil profissional, sincronizado server-side via Plug-in C# `ScheduleRecalculationPlugin` no Dataverse (`FITGAP|`) ao gravar ou recalcular a data de início do projeto.
+
+![Cronograma Gantt no Canvas App 100% Nativo](../images/canvas-nativo-cronograma.png)
 
 ---
 
 ## `07 Fluxo & Funil` e `08 Busca Natural`
 
-Consulte o guia dedicado em **[Fluxo Comercial, Funil e Busca Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)** para detalhes completos sobre o acompanhamento SDM/Cliente/Go-NoGo e perguntas em linguagem natural.
+Consulte o guia dedicado em **[Fluxo Comercial, Funil e Busca Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)** para detalhes completos sobre o acompanhamento SDM/Cliente/Go-NoGo, funil executivo da carteira e perguntas em linguagem natural.
+
+![Fluxo Comercial e Funil no Canvas App 100% Nativo](../images/canvas-nativo-fluxo-funil.png)

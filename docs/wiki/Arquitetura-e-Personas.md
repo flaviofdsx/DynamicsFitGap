@@ -4,8 +4,10 @@
 
 ```mermaid
 flowchart TD
-    subgraph Subagents["Subagentes da Sessão (.agents/agents — Fora da Interface do App)"]
+    subgraph Subagents["5 Subagentes da Sessão (.agents/agents — Fora da Interface do App)"]
+        UX["Especialista em UI/UX (Audita as 4 Edições)"]
         P1["Especialista em Power Platform"]
+        CS["Especialista em C# (.NET 10 & Plug-ins)"]
         P2["Analista de Testes • Fit-Gap"]
         P3["Key User (Planilha .xlsx + Proposta .docx)"]
     end
@@ -24,7 +26,13 @@ flowchart TD
 
     P3 -->|"key-user-publish-project.js"| DV
     P3 -->|"Sincroniza colPortfolio + Perfis"| C
-    P1 -.->|"Arquitetura & Revisão"| Apps
+    UX -->|"Solicita melhorias UI/UX"| P1
+    UX -->|"Solicita melhorias UI/UX"| CS
+    P1 -.->|"Power Platform & Canvas Apps"| M
+    P1 -.->|"Power Platform & Canvas Apps"| CN
+    P1 -.->|"Power Platform & Canvas Apps"| C
+    CS -.->|"WinForms .NET 10 & OpenXML"| W
+    CS -.->|"Plug-ins C# Server-Side"| PL
     P2 -.->|"Auditoria Matemática & Testes"| Apps
     W <-->|"JSON Schema v5"| DV
     M <-->|"OData v9.2 / Xrm.WebApi"| DV
@@ -48,13 +56,15 @@ flowchart TD
 
 ## 2. Subagentes da Sessão (Exclusivos de Engenharia e Automação)
 
-> **Importante:** As 3 personas abaixo são **subagentes da sessão do Antigravity** para apoiar o desenvolvimento, os testes e a carga automatizada de dados — elas **não aparecem na interface do usuário** em nenhuma das edições do aplicativo.
+> **Importante:** Os **5 subagentes** abaixo atuam **exclusivamente na sessão do Antigravity** para apoiar o design, o desenvolvimento, os testes e a carga automatizada de dados — eles **não aparecem na interface do usuário** em nenhuma das edições do aplicativo.
 
-| Persona | Identificador / Skill | Papel no Ciclo de Vida |
+| Subagente | Identificador / Skill | Papel no Ciclo de Vida |
 |---|---|---|
-| **1. Especialista em Power Platform** | `especialista-power-platform` | Garante arquitetura limpa em Dynamics 365 & Power Platform, integridade das 8 tabelas Dataverse, empacotamento `pac canvas pack` / `pac solution pack` e conformidade visual Semantix AI. |
-| **2. Analista de Testes • Especialista Fit-Gap** | `analista-testes-fitgap` | Audita paridade matemática entre Otimista, Média e Pessimista, coeficientes de atividades, homologação integrada, cronogramas e qualidade documental das propostas `.docx`. |
-| **3. Key User** | `key-user-fitgap` | Toda vez que o usuário envia uma **planilha de estimativa (`.xlsx`)** e uma **proposta técnica (`.docx`/`.pdf`)**, extrai `100%` dos dados, normaliza códigos `RQ`, grava no Dataverse e publica na carteira do **Canvas App** para validação funcional do usuário. |
+| **1. Especialista em UI/UX** | `especialista-ui-ux` | Verifica todas as 4 versões do software (Windows Desktop, Studio Web / Model-Driven, Canvas App e Canvas App 100% Nativo), valida ergonomia, contraste e paleta Semantix AI e **solicita diretamente as modificações** ao `especialista-power-platform` e ao `especialista-csharp`. |
+| **2. Especialista em Power Platform** | `especialista-power-platform` | Garante arquitetura limpa em Dynamics 365 & Power Platform, integridade das 8 tabelas Dataverse, WebResources e empacotamento dos dois Canvas Apps (`pac canvas pack` / `pac solution pack`), implementando as evoluções solicitadas pelo `especialista-ui-ux` e pela sessão. |
+| **3. Especialista em C#** | `especialista-csharp` | Desenvolve e mantém o aplicativo Windows Desktop (`.NET 10` WinForms, `Estimator.cs`, `ScheduleGenerator.cs`, exportadores `.docx`, `SelfTests.cs`) e os Plug-ins C# server-side do Dataverse (`DynamicsFitGap.Plugins`), implementando as evoluções solicitadas pelo `especialista-ui-ux` e pela sessão. |
+| **4. Analista de Testes • Especialista Fit-Gap** | `analista-testes-fitgap` | Audita paridade matemática entre Otimista, Média e Pessimista, coeficientes de atividades, homologação integrada, cronogramas e qualidade documental das propostas `.docx`. |
+| **5. Key User** | `key-user-fitgap` | Toda vez que o usuário envia uma **planilha de estimativa (`.xlsx`)** e uma **proposta técnica (`.docx`/`.pdf`)**, extrai `100%` dos dados, normaliza códigos `RQ`, grava no Dataverse e publica na carteira dos **Canvas Apps** para validação funcional do usuário. |
 
 ---
 

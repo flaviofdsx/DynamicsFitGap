@@ -44,10 +44,12 @@ O **Dynamics FitGap Studio** estima projetos de **Microsoft Dynamics 365 e Power
 ## Subagentes de Engenharia e Operação (Fora da Interface do Aplicativo)
 
 - **Tecnologia da Fit-Gap**: sempre **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Microsoft Dataverse`, `Power Pages`, `Power BI` e `Copilot Studio`).
-- As 3 personas atuam **exclusivamente como subagentes da sessão de engenharia/operação** (`.agents/agents/` e `.agents/skills/`), nunca dentro da interface do aplicativo:
-  - **Subagente 1 — Especialista em Power Platform** (`especialista-power-platform`): arquitetura técnica, soluções Dataverse/Model-Driven/Canvas/Automate e revisão de pacotes.
-  - **Subagente 2 — Analista de Testes • Especialista Fit-Gap** (`analista-testes-fitgap`): auditoria matemática Otimista/Média/Pessimista, testes automatizados e conformidade das propostas Semantix.
-  - **Subagente 3 — Key User** (`key-user-fitgap` e `PowerPlatform/scripts/key-user-publish-project.js`): extrai planilhas (`.xlsx`) e propostas técnicas (`.docx`/`.pdf`), grava no Dataverse e publica na carteira do Canvas App.
+- Os **5 subagentes oficiais** atuam **exclusivamente na sessão de engenharia/operação** (`.agents/agents/` e `.agents/skills/`), nunca dentro da interface do aplicativo:
+  - **Subagente 1 — Especialista em UI/UX** (`especialista-ui-ux`): verifica e audita visual/ergonomicamente **todas as 4 versões do software** (Windows Desktop `.NET 10`, Studio Web / Model-Driven, Canvas App `atos_canvasapp_ed7e5` e Canvas App 100% Nativo `atos_fitgapnativo_b8f42`) e **solicita diretamente as modificações** ao `especialista-power-platform` e ao `especialista-csharp`.
+  - **Subagente 2 — Especialista em Power Platform** (`especialista-power-platform`): arquitetura e implementação em Dynamics 365 & Power Platform (Dataverse, Model-Driven, WebResources e ambos os Canvas Apps), atendendo às solicitações do `especialista-ui-ux` e da sessão.
+  - **Subagente 3 — Especialista em C#** (`especialista-csharp`): arquitetura e implementação em C# / `.NET 10` do aplicativo Windows Desktop (`MainForm.cs`, `Estimator.cs`, `ScheduleGenerator.cs`, exportadores `.docx`, `SelfTests.cs`) e dos Plug-ins C# server-side do Dataverse (`DynamicsFitGap.Plugins`), atendendo às solicitações do `especialista-ui-ux` e da sessão.
+  - **Subagente 4 — Analista de Testes • Especialista Fit-Gap** (`analista-testes-fitgap`): auditoria matemática Otimista/Média/Pessimista, testes automatizados e conformidade das propostas Semantix.
+  - **Subagente 5 — Key User** (`key-user-fitgap` e `PowerPlatform/scripts/key-user-publish-project.js`): extrai planilhas (`.xlsx`) e propostas técnicas (`.docx`/`.pdf`), grava no Dataverse e publica na carteira dos Canvas Apps.
 
 ---
 

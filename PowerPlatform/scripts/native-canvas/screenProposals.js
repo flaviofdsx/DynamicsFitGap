@@ -92,22 +92,22 @@ Set(varStatus, "Textos executivos e condições comerciais da proposta salvos no
     },
     {
         Metric: "Cenário Otimista",
-        Detail: Text(Coalesce(varOptRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+        Detail: Text(Coalesce(varOptRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"),
         Highlight: false
     },
     {
         Metric: "Cenário Médio",
-        Detail: Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+        Detail: Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"),
         Highlight: true
     },
     {
         Metric: "Cenário Pessimista",
-        Detail: Text(Coalesce(varPessRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+        Detail: Text(Coalesce(varPessRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"),
         Highlight: false
     },
     {
         Metric: "Custo Ajustado (Média)",
-        Detail: "R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "[$-pt-BR]#,##0.00"),
+        Detail: "R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR"),
         Highlight: false
     },
     {
@@ -134,12 +134,13 @@ Set(varStatus, "Textos executivos e condições comerciais da proposta salvos no
     ].join("\n\n");
 
     const bodyYaml = `    s05_cntToolbar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =88
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -234,12 +235,13 @@ ${yamlProp("OnSelect", saveProposalFx, 12)}
             Y: =48
 
     s05_cntCommercialCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =542
-        LayoutMode: =LayoutMode.Manual
         Width: =358
         X: =994
         Y: =214
@@ -300,12 +302,13 @@ ${yamlProp("Items", commercialSummaryItemsFx, 12)}
                 Y: =25
 
     s05_cntSecObjEsc As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =542
-        LayoutMode: =LayoutMode.Manual
         Visible: =varProposalTab = "OBJ_ESC"
         Width: =748
         X: =234
@@ -336,12 +339,13 @@ ${renderMultilineEditor("s05_txtObjective", "varObjective", "Descreva o objetivo
 ${renderMultilineEditor("s05_txtScope", "varScope", "Detalhe os módulos Dynamics 365, entidades Dataverse, fluxos Power Automate e apps contemplados...", 14, 294, 720, 234)}
 
     s05_cntSecForaPrem As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =542
-        LayoutMode: =LayoutMode.Manual
         Visible: =varProposalTab = "FORA_PREM"
         Width: =748
         X: =234
@@ -372,12 +376,13 @@ ${renderMultilineEditor("s05_txtOutOfScope", "varOutOfScope", "Liste integraçõ
 ${renderMultilineEditor("s05_txtAssumptions", "varAssumptions", "Registre as premissas de ambientes, acessos, licenciamento Power Platform e disponibilidade do cliente...", 14, 294, 720, 234)}
 
     s05_cntSecRespEnt As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =542
-        LayoutMode: =LayoutMode.Manual
         Visible: =varProposalTab = "RESP_ENT_RIS_PAG"
         Width: =748
         X: =234

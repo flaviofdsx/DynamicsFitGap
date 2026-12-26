@@ -10,10 +10,10 @@
     "Name": "Item de Cronogramas",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_EstimativadeAtividade": "Estimativa de Atividade",
       "atos_datadeinicio": "Data de Início",
       "atos_datadetermino": "Data de Término",
       "atos_esforcohoras": "Esforço (Horas)",
-      "atos_estimativadeatividade": "Estimativa de Atividade",
       "atos_grupodeparalelismo": "Grupo de Paralelismo",
       "atos_identificadordalinha": "Identificador da Linha",
       "atos_itemdecronogramaid": "Item de Cronograma",
@@ -33,7 +33,8 @@
       "statecode": "Status",
       "statuscode": "Razão do Status",
       "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
-      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
     },
     "PreferredName": "Item de Cronogramas",
     "Type": "NativeCDSDataSourceInfo"

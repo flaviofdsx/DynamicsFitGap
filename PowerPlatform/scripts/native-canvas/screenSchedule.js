@@ -27,12 +27,13 @@ function stripSemi(fx) {
 
 function renderKpiCard(prefix, x, titleText, valueFx, subFx, accentRgba) {
     return `    ${prefix}_cnt As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =64
-        LayoutMode: =LayoutMode.Manual
         Width: =364
         X: =${x}
         Y: =188
@@ -89,7 +90,7 @@ function buildScrSchedule() {
             )
         }
     ),
-    "Items"
+    Items
 )`;
 
     const profileFilterItemsFx = `Ungroup(
@@ -104,7 +105,7 @@ function buildScrSchedule() {
             )
         }
     ),
-    "Items"
+    Items
 )`;
 
     const recalcScheduleFx = `If(
@@ -197,12 +198,13 @@ function buildScrSchedule() {
     ].join("\n\n");
 
     const bodyYaml = `    s06_cntToolbar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =64
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -302,12 +304,13 @@ ${yamlProp("OnSelect", recalcScheduleFx, 12)}
 ${kpiRowYaml}
 
     s06_cntGanttCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =498
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =258
@@ -470,12 +473,13 @@ ${yamlProp("Items", ganttItemsFx, 12)}
                 Y: =6
 
             s06_cntGanttTrack As groupContainer.manualLayoutContainer:
+                LayoutDirection: =LayoutDirection.Horizontal
+                LayoutMode: =LayoutMode.Manual
                 BorderColor: =RGBA(225, 216, 245, 1)
                 BorderStyle: =BorderStyle.Solid
                 BorderThickness: =1
                 Fill: =RGBA(246, 242, 255, 1)
                 Height: =26
-                LayoutMode: =LayoutMode.Manual
                 Width: =520
                 X: =586
                 Y: =11

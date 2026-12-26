@@ -10,6 +10,7 @@
     "Name": "FitGap Items",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_Requisito": "Requisito",
       "atos_categoria": "Categoria",
       "atos_complexidade": "Complexidade",
       "atos_descricao": "Descrição",
@@ -18,7 +19,6 @@
       "atos_horasotimistasmedidas": "Horas otimistas medidas",
       "atos_horaspessimistasmedidas": "Horas pessimistas medidas",
       "atos_plataformaourecurso": "Plataforma ou recurso",
-      "atos_requisito": "Requisito",
       "createdby": "Criada Por",
       "createdon": "Data de Criação",
       "createdonbehalfby": "Criado por (Delegado)",
@@ -33,7 +33,8 @@
       "statecode": "Status",
       "statuscode": "Razão do Status",
       "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
-      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
     },
     "PreferredName": "FitGap Items",
     "Type": "NativeCDSDataSourceInfo"

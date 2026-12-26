@@ -20,9 +20,10 @@ ScrSettings As screen:
         Reset(s04_txtHolidayName)
 
     s04_cntSidebar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
         Height: =768
-        LayoutMode: =LayoutMode.Manual
         Width: =220
         X: =0
         Y: =0
@@ -266,9 +267,10 @@ ScrSettings As screen:
             Y: =724
 
     s04_cntTopbar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(37, 8, 74, 1)
         Height: =48
-        LayoutMode: =LayoutMode.Manual
         Width: =1146
         X: =220
         Y: =0
@@ -1164,7 +1166,7 @@ ScrSettings As screen:
                                                     )
                                                 }
                                             ),
-                                            "Items"
+                                            Items
                                         )
                                     ),
                                     Clear(colProjItemsRaw)
@@ -1201,7 +1203,7 @@ ScrSettings As screen:
                                                     )
                                                 }
                                             ),
-                                            "Items"
+                                            Items
                                         )
                                     ),
                                     Clear(colProjEstimates)
@@ -1235,81 +1237,85 @@ ScrSettings As screen:
                                     CountRows(colProjEstimates) > 0,
                                     ClearCollect(
                                         colProjSchedule,
-                                        SortByColumns(
-                                            ForAll(
-                                                Filter(
+                                        Sort(
+                                            Sort(
+                                                Sort(
                                                     ForAll(
-                                                        Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
-                                                        {
-                                                            ScheduleId: Text(_sc.'Item de Cronograma'),
-                                                            SchedEstimateId: If(
-                                                                !IsBlank(_sc.'Estimativa de Atividade'),
-                                                                _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
-                                                                If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())
+                                                        Filter(
+                                                            ForAll(
+                                                                Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
+                                                                {
+                                                                    ScheduleId: Text(_sc.'Item de Cronograma'),
+                                                                    SchedEstimateId: If(
+                                                                        !IsBlank(_sc.'Estimativa de Atividade'),
+                                                                        _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
+                                                                        If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())
+                                                                    ),
+                                                                    LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
+                                                                    Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
+                                                                    HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
+                                                                    HasHours: !IsBlank(_sc.'Esforço (Horas)'),
+                                                                    ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
+                                                                    StartDateRaw: If(
+                                                                        !IsBlank(_sc.'Data de Início'),
+                                                                        Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
+                                                                        If(false, Today(), Blank())
+                                                                    ),
+                                                                    EndDateRaw: If(
+                                                                        !IsBlank(_sc.'Data de Término'),
+                                                                        Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
+                                                                        If(false, Today(), Blank())
+                                                                    )
+                                                                }
                                                             ),
-                                                            LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
-                                                            Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
-                                                            HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
-                                                            HasHours: !IsBlank(_sc.'Esforço (Horas)'),
-                                                            ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
-                                                            StartDateRaw: If(
-                                                                !IsBlank(_sc.'Data de Início'),
-                                                                Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
-                                                                If(false, Today(), Blank())
-                                                            ),
-                                                            EndDateRaw: If(
-                                                                !IsBlank(_sc.'Data de Término'),
-                                                                Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
-                                                                If(false, Today(), Blank())
+                                                            !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
+                                                        ) As _sr,
+                                                        With(
+                                                            {
+                                                                _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
+                                                            },
+                                                            With(
+                                                                {
+                                                                    _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
+                                                                    _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
+                                                                    _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
+                                                                },
+                                                                {
+                                                                    ScheduleId: _sr.ScheduleId,
+                                                                    LineIdentifier: _sr.LineIdentifier,
+                                                                    ReqCode: Coalesce(
+                                                                        If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
+                                                                        If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
+                                                                        "RQ-01"
+                                                                    ),
+                                                                    ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
+                                                                    ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
+                                                                    ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
+                                                                    ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
+                                                                    ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
+                                                                    Hours: If(
+                                                                        _sr.HasHours,
+                                                                        _sr.HoursVal,
+                                                                        !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
+                                                                        _estMatch.AdjustedHoursVal,
+                                                                        !IsBlank(_estMatch),
+                                                                        _estMatch.'Esforço provável (h)',
+                                                                        0
+                                                                    ),
+                                                                    ParallelGroup: _sr.ParallelGroup,
+                                                                    StartDate: _sDate,
+                                                                    EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                                                }
                                                             )
-                                                        }
+                                                        )
                                                     ),
-                                                    !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
-                                                ) As _sr,
-                                                With(
-                                                    {
-                                                        _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
-                                                    },
-                                                    With(
-                                                        {
-                                                            _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
-                                                            _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
-                                                            _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
-                                                        },
-                                                        {
-                                                            ScheduleId: _sr.ScheduleId,
-                                                            LineIdentifier: _sr.LineIdentifier,
-                                                            ReqCode: Coalesce(
-                                                                If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
-                                                                If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
-                                                                "RQ-01"
-                                                            ),
-                                                            ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
-                                                            ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
-                                                            ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
-                                                            ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
-                                                            ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
-                                                            Hours: If(
-                                                                _sr.HasHours,
-                                                                _sr.HoursVal,
-                                                                !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
-                                                                _estMatch.AdjustedHoursVal,
-                                                                !IsBlank(_estMatch),
-                                                                _estMatch.'Esforço provável (h)',
-                                                                0
-                                                            ),
-                                                            ParallelGroup: _sr.ParallelGroup,
-                                                            StartDate: _sDate,
-                                                            EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
-                                                        }
-                                                    )
-                                                )
+                                                    ActivityOrder,
+                                                    SortOrder.Ascending
+                                                ),
+                                                ReqOrder,
+                                                SortOrder.Ascending
                                             ),
-                                            "StartDate",
-                                            SortOrder.Ascending,
-                                            "ReqOrder",
-                                            SortOrder.Ascending,
-                                            "ActivityOrder",
+                                            StartDate,
                                             SortOrder.Ascending
                                         )
                                     ),
@@ -2444,7 +2450,7 @@ ScrSettings As screen:
                                         )
                                     }
                                 ),
-                                "Items"
+                                Items
                             )
                         ),
                         Clear(colProjEstimates)
@@ -3906,7 +3912,7 @@ ScrSettings As screen:
                                                     )
                                                 }
                                             ),
-                                            "Items"
+                                            Items
                                         )
                                     ),
                                     Clear(colProjItemsRaw)
@@ -3943,7 +3949,7 @@ ScrSettings As screen:
                                                     )
                                                 }
                                             ),
-                                            "Items"
+                                            Items
                                         )
                                     ),
                                     Clear(colProjEstimates)
@@ -3977,81 +3983,85 @@ ScrSettings As screen:
                                     CountRows(colProjEstimates) > 0,
                                     ClearCollect(
                                         colProjSchedule,
-                                        SortByColumns(
-                                            ForAll(
-                                                Filter(
+                                        Sort(
+                                            Sort(
+                                                Sort(
                                                     ForAll(
-                                                        Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
-                                                        {
-                                                            ScheduleId: Text(_sc.'Item de Cronograma'),
-                                                            SchedEstimateId: If(
-                                                                !IsBlank(_sc.'Estimativa de Atividade'),
-                                                                _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
-                                                                If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())
+                                                        Filter(
+                                                            ForAll(
+                                                                Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
+                                                                {
+                                                                    ScheduleId: Text(_sc.'Item de Cronograma'),
+                                                                    SchedEstimateId: If(
+                                                                        !IsBlank(_sc.'Estimativa de Atividade'),
+                                                                        _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
+                                                                        If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())
+                                                                    ),
+                                                                    LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
+                                                                    Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
+                                                                    HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
+                                                                    HasHours: !IsBlank(_sc.'Esforço (Horas)'),
+                                                                    ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
+                                                                    StartDateRaw: If(
+                                                                        !IsBlank(_sc.'Data de Início'),
+                                                                        Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
+                                                                        If(false, Today(), Blank())
+                                                                    ),
+                                                                    EndDateRaw: If(
+                                                                        !IsBlank(_sc.'Data de Término'),
+                                                                        Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
+                                                                        If(false, Today(), Blank())
+                                                                    )
+                                                                }
                                                             ),
-                                                            LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
-                                                            Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
-                                                            HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
-                                                            HasHours: !IsBlank(_sc.'Esforço (Horas)'),
-                                                            ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
-                                                            StartDateRaw: If(
-                                                                !IsBlank(_sc.'Data de Início'),
-                                                                Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
-                                                                If(false, Today(), Blank())
-                                                            ),
-                                                            EndDateRaw: If(
-                                                                !IsBlank(_sc.'Data de Término'),
-                                                                Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
-                                                                If(false, Today(), Blank())
+                                                            !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
+                                                        ) As _sr,
+                                                        With(
+                                                            {
+                                                                _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
+                                                            },
+                                                            With(
+                                                                {
+                                                                    _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
+                                                                    _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
+                                                                    _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
+                                                                },
+                                                                {
+                                                                    ScheduleId: _sr.ScheduleId,
+                                                                    LineIdentifier: _sr.LineIdentifier,
+                                                                    ReqCode: Coalesce(
+                                                                        If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
+                                                                        If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
+                                                                        "RQ-01"
+                                                                    ),
+                                                                    ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
+                                                                    ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
+                                                                    ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
+                                                                    ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
+                                                                    ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
+                                                                    Hours: If(
+                                                                        _sr.HasHours,
+                                                                        _sr.HoursVal,
+                                                                        !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
+                                                                        _estMatch.AdjustedHoursVal,
+                                                                        !IsBlank(_estMatch),
+                                                                        _estMatch.'Esforço provável (h)',
+                                                                        0
+                                                                    ),
+                                                                    ParallelGroup: _sr.ParallelGroup,
+                                                                    StartDate: _sDate,
+                                                                    EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                                                }
                                                             )
-                                                        }
+                                                        )
                                                     ),
-                                                    !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
-                                                ) As _sr,
-                                                With(
-                                                    {
-                                                        _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
-                                                    },
-                                                    With(
-                                                        {
-                                                            _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
-                                                            _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
-                                                            _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
-                                                        },
-                                                        {
-                                                            ScheduleId: _sr.ScheduleId,
-                                                            LineIdentifier: _sr.LineIdentifier,
-                                                            ReqCode: Coalesce(
-                                                                If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
-                                                                If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
-                                                                "RQ-01"
-                                                            ),
-                                                            ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
-                                                            ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
-                                                            ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
-                                                            ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
-                                                            ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
-                                                            Hours: If(
-                                                                _sr.HasHours,
-                                                                _sr.HoursVal,
-                                                                !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
-                                                                _estMatch.AdjustedHoursVal,
-                                                                !IsBlank(_estMatch),
-                                                                _estMatch.'Esforço provável (h)',
-                                                                0
-                                                            ),
-                                                            ParallelGroup: _sr.ParallelGroup,
-                                                            StartDate: _sDate,
-                                                            EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
-                                                        }
-                                                    )
-                                                )
+                                                    ActivityOrder,
+                                                    SortOrder.Ascending
+                                                ),
+                                                ReqOrder,
+                                                SortOrder.Ascending
                                             ),
-                                            "StartDate",
-                                            SortOrder.Ascending,
-                                            "ReqOrder",
-                                            SortOrder.Ascending,
-                                            "ActivityOrder",
+                                            StartDate,
                                             SortOrder.Ascending
                                         )
                                     ),
@@ -4562,12 +4572,13 @@ ScrSettings As screen:
             Y: =8
 
     s04_cntHeaderCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =58
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =54
@@ -4675,12 +4686,13 @@ ScrSettings As screen:
             Y: =22
 
     s04_cntSubtabs As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =44
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -4766,21 +4778,23 @@ ScrSettings As screen:
             Y: =6
 
     s04_cntFinTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "FIN"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntFinTopCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =68
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -7013,7 +7027,7 @@ ScrSettings As screen:
                                             )
                                         }
                                     ),
-                                    "Items"
+                                    Items
                                 )
                             ),
                             Clear(colProjEstimates)
@@ -7569,12 +7583,13 @@ ScrSettings As screen:
                 Y: =22
 
         s04_cntActCoeffsCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =510
-            LayoutMode: =LayoutMode.Manual
             Width: =618
             X: =0
             Y: =76
@@ -8080,12 +8095,13 @@ ScrSettings As screen:
                     Y: =10
 
         s04_cntTaxesCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =510
-            LayoutMode: =LayoutMode.Manual
             Width: =488
             X: =630
             Y: =76
@@ -9370,21 +9386,23 @@ ScrSettings As screen:
                     Y: =14
 
     s04_cntProfTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "PROF"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntProfBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =104
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -9572,7 +9590,7 @@ ScrSettings As screen:
                                             )
                                         }
                                     ),
-                                    "Items"
+                                    Items
                                 )
                             ),
                             Clear(colProjEstimates)
@@ -10583,7 +10601,7 @@ ScrSettings As screen:
                                             )
                                         }
                                     ),
-                                    "Items"
+                                    Items
                                 )
                             ),
                             Clear(colProjEstimates)
@@ -11363,7 +11381,7 @@ ScrSettings As screen:
                                                 )
                                             }
                                         ),
-                                        "Items"
+                                        Items
                                     )
                                 ),
                                 Clear(colProjEstimates)
@@ -12374,7 +12392,7 @@ ScrSettings As screen:
                                                 )
                                             }
                                         ),
-                                        "Items"
+                                        Items
                                     )
                                 ),
                                 Clear(colProjEstimates)
@@ -12931,12 +12949,13 @@ ScrSettings As screen:
                 Y: =56
 
         s04_cntProfilesList As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =474
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =112
@@ -13241,7 +13260,7 @@ ScrSettings As screen:
                                                     )
                                                 }
                                             ),
-                                            "Items"
+                                            Items
                                         )
                                     ),
                                     Clear(colProjEstimates)
@@ -14252,7 +14271,7 @@ ScrSettings As screen:
                                                     )
                                                 }
                                             ),
-                                            "Items"
+                                            Items
                                         )
                                     ),
                                     Clear(colProjEstimates)
@@ -14809,21 +14828,23 @@ ScrSettings As screen:
                     Y: =9
 
     s04_cntCompTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "COMP"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntCompBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =60
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -14851,7 +14872,7 @@ ScrSettings As screen:
                             { Items: Table({ Value: "Todas as categorias" }) },
                             { Items: colCategories }
                         ),
-                        "Items"
+                        Items
                     )
                 OnChange: =Set(varCompCatFilter, Self.Selected.Value)
                 Size: =9
@@ -15356,12 +15377,13 @@ ScrSettings As screen:
                 Y: =14
 
         s04_cntRatesCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =518
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =68
@@ -16032,21 +16054,23 @@ ScrSettings As screen:
                     Y: =8
 
     s04_cntHolTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "HOL"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntHolBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =66
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -16227,12 +16251,13 @@ ScrSettings As screen:
                 Y: =22
 
         s04_cntHolCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =512
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =74

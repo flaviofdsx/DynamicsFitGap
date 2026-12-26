@@ -10,6 +10,7 @@
     "Name": "Requisitos",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_Projeto": "Projeto",
       "atos_codigorq": "Código RQ",
       "atos_descricao": "Descrição",
       "atos_estimativadeatividade_Requisito_atos_requisito": "Estimativas de Atividade",
@@ -17,7 +18,6 @@
       "atos_ordem": "Ordem",
       "atos_prioridade": "Prioridade",
       "atos_processo": "Processo",
-      "atos_projeto": "Projeto",
       "atos_requisitoid": "Requisito",
       "atos_tipofitgap": "Tipo Fit-Gap",
       "atos_titulo": "Título",
@@ -35,7 +35,8 @@
       "statecode": "Status",
       "statuscode": "Razão do Status",
       "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
-      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
     },
     "PreferredName": "Requisitos",
     "Type": "NativeCDSDataSourceInfo"

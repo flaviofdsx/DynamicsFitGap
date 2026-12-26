@@ -38,10 +38,10 @@ function buildScrTeam() {
             )
         }
     ),
-    "Items"
+    Items
 )`;
 
-    const kpiSummaryFx = `"Atividades estimadas: " & CountRows(colProjEstimates) & " • Horas Médias: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • Preço Médio: R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
+    const kpiSummaryFx = `"Atividades estimadas: " & CountRows(colProjEstimates) & " • Horas Médias: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • Preço Médio: R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
 
     const galleryItemsFx = `Sort(
     Sort(
@@ -133,7 +133,7 @@ function buildScrTeam() {
                 Coalesce(ThisItem.'Esforço provável (h)', 0)
             )
         },
-        "R$ " & Text(_effHrs * _selRate, "[$-pt-BR]#,##0.00")
+        "R$ " & Text(_effHrs * _selRate, "#,##0.00", "pt-BR")
     )
 )`;
 
@@ -170,12 +170,13 @@ function buildScrTeam() {
 )`;
 
     const bodyYaml = `    s03_cntToolbar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =64
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -235,12 +236,13 @@ ${yamlProp("OnSelect", stripSemi(fxSyncAllEstimatesToDataverse()), 12)}
             Y: =16
 
     s03_cntEstimatesCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =566
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =190

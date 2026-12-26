@@ -26,7 +26,8 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-26T01:00:00Z";
+const MIN_APP_VERSION = "2026-12-26T15:00:00Z";
+const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
     {
@@ -775,14 +776,24 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
         if (isPrimaryId) primaryIdAttribute = logicalAttr;
         if (isPrimaryName) primaryNameAttribute = logicalAttr;
 
-        // OwnerId maps as "_ownerid_value": "Proprietário" in NativeCDSDataSourceInfoNameMapping
+        // OwnerId maps as "_ownerid_value": "Proprietário" in NativeCDSDataSourceInfoNameMapping;
+        // Lookup columns map by exact case-sensitive ReferencingEntityNavigationPropertyName (e.g. atos_Projeto, atos_Requisito)
         if (logicalAttr === "ownerid" && isUserOwned) {
             rawNameMapping["_ownerid_value"] = displayLabel || "Proprietário";
+        } else if (xmlType === "lookup") {
+            const navRel = manyToOneRels.find((r) => r.referencingAttribute === logicalAttr);
+            const mappingKey =
+                navRel && navRel.referencingNavigationPropertyName
+                    ? navRel.referencingNavigationPropertyName
+                    : physicalName || logicalAttr;
+            rawNameMapping[mappingKey] = displayLabel;
         } else {
             rawNameMapping[logicalAttr] = displayLabel;
         }
 
         const isCustomAttribute = getXmlTag(attrWithoutOptionSet, "IsCustomField") === "1";
+        const isLogicalAttr = getXmlTag(attrWithoutOptionSet, "IsLogical") === "1";
+        const isLookupOrOwner = xmlType === "lookup" || xmlType === "owner";
         const isValidForCreate = getXmlTag(attrWithoutOptionSet, "ValidForCreateApi") !== "0";
         const isValidForRead = getXmlTag(attrWithoutOptionSet, "ValidForReadApi") !== "0";
         const isValidForUpdate = getXmlTag(attrWithoutOptionSet, "ValidForUpdateApi") !== "0";
@@ -823,8 +834,8 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
             CanBeSecuredForCreate: isCustomAttribute,
             CanBeSecuredForUpdate: isCustomAttribute,
             IsSecured: isSecured,
-            IsRetrievable: isValidForRead,
-            IsFilterable: isValidForRead && xmlType !== "ntext",
+            IsRetrievable: isValidForRead && !isLookupOrOwner && !isLogicalAttr,
+            IsFilterable: isValidForRead && xmlType !== "ntext" && !isLogicalAttr,
             IsSearchable: isSearchable || isPrimaryName || (isValidForRead && xmlType === "nvarchar"),
             IsManaged: false,
             LinkedAttributeId: null,
@@ -834,7 +845,7 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
             IsValidForGrid: isValidForGrid,
             SchemaName: schemaName,
             ExternalName: null,
-            IsLogical: false,
+            IsLogical: isLogicalAttr,
             IsDataSourceSecret: false,
             InheritsFrom: null,
             CreatedOn: "1900-01-01T00:00:00Z",
@@ -856,7 +867,7 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
                 ManagedPropertyLogicalName: "canmodifyglobalfiltersettings"
             },
             IsSortableEnabled: {
-                Value: isValidForRead && xmlType !== "ntext",
+                Value: isValidForRead && xmlType !== "ntext" && !isLookupOrOwner && !isLogicalAttr,
                 CanBeChanged: true,
                 ManagedPropertyLogicalName: "canmodifyissortablesettings"
             },
@@ -1119,6 +1130,10 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
         attributesMetadata.push(typedAttr);
     }
 
+    if (!Object.prototype.hasOwnProperty.call(rawNameMapping, "versionnumber")) {
+        rawNameMapping.versionnumber = "Número da Versão";
+    }
+
     const entityNameOptionSets = [];
     if (isUserOwned) {
         const ownerIdTypeMetaId = deterministicGuid(`${spec.logicalName}:attr:owneridtype`);
@@ -1253,9 +1268,9 @@ function buildMetaXml(databaseReferencesJson, cdsDependenciesJson) {
         "  <Name>atos_fitgapnativo_b8f42</Name>",
         `  <AppVersion>${MIN_APP_VERSION}</AppVersion>`,
         "  <Status>Ready</Status>",
-        "  <CreatedByClientVersion>3.26112.12.0</CreatedByClientVersion>",
-        "  <MinClientVersion>3.26112.12.0</MinClientVersion>",
-        "  <Tags>{\"primaryDeviceWidth\":\"1366\",\"primaryDeviceHeight\":\"768\",\"supportsPortrait\":\"true\",\"supportsLandscape\":\"true\",\"primaryFormFactor\":\"Tablet\",\"showStatusBar\":\"false\",\"publisherVersion\":\"3.26112.12\",\"minimumRequiredApiVersion\":\"2.2.0\",\"hasComponent\":\"false\",\"hasUnlockedComponent\":\"false\",\"isUnifiedRootApp\":\"false\",\"m365CopilotSettingValue\":\"0\",\"coauthoringEnabled\":\"true\",\"multipleWritersEnabled\":\"true\",\"acceptedCoauthoringTerms\":\"true\"}</Tags>",
+        `  <CreatedByClientVersion>${STUDIO_CLIENT_VERSION}</CreatedByClientVersion>`,
+        `  <MinClientVersion>${STUDIO_CLIENT_VERSION}</MinClientVersion>`,
+        "  <Tags>{\"primaryDeviceWidth\":\"1366\",\"primaryDeviceHeight\":\"768\",\"supportsPortrait\":\"true\",\"supportsLandscape\":\"true\",\"primaryFormFactor\":\"Tablet\",\"showStatusBar\":\"false\",\"publisherVersion\":\"3.26121.9\",\"minimumRequiredApiVersion\":\"2.2.0\",\"hasComponent\":\"false\",\"hasUnlockedComponent\":\"false\",\"isUnifiedRootApp\":\"false\",\"m365CopilotSettingValue\":\"0\",\"coauthoringEnabled\":\"true\",\"multipleWritersEnabled\":\"true\",\"acceptedCoauthoringTerms\":\"true\"}</Tags>",
         "  <IsCdsUpgraded>0</IsCdsUpgraded>",
         "  <GalleryItemId xsi:nil=\"true\"></GalleryItemId>",
         "  <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>",
@@ -1609,7 +1624,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/26/2026 01:00:00",
+        HeaderLastSavedDateTimeUTC: "12/26/2026 15:00:00",
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,
@@ -1693,6 +1708,18 @@ function generateNativeDataSources(options = {}) {
                 updatedMetaXml = updatedMetaXml.replace(
                     /<AppVersion>[\s\S]*?<\/AppVersion>/,
                     `<AppVersion>${nextAppVersion}</AppVersion>`
+                );
+            }
+            if (/<CreatedByClientVersion>[\s\S]*?<\/CreatedByClientVersion>/.test(updatedMetaXml)) {
+                updatedMetaXml = updatedMetaXml.replace(
+                    /<CreatedByClientVersion>[\s\S]*?<\/CreatedByClientVersion>/,
+                    `<CreatedByClientVersion>${STUDIO_CLIENT_VERSION}</CreatedByClientVersion>`
+                );
+            }
+            if (/<MinClientVersion>[\s\S]*?<\/MinClientVersion>/.test(updatedMetaXml)) {
+                updatedMetaXml = updatedMetaXml.replace(
+                    /<MinClientVersion>[\s\S]*?<\/MinClientVersion>/,
+                    `<MinClientVersion>${STUDIO_CLIENT_VERSION}</MinClientVersion>`
                 );
             }
             if (updatedMetaXml !== existingMetaXml) {

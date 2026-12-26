@@ -83,9 +83,10 @@ function renderShell(screenPrefix, activeTabIndex, options = {}) {
 ${yamlProp("OnVisible", onVisibleFx, 4)}
 
     ${screenPrefix}_cntSidebar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
         Height: =768
-        LayoutMode: =LayoutMode.Manual
         Width: =220
         X: =0
         Y: =0
@@ -141,9 +142,10 @@ ${navButtonsYaml}
             Y: =724
 
     ${screenPrefix}_cntTopbar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(37, 8, 74, 1)
         Height: =48
-        LayoutMode: =LayoutMode.Manual
         Width: =1146
         X: =220
         Y: =0
@@ -257,12 +259,13 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse(screenPrefix, options.extraRese
             Y: =8
 
     ${screenPrefix}_cntHeaderCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =58
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =54
@@ -375,14 +378,15 @@ ${bodyYaml ? "\n" + bodyYaml : ""}
 function renderShellPlaceholderScreen(tabIndex) {
     const def = SCREEN_DEFINITIONS[tabIndex];
     const p = def.prefix;
-    const priceFormula = `"Orçamento ativo: " & Coalesce(varProjName, "-") & " • Horas Médias: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • Preço Estimado: R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
+    const priceFormula = `"Orçamento ativo: " & Coalesce(varProjName, "-") & " • Horas Médias: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • Preço Estimado: R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
     const bodyYaml = `    ${p}_cntModuleShellCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =630
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =122

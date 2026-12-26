@@ -246,7 +246,7 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
         { Items: Table({ Value: "Todas as categorias" }) },
         { Items: colCategories }
     ),
-    "Items"
+    Items
 )`;
 
     const seedDefaultRatesFx = `ForAll(
@@ -368,12 +368,13 @@ Set(varStatus, "Feriado removido da tabela Feriados no Dataverse.")`;
     ].join("\n\n");
 
     const bodyYaml = `    s04_cntSubtabs As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =44
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -381,21 +382,23 @@ Set(varStatus, "Feriado removido da tabela Feriados no Dataverse.")`;
 ${subtabsBar}
 
     s04_cntFinTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "FIN"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntFinTopCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =68
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -516,12 +519,13 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                 Y: =22
 
         s04_cntActCoeffsCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =510
-            LayoutMode: =LayoutMode.Manual
             Width: =618
             X: =0
             Y: =76
@@ -640,12 +644,13 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                     Y: =10
 
         s04_cntTaxesCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =510
-            LayoutMode: =LayoutMode.Manual
             Width: =488
             X: =630
             Y: =76
@@ -782,21 +787,23 @@ ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
                     Y: =14
 
     s04_cntProfTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "PROF"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntProfBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =104
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -907,12 +914,13 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                 Y: =56
 
         s04_cntProfilesList As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =474
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =112
@@ -1070,21 +1078,23 @@ ${yamlProp("OnSelect", saveProfileRowFx, 20)}
                     Y: =9
 
     s04_cntCompTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "COMP"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntCompBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =60
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -1133,12 +1143,13 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                 Y: =14
 
         s04_cntRatesCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =518
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =68
@@ -1325,21 +1336,23 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
                     Y: =8
 
     s04_cntHolTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
         Height: =588
-        LayoutMode: =LayoutMode.Manual
         Visible: =varSettingsTab = "HOL"
         Width: =1118
         X: =234
         Y: =168
 
         s04_cntHolBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =66
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =0
@@ -1427,12 +1440,13 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                 Y: =22
 
         s04_cntHolCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(225, 216, 245, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
             Height: =512
-            LayoutMode: =LayoutMode.Manual
             Width: =1118
             X: =0
             Y: =74

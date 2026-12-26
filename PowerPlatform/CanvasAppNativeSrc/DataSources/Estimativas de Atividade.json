@@ -10,6 +10,8 @@
     "Name": "Estimativas de Atividade",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_PerfilProfissional": "Perfil Profissional",
+      "atos_Requisito": "Requisito",
       "atos_codigorq": "Código RQ",
       "atos_esforcootimistah": "Esforço otimista (h)",
       "atos_esforcopessimistah": "Esforço pessimista (h)",
@@ -20,8 +22,6 @@
       "atos_itemdecronograma_EstimativadeAtividade_atos_estimativadeatividade": "Item de Cronogramas",
       "atos_nomedaatividade": "Nome da atividade",
       "atos_ordem": "Ordem",
-      "atos_perfilprofissional": "Perfil Profissional",
-      "atos_requisito": "Requisito",
       "atos_tipodeatividade": "Tipo de atividade",
       "createdby": "Criada Por",
       "createdon": "Data de Criação",
@@ -37,7 +37,8 @@
       "statecode": "Status",
       "statuscode": "Razão do Status",
       "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
-      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
     },
     "PreferredName": "Estimativas de Atividade",
     "Type": "NativeCDSDataSourceInfo"

@@ -141,7 +141,7 @@ Set(varStatus, "Lista de orçamentos atualizada diretamente da tabela Projetos."
     Text(Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2)) & "% / " & Text(Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2)) & "%"
 )`;
 
-    const rowPriceFormula = `"R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
+    const rowPriceFormula = `"R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR")`;
 
     const openProjectFx = `${stripSemi(fxLoadProjectAndRecalc("ThisItem.ProjectId"))};
 Set(varStatus, "Orçamento carregado: " & ThisItem.Name);
@@ -191,7 +191,7 @@ Set(varStatus, "Filtros da carteira limpos.")`;
     {
         _fltPort: ${indentLines(galleryItemsFx, 8).trim()}
     },
-    "Exibindo " & CountRows(_fltPort) & " de " & CountRows(colPortfolioLive) & " • Total filtrado: " & Text(Coalesce(Sum(_fltPort, AverageHours), 0), "0.0") & " h • R$ " & Text(Coalesce(Sum(_fltPort, EstimatedPrice), 0), "[$-pt-BR]#,##0.00")
+    "Exibindo " & CountRows(_fltPort) & " de " & CountRows(colPortfolioLive) & " • Total filtrado: " & Text(Coalesce(Sum(_fltPort, AverageHours), 0), "0.0") & " h • R$ " & Text(Coalesce(Sum(_fltPort, EstimatedPrice), 0), "#,##0.00", "pt-BR")
 )`;
 
     const bodyYaml = `    s00_btnSyncEngine As button:
@@ -204,12 +204,13 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse("s00"), 8)}
         Y: =2
 
     s00_cntFilterCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =112
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -437,12 +438,13 @@ ${yamlProp("OnSelect", refreshListFx, 12)}
             Y: =76
 
     s00_cntGridCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =518
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =238
@@ -754,16 +756,16 @@ ${yamlProp("OnSelect", onSelectFx, 12)}
 }
 
 function buildScrOverview() {
-    const optPriceFx = `"R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
-    const optCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varOptAdjustedCost, 0), "[$-pt-BR]#,##0.00")`;
-    const avgPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
-    const avgCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "[$-pt-BR]#,##0.00")`;
-    const pessPriceFx = `"R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "[$-pt-BR]#,##0.00")`;
-    const pessCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varPessAdjustedCost, 0), "[$-pt-BR]#,##0.00")`;
+    const optPriceFx = `"R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
+    const optCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varOptAdjustedCost, 0), "#,##0.00", "pt-BR")`;
+    const avgPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
+    const avgCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR")`;
+    const pessPriceFx = `"R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
+    const pessCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varPessAdjustedCost, 0), "#,##0.00", "pt-BR")`;
 
-    const actRateFx = `If(ThisItem.Rate > 0, "R$ " & Text(ThisItem.Rate, "[$-pt-BR]#,##0.00"), "—")`;
-    const actCostFx = `"R$ " & Text(Coalesce(ThisItem.AvgCost, 0), "[$-pt-BR]#,##0.00")`;
-    const rqEstPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0) * (Min(100, Max(0, ThisItem.SharePct)) / 100), "[$-pt-BR]#,##0.00")`;
+    const actRateFx = `If(ThisItem.Rate > 0, "R$ " & Text(ThisItem.Rate, "#,##0.00", "pt-BR"), "—")`;
+    const actCostFx = `"R$ " & Text(Coalesce(ThisItem.AvgCost, 0), "#,##0.00", "pt-BR")`;
+    const rqEstPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0) * (Min(100, Max(0, ThisItem.SharePct)) / 100), "#,##0.00", "pt-BR")`;
 
     const flowMetaSummaryFx = `"SDM Responsável: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
 "   •   Destinatário no Cliente: " & If(
@@ -833,12 +835,13 @@ If(IsBlank(Trim(varDecisionDate)), "", "   •   Decisão: " & varDecisionDate)`
     ].join("\n\n");
 
     const bodyYaml = `    s01_cntQuickFlowBar As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =62
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -892,12 +895,13 @@ ${yamlProp("Text", flowMetaSummaryFx, 12)}
             Y: =37
 
     s01_cntCardOpt As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(218, 206, 248, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =114
-        LayoutMode: =LayoutMode.Manual
         Width: =362
         X: =234
         Y: =188
@@ -951,12 +955,13 @@ ${yamlProp("Text", optCostFx, 12)}
             Y: =80
 
     s01_cntCardAvg As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(127, 240, 255, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =2
         Fill: =RGBA(37, 8, 74, 1)
         Height: =114
-        LayoutMode: =LayoutMode.Manual
         Width: =362
         X: =612
         Y: =188
@@ -1010,12 +1015,13 @@ ${yamlProp("Text", avgCostFx, 12)}
             Y: =80
 
     s01_cntCardPess As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(218, 206, 248, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =114
-        LayoutMode: =LayoutMode.Manual
         Width: =362
         X: =990
         Y: =188
@@ -1069,12 +1075,13 @@ ${yamlProp("Text", pessCostFx, 12)}
             Y: =80
 
     s01_cntActivitiesCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =444
-        LayoutMode: =LayoutMode.Manual
         Width: =588
         X: =234
         Y: =312
@@ -1244,12 +1251,13 @@ ${yamlProp("Text", actCostFx, 16)}
                 Y: =2
 
     s01_cntReqSummaryCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =444
-        LayoutMode: =LayoutMode.Manual
         Width: =518
         X: =834
         Y: =312
@@ -1506,7 +1514,7 @@ function buildScrFitGap() {
             { Items: Table({ Value: varDraftItemPlatform }) },
             { Items: colPlatforms }
         ),
-        "Items"
+        Items
     ),
     colPlatforms
 )`;
@@ -1712,12 +1720,13 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
 )`;
 
     const bodyYaml = `    s02_cntNewReqCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =58
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -1796,12 +1805,13 @@ ${yamlProp("OnSelect", saveReqFx, 12)}
             Y: =20
 
     s02_cntNewItemCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =138
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =182
@@ -1979,12 +1989,13 @@ ${yamlProp("OnSelect", clearItemEditFx, 12)}
             Y: =72
 
     s02_cntMasterReqs As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =430
-        LayoutMode: =LayoutMode.Manual
         Width: =344
         X: =234
         Y: =326
@@ -2095,12 +2106,13 @@ ${yamlProp("OnSelect", cascadeDeleteReqFx, 16)}
                 Y: =18
 
     s02_cntDetailItems As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =430
-        LayoutMode: =LayoutMode.Manual
         Width: =762
         X: =590
         Y: =326

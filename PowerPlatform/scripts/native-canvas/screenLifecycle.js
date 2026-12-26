@@ -56,12 +56,13 @@ ${yamlProp("OnSelect", onSelectLines.join("\n"), 12)}
 
 function renderFunnelKpiCard(prefix, x, width, titleText, valueFx, subFx, accentRgba) {
     return `    ${prefix}_cnt As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =64
-        LayoutMode: =LayoutMode.Manual
         Width: =${width}
         X: =${x}
         Y: =408
@@ -197,7 +198,7 @@ Set(varStatus, "Fluxo comercial (" & Coalesce(varLcStage, "Em Estimativa") & ") 
             270,
             "Total na Carteira",
             `CountRows(colPortfolioLive) & " orçamento(s)"`,
-            `"R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & " • " & Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & "h"`,
+            `"R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR") & " • " & Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & "h"`,
             "RGBA(90, 23, 154, 1)"
         ),
         renderFunnelKpiCard(
@@ -206,7 +207,7 @@ Set(varStatus, "Fluxo comercial (" & Coalesce(varLcStage, "Em Estimativa") & ") 
             270,
             "Aguardando Cliente",
             `CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")) & " proposta(s)"`,
-            `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "[$-pt-BR]#,##0.00")`,
+            `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
             "RGBA(0, 118, 168, 1)"
         ),
         renderFunnelKpiCard(
@@ -215,7 +216,7 @@ Set(varStatus, "Fluxo comercial (" & Coalesce(varLcStage, "Em Estimativa") & ") 
             270,
             "Aprovados em GO",
             `CountRows(Filter(colPortfolioLive, Stage = "Go")) & " aprovado(s)"`,
-            `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "[$-pt-BR]#,##0.00")`,
+            `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
             "RGBA(16, 124, 65, 1)"
         ),
         renderFunnelKpiCard(
@@ -230,12 +231,13 @@ Set(varStatus, "Fluxo comercial (" & Coalesce(varLcStage, "Em Estimativa") & ") 
     ].join("\n\n");
 
     const bodyYaml = `    s07_cntFlowCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =282
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -539,12 +541,13 @@ ${steppersYaml}
 ${kpiRowYaml}
 
     s07_cntFunnelCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =278
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =478
@@ -683,7 +686,7 @@ ${yamlProp("Fill", funnelRowStageFillFx, 16)}
                 FontWeight: =FontWeight.Bold
                 Height: =34
                 Size: =8.5
-${yamlProp("Text", '"R$ " & Text(ThisItem.StageValue, "[$-pt-BR]#,##0.00")', 16)}
+${yamlProp("Text", '"R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR")', 16)}
                 Width: =142
                 X: =452
                 Y: =6
@@ -700,12 +703,13 @@ ${yamlProp("Text", '"R$ " & Text(ThisItem.StageValue, "[$-pt-BR]#,##0.00")', 16)
                 Y: =6
 
             s07_cntFunnelTrack As groupContainer.manualLayoutContainer:
+                LayoutDirection: =LayoutDirection.Horizontal
+                LayoutMode: =LayoutMode.Manual
                 BorderColor: =RGBA(225, 216, 245, 1)
                 BorderStyle: =BorderStyle.Solid
                 BorderThickness: =1
                 Fill: =RGBA(246, 242, 255, 1)
                 Height: =24
-                LayoutMode: =LayoutMode.Manual
                 Width: =420
                 X: =686
                 Y: =11

@@ -1896,17 +1896,19 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v2.3.2 & AppVersion >= 2026-12-26T01:00:00Z
+    // 1. Solution v2.3.3 & AppVersion >= 2026-12-26T15:00:00Z
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.3\.2<\/Version>/, "Solution.xml must declare Version 2.3.2");
+    assert.match(solutionXml, /<Version>2\.3\.3<\/Version>/, "Solution.xml must declare Version 2.3.3");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
-        appVerMatch && appVerMatch[1] >= "2026-12-26T01:00:00Z",
-        "atos_fitgapnativo_b8f42.meta.xml AppVersion must be >= 2026-12-26T01:00:00Z"
+        appVerMatch && appVerMatch[1] >= "2026-12-26T15:00:00Z",
+        "atos_fitgapnativo_b8f42.meta.xml AppVersion must be >= 2026-12-26T15:00:00Z"
     );
+    assert.match(metaXml, /<CreatedByClientVersion>3\.26121\.9\.0<\/CreatedByClientVersion>/);
+    assert.match(metaXml, /<MinClientVersion>3\.26121\.9\.0<\/MinClientVersion>/);
 
-    // 2. Defeito #1 & #2: IsRetrievable === true on all OData attributes, IsFilterable === true on all non-Memo OData attributes, and MaxGetRowsCount === 2000
+    // 2. Defeito #1 & #2: IsRetrievable/IsFilterable/IsSortableEnabled aligned with Dataverse OData (Lookup/Owner/IsLogical IsRetrievable=false, scalar/Memo IsRetrievable=true) and MaxGetRowsCount === 2000
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     assert.equal(
         manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount,
@@ -1923,32 +1925,45 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         const entityMeta = JSON.parse(tdJson.TableDefinition.EntityMetadata);
         for (const attr of entityMeta.Attributes) {
             if (attr.IsValidODataAttribute) {
+                const isLookupOrOwner = attr.AttributeType === "Lookup" || attr.AttributeType === "Owner";
+                const expectedRetrievable = !isLookupOrOwner && !attr.IsLogical;
                 assert.equal(
                     attr.IsRetrievable,
-                    true,
-                    `${tbl.logicalName}.${attr.LogicalName} must have IsRetrievable === true so OData $select retrieves it`
+                    expectedRetrievable,
+                    `${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}, IsLogical=${attr.IsLogical}) must have IsRetrievable === ${expectedRetrievable}`
                 );
-                if (attr.AttributeType === "Memo") {
+                if (attr.AttributeType === "Memo" || attr.IsLogical) {
                     assert.equal(
                         attr.IsFilterable,
                         false,
-                        `Memo attribute ${tbl.logicalName}.${attr.LogicalName} must have IsFilterable === false`
+                        `Memo/Logical attribute ${tbl.logicalName}.${attr.LogicalName} must have IsFilterable === false`
                     );
                     assert.equal(
                         attr.IsSortableEnabled && attr.IsSortableEnabled.Value,
                         false,
-                        `Memo attribute ${tbl.logicalName}.${attr.LogicalName} must have IsSortableEnabled.Value === false`
+                        `Memo/Logical attribute ${tbl.logicalName}.${attr.LogicalName} must have IsSortableEnabled.Value === false`
+                    );
+                } else if (isLookupOrOwner) {
+                    assert.equal(
+                        attr.IsFilterable,
+                        true,
+                        `Lookup/Owner attribute ${tbl.logicalName}.${attr.LogicalName} must have IsFilterable === true`
+                    );
+                    assert.equal(
+                        attr.IsSortableEnabled && attr.IsSortableEnabled.Value,
+                        false,
+                        `Lookup/Owner attribute ${tbl.logicalName}.${attr.LogicalName} must have IsSortableEnabled.Value === false`
                     );
                 } else {
                     assert.equal(
                         attr.IsFilterable,
                         true,
-                        `Non-Memo OData attribute ${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}) must have IsFilterable === true`
+                        `Scalar OData attribute ${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}) must have IsFilterable === true`
                     );
                     assert.equal(
                         attr.IsSortableEnabled && attr.IsSortableEnabled.Value,
                         true,
-                        `Non-Memo OData attribute ${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}) must have IsSortableEnabled.Value === true`
+                        `Scalar OData attribute ${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}) must have IsSortableEnabled.Value === true`
                     );
                 }
             } else {
@@ -1959,7 +1974,7 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         }
     }
 
-    // Verify packed .msapp embeds MaxGetRowsCount === 2000, DefaultConnectedDataSourceMaxGetRowsCount === 2000, and IsRetrievable === true
+    // Verify packed .msapp embeds MaxGetRowsCount === 2000, DefaultConnectedDataSourceMaxGetRowsCount === 2000, and exact IsRetrievable
     const zipEntries = readZipEntries(msappPath);
     const packedProps = JSON.parse(zipEntries["Properties.json"].toString("utf8"));
     assert.equal(packedProps.DefaultConnectedDataSourceMaxGetRowsCount, 2000);
@@ -1969,7 +1984,12 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         const tdInner = JSON.parse(d.TableDefinition);
         const emInner = JSON.parse(tdInner.EntityMetadata);
         for (const attr of emInner.Attributes.filter((a) => a.IsValidODataAttribute)) {
-            assert.equal(attr.IsRetrievable, true, `Packed .msapp ${emInner.LogicalName}.${attr.LogicalName} IsRetrievable must be true`);
+            const isLkOrOwn = attr.AttributeType === "Lookup" || attr.AttributeType === "Owner";
+            assert.equal(
+                attr.IsRetrievable,
+                !isLkOrOwn && !attr.IsLogical,
+                `Packed .msapp ${emInner.LogicalName}.${attr.LogicalName} IsRetrievable mismatch`
+            );
         }
     }
 
@@ -2087,5 +2107,163 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         engineFormulasSrc.includes("Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2") &&
         engineFormulasSrc.includes("Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2"),
         "Scenario half-hour rounding must add + 0.000001 for AwayFromZero parity with C# and JS"
+    );
+});
+
+test("v2.3.3 LabCE AppChecker Zero-BindingErrors: case-sensitive Lookup NameMapping, Ungroup(..., Items) identifier, nested Sort, zero LayoutDirection=Manual, pt-BR 3-arg Text(), and Controls/4.json InvariantScripts", () => {
+    const dsDir = path.join(nativeSrcDir, "DataSources");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+
+    // 1. Validate case-sensitive ReferencingEntityNavigationPropertyName in NativeCDSDataSourceInfoNameMapping + versionnumber
+    const expectedLookupMappings = {
+        Requisitos: { atos_Projeto: "Projeto" },
+        Feriados: { atos_Projeto: "Projeto (vazio = global)" },
+        "FitGap Items": { atos_Requisito: "Requisito" },
+        "Estimativas de Atividade": {
+            atos_Requisito: "Requisito",
+            atos_PerfilProfissional: "Perfil Profissional"
+        },
+        "Item de Cronogramas": {
+            atos_EstimativadeAtividade: "Estimativa de Atividade"
+        }
+    };
+    const forbiddenLowercaseLookupKeys = [
+        "atos_projeto",
+        "atos_requisito",
+        "atos_perfilprofissional",
+        "atos_estimativadeatividade"
+    ];
+
+    for (const tbl of EXPECTED_TABLES) {
+        const dsEntries = JSON.parse(fs.readFileSync(path.join(dsDir, `${tbl.displayName}.json`), "utf8"));
+        const nativeEntry = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+        const mapping = nativeEntry.NativeCDSDataSourceInfoNameMapping;
+        assert.ok(mapping.versionnumber, `${tbl.displayName}.json must include versionnumber in NativeCDSDataSourceInfoNameMapping`);
+
+        const expLk = expectedLookupMappings[tbl.displayName] || {};
+        for (const [navKey, dispVal] of Object.entries(expLk)) {
+            assert.equal(
+                mapping[navKey],
+                dispVal,
+                `${tbl.displayName}.json must map exact case-sensitive navigation property '${navKey}' -> '${dispVal}'`
+            );
+        }
+        for (const badLower of forbiddenLowercaseLookupKeys) {
+            assert.equal(
+                Object.prototype.hasOwnProperty.call(mapping, badLower),
+                false,
+                `${tbl.displayName}.json must NOT map lowercase lookup key '${badLower}'`
+            );
+        }
+    }
+
+    // 2. Validate .fx.yaml sources have explicit LayoutDirection.Horizontal + LayoutMode.Manual, zero [$-pt-BR], zero SortByColumns, and zero Ungroup(..., "Items")
+    const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
+    for (const yml of yamlFiles) {
+        const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        const containerCount = (content.match(/As groupContainer\.manualLayoutContainer:/g) || []).length;
+        const dirCount = (content.match(/LayoutDirection:\s*=LayoutDirection\.Horizontal/g) || []).length;
+        const modeCount = (content.match(/LayoutMode:\s*=LayoutMode\.Manual/g) || []).length;
+        assert.equal(dirCount, containerCount, `${yml} must set LayoutDirection: =LayoutDirection.Horizontal on all ${containerCount} manualLayoutContainers`);
+        assert.equal(modeCount, containerCount, `${yml} must set LayoutMode: =LayoutMode.Manual on all ${containerCount} manualLayoutContainers`);
+        assert.ok(!content.includes("[$-pt-BR]"), `${yml} must use 3-arg Text(val, "#,##0.00", "pt-BR") instead of [$-pt-BR]`);
+        assert.ok(!/\bSortByColumns\s*\(/.test(content), `${yml} must use nested Sort(...) instead of SortByColumns with string column names`);
+        assert.ok(!/Ungroup\([\s\S]*?,\s*"Items"\s*\)/.test(content), `${yml} must pass unquoted identifier Items to Ungroup(..., Items)`);
+    }
+
+    // 3. Inspect Controls/4.json and all Controls/*.json inside packed .msapp
+    const entries = readZipEntries(msappPath);
+    assert.ok(entries["Controls/4.json"], "Controls/4.json (ScrPortfolio) must exist inside packed .msapp");
+
+    const allRules = [];
+    const scrPortfolioScripts = [];
+    function collectRules(node, bucket, isControl4) {
+        if (!node || typeof node !== "object") return;
+        for (const r of node.Rules || []) {
+            bucket.push({ ctrl: node.Name, prop: r.Property, script: r.InvariantScript || "" });
+            if (isControl4) {
+                scrPortfolioScripts.push(r.InvariantScript || "");
+            }
+        }
+        for (const c of node.Children || []) {
+            collectRules(c, bucket, isControl4);
+        }
+    }
+
+    for (const cf of Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"))) {
+        const parsed = JSON.parse(entries[cf].toString("utf8"));
+        collectRules(parsed.TopParent, allRules, cf === "Controls/4.json");
+    }
+
+    const packedDsByName = Object.fromEntries(
+        JSON.parse(entries["References/DataSources.json"].toString("utf8"))
+            .DataSources.filter((d) => d.Type === "NativeCDSDataSourceInfo")
+            .map((d) => [d.Name, d.NativeCDSDataSourceInfoNameMapping])
+    );
+    assert.equal(packedDsByName.Requisitos.atos_Projeto, "Projeto");
+    assert.equal(packedDsByName.Feriados.atos_Projeto, "Projeto (vazio = global)");
+    assert.equal(packedDsByName["FitGap Items"].atos_Requisito, "Requisito");
+    assert.equal(packedDsByName["Estimativas de Atividade"].atos_Requisito, "Requisito");
+    assert.equal(packedDsByName["Estimativas de Atividade"].atos_PerfilProfissional, "Perfil Profissional");
+    assert.equal(packedDsByName["Item de Cronogramas"].atos_EstimativadeAtividade, "Estimativa de Atividade");
+
+    const joinedControl4 = scrPortfolioScripts.join("\n");
+    for (const expectedLookupExpr of [
+        "Filter(Requisitos, Projeto.Projeto = varCurrentProjectId)",
+        "Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId)",
+        "Filter('Estimativas de Atividade', Requisito.Requisito = _rqEstRef.ReqId)",
+        "_ea.'Perfil Profissional'",
+        "'Projeto (vazio = global)'",
+        "_sc.'Estimativa de Atividade'"
+    ]) {
+        assert.ok(
+            joinedControl4.includes(expectedLookupExpr),
+            `Controls/4.json InvariantScripts must contain Lookup expression '${expectedLookupExpr}' mapped to case-sensitive NavigationPropertyName in References/DataSources.json`
+        );
+    }
+    for (const badIdent of [".atos_projeto", ".atos_requisito", ".atos_perfilprofissional", ".atos_estimativadeatividade"]) {
+        assert.ok(
+            !joinedControl4.includes(badIdent),
+            `Controls/4.json InvariantScripts must never emit lowercase lookup '${badIdent}'`
+        );
+    }
+    assert.match(
+        joinedControl4,
+        /Ungroup\([\s\S]*?,\s*Items\s*\)/,
+        "Controls/4.json InvariantScripts must emit Ungroup(..., Items) without quotes"
+    );
+
+    for (const r of allRules) {
+        if (r.prop === "LayoutDirection") {
+            assert.equal(
+                r.script,
+                "LayoutDirection.Horizontal",
+                `Expected LayoutDirection.Horizontal (never Manual) on ${r.ctrl} in packed .msapp, got '${r.script}'`
+            );
+        }
+        if (r.prop === "LayoutMode") {
+            assert.equal(
+                r.script,
+                "LayoutMode.Manual",
+                `Expected LayoutMode.Manual (never LayoutMode.Auto) on ${r.ctrl} in packed .msapp, got '${r.script}'`
+            );
+        }
+        assert.ok(
+            !r.script.includes("[$-pt-BR]"),
+            `Forbidden [$-pt-BR] format string found on ${r.ctrl}.${r.prop} in packed .msapp`
+        );
+        assert.ok(
+            !/Ungroup\([\s\S]*?,\s*"Items"\s*\)/.test(r.script),
+            `Forbidden quoted "Items" in Ungroup found on ${r.ctrl}.${r.prop} in packed .msapp`
+        );
+        assert.ok(
+            !/\bSortByColumns\s*\(/.test(r.script),
+            `Forbidden SortByColumns found on ${r.ctrl}.${r.prop} in packed .msapp`
+        );
+    }
+    assert.ok(
+        allRules.some((r) => r.script.includes("\"#,##0.00\", \"pt-BR\"")),
+        "Packed .msapp InvariantScripts must format currency via Text(..., \"#,##0.00\", \"pt-BR\")"
     );
 });

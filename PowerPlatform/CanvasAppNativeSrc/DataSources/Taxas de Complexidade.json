@@ -27,7 +27,8 @@
       "statecode": "Status",
       "statuscode": "Razão do Status",
       "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
-      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
     },
     "PreferredName": "Taxas de Complexidade",
     "Type": "NativeCDSDataSourceInfo"

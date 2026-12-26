@@ -10,10 +10,10 @@
     "Name": "Feriados",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_Projeto": "Projeto (vazio = global)",
       "atos_data": "Data do feriado",
       "atos_feriadoid": "Feriado",
       "atos_nome": "Nome do feriado",
-      "atos_projeto": "Projeto (vazio = global)",
       "createdby": "Criada Por",
       "createdon": "Data de Criação",
       "createdonbehalfby": "Criado por (Delegado)",
@@ -28,7 +28,8 @@
       "statecode": "Status",
       "statuscode": "Razão do Status",
       "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
-      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC"
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
     },
     "PreferredName": "Feriados",
     "Type": "NativeCDSDataSourceInfo"

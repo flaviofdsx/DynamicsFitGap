@@ -216,7 +216,7 @@ function fxReloadProjectItemsRaw() {
                     )
                 }
             ),
-            "Items"
+            Items
         )
     ),
     Clear(colProjItemsRaw)
@@ -256,7 +256,7 @@ function fxReloadProjectEstimates() {
                     )
                 }
             ),
-            "Items"
+            Items
         )
     ),
     Clear(colProjEstimates)
@@ -296,81 +296,85 @@ If(
     CountRows(colProjEstimates) > 0,
     ClearCollect(
         colProjSchedule,
-        SortByColumns(
-            ForAll(
-                Filter(
+        Sort(
+            Sort(
+                Sort(
                     ForAll(
-                        Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
-                        {
-                            ScheduleId: Text(_sc.'Item de Cronograma'),
-                            SchedEstimateId: If(
-                                !IsBlank(_sc.'Estimativa de Atividade'),
-                                _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
-                                ${BLANK_GUID_FX}
+                        Filter(
+                            ForAll(
+                                Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
+                                {
+                                    ScheduleId: Text(_sc.'Item de Cronograma'),
+                                    SchedEstimateId: If(
+                                        !IsBlank(_sc.'Estimativa de Atividade'),
+                                        _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
+                                        ${BLANK_GUID_FX}
+                                    ),
+                                    LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
+                                    Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
+                                    HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
+                                    HasHours: !IsBlank(_sc.'Esforço (Horas)'),
+                                    ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
+                                    StartDateRaw: If(
+                                        !IsBlank(_sc.'Data de Início'),
+                                        Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
+                                        ${BLANK_DATE_FX}
+                                    ),
+                                    EndDateRaw: If(
+                                        !IsBlank(_sc.'Data de Término'),
+                                        Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
+                                        ${BLANK_DATE_FX}
+                                    )
+                                }
                             ),
-                            LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
-                            Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
-                            HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
-                            HasHours: !IsBlank(_sc.'Esforço (Horas)'),
-                            ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
-                            StartDateRaw: If(
-                                !IsBlank(_sc.'Data de Início'),
-                                Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
-                                ${BLANK_DATE_FX}
-                            ),
-                            EndDateRaw: If(
-                                !IsBlank(_sc.'Data de Término'),
-                                Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
-                                ${BLANK_DATE_FX}
+                            !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
+                        ) As _sr,
+                        With(
+                            {
+                                _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
+                            },
+                            With(
+                                {
+                                    _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
+                                    _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
+                                    _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
+                                },
+                                {
+                                    ScheduleId: _sr.ScheduleId,
+                                    LineIdentifier: _sr.LineIdentifier,
+                                    ReqCode: Coalesce(
+                                        If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
+                                        If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
+                                        "RQ-01"
+                                    ),
+                                    ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
+                                    ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
+                                    ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
+                                    ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
+                                    ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
+                                    Hours: If(
+                                        _sr.HasHours,
+                                        _sr.HoursVal,
+                                        !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
+                                        _estMatch.AdjustedHoursVal,
+                                        !IsBlank(_estMatch),
+                                        _estMatch.'Esforço provável (h)',
+                                        0
+                                    ),
+                                    ParallelGroup: _sr.ParallelGroup,
+                                    StartDate: _sDate,
+                                    EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                }
                             )
-                        }
+                        )
                     ),
-                    !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
-                ) As _sr,
-                With(
-                    {
-                        _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
-                    },
-                    With(
-                        {
-                            _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
-                            _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
-                            _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
-                        },
-                        {
-                            ScheduleId: _sr.ScheduleId,
-                            LineIdentifier: _sr.LineIdentifier,
-                            ReqCode: Coalesce(
-                                If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
-                                If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
-                                "RQ-01"
-                            ),
-                            ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
-                            ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
-                            ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
-                            ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
-                            ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
-                            Hours: If(
-                                _sr.HasHours,
-                                _sr.HoursVal,
-                                !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
-                                _estMatch.AdjustedHoursVal,
-                                !IsBlank(_estMatch),
-                                _estMatch.'Esforço provável (h)',
-                                0
-                            ),
-                            ParallelGroup: _sr.ParallelGroup,
-                            StartDate: _sDate,
-                            EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
-                        }
-                    )
-                )
+                    ActivityOrder,
+                    SortOrder.Ascending
+                ),
+                ReqOrder,
+                SortOrder.Ascending
             ),
-            "StartDate",
-            SortOrder.Ascending,
-            "ReqOrder",
-            SortOrder.Ascending,
-            "ActivityOrder",
+            StartDate,
             SortOrder.Ascending
         )
     ),

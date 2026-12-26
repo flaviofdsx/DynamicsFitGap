@@ -200,10 +200,10 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                     RowOrder: _gp.Order,
                                     Badge: _gp.Code,
                                     Col1: _gp.Name,
-                                    Col2: "R$ " & Text(_gp.Rate, "[$-pt-BR]#,##0.00") & "/h",
+                                    Col2: "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h",
                                     Col3: Text(_gp.DailyHours) & "h / dia",
                                     Col4: "Paralelo " & Text(_gp.Capacity) & "x",
-                                    Col5: "R$ " & Text(_gp.Rate * 168, "[$-pt-BR]#,##0.00"),
+                                    Col5: "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR"),
                                     Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                 }
                             )
@@ -320,7 +320,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                         varNlqAnswer,
                         "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
                         _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
-                        Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00") & ")."
+                        Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") & ")."
                     );
                     ClearCollect(
                         colNlqRows,
@@ -335,7 +335,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                     Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
                                     Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
                                     Col4: Text(_rRow.SharePct, "0.0") & "%",
-                                    Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "[$-pt-BR]#,##0.00"),
+                                    Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"),
                                     Highlight: _idxRq.Value = 1
                                 }
                             )
@@ -366,7 +366,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                         varNlqAnswer,
                         "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
                         Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
-                        Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "[$-pt-BR]#,##0.00") & "."
+                        Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "#,##0.00", "pt-BR") & "."
                     );
                     ClearCollect(
                         colNlqRows,
@@ -381,7 +381,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                     Col2: _sp.Client,
                                     Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
                                     Col4: Text(_sp.AverageHours, "0.0") & " h",
-                                    Col5: "R$ " & Text(_sp.EstimatedPrice, "[$-pt-BR]#,##0.00"),
+                                    Col5: "R$ " & Text(_sp.EstimatedPrice, "#,##0.00", "pt-BR"),
                                     Highlight: _targetStage = "Go"
                                 }
                             )
@@ -410,8 +410,8 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                 Set(
                     varNlqAnswer,
                     "Resumo da carteira no Dataverse: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
-                    Text(_totV, "[$-pt-BR]#,##0.00") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "[$-pt-BR]#,##0.00") & ")" &
-                    " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "[$-pt-BR]#,##0.00") & ", conversão " &
+                    Text(_totV, "#,##0.00", "pt-BR") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "#,##0.00", "pt-BR") & ")" &
+                    " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "#,##0.00", "pt-BR") & ", conversão " &
                     Text(If(_decC = 0, 0, Round((_goC / _decC) * 100, 1)), "0.0") & "%)."
                 );
                 ClearCollect(
@@ -424,7 +424,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                             Col1: _fsNlq.Stage,
                             Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
                             Col3: Text(_fsNlq.StageHours, "0.0") & " h",
-                            Col4: "R$ " & Text(_fsNlq.StageValue, "[$-pt-BR]#,##0.00"),
+                            Col4: "R$ " & Text(_fsNlq.StageValue, "#,##0.00", "pt-BR"),
                             Col5: Text(_fsNlq.SharePct, "0.0") & "%",
                             Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
                         }
@@ -481,12 +481,13 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
     ].join("\n\n");
 
     const bodyYaml = `    s08_cntQueryCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =96
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =118
@@ -541,12 +542,13 @@ ${yamlProp("OnSelect", askButtonFx, 12)}
 ${chipsYaml}
 
     s08_cntAnswerBanner As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(127, 53, 253, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(246, 242, 255, 1)
         Height: =84
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =222
@@ -586,12 +588,13 @@ ${chipsYaml}
             Y: =32
 
     s08_cntResultsCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
         Height: =442
-        LayoutMode: =LayoutMode.Manual
         Width: =1118
         X: =234
         Y: =314

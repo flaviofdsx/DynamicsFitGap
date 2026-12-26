@@ -15,13 +15,13 @@ A aplicação divide-se em dois contextos claros: o **Hub Executivo da Carteira*
 ![Hub Executivo da Carteira v3.0.0](../images/canvas-nativo-v300-hub-carteira.png)
 
 - **`Meus Orçamentos` (`ScrPortfolio`)**:
-  - **KPIs Instantâneos em Lote**: exibe o total de orçamentos, soma de horas médias e volume financeiro (`R$`) de toda a carteira imediatamente ao abrir ou clicar em **`Atualizar`**, sem exigir clique individual em cada linha.
-  - **Busca Multicoluna e Filtro por Etapa**: pesquisa instantânea por código (`VW-FASE1`, `AODXXXX.26`, `AOD1922.26`, `19998`), título, cliente, SDM ou destinatário, com botão **`Limpar Filtros`**.
-  - **Modal Dedicado `+ Novo Orçamento`**: abre uma janela limpa e centralizada para cadastrar código da proposta, nome do orçamento, cliente e data de início com os 9 perfis `ARC / AD / PM` pré-configurados.
+  - **KPIs Instantâneos em Lote**: exibe o total de orçamentos, soma de horas médias e indicadores consolidados de toda a carteira imediatamente ao abrir ou clicar em **`Atualizar`**, sem exigir clique individual em cada linha.
+  - **Busca Multicoluna e Filtro por Etapa**: pesquisa instantânea por código (`PRJ-DEMO-01`, `PRJ-DEMO-02`, etc.), título, cliente, SDM ou destinatário, com botão **`Limpar Filtros`**.
+  - **Modal Dedicado `+ Novo Orçamento`**: abre uma janela limpa e centralizada para cadastrar código da proposta, nome do orçamento, cliente e data de início com o catálogo de perfis pré-configurado do ambiente.
 - **`Funil Executivo` (`ScrLifecycle`)**:
   - Visão *master-detail* da carteira comercial: barras proporcionais por estágio à esquerda e cartões filtrados à direita com avanço rápido de etapa (`Revisão SDM`, `Enviar Cliente`, `Go`, `No-Go`).
 - **`Assistente IA / Busca` (`ScrNaturalSearch`)**:
-  - Pílulas de consulta em 1 clique (*Resumo do Funil*, *Aguardando Cliente*, *Tabela de Tarifas ARC/AD/PM*, *Maiores Orçamentos*) e caixa de perguntas em português natural sobre toda a carteira.
+  - Pílulas de consulta em 1 clique (*Resumo do Funil*, *Aguardando Cliente*, *Perfis Cadastrados*, *Maiores Orçamentos*) e caixa de perguntas em português natural sobre toda a carteira.
 
 ---
 
@@ -42,9 +42,9 @@ Logo abaixo do cabeçalho, o **Stepper Horizontal** conduz o usuário pelas **4 
 - **Gaveta Lateral Deslizante de `580px` (`+ Novo Item Fit-Gap` / `Editar`)**: substitui formulários espremidos por um painel lateral amplo com seletores de Requisito, Plataforma Dynamics 365 / Power Platform, Categoria, Complexidade, **Prévia Instantânea de Horas (`Otimista / Média / Pessimista`)** e campo de descrição multilinha espaçoso.
 
 #### Etapa `2. Equipe & Premissas` (`ScrTeam` ↔ `ScrSettings`)
-- Alternador superior direto entre **`Alocação da Equipe por RQ`** e **`Premissas, Tarifas & Feriados`**:
-  - **Alocação por Requisito**: define o perfil Semantix (`AD02`..`AD05`, `ARC05`..`ARC06`, `PM04`..`PM06`) e eventuais ajustes manuais (`HoursOverride`) nas 9 atividades de cada `RQ`.
-  - **Premissas & Governança Matemática**: ajuste de `Segurança (%)`, `Margem (%)`, `Adicional (%)`, `Impostos (%)`, `Horas úteis/dia`, coeficientes das atividades derivadas, catálogo de perfis, matriz de complexidade e calendário de feriados.
+- Alternador superior direto entre **`Alocação da Equipe por RQ`** e **`Premissas, Perfis & Feriados`**:
+  - **Alocação por Requisito**: define o perfil profissional e eventuais ajustes manuais (`HoursOverride`) nas 9 atividades de cada `RQ`.
+  - **Premissas & Governança Matemática**: ajuste dos parâmetros financeiros configuráveis do projeto (`Segurança`, `Margem`, `Adicional`, `Impostos` e `Horas úteis/dia`), coeficientes das atividades derivadas, catálogo de perfis do ambiente, matriz de complexidade e calendário de feriados.
 
 #### Etapa `3. Cronograma & Proposta` (`ScrSchedule` ↔ `ScrProposals`)
 - Alternador superior direto entre **`Cronograma Gantt`** e **`Textos & Exportação Word`**:
@@ -55,7 +55,7 @@ Logo abaixo do cabeçalho, o **Stepper Horizontal** conduz o usuário pelas **4 
 ![Aprovação e Resumo Executivo v3.0.0](../images/canvas-nativo-v300-aprovacao-resumo.png)
 
 - **Governança Comercial em 1 Clique**: barra interativa para transicionar entre `1. Em Estimativa`, `2. Em Revisão SDM`, `3. Enviada ao Cliente`, `4. Go` e `5. No-Go`, registrando datas, SDM responsável, destinatário no cliente e observações executivas.
-- **3 Cartões Executivos (`Otimista`, `Média`, `Pessimista`)** + **Quadro de Esforço e Custo por Atividade** + **Quadro de Distribuição Direta por Requisito (`% Esforço` e `Preço Estimado`)**.
+- **3 Cartões Executivos (`Otimista`, `Média`, `Pessimista`)** + **Quadro de Esforço por Atividade** + **Quadro de Distribuição Direta por Requisito (`% Esforço`)**.
 
 ---
 
@@ -69,7 +69,7 @@ Para equipes que operam simultaneamente no **Windows Desktop (`DynamicsFitGapStu
 | `01 Visão geral` | Workspace → **`4. Aprovação & Resumo Executivo`** |
 | `02 Fit-Gap` | Workspace → **`1. Escopo & Fit-Gap`** (+ Gaveta `580px`) |
 | `03 Equipe por RQ` | Workspace → **`2. Equipe & Premissas`** (*Alocação por RQ*) |
-| `04 Parâmetros` | Workspace → **`2. Equipe & Premissas`** (*Premissas, Tarifas & Feriados*) |
+| `04 Parâmetros` | Workspace → **`2. Equipe & Premissas`** (*Premissas, Perfis & Feriados*) |
 | `05 Propostas` | Workspace → **`3. Cronograma & Proposta`** (*Textos & Exportação Word*) |
 | `06 Cronograma` | Workspace → **`3. Cronograma & Proposta`** (*Cronograma Gantt*) |
 | `07 Fluxo & Funil` | Hub Executivo → **`Funil Executivo`** + Faixa de Governança da Etapa 4 |

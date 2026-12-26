@@ -6,7 +6,7 @@
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_itemdecronograma",
-    "MaxGetRowsCount": 500,
+    "MaxGetRowsCount": 2000,
     "Name": "Item de Cronogramas",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",

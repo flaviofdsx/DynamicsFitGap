@@ -26,7 +26,7 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-25T20:45:00Z";
+const MIN_APP_VERSION = "2026-12-26T01:00:00Z";
 
 const TABLE_SPECS = [
     {
@@ -823,9 +823,9 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
             CanBeSecuredForCreate: isCustomAttribute,
             CanBeSecuredForUpdate: isCustomAttribute,
             IsSecured: isSecured,
-            IsRetrievable: isRetrievable || isPrimaryId || isPrimaryName,
-            IsFilterable: isFilterable || isPrimaryId,
-            IsSearchable: isSearchable || isPrimaryName,
+            IsRetrievable: isValidForRead,
+            IsFilterable: isValidForRead && xmlType !== "ntext",
+            IsSearchable: isSearchable || isPrimaryName || (isValidForRead && xmlType === "nvarchar"),
             IsManaged: false,
             LinkedAttributeId: null,
             LogicalName: logicalAttr,
@@ -856,7 +856,7 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
                 ManagedPropertyLogicalName: "canmodifyglobalfiltersettings"
             },
             IsSortableEnabled: {
-                Value: isSortableEnabled,
+                Value: isValidForRead && xmlType !== "ntext",
                 CanBeChanged: true,
                 ManagedPropertyLogicalName: "canmodifyissortablesettings"
             },
@@ -1419,7 +1419,7 @@ function generateNativeDataSources(options = {}) {
             IsSampleData: false,
             IsWritable: true,
             LogicalName: spec.logicalName,
-            MaxGetRowsCount: 500,
+            MaxGetRowsCount: 2000,
             Name: displayName,
             NativeCDSDataSourceInfoNameMapping: disambiguatedMapping,
             PreferredName: displayName,
@@ -1609,7 +1609,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/25/2026 20:45:00",
+        HeaderLastSavedDateTimeUTC: "12/26/2026 01:00:00",
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,
@@ -1666,6 +1666,7 @@ function generateNativeDataSources(options = {}) {
     if (fs.existsSync(manifestPath)) {
         const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
         manifest.Properties = manifest.Properties || {};
+        manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
         manifest.Properties.LocalDatabaseReferences = databaseReferencesJson;
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
     }

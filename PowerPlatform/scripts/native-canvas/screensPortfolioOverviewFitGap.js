@@ -92,11 +92,19 @@ function buildScrPortfolio() {
 )`;
 
     const refreshListFx = `Refresh(Projetos);
+Refresh(Requisitos);
+Refresh('FitGap Items');
+Refresh('Estimativas de Atividade');
+Refresh(Feriados);
+Refresh('Item de Cronogramas');
 ${stripSemi(fxBuildPortfolioLive())};
 If(
     !IsBlank(varCurrentProjectId),
-    ${indentLines(stripSemi(fxRecalculateMemory()), 4)}
+    ${indentLines(stripSemi(fxLoadProjectAndRecalc("varCurrentProjectId")), 4)}
 );
+Reset(s00_txtHdrProject);
+Reset(s00_txtHdrClient);
+Reset(s00_txtHdrCode);
 Set(varStatus, "Lista de orçamentos atualizada diretamente da tabela Projetos.")`;
 
     const galleryItemsFx = `Filter(
@@ -579,6 +587,7 @@ ${yamlProp("Items", galleryItemsFx, 12)}
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =28
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =8.5
                 Text: =ThisItem.ProposalCode
                 Width: =96
@@ -588,6 +597,7 @@ ${yamlProp("Items", galleryItemsFx, 12)}
             s00_lblRowMargin As label:
                 Color: =RGBA(110, 96, 145, 1)
                 Height: =20
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =7.5
 ${yamlProp("Text", rowMarginFormula, 16)}
                 Width: =96
@@ -598,6 +608,7 @@ ${yamlProp("Text", rowMarginFormula, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =46
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =9
                 Text: =ThisItem.Name
                 Width: =222
@@ -608,6 +619,7 @@ ${yamlProp("Text", rowMarginFormula, 16)}
                 Color: =RGBA(55, 45, 82, 1)
                 FontWeight: =FontWeight.Normal
                 Height: =46
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =8.5
                 Text: =ThisItem.Client
                 Width: =124
@@ -634,6 +646,7 @@ ${yamlProp("Fill", rowStageFillFx, 16)}
             s00_lblRowSdm As label:
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =46
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =8.5
                 Text: =ThisItem.SdmName
                 Width: =106
@@ -643,6 +656,7 @@ ${yamlProp("Fill", rowStageFillFx, 16)}
             s00_lblRowRecipient As label:
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =46
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =8.5
                 Text: =ThisItem.ClientRecipientName
                 Width: =112
@@ -654,6 +668,7 @@ ${yamlProp("Fill", rowStageFillFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =46
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =9
                 Text: =Text(Coalesce(ThisItem.AverageHours, 0), "0.0") & " h"
                 Width: =82
@@ -665,6 +680,7 @@ ${yamlProp("Fill", rowStageFillFx, 16)}
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =46
+                OnSelect: =Select(s00_btnOpenProj)
                 Size: =9
 ${yamlProp("Text", rowPriceFormula, 16)}
                 Width: =114
@@ -1483,6 +1499,18 @@ function buildScrFitGap() {
     }
 )`;
 
+    const ddPlatformItemsFx = `If(
+    !IsBlank(Trim(varDraftItemPlatform)) && IsBlank(LookUp(colPlatforms, Value = varDraftItemPlatform)),
+    Ungroup(
+        Table(
+            { Items: Table({ Value: varDraftItemPlatform }) },
+            { Items: colPlatforms }
+        ),
+        "Items"
+    ),
+    colPlatforms
+)`;
+
     const ddCompItemsFx = `ForAll(
     Filter(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(s02_ddCat.Selected.Value))) As _rtOpt,
     {
@@ -1561,6 +1589,12 @@ function buildScrFitGap() {
         Set(varEditingItemKey, "");
         Set(varEditingItemPrevReqId, ${BLANK_GUID_FX});
         Set(varDraftItemDesc, "");
+        Set(varDraftItemPlatform, "Dynamics 365 Sales");
+        Set(varDraftItemCat, "Desenvolvimento");
+        Set(varDraftItemComp, "Média");
+        Reset(s02_ddPlatform);
+        Reset(s02_ddCat);
+        Reset(s02_ddComp);
         Reset(s02_txtItemDesc);
         Set(varStatus, "Item Fit-Gap gravado e Estimativas de Atividade atualizadas para " & _targetReqCode & ".")
     )
@@ -1570,6 +1604,9 @@ function buildScrFitGap() {
 Set(varEditingItemKey, "");
 Set(varEditingItemPrevReqId, ${BLANK_GUID_FX});
 Set(varDraftItemDesc, "");
+Set(varDraftItemPlatform, "Dynamics 365 Sales");
+Set(varDraftItemCat, "Desenvolvimento");
+Set(varDraftItemComp, "Média");
 Reset(s02_ddReq);
 Reset(s02_ddPlatform);
 Reset(s02_ddCat);
@@ -1810,7 +1847,7 @@ ${yamlProp("Items", ddReqItemsFx, 12)}
             Default: =varDraftItemPlatform
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
-            Items: =colPlatforms
+${yamlProp("Items", ddPlatformItemsFx, 12)}
             Size: =9
             Value: =Value
             Width: =256
@@ -2208,12 +2245,14 @@ ${yamlProp("OnSelect", deleteItemFx, 16)}
     return renderShell("s02", 2, {
         screenName: "ScrFitGap",
         bodyYaml,
-        extraOnVisibleFx: [
+        extraResetFx: [
+            "Reset(s02_txtReqCode);",
+            "Reset(s02_txtReqTitle);",
             "Reset(s02_ddReq);",
             "Reset(s02_ddPlatform);",
             "Reset(s02_ddCat);",
             "Reset(s02_ddComp);",
-            "Reset(s02_txtItemDesc)"
+            "Reset(s02_txtItemDesc);"
         ].join("\n")
     });
 }

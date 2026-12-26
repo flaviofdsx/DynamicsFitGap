@@ -24,10 +24,14 @@ const EXPECTED_TABLES = [
 ];
 
 const FORBIDDEN_PERSONA_PATTERNS = [
+    /especialista-ui-ux/i,
     /especialista-power-platform/i,
+    /especialista-csharp/i,
     /analista-testes-fitgap/i,
     /key-user-fitgap/i,
+    /Especialista em UI\/UX/i,
     /Especialista em Power Platform/i,
+    /Especialista em C#/i,
     /Analista de Testes/i,
     /\bKey User\b/i
 ];
@@ -1876,5 +1880,212 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
         scrPortfolio,
         /If\(\s*!varInitialDataverseSyncDone\s*,\s*Set\(\s*varInitialDataverseSyncDone\s*,\s*true\s*\)/,
         "ScrPortfolio.OnVisible must guard and trigger initial Dataverse sync via !varInitialDataverseSyncDone"
+    );
+});
+
+test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEnabled, MaxGetRowsCount=2000, branch-level ParseJSON IfError, delegable OData filters, and UX/math polish", () => {
+    const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const dsDir = path.join(nativeSrcDir, "DataSources");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const manifestPath = path.join(nativeSrcDir, "CanvasManifest.json");
+    const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
+    const solutionXmlPath = path.join(solutionSrcDir, "Other", "Solution.xml");
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const engineFormulasSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"),
+        "utf8"
+    );
+
+    // 1. Solution v2.3.2 & AppVersion >= 2026-12-26T01:00:00Z
+    const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
+    assert.match(solutionXml, /<Version>2\.3\.2<\/Version>/, "Solution.xml must declare Version 2.3.2");
+    const metaXml = fs.readFileSync(metaPath, "utf8");
+    const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(
+        appVerMatch && appVerMatch[1] >= "2026-12-26T01:00:00Z",
+        "atos_fitgapnativo_b8f42.meta.xml AppVersion must be >= 2026-12-26T01:00:00Z"
+    );
+
+    // 2. Defeito #1 & #2: IsRetrievable === true on all OData attributes, IsFilterable === true on all non-Memo OData attributes, and MaxGetRowsCount === 2000
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    assert.equal(
+        manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount,
+        2000,
+        "CanvasManifest.json DefaultConnectedDataSourceMaxGetRowsCount must be 2000"
+    );
+
+    for (const tbl of EXPECTED_TABLES) {
+        const dsEntries = JSON.parse(fs.readFileSync(path.join(dsDir, `${tbl.displayName}.json`), "utf8"));
+        const nativeEntry = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+        assert.equal(nativeEntry.MaxGetRowsCount, 2000, `${tbl.displayName}.json MaxGetRowsCount must be 2000`);
+
+        const tdJson = JSON.parse(fs.readFileSync(path.join(tdDir, `${tbl.displayName}.json`), "utf8"));
+        const entityMeta = JSON.parse(tdJson.TableDefinition.EntityMetadata);
+        for (const attr of entityMeta.Attributes) {
+            if (attr.IsValidODataAttribute) {
+                assert.equal(
+                    attr.IsRetrievable,
+                    true,
+                    `${tbl.logicalName}.${attr.LogicalName} must have IsRetrievable === true so OData $select retrieves it`
+                );
+                if (attr.AttributeType === "Memo") {
+                    assert.equal(
+                        attr.IsFilterable,
+                        false,
+                        `Memo attribute ${tbl.logicalName}.${attr.LogicalName} must have IsFilterable === false`
+                    );
+                    assert.equal(
+                        attr.IsSortableEnabled && attr.IsSortableEnabled.Value,
+                        false,
+                        `Memo attribute ${tbl.logicalName}.${attr.LogicalName} must have IsSortableEnabled.Value === false`
+                    );
+                } else {
+                    assert.equal(
+                        attr.IsFilterable,
+                        true,
+                        `Non-Memo OData attribute ${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}) must have IsFilterable === true`
+                    );
+                    assert.equal(
+                        attr.IsSortableEnabled && attr.IsSortableEnabled.Value,
+                        true,
+                        `Non-Memo OData attribute ${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}) must have IsSortableEnabled.Value === true`
+                    );
+                }
+            } else {
+                assert.equal(attr.LogicalName, "owneridtype");
+                assert.equal(attr.IsRetrievable, false, "Virtual owneridtype must keep IsRetrievable === false");
+                assert.equal(attr.IsFilterable, false, "Virtual owneridtype must keep IsFilterable === false");
+            }
+        }
+    }
+
+    // Verify packed .msapp embeds MaxGetRowsCount === 2000, DefaultConnectedDataSourceMaxGetRowsCount === 2000, and IsRetrievable === true
+    const zipEntries = readZipEntries(msappPath);
+    const packedProps = JSON.parse(zipEntries["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.DefaultConnectedDataSourceMaxGetRowsCount, 2000);
+    const packedDs = JSON.parse(zipEntries["References/DataSources.json"].toString("utf8")).DataSources;
+    for (const d of packedDs.filter((x) => x.Type === "NativeCDSDataSourceInfo")) {
+        assert.equal(d.MaxGetRowsCount, 2000, `Packed .msapp ${d.Name} must have MaxGetRowsCount === 2000`);
+        const tdInner = JSON.parse(d.TableDefinition);
+        const emInner = JSON.parse(tdInner.EntityMetadata);
+        for (const attr of emInner.Attributes.filter((a) => a.IsValidODataAttribute)) {
+            assert.equal(attr.IsRetrievable, true, `Packed .msapp ${emInner.LogicalName}.${attr.LogicalName} IsRetrievable must be true`);
+        }
+    }
+
+    // 3. Defeito #3: Individual branch-level IfError on every ParseJSON dual-case access (never outer IfError wrapping Coalesce/If over missing PascalCase parent)
+    assert.ok(
+        !/IfError\(\s*Coalesce\([\s\S]*?_cfg\./.test(engineFormulasSrc),
+        "Must never wrap multi-branch Coalesce(_cfg...) in a single outer IfError; guard each branch individually with IfError(..., Blank())"
+    );
+    assert.ok(
+        !/IfError\(\s*If\(\s*!IsBlank\(\s*_cfg\./.test(engineFormulasSrc),
+        "Must never wrap multi-branch If(!IsBlank(_cfg...)...) in a single outer IfError; guard each condition and Value() individually"
+    );
+    for (const expectedGuard of [
+        "IfError(Text(_cfg.ProposalCode), Blank())",
+        "IfError(Text(_cfg.code), Blank())",
+        "IfError(Text(_cfg.Lifecycle.Stage), Blank())",
+        "IfError(Text(_cfg.lifecycle.stage), Blank())",
+        "IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false)",
+        "IfError(!IsBlank(_cfg.cachedSummary.averageHours), false)",
+        "IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false)",
+        "IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false)",
+        "IfError(!IsBlank(_cfg.ProposalDetails.ValidityDays), false)",
+        "IfError(!IsBlank(_cfg.ProposalDetails.validityDays), false)",
+        "IfError(!IsBlank(_cfg.ValidityDays), false)",
+        "IfError(!IsBlank(_cfg.validityDays), false)",
+        "IfError(Text(_cfg.ProposalDetails.Objective), Blank())",
+        "IfError(Text(_cfg.details.objective), Blank())",
+        "IfError(!IsBlank(_cfg.CustomActivities), false)",
+        "IfError(!IsBlank(_cfg.CustomProfiles), false)",
+        "IfError(!IsBlank(_cfg.ActivityAssignments), false)",
+        "IfError(!IsBlank(_cfg.Taxes), false)"
+    ]) {
+        assert.ok(
+            engineFormulasSrc.includes(expectedGuard),
+            `engineFormulas.js missing individual ParseJSON IfError guard: ${expectedGuard}`
+        );
+    }
+
+    // 4. Defeito #4: Server-side delegable OData filters + zero 'in ForAll(...)' + guarded optional Lookups
+    const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
+    for (const yml of yamlFiles) {
+        const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        assert.ok(!/\bin\s+ForAll\s*\(/.test(content), `Forbidden non-delegable 'in ForAll(...)' found in ${yml}`);
+    }
+    assert.ok(
+        engineFormulasSrc.includes("Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId)") &&
+        engineFormulasSrc.includes("Filter('Estimativas de Atividade', Requisito.Requisito = _rqEstRef.ReqId)") &&
+        engineFormulasSrc.includes("IsBlank('Projeto (vazio = global)')") &&
+        engineFormulasSrc.includes("Filter('Item de Cronogramas', StartsWith('Identificador da Linha', \"FITGAP|\"))") &&
+        engineFormulasSrc.includes("If(!IsBlank(_ea.'Perfil Profissional'), _ea.'Perfil Profissional'.'Perfil Profissional'") &&
+        engineFormulasSrc.includes("!IsBlank(_sc.'Estimativa de Atividade')"),
+        "engineFormulas.js must filter child tables on the server per RQ/project/prefix and guard optional Lookups against Blank()"
+    );
+
+    // 5. Defeito #5..#9: Row-cell click, refreshListFx reload, s02_ddPlatform dynamic legacy item, gallery row Resets, s06_dpStartDate order, and AwayFromZero +0.000001 rounding
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(srcDir, "ScrSettings.fx.yaml"), "utf8");
+    const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+
+    const rowSelectMatches = [...scrPortfolio.matchAll(/OnSelect:\s*=Select\(s00_btnOpenProj\)/g)];
+    assert.equal(rowSelectMatches.length, 8, "All 8 data labels in s00_galPortfolio must trigger Select(s00_btnOpenProj)");
+    const galPortHdr = scrPortfolio.match(/s00_galPortfolio As gallery\.galleryVertical:([\s\S]*?)s00_rectRowSep As rectangle:/);
+    assert.ok(galPortHdr && !galPortHdr[1].includes("OnSelect:"), "s00_galPortfolio itself must not define OnSelect");
+    const trashBlock = scrPortfolio.match(/s00_icoTrash As icon\.Trash:([\s\S]*?)$/);
+    assert.ok(trashBlock && !trashBlock[1].includes("Select(s00_btnOpenProj)"), "s00_icoTrash must never trigger Select(s00_btnOpenProj)");
+
+    const refreshBtnBlock = scrPortfolio.match(/s00_btnRefreshList As button:([\s\S]*?)s00_lblNewCodeCap As label:/);
+    assert.ok(
+        refreshBtnBlock &&
+        refreshBtnBlock[1].includes("Refresh('FitGap Items')") &&
+        refreshBtnBlock[1].includes("Set(varCurrentProjectId, varCurrentProjectId)"),
+        "s00_btnRefreshList must refresh child tables and reload varCurrentProjectId from Dataverse instead of overwriting with stale memory"
+    );
+
+    assert.ok(
+        scrFitGap.includes("IsBlank(LookUp(colPlatforms, Value = varDraftItemPlatform))") &&
+        scrFitGap.includes("Reset(s02_txtReqCode)") &&
+        scrFitGap.includes("Reset(s02_txtReqTitle)"),
+        "ScrFitGap must preserve non-standard existing platform values on edit and reset RQ draft inputs on OnVisible/New/Refresh"
+    );
+
+    assert.ok(
+        scrTeam.includes("Reset(s03_ddRowProfile)") &&
+        scrTeam.includes("Reset(s03_txtRowAdjHours)") &&
+        /_exEstRec:\s*LookUp\(\s*colProjEstimates/.test(scrTeam) &&
+        /_cmGen\.RawAvgHours\s*>\s*0\s*\|\|\s*_cmGen\.AvgHours\s*>\s*0/.test(scrTeam),
+        "ScrTeam must reset row inputs on save and use in-memory colProjEstimates lookup + >0 guard during Regerar Atividades"
+    );
+
+    for (const stReset of [
+        "Reset(s04_txtActCoeffPct)",
+        "Reset(s04_txtActRate)",
+        "Reset(s04_txtRowTaxPct)",
+        "Reset(s04_txtProfRowName)",
+        "Reset(s04_txtProfRowCost)",
+        "Reset(s04_txtProfRowSale)",
+        "Reset(s04_txtProfRowCap)",
+        "Reset(s04_txtRateRowOpt)",
+        "Reset(s04_txtRateRowPess)"
+    ]) {
+        assert.ok(scrSettings.includes(stReset), `ScrSettings row save/apply handler missing ${stReset}`);
+    }
+
+    const schedOnVisIdxSet = scrSchedule.indexOf("Set(varScheduleStartDate, Coalesce(varProjectStartDate, Today()))");
+    const schedOnVisIdxReset = scrSchedule.indexOf("Reset(s06_dpStartDate)");
+    assert.ok(
+        schedOnVisIdxSet > 0 && schedOnVisIdxReset > schedOnVisIdxSet,
+        "ScrSchedule must update varScheduleStartDate before calling Reset(s06_dpStartDate)"
+    );
+
+    assert.ok(
+        engineFormulasSrc.includes("Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2") &&
+        engineFormulasSrc.includes("Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2") &&
+        engineFormulasSrc.includes("Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2"),
+        "Scenario half-hour rounding must add + 0.000001 for AwayFromZero parity with C# and JS"
     );
 });

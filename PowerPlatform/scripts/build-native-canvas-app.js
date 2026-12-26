@@ -139,8 +139,10 @@ function buildNativeCanvasApp(options = {}) {
         generatedScreens.push(def.name);
     }
 
-    // Update ScreenOrder in CanvasManifest.json while preserving existing IDs and properties
+    // Update ScreenOrder and row limit in CanvasManifest.json while preserving existing IDs and properties
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    manifest.Properties = manifest.Properties || {};
+    manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
     manifest.ScreenOrder = SCREEN_DEFINITIONS.map((s) => s.name);
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
 

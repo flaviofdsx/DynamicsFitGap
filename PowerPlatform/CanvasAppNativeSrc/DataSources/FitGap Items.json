@@ -6,7 +6,7 @@
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_fitgapitem",
-    "MaxGetRowsCount": 500,
+    "MaxGetRowsCount": 2000,
     "Name": "FitGap Items",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",

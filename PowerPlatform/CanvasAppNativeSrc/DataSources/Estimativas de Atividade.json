@@ -6,7 +6,7 @@
     "IsSampleData": false,
     "IsWritable": true,
     "LogicalName": "atos_estimativadeatividade",
-    "MaxGetRowsCount": 500,
+    "MaxGetRowsCount": 2000,
     "Name": "Estimativas de Atividade",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",

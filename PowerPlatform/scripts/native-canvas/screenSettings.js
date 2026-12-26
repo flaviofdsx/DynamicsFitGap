@@ -67,6 +67,8 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
             DefaultRate: If(_rIn > 0, _rIn, ThisItem.DefaultRate)
         }
     );
+    Reset(s04_txtActCoeffPct);
+    Reset(s04_txtActRate);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     Set(varStatus, "Coeficiente de '" & ThisItem.Name & "' atualizado em memória; clique em 'Salvar Parâmetros no Projeto' para persistir.")
 )`;
@@ -102,6 +104,7 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
             Percent: Max(0, _rowPctIn) / 100
         }
     );
+    Reset(s04_txtRowTaxPct);
     Set(varTaxPct, Round(Sum(colProjectTaxes, Percent) * 100, 4));
     Reset(s04_txtTaxPct);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
@@ -223,6 +226,10 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
     );
     ClearCollect(colPrevProjectOnlyProfiles, Filter(colEffectiveProfiles, Code = "CUSTOM"));
     Refresh('Perfis Profissionais');
+    Reset(s04_txtProfRowName);
+    Reset(s04_txtProfRowCost);
+    Reset(s04_txtProfRowSale);
+    Reset(s04_txtProfRowCap);
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
     ${indentLines(preserveCustomProfilesTailFx, 4)};
     If(
@@ -287,6 +294,8 @@ Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned
     );
     Refresh('Taxas de Complexidade');
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
+    Reset(s04_txtRateRowOpt);
+    Reset(s04_txtRateRowPess);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     Set(varStatus, "Taxa '" & _catKey & " • " & _compKey & "' gravada no Dataverse.")
 )`;

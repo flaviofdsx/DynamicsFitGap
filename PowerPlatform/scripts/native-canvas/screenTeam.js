@@ -164,6 +164,8 @@ function buildScrTeam() {
     Refresh('Estimativas de Atividade');
     ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
+    Reset(s03_ddRowProfile);
+    Reset(s03_txtRowAdjHours);
     Set(varStatus, "Linha salva em 'Estimativas de Atividade' (" & _rqCodeRow & " • " & _actNameRow & ").")
 )`;
 

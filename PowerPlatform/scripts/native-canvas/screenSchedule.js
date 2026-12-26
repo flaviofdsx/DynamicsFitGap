@@ -498,6 +498,7 @@ ${yamlProp("X", ganttBarXFx, 20)}
                     Y: =2`;
 
     const extraResetFx = [
+        "Set(varScheduleStartDate, Coalesce(varProjectStartDate, Today()));",
         "Reset(s06_dpStartDate);",
         "Reset(s06_ddReqFilter);",
         "Reset(s06_ddProfileFilter);"

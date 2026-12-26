@@ -2,8 +2,8 @@
   "FormatVersion": "0.30",
   "Header": {
     "AnalysisOptions": {
-      "DataflowAnalysisEnabled": false,
-      "DataflowAnalysisFlagStateToggledByUser": true
+      "DataflowAnalysisEnabled": true,
+      "DataflowAnalysisFlagStateToggledByUser": false
     },
     "DocVersion": "1.349",
     "MinVersionToLoad": "1.349",
@@ -11,7 +11,7 @@
   },
   "Properties": {
     "AppCreationSource": "AppFromScratch",
-    "AppDescription": "Aplicativo Canvas 100% nativo conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse para estimativas Fit-Gap, equipe por RQ, parâmetros ARC/AD/PM, propostas, cronograma Gantt, fluxo comercial e busca natural.",
+    "AppDescription": "Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 & Power Platform.",
     "AppPreviewFlagsMap": {
       "adaptivepaging": false,
       "aibuilderserviceenrollment": false,
@@ -26,7 +26,7 @@
       "commentgeneratedformulasv2": true,
       "consistentreturnschemafortabularfunctions": true,
       "copyandmerge": false,
-      "dataflowanalysisenabled": false,
+      "dataflowanalysisenabled": true,
       "datatablev2control": false,
       "dataverseactionsenabled": true,
       "delaycontrolrendering": true,
@@ -60,7 +60,7 @@
       "externalmessage": false,
       "fluentv9controls": false,
       "fluentv9controlspreview": false,
-      "formuladataprefetch": false,
+      "formuladataprefetch": true,
       "generatedebugpublishedapp": false,
       "herocontrols": false,
       "improvedtabstopbehavior": false,

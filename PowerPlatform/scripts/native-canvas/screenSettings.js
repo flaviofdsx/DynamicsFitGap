@@ -1,17 +1,22 @@
 "use strict";
 
 /**
- * Tela 04 Parâmetros (ScrSettings) — 100% Nativa conectada ao Microsoft Dataverse.
+ * Etapa 2 do Workspace — Tela Premissas & Catálogos (ScrSettings, prefixo "s04").
  *
- * 4 subabas nativas (varSettingsTab = "FIN" | "PROF" | "COMP" | "HOL"):
- *   1. FIN: Margem, Adicional, Segurança, Impostos, Coeficientes de Atividades (s04_galActCoeffs) e Tributos (s04_galTaxes)
- *   2. PROF: 9 Perfis Oficiais Semantix ARC/AD/PM + cadastro/edição em 'Perfis Profissionais' (s04_galProfiles) com Max(1, ...)
- *   3. COMP: Matriz de Complexidade 'Taxas de Complexidade' (OrgOwned) com upsert por chave alternativa (s04_galRates)
- *   4. HOL: Feriados (s04_dpHolidayDate, s04_txtHolidayName, Gerar Feriados Nacionais, s04_galHolidays + s04_icoDelHoliday)
+ * Navegação controlada por renderStep2SegmentedBar("s04", "SETTINGS") em varSettingsTab:
+ *   - FIN (s04_cntFin): s04_txtSafety, s04_txtMargin, s04_txtAdditional, s04_txtWorkHours,
+ *     s04_lblTaxTotal, s04_btnSaveFin ("Salvar Premissas"), s04_galActCoeffs (Width=760)
+ *     e s04_galTaxes + adição de imposto (Width=546), com /100 incondicional para %.
+ *   - PROF (s04_cntProf): Catálogo ARC/AD/PM com s04_galProfiles (Width=1326), Max(1, ...) e
+ *     s04_btnSyncOfficialProfs ("Restaurar Perfis Oficiais").
+ *   - COMP (s04_cntComp): s04_ddCompCat (Value=Value), s04_galRates (Width=1326) e
+ *     s04_btnSyncDefaultRates ("Restaurar Matriz Padrão").
+ *   - HOL (s04_cntHol): s04_dpHolDate + s04_txtHolName + "+ Adicionar Feriado" +
+ *     "Carregar Feriados Nacionais" + s04_galHolidays (Width=1326).
  */
 
 const { yamlProp, indentLines } = require("./constants");
-const { renderShell } = require("./shell");
+const { renderWorkspaceShell, renderStep2SegmentedBar } = require("./shell");
 const {
     fxRefreshMasterCatalogs,
     fxReloadProjectEstimates,
@@ -24,35 +29,18 @@ function stripSemi(fx) {
     return String(fx).trim().replace(/;+\s*$/, "");
 }
 
-function renderSubtabButton(name, x, width, code, labelText) {
-    return `        ${name} As button:
-            BorderColor: =If(varSettingsTab = "${code}", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
-            BorderThickness: =1
-            Color: =If(varSettingsTab = "${code}", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
-            Fill: =If(varSettingsTab = "${code}", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
-            FontWeight: =FontWeight.Bold
-            Height: =32
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-            OnSelect: =Set(varSettingsTab, "${code}")
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8.5
-            Text: ="${labelText}"
-            Width: =${width}
-            X: =${x}
-            Y: =6`;
-}
-
 function buildScrSettings() {
-    const saveFinParamsFx = `If(!IsBlank(Trim(s04_txtMarginPct.Text)), Set(varMarginPct, Value(Trim(s04_txtMarginPct.Text))));
-If(!IsBlank(Trim(s04_txtAdditionalPct.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditionalPct.Text))));
-If(!IsBlank(Trim(s04_txtSafetyPct.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafetyPct.Text))));
-If(!IsBlank(Trim(s04_txtTaxPct.Text)), Set(varTaxPct, Value(Trim(s04_txtTaxPct.Text))));
+    const saveFinParamsFx = `If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
+If(!IsBlank(Trim(s04_txtMargin.Text)), Set(varMarginPct, Value(Trim(s04_txtMargin.Text))));
+If(!IsBlank(Trim(s04_txtAdditional.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditional.Text))));
+If(!IsBlank(Trim(s04_txtWorkHours.Text)), Set(varWorkHoursDay, Max(1, Value(Trim(s04_txtWorkHours.Text)))));
+Set(varTaxPct, Round(Coalesce(Sum(colProjectTaxes, Percent), 0) * 100, 4));
 ${stripSemi(fxSaveCurrentProjectToDataverse())};
-Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no projeto Dataverse.")`;
+If(
+    !IsBlank(varCurrentProjectId),
+    Set(varStatus, "Premissas financeiras, atividades e impostos salvos com sucesso."),
+    Set(varStatus, "Premissas atualizadas na sessão. Selecione um orçamento para gravar.")
+)`;
 
     const applyActCoeffFx = `With(
     {
@@ -70,7 +58,7 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
     Reset(s04_txtActCoeffPct);
     Reset(s04_txtActRate);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
-    Set(varStatus, "Coeficiente de '" & ThisItem.Name & "' atualizado em memória; clique em 'Salvar Parâmetros no Projeto' para persistir.")
+    Set(varStatus, "Coeficiente de '" & ThisItem.Name & "' atualizado; clique em 'Salvar Premissas' para gravar no orçamento.")
 )`;
 
     const addTaxFx = `With(
@@ -85,12 +73,11 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
             Percent: Max(0, _txPctIn) / 100
         }
     );
-    Set(varTaxPct, Round(Sum(colProjectTaxes, Percent) * 100, 4));
+    Set(varTaxPct, Round(Coalesce(Sum(colProjectTaxes, Percent), 0) * 100, 4));
     Reset(s04_txtNewTaxName);
     Reset(s04_txtNewTaxPct);
-    Reset(s04_txtTaxPct);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
-    Set(varStatus, "Tributo '" & _txNameIn & "' adicionado (Impostos totais: " & Text(varTaxPct, "0.00") & "%).")
+    Set(varStatus, "Tributo '" & _txNameIn & "' adicionado (Total Gross-Up: " & Text(varTaxPct, "0.00") & "%).")
 )`;
 
     const applyTaxRowFx = `With(
@@ -105,17 +92,15 @@ Set(varStatus, "Parâmetros financeiros, coeficientes e impostos salvos no proje
         }
     );
     Reset(s04_txtRowTaxPct);
-    Set(varTaxPct, Round(Sum(colProjectTaxes, Percent) * 100, 4));
-    Reset(s04_txtTaxPct);
+    Set(varTaxPct, Round(Coalesce(Sum(colProjectTaxes, Percent), 0) * 100, 4));
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
-    Set(varStatus, "Alíquota de '" & ThisItem.Name & "' atualizada (Impostos totais: " & Text(varTaxPct, "0.00") & "%).")
+    Set(varStatus, "Alíquota de '" & ThisItem.Name & "' atualizada (Total Gross-Up: " & Text(varTaxPct, "0.00") & "%).")
 )`;
 
     const deleteTaxRowFx = `Remove(colProjectTaxes, ThisItem);
 Set(varTaxPct, Round(Coalesce(Sum(colProjectTaxes, Percent), 0) * 100, 4));
-Reset(s04_txtTaxPct);
 ${stripSemi(fxRecalculateMemory())};
-Set(varStatus, "Tributo removido da composição do projeto.")`;
+Set(varStatus, "Tributo removido da composição do orçamento.")`;
 
     const preserveCustomProfilesTailFx = `With(
     {
@@ -168,7 +153,7 @@ If(
 );
 ${stripSemi(fxRecalculateMemory())};
 ${stripSemi(fxSaveCurrentProjectToDataverse())};
-Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Profissionais' no Dataverse.")`;
+Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
 
     const addProfileFx = `With(
     {
@@ -203,7 +188,7 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
-    Set(varStatus, "Perfil '" & _pName & "' cadastrado em 'Perfis Profissionais' no Dataverse.")
+    Set(varStatus, "Perfil '" & _pName & "' cadastrado com sucesso.")
 )`;
 
     const saveProfileRowFx = `With(
@@ -238,7 +223,7 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
-    Set(varStatus, "Perfil '" & _rName & "' atualizado no Dataverse.")
+    Set(varStatus, "Perfil '" & _rName & "' atualizado com sucesso.")
 )`;
 
     const compFilterItemsFx = `Ungroup(
@@ -269,7 +254,7 @@ Set(varStatus, "9 perfis oficiais Semantix ARC/AD/PM sincronizados em 'Perfis Pr
 Refresh('Taxas de Complexidade');
 ${stripSemi(fxRefreshMasterCatalogs())};
 ${stripSemi(fxRecalculateMemory())};
-Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned) no Dataverse.")`;
+Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.")`;
 
     const saveRateRowFx = `With(
     {
@@ -297,13 +282,13 @@ Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned
     Reset(s04_txtRateRowOpt);
     Reset(s04_txtRateRowPess);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
-    Set(varStatus, "Taxa '" & _catKey & " • " & _compKey & "' gravada no Dataverse.")
+    Set(varStatus, "Faixa '" & _catKey & " • " & _compKey & "' atualizada com sucesso.")
 )`;
 
     const addHolidayFx = `With(
     {
-        _holName: If(IsBlank(Trim(s04_txtHolidayName.Text)), "Feriado Corporativo", Trim(s04_txtHolidayName.Text)),
-        _holDate: Coalesce(s04_dpHolidayDate.SelectedDate, Today())
+        _holName: If(IsBlank(Trim(s04_txtHolName.Text)), "Feriado Corporativo", Trim(s04_txtHolName.Text)),
+        _holDate: Coalesce(s04_dpHolDate.SelectedDate, Today())
     },
     Patch(
         Feriados,
@@ -314,11 +299,11 @@ Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned
             'Projeto (vazio = global)': If(!IsBlank(varCurrentProjectId), LookUp(Projetos, Projeto = varCurrentProjectId), Blank())
         }
     );
-    Reset(s04_txtHolidayName);
-    Reset(s04_dpHolidayDate);
+    Reset(s04_txtHolName);
+    Reset(s04_dpHolDate);
     Refresh(Feriados);
     ${indentLines(stripSemi(fxReloadProjectHolidays()), 4)};
-    Set(varStatus, "Feriado '" & _holName & "' gravado na tabela Feriados.")
+    Set(varStatus, "Feriado '" & _holName & "' adicionado ao calendário útil.")
 )`;
 
     const genNationalHolidaysFx = `With(
@@ -352,44 +337,25 @@ Set(varStatus, "Matriz padrão sincronizada em 'Taxas de Complexidade' (OrgOwned
     );
     Refresh(Feriados);
     ${indentLines(stripSemi(fxReloadProjectHolidays()), 4)};
-    Set(varStatus, "Calendário nacional de feriados (" & Text(_yr) & ") gerado na tabela Feriados.")
+    Set(varStatus, "Feriados nacionais de " & Text(_yr) & " carregados no calendário útil.")
 )`;
 
     const deleteHolidayFx = `RemoveIf(Feriados, Feriado = ThisItem.HolidayId);
 Refresh(Feriados);
 ${stripSemi(fxReloadProjectHolidays())};
-Set(varStatus, "Feriado removido da tabela Feriados no Dataverse.")`;
+Set(varStatus, "Feriado removido do calendário útil.")`;
 
-    const subtabsBar = [
-        renderSubtabButton("s04_btnTabFin", 12, 262, "FIN", "1. Financeiro & Atividades"),
-        renderSubtabButton("s04_btnTabProf", 284, 286, "PROF", "2. Perfis Semantix ARC/AD/PM"),
-        renderSubtabButton("s04_btnTabComp", 580, 274, "COMP", "3. Matriz de Complexidade"),
-        renderSubtabButton("s04_btnTabHol", 864, 242, "HOL", "4. Feriados")
-    ].join("\n\n");
+    const bodyYaml = `${renderStep2SegmentedBar("s04", "SETTINGS")}
 
-    const bodyYaml = `    s04_cntSubtabs As groupContainer.manualLayoutContainer:
-        LayoutDirection: =LayoutDirection.Horizontal
-        LayoutMode: =LayoutMode.Manual
-        BorderColor: =RGBA(225, 216, 245, 1)
-        BorderStyle: =BorderStyle.Solid
-        BorderThickness: =1
-        Fill: =RGBA(255, 255, 255, 1)
-        Height: =44
-        Width: =1118
-        X: =234
-        Y: =118
-
-${subtabsBar}
-
-    s04_cntFinTab As groupContainer.manualLayoutContainer:
+    s04_cntFin As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
-        Height: =588
+        Height: =594
         Visible: =varSettingsTab = "FIN"
-        Width: =1118
-        X: =234
-        Y: =168
+        Width: =1326
+        X: =20
+        Y: =162
 
         s04_cntFinTopCard As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -398,58 +364,10 @@ ${subtabsBar}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =68
-            Width: =1118
+            Height: =72
+            Width: =1326
             X: =0
             Y: =0
-
-            s04_lblMarginCap As label:
-                Color: =RGBA(90, 23, 154, 1)
-                FontWeight: =FontWeight.Semibold
-                Height: =16
-                Size: =8
-                Text: ="Margem (%)"
-                Width: =170
-                X: =14
-                Y: =6
-
-            s04_txtMarginPct As text:
-                BorderColor: =RGBA(198, 182, 238, 1)
-                BorderThickness: =1
-                Color: =RGBA(18, 4, 42, 1)
-                Default: =Text(Coalesce(varMarginPct, 35))
-                Fill: =RGBA(251, 250, 253, 1)
-                Format: =TextFormat.Number
-                Height: =32
-${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
-                Size: =9.5
-                Width: =170
-                X: =14
-                Y: =26
-
-            s04_lblAddCap As label:
-                Color: =RGBA(90, 23, 154, 1)
-                FontWeight: =FontWeight.Semibold
-                Height: =16
-                Size: =8
-                Text: ="Adicional (%)"
-                Width: =170
-                X: =198
-                Y: =6
-
-            s04_txtAdditionalPct As text:
-                BorderColor: =RGBA(198, 182, 238, 1)
-                BorderThickness: =1
-                Color: =RGBA(18, 4, 42, 1)
-                Default: =Text(Coalesce(varAdditionalPct, 5))
-                Fill: =RGBA(251, 250, 253, 1)
-                Format: =TextFormat.Number
-                Height: =32
-${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
-                Size: =9.5
-                Width: =170
-                X: =198
-                Y: =26
 
             s04_lblSafetyCap As label:
                 Color: =RGBA(90, 23, 154, 1)
@@ -457,54 +375,138 @@ ${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Valu
                 Height: =16
                 Size: =8
                 Text: ="Segurança (%)"
-                Width: =170
-                X: =382
-                Y: =6
+                Width: =176
+                X: =16
+                Y: =8
 
-            s04_txtSafetyPct As text:
+            s04_txtSafety As text:
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varSafetyPct, 40))
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
-                Height: =32
+                Height: =34
 ${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varSafetyPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =9.5
-                Width: =170
-                X: =382
-                Y: =26
+                Width: =176
+                X: =16
+                Y: =28
+
+            s04_lblMarginCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =16
+                Size: =8
+                Text: ="Margem (%)"
+                Width: =176
+                X: =208
+                Y: =8
+
+            s04_txtMargin As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Text(Coalesce(varMarginPct, 35))
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =34
+${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9.5
+                Width: =176
+                X: =208
+                Y: =28
+
+            s04_lblAddCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =16
+                Size: =8
+                Text: ="Adicional (%)"
+                Width: =176
+                X: =400
+                Y: =8
+
+            s04_txtAdditional As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Text(Coalesce(varAdditionalPct, 5))
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =34
+${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9.5
+                Width: =176
+                X: =400
+                Y: =28
+
+            s04_lblWorkHoursCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =16
+                Size: =8
+                Text: ="Horas Úteis / Dia"
+                Width: =164
+                X: =592
+                Y: =8
+
+            s04_txtWorkHours As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Text(Coalesce(varWorkHoursDay, 8))
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =34
+                OnChange: =If(!IsBlank(Trim(Self.Text)), Set(varWorkHoursDay, Max(1, Value(Trim(Self.Text)))))
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9.5
+                Width: =164
+                X: =592
+                Y: =28
 
             s04_lblTaxCap As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =16
                 Size: =8
-                Text: ="Impostos (%)"
-                Width: =170
-                X: =566
-                Y: =6
+                Text: ="Impostos Gross-Up"
+                Width: =220
+                X: =774
+                Y: =8
 
-            s04_txtTaxPct As text:
-                BorderColor: =RGBA(198, 182, 238, 1)
-                BorderThickness: =1
+            s04_lblTaxTotal As label:
                 Color: =RGBA(18, 4, 42, 1)
-                Default: =Text(Coalesce(varTaxPct, 11.05))
-                Fill: =RGBA(251, 250, 253, 1)
-                Format: =TextFormat.Number
-                Height: =32
-${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varTaxPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
-                Size: =9.5
-                Width: =170
-                X: =566
-                Y: =26
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                Size: =11
+                Text: =Text(Round(Coalesce(varTaxPct, 11.05), 2)) & "%"
+                Width: =220
+                X: =774
+                Y: =28
 
-            s04_btnSaveFinParams As button:
+            s04_btnSaveFin As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =36
+                Height: =38
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", saveFinParamsFx, 16)}
@@ -512,10 +514,10 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.5
-                Text: ="Salvar Parâmetros no Projeto"
-                Width: =348
-                X: =756
+                Size: =9
+                Text: ="Salvar Premissas"
+                Width: =294
+                X: =1016
                 Y: =22
 
         s04_cntActCoeffsCard As groupContainer.manualLayoutContainer:
@@ -525,54 +527,76 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =510
-            Width: =618
+            Height: =512
+            Width: =760
             X: =0
-            Y: =76
+            Y: =82
 
             s04_rectActHdr As rectangle:
                 Fill: =RGBA(37, 8, 74, 1)
-                Height: =34
-                Width: =618
+                Height: =36
+                Width: =760
                 X: =0
                 Y: =0
 
             s04_lblActHdrTitle As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8.5
-                Text: ="Coeficientes e Taxas Padrão por Atividade"
-                Width: =290
-                X: =12
+                Text: ="Coeficientes e Tarifas Padrão por Atividade"
+                Width: =370
+                X: =14
                 Y: =0
 
-            s04_lblActHdrCols As label:
+            s04_lblActHdrCoeff As label:
                 Align: =Align.Right
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
-                Size: =7.5
-                Text: ="COEF (%)   |   TAXA (R$/H)   |   AÇÃO"
-                Width: =300
-                X: =306
+                Height: =36
+                Size: =7.8
+                Text: ="COEF. (%)"
+                Width: =100
+                X: =396
+                Y: =0
+
+            s04_lblActHdrRate As label:
+                Align: =Align.Right
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =7.8
+                Text: ="TARIFA (R$/h)"
+                Width: =120
+                X: =508
+                Y: =0
+
+            s04_lblActHdrAction As label:
+                Align: =Align.Center
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =7.8
+                Text: ="AÇÃO"
+                Width: =104
+                X: =642
                 Y: =0
 
             s04_galActCoeffs As gallery.galleryVertical:
-                Height: =474
+                Height: =476
                 Items: =colActivityDefs
                 Layout: =Layout.Vertical
                 TemplateFill: =RGBA(255, 255, 255, 1)
                 TemplatePadding: =0
                 TemplateSize: =50
-                Width: =618
+                Width: =760
                 X: =0
-                Y: =34
+                Y: =36
 
                 s04_rectActSep As rectangle:
                     Fill: =RGBA(238, 233, 248, 1)
                     Height: =1
-                    Width: =618
+                    Width: =760
                     X: =0
                     Y: =49
 
@@ -580,20 +604,20 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                     Color: =RGBA(18, 4, 42, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =22
-                    Size: =8.5
+                    Size: =8.8
                     Text: =ThisItem.Name
-                    Width: =286
-                    X: =12
+                    Width: =370
+                    X: =14
                     Y: =5
 
                 s04_lblActRowProf As label:
                     Color: =RGBA(98, 86, 132, 1)
                     FontWeight: =FontWeight.Normal
                     Height: =18
-                    Size: =7.5
-                    Text: =ThisItem.DefaultProfile & If(ThisItem.Kind = "DERIVED", " • Derivada", " • Direta Fit-Gap")
-                    Width: =286
-                    X: =12
+                    Size: =7.8
+                    Text: =ThisItem.DefaultProfile & If(ThisItem.Kind = "DERIVED", "  •  Derivada (% Funcional + Desenvolvimento)", "  •  Direta Fit-Gap")
+                    Width: =370
+                    X: =14
                     Y: =26
 
                 s04_txtActCoeffPct As text:
@@ -601,14 +625,18 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                     BorderColor: =RGBA(198, 182, 238, 1)
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
-                    Default: =Text(Round(If(Abs(ThisItem.Coeff) > 1, ThisItem.Coeff, ThisItem.Coeff * 100), 1))
+                    Default: =Text(Round(ThisItem.Coeff * 100, 1))
                     DisplayMode: =If(ThisItem.Kind = "DERIVED", DisplayMode.Edit, DisplayMode.View)
                     Fill: =If(ThisItem.Kind = "DERIVED", RGBA(251, 250, 253, 1), RGBA(242, 240, 248, 1))
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =8.5
-                    Width: =86
-                    X: =310
+                    Width: =100
+                    X: =396
                     Y: =10
 
                 s04_txtActRate As text:
@@ -620,9 +648,13 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =8.5
-                    Width: =104
-                    X: =406
+                    Width: =120
+                    X: =508
                     Y: =10
 
                 s04_btnApplyActCoeff As button:
@@ -639,8 +671,8 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                     RadiusTopRight: =5
                     Size: =8
                     Text: ="Aplicar"
-                    Width: =86
-                    X: =520
+                    Width: =104
+                    X: =642
                     Y: =10
 
         s04_cntTaxesCard As groupContainer.manualLayoutContainer:
@@ -650,26 +682,26 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =510
-            Width: =488
-            X: =630
-            Y: =76
+            Height: =512
+            Width: =546
+            X: =780
+            Y: =82
 
             s04_rectTaxHdr As rectangle:
                 Fill: =RGBA(37, 8, 74, 1)
-                Height: =34
-                Width: =488
+                Height: =36
+                Width: =546
                 X: =0
                 Y: =0
 
             s04_lblTaxHdrTitle As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8.5
-                Text: ="Composição de Tributos Gross-Up (" & Text(Round(varTaxPct, 2)) & "%)"
-                Width: =464
-                X: =12
+                Text: ="Composição de Impostos Gross-Up (" & Text(Round(Coalesce(varTaxPct, 11.05), 2)) & "%)"
+                Width: =518
+                X: =14
                 Y: =0
 
             s04_txtNewTaxName As text:
@@ -678,12 +710,16 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =30
-                HintText: ="Nome do tributo (ISS, PIS...)"
+                Height: =32
+                HintText: ="Novo tributo (ISS, PIS, COFINS...)"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =8.5
-                Width: =232
-                X: =12
-                Y: =44
+                Width: =268
+                X: =14
+                Y: =46
 
             s04_txtNewTaxPct As text:
                 Align: =Align.Right
@@ -693,19 +729,23 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
-                Height: =30
+                Height: =32
                 HintText: ="Alíq. %"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =8.5
-                Width: =96
-                X: =252
-                Y: =44
+                Width: =104
+                X: =292
+                Y: =46
 
             s04_btnAddTax As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =30
+                Height: =32
                 HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", addTaxFx, 16)}
                 RadiusBottomLeft: =5
@@ -713,26 +753,26 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                 RadiusTopLeft: =5
                 RadiusTopRight: =5
                 Size: =8
-                Text: ="+ Tributo"
-                Width: =118
-                X: =358
-                Y: =44
+                Text: ="+ Imposto"
+                Width: =126
+                X: =406
+                Y: =46
 
             s04_galTaxes As gallery.galleryVertical:
-                Height: =420
+                Height: =424
                 Items: =colProjectTaxes
                 Layout: =Layout.Vertical
                 TemplateFill: =RGBA(255, 255, 255, 1)
                 TemplatePadding: =0
                 TemplateSize: =48
-                Width: =488
+                Width: =546
                 X: =0
-                Y: =86
+                Y: =88
 
                 s04_rectTaxRowSep As rectangle:
                     Fill: =RGBA(238, 233, 248, 1)
                     Height: =1
-                    Width: =488
+                    Width: =546
                     X: =0
                     Y: =47
 
@@ -740,10 +780,10 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                     Color: =RGBA(18, 4, 42, 1)
                     FontWeight: =FontWeight.Semibold
                     Height: =34
-                    Size: =8.5
+                    Size: =8.8
                     Text: =ThisItem.Name
-                    Width: =232
-                    X: =12
+                    Width: =268
+                    X: =14
                     Y: =7
 
                 s04_txtRowTaxPct As text:
@@ -751,13 +791,17 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                     BorderColor: =RGBA(198, 182, 238, 1)
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
-                    Default: =Text(Round(If(Abs(ThisItem.Percent) > 1, ThisItem.Percent, ThisItem.Percent * 100), 2))
+                    Default: =Text(Round(ThisItem.Percent * 100, 2))
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =8.5
-                    Width: =86
-                    X: =252
+                    Width: =104
+                    X: =292
                     Y: =9
 
                 s04_btnApplyTaxRow As button:
@@ -766,15 +810,17 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
+                    HoverColor: =RGBA(255, 255, 255, 1)
+                    HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", applyTaxRowFx, 20)}
                     RadiusBottomLeft: =4
                     RadiusBottomRight: =4
                     RadiusTopLeft: =4
                     RadiusTopRight: =4
-                    Size: =7.5
+                    Size: =7.8
                     Text: ="Aplicar"
-                    Width: =84
-                    X: =348
+                    Width: =88
+                    X: =406
                     Y: =9
 
                 s04_icoDelTax As icon.Trash:
@@ -783,18 +829,18 @@ ${yamlProp("OnSelect", applyTaxRowFx, 20)}
                     Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
                     Width: =20
-                    X: =448
+                    X: =508
                     Y: =14
 
-    s04_cntProfTab As groupContainer.manualLayoutContainer:
+    s04_cntProf As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
-        Height: =588
+        Height: =594
         Visible: =varSettingsTab = "PROF"
-        Width: =1118
-        X: =234
-        Y: =168
+        Width: =1326
+        X: =20
+        Y: =162
 
         s04_cntProfBar As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -803,8 +849,8 @@ ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =104
-            Width: =1118
+            Height: =102
+            Width: =1326
             X: =0
             Y: =0
 
@@ -813,12 +859,12 @@ ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
                 FontWeight: =FontWeight.Semibold
                 Height: =28
                 Size: =9
-                Text: ="Catálogo Corporativo 'Perfis Profissionais' (9 faixas oficiais Semantix ARC / AD / PM)"
-                Width: =680
-                X: =14
+                Text: ="Catálogo Corporativo de Perfis Profissionais (9 faixas oficiais Semantix ARC / AD / PM)"
+                Width: =860
+                X: =16
                 Y: =10
 
-            s04_btnSyncOfficialProfiles As button:
+            s04_btnSyncOfficialProfs As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
                 Fill: =RGBA(127, 240, 255, 1)
@@ -832,9 +878,9 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
                 Size: =8.5
-                Text: ="Sincronizar 9 Perfis Oficiais Semantix no Dataverse"
-                Width: =396
-                X: =708
+                Text: ="Restaurar Perfis Oficiais"
+                Width: =260
+                X: =1050
                 Y: =8
 
             s04_txtNewProfName As text:
@@ -843,12 +889,16 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =32
+                Height: =34
                 HintText: ="Novo perfil profissional (ex.: Consultor Especialista)..."
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =9
-                Width: =430
-                X: =14
-                Y: =56
+                Width: =520
+                X: =16
+                Y: =54
 
             s04_txtNewProfCost As text:
                 Align: =Align.Right
@@ -858,12 +908,16 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
-                Height: =32
+                Height: =34
                 HintText: ="Custo/h (R$)"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =9
-                Width: =156
-                X: =456
-                Y: =56
+                Width: =180
+                X: =550
+                Y: =54
 
             s04_txtNewProfSale As text:
                 Align: =Align.Right
@@ -873,12 +927,16 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
-                Height: =32
+                Height: =34
                 HintText: ="Venda/h (R$)"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =9
-                Width: =156
-                X: =624
-                Y: =56
+                Width: =180
+                X: =744
+                Y: =54
 
             s04_txtNewProfCap As text:
                 Align: =Align.Right
@@ -888,19 +946,23 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 Default: ="1"
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
-                Height: =32
+                Height: =34
                 HintText: ="Cap. >= 1"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =9
-                Width: =118
-                X: =792
-                Y: =56
+                Width: =140
+                X: =938
+                Y: =54
 
             s04_btnAddProfile As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =32
+                Height: =34
                 HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", addProfileFx, 16)}
                 RadiusBottomLeft: =6
@@ -909,9 +971,9 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                 RadiusTopRight: =6
                 Size: =8.5
                 Text: ="+ Adicionar Perfil"
-                Width: =182
-                X: =922
-                Y: =56
+                Width: =218
+                X: =1092
+                Y: =54
 
         s04_cntProfilesList As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -920,87 +982,87 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =474
-            Width: =1118
+            Height: =484
+            Width: =1326
             X: =0
-            Y: =112
+            Y: =110
 
             s04_rectProfHdr As rectangle:
                 Fill: =RGBA(37, 8, 74, 1)
-                Height: =34
-                Width: =1118
+                Height: =36
+                Width: =1326
                 X: =0
                 Y: =0
 
             s04_lblProfColName As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="NOME DO PERFIL PROFISSIONAL"
-                Width: =430
-                X: =14
+                Width: =520
+                X: =16
                 Y: =0
 
             s04_lblProfColCost As label:
                 Align: =Align.Right
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="CUSTO / HORA (R$)"
-                Width: =156
-                X: =456
+                Width: =180
+                X: =550
                 Y: =0
 
             s04_lblProfColSale As label:
                 Align: =Align.Right
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
-                Text: ="VENDA / HORA (R$)"
-                Width: =156
-                X: =624
+                Text: ="TARIFA / HORA (R$)"
+                Width: =180
+                X: =744
                 Y: =0
 
             s04_lblProfColCap As label:
                 Align: =Align.Right
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="CAP. PARALELA"
-                Width: =118
-                X: =792
+                Width: =140
+                X: =938
                 Y: =0
 
             s04_lblProfColAct As label:
                 Align: =Align.Center
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="AÇÃO"
-                Width: =182
-                X: =922
+                Width: =218
+                X: =1092
                 Y: =0
 
             s04_galProfiles As gallery.galleryVertical:
-                Height: =438
+                Height: =448
                 Items: =Sort('Perfis Profissionais', 'Nome do perfil', SortOrder.Ascending)
                 Layout: =Layout.Vertical
                 TemplateFill: =RGBA(255, 255, 255, 1)
                 TemplatePadding: =0
                 TemplateSize: =48
-                Width: =1118
+                Width: =1326
                 X: =0
-                Y: =34
+                Y: =36
 
                 s04_rectProfSep As rectangle:
                     Fill: =RGBA(238, 233, 248, 1)
                     Height: =1
-                    Width: =1118
+                    Width: =1326
                     X: =0
                     Y: =47
 
@@ -1011,9 +1073,13 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                     Default: =Coalesce(ThisItem.'Nome do perfil', "")
                     Fill: =RGBA(251, 250, 253, 1)
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =9
-                    Width: =430
-                    X: =14
+                    Width: =520
+                    X: =16
                     Y: =9
 
                 s04_txtProfRowCost As text:
@@ -1025,9 +1091,13 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =9
-                    Width: =156
-                    X: =456
+                    Width: =180
+                    X: =550
                     Y: =9
 
                 s04_txtProfRowSale As text:
@@ -1039,9 +1109,13 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =9
-                    Width: =156
-                    X: =624
+                    Width: =180
+                    X: =744
                     Y: =9
 
                 s04_txtProfRowCap As text:
@@ -1053,9 +1127,13 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =9
-                    Width: =118
-                    X: =792
+                    Width: =140
+                    X: =938
                     Y: =9
 
                 s04_btnSaveProfRow As button:
@@ -1073,19 +1151,19 @@ ${yamlProp("OnSelect", saveProfileRowFx, 20)}
                     RadiusTopRight: =5
                     Size: =8
                     Text: ="Salvar Perfil"
-                    Width: =182
-                    X: =922
+                    Width: =218
+                    X: =1092
                     Y: =9
 
-    s04_cntCompTab As groupContainer.manualLayoutContainer:
+    s04_cntComp As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
-        Height: =588
+        Height: =594
         Visible: =varSettingsTab = "COMP"
-        Width: =1118
-        X: =234
-        Y: =168
+        Width: =1326
+        X: =20
+        Y: =162
 
         s04_cntCompBar As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1094,37 +1172,47 @@ ${yamlProp("OnSelect", saveProfileRowFx, 20)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =60
-            Width: =1118
+            Height: =58
+            Width: =1326
             X: =0
             Y: =0
 
             s04_lblCompCatCap As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =16
-                Size: =8
-                Text: ="Filtrar Categoria Fit-Gap"
-                Width: =310
-                X: =14
-                Y: =5
+                Height: =28
+                Size: =8.5
+                Text: ="Categoria Fit-Gap:"
+                Width: =124
+                X: =16
+                Y: =15
 
-            s04_ddCompCatFilter As dropdown:
+            s04_ddCompCat As dropdown:
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varCompCatFilter
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =30
+                Height: =34
 ${yamlProp("Items", compFilterItemsFx, 16)}
                 OnChange: =Set(varCompCatFilter, Self.Selected.Value)
                 Size: =9
                 Value: =Value
-                Width: =310
-                X: =14
-                Y: =23
+                Width: =360
+                X: =144
+                Y: =12
 
-            s04_btnSeedDefaultRates As button:
+            s04_lblCompHint As label:
+                Color: =RGBA(98, 86, 132, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =34
+                Size: =8.2
+                Text: ="Horas padrão por categoria e faixa de complexidade em Dynamics 365 & Power Platform"
+                Width: =500
+                X: =524
+                Y: =12
+
+            s04_btnSyncDefaultRates As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(90, 23, 154, 1)
@@ -1137,10 +1225,10 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
                 Size: =8.5
-                Text: ="Sincronizar Matriz Padrão no Dataverse"
-                Width: =318
-                X: =786
-                Y: =14
+                Text: ="Restaurar Matriz Padrão"
+                Width: =264
+                X: =1046
+                Y: =12
 
         s04_cntRatesCard As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1149,103 +1237,103 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =518
-            Width: =1118
+            Height: =528
+            Width: =1326
             X: =0
-            Y: =68
+            Y: =66
 
             s04_rectRateHdr As rectangle:
                 Fill: =RGBA(37, 8, 74, 1)
-                Height: =34
-                Width: =1118
+                Height: =36
+                Width: =1326
                 X: =0
                 Y: =0
 
             s04_lblRateColCat As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="CATEGORIA"
-                Width: =280
-                X: =14
+                Width: =340
+                X: =16
                 Y: =0
 
             s04_lblRateColComp As label:
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="COMPLEXIDADE"
-                Width: =260
-                X: =306
+                Width: =300
+                X: =372
                 Y: =0
 
             s04_lblRateColOpt As label:
                 Align: =Align.Right
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="HORAS OTIMISTAS"
-                Width: =136
-                X: =576
+                Width: =156
+                X: =688
                 Y: =0
 
             s04_lblRateColPess As label:
                 Align: =Align.Right
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="HORAS PESSIMISTAS"
-                Width: =136
-                X: =724
+                Width: =156
+                X: =860
                 Y: =0
 
             s04_lblRateColAvg As label:
                 Align: =Align.Right
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="MÉDIA"
-                Width: =86
-                X: =870
+                Width: =104
+                X: =1030
                 Y: =0
 
             s04_lblRateColAct As label:
                 Align: =Align.Center
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="AÇÃO"
-                Width: =136
-                X: =968
+                Width: =160
+                X: =1150
                 Y: =0
 
             s04_galRates As gallery.galleryVertical:
-                Height: =482
+                Height: =492
                 Items: |-
                     =Filter(
                         colEffectiveRates,
-                        IsBlank(s04_ddCompCatFilter.Selected.Value) ||
-                        s04_ddCompCatFilter.Selected.Value = "Todas as categorias" ||
-                        Category = s04_ddCompCatFilter.Selected.Value
+                        IsBlank(s04_ddCompCat.Selected.Value) ||
+                        s04_ddCompCat.Selected.Value = "Todas as categorias" ||
+                        Category = s04_ddCompCat.Selected.Value
                     )
                 Layout: =Layout.Vertical
                 TemplateFill: =RGBA(255, 255, 255, 1)
                 TemplatePadding: =0
                 TemplateSize: =46
-                Width: =1118
+                Width: =1326
                 X: =0
-                Y: =34
+                Y: =36
 
                 s04_rectRateSep As rectangle:
                     Fill: =RGBA(238, 233, 248, 1)
                     Height: =1
-                    Width: =1118
+                    Width: =1326
                     X: =0
                     Y: =45
 
@@ -1255,8 +1343,8 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                     Height: =30
                     Size: =9
                     Text: =ThisItem.Category
-                    Width: =280
-                    X: =14
+                    Width: =340
+                    X: =16
                     Y: =8
 
                 s04_btnRateRowComp As button:
@@ -1273,8 +1361,8 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                     RadiusTopRight: =4
                     Size: =8
                     Text: =ThisItem.Complexity
-                    Width: =220
-                    X: =306
+                    Width: =260
+                    X: =372
                     Y: =10
 
                 s04_txtRateRowOpt As text:
@@ -1286,9 +1374,13 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =9
-                    Width: =136
-                    X: =576
+                    Width: =156
+                    X: =688
                     Y: =8
 
                 s04_txtRateRowPess As text:
@@ -1300,9 +1392,13 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
                     Size: =9
-                    Width: =136
-                    X: =724
+                    Width: =156
+                    X: =860
                     Y: =8
 
                 s04_lblRateRowAvg As label:
@@ -1312,8 +1408,8 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                     Height: =30
                     Size: =9
                     Text: =Text((If(!IsBlank(Trim(s04_txtRateRowOpt.Text)), Value(Trim(s04_txtRateRowOpt.Text)), ThisItem.Opt) + If(!IsBlank(Trim(s04_txtRateRowPess.Text)), Value(Trim(s04_txtRateRowPess.Text)), ThisItem.Pess)) / 2, "0.0") & " h"
-                    Width: =86
-                    X: =870
+                    Width: =104
+                    X: =1030
                     Y: =8
 
                 s04_btnSaveRateRow As button:
@@ -1331,19 +1427,19 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
                     RadiusTopRight: =5
                     Size: =8
                     Text: ="Salvar Taxa"
-                    Width: =136
-                    X: =968
+                    Width: =160
+                    X: =1150
                     Y: =8
 
-    s04_cntHolTab As groupContainer.manualLayoutContainer:
+    s04_cntHol As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(251, 250, 253, 1)
-        Height: =588
+        Height: =594
         Visible: =varSettingsTab = "HOL"
-        Width: =1118
-        X: =234
-        Y: =168
+        Width: =1326
+        X: =20
+        Y: =162
 
         s04_cntHolBar As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -1352,8 +1448,8 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =66
-            Width: =1118
+            Height: =64
+            Width: =1326
             X: =0
             Y: =0
 
@@ -1363,11 +1459,11 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
                 Height: =16
                 Size: =8
                 Text: ="Data do Feriado"
-                Width: =180
-                X: =14
+                Width: =190
+                X: =16
                 Y: =6
 
-            s04_dpHolidayDate As datepicker:
+            s04_dpHolDate As datepicker:
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
@@ -1375,8 +1471,8 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
                 Size: =9
-                Width: =180
-                X: =14
+                Width: =190
+                X: =16
                 Y: =24
 
             s04_lblHolNameCap As label:
@@ -1385,21 +1481,25 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
                 Height: =16
                 Size: =8
                 Text: ="Nome do Feriado"
-                Width: =440
-                X: =208
+                Width: =560
+                X: =222
                 Y: =6
 
-            s04_txtHolidayName As text:
+            s04_txtHolName As text:
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
-                HintText: ="Ex.: Aniversário do Município, Emenda..."
+                HintText: ="Ex.: Aniversário do Município, Emenda Corporativa..."
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
                 Size: =9
-                Width: =440
-                X: =208
+                Width: =560
+                X: =222
                 Y: =24
 
             s04_btnAddHoliday As button:
@@ -1417,8 +1517,8 @@ ${yamlProp("OnSelect", addHolidayFx, 16)}
                 RadiusTopRight: =6
                 Size: =8.5
                 Text: ="+ Adicionar Feriado"
-                Width: =202
-                X: =664
+                Width: =234
+                X: =800
                 Y: =22
 
             s04_btnGenNationalHolidays As button:
@@ -1434,9 +1534,9 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
                 Size: =8.5
-                Text: ="Gerar Feriados Nacionais"
-                Width: =226
-                X: =878
+                Text: ="Carregar Feriados Nacionais"
+                Width: =264
+                X: =1046
                 Y: =22
 
         s04_cntHolCard As groupContainer.manualLayoutContainer:
@@ -1446,65 +1546,89 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =512
-            Width: =1118
+            Height: =522
+            Width: =1326
             X: =0
-            Y: =74
+            Y: =72
 
             s04_rectHolHdr As rectangle:
                 Fill: =RGBA(37, 8, 74, 1)
-                Height: =34
-                Width: =1118
+                Height: =36
+                Width: =1326
                 X: =0
                 Y: =0
 
             s04_lblHolColDate As label:
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="DATA"
-                Width: =160
-                X: =14
+                Width: =180
+                X: =16
                 Y: =0
 
             s04_lblHolColName As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
                 Text: ="FERIADO"
-                Width: =680
-                X: =184
+                Width: =820
+                X: =210
                 Y: =0
 
             s04_lblHolColScope As label:
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =36
                 Size: =8
-                Text: ="ESCOPO"
-                Width: =140
-                X: =876
+                Text: ="ABRANGÊNCIA"
+                Width: =160
+                X: =1046
                 Y: =0
 
+            s04_lblHolColAction As label:
+                Align: =Align.Center
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="AÇÃO"
+                Width: =84
+                X: =1224
+                Y: =0
+
+            s04_lblEmptyHolidays As label:
+                Align: =Align.Center
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =54
+                Size: =9.5
+                Text: ="Nenhum feriado cadastrado para este orçamento. Utilize '+ Adicionar Feriado' ou 'Carregar Feriados Nacionais'."
+                Visible: =CountRows(colProjHolidays) = 0
+                Width: =960
+                X: =183
+                Y: =210
+
             s04_galHolidays As gallery.galleryVertical:
-                Height: =476
+                Height: =486
                 Items: =Sort(colProjHolidays, 'Data do feriado', SortOrder.Ascending)
                 Layout: =Layout.Vertical
                 TemplateFill: =RGBA(255, 255, 255, 1)
                 TemplatePadding: =0
-                TemplateSize: =44
-                Width: =1118
+                TemplateSize: =46
+                Visible: =CountRows(colProjHolidays) > 0
+                Width: =1326
                 X: =0
-                Y: =34
+                Y: =36
 
                 s04_rectHolSep As rectangle:
                     Fill: =RGBA(238, 233, 248, 1)
                     Height: =1
-                    Width: =1118
+                    Width: =1326
                     X: =0
-                    Y: =43
+                    Y: =45
 
                 s04_lblHolRowDate As label:
                     Color: =RGBA(90, 23, 154, 1)
@@ -1512,9 +1636,9 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                     Height: =30
                     Size: =9
                     Text: =If(!IsBlank(ThisItem.'Data do feriado'), Text(ThisItem.'Data do feriado', "dd/mm/yyyy"), "-")
-                    Width: =160
-                    X: =14
-                    Y: =7
+                    Width: =180
+                    X: =16
+                    Y: =8
 
                 s04_lblHolRowName As label:
                     Color: =RGBA(18, 4, 42, 1)
@@ -1522,9 +1646,9 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                     Height: =30
                     Size: =9
                     Text: =Coalesce(ThisItem.'Nome do feriado', "Feriado")
-                    Width: =680
-                    X: =184
-                    Y: =7
+                    Width: =820
+                    X: =210
+                    Y: =8
 
                 s04_btnHolRowScope As button:
                     BorderThickness: =0
@@ -1537,11 +1661,11 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                     RadiusBottomRight: =10
                     RadiusTopLeft: =10
                     RadiusTopRight: =10
-                    Size: =7.5
-                    Text: =If(ThisItem.IsGlobal, "Global", "Projeto")
-                    Width: =110
-                    X: =876
-                    Y: =10
+                    Size: =7.8
+                    Text: =If(ThisItem.IsGlobal, "Global", "Orçamento")
+                    Width: =126
+                    X: =1046
+                    Y: =11
 
                 s04_icoDelHoliday As icon.Trash:
                     Color: =RGBA(180, 35, 24, 1)
@@ -1549,29 +1673,30 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
                     Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteHolidayFx, 20)}
                     Width: =22
-                    X: =1068
-                    Y: =11`;
+                    X: =1255
+                    Y: =12`;
 
     const extraResetFx = [
-        "Reset(s04_txtMarginPct);",
-        "Reset(s04_txtAdditionalPct);",
-        "Reset(s04_txtSafetyPct);",
-        "Reset(s04_txtTaxPct);",
-        "Reset(s04_txtNewTaxName);",
-        "Reset(s04_txtNewTaxPct);",
-        "Reset(s04_txtNewProfName);",
-        "Reset(s04_txtNewProfCost);",
-        "Reset(s04_txtNewProfSale);",
-        "Reset(s04_txtNewProfCap);",
-        "Reset(s04_ddCompCatFilter);",
-        "Reset(s04_dpHolidayDate);",
-        "Reset(s04_txtHolidayName);"
-    ].join("\n");
+        "Reset(s04_txtSafety)",
+        "Reset(s04_txtMargin)",
+        "Reset(s04_txtAdditional)",
+        "Reset(s04_txtWorkHours)",
+        "Reset(s04_txtNewTaxName)",
+        "Reset(s04_txtNewTaxPct)",
+        "Reset(s04_txtNewProfName)",
+        "Reset(s04_txtNewProfCost)",
+        "Reset(s04_txtNewProfSale)",
+        "Reset(s04_txtNewProfCap)",
+        "Reset(s04_ddCompCat)",
+        "Reset(s04_dpHolDate)",
+        "Reset(s04_txtHolName)"
+    ].join(";\n");
 
-    return renderShell("s04", 4, {
+    return renderWorkspaceShell("s04", 2, {
         screenName: "ScrSettings",
         bodyYaml,
-        extraResetFx
+        extraResetFx,
+        customSaveFx: saveFinParamsFx
     });
 }
 

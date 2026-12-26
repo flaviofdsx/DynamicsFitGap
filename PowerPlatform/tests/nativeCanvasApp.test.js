@@ -145,7 +145,7 @@ test("DataSources directory contains NativeCDSDataSourceInfo descriptors for all
     }
 });
 
-test("Solution.xml (v2.3.0) and atos_fitgapnativo_b8f42.meta.xml register new Canvas App while preserving atos_canvasapp_ed7e5", () => {
+test("Solution.xml (v2.4.0) and atos_fitgapnativo_b8f42.meta.xml register new Canvas App while preserving atos_canvasapp_ed7e5", () => {
     const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
     const legacyMetaPath = path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml");
     const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
@@ -190,7 +190,7 @@ test("Solution.xml (v2.3.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.3\.\d+<\/Version>/);
+    assert.match(solutionXml, /<Version>2\.\d+\.\d+<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -292,6 +292,8 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
 
     const builder = require(builderPath);
     assert.equal(typeof builder.buildNativeCanvasApp, "function");
+    assert.equal(typeof builder.renderHubShell, "function");
+    assert.equal(typeof builder.renderWorkspaceShell, "function");
     assert.equal(typeof builder.renderShell, "function");
     assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 9);
 
@@ -306,6 +308,7 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
         "ScrLifecycle",
         "ScrNaturalSearch"
     ];
+    const hubScreens = new Set(["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]);
 
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
     assert.deepEqual(manifest.ScreenOrder, expectedScreens);
@@ -322,23 +325,53 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
 
         const fxContent = fs.readFileSync(fxPath, "utf8");
         assert.match(fxContent, new RegExp(`^${scr} As screen:`));
-        assert.ok(fxContent.includes(`${prefix}cntSidebar As groupContainer.manualLayoutContainer:`));
-        assert.ok(fxContent.includes(`${prefix}cntTopbar As groupContainer.manualLayoutContainer:`));
-        assert.ok(fxContent.includes(`${prefix}cntHeaderCard As groupContainer.manualLayoutContainer:`));
-        assert.ok(fxContent.includes("\"FIT-GAP NATIVO\""));
-        assert.ok(fxContent.includes("\"DYNAMICS 365 & POWER PLATFORM\""));
-        assert.ok(fxContent.includes("\"Tecnologia Fit-Gap: Dynamics 365 & Power Platform\""));
         assert.ok(
-            fxContent.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=\"") &&
-            !fxContent.includes("atos_FitGapStudio.html"),
-            `${scr}.fx.yaml topbar export button must launch dedicated atos_DocxExportBridge.html?data=... without redirecting to atos_FitGapStudio.html`
+            !fxContent.includes(`${prefix}cntSidebar`),
+            `${scr}.fx.yaml must NOT include legacy sidebar ${prefix}cntSidebar in Approach A`
         );
 
-        for (let navIdx = 0; navIdx < expectedScreens.length; navIdx++) {
+        if (hubScreens.has(scr)) {
+            assert.ok(fxContent.includes(`${prefix}cntHubHeader As groupContainer.manualLayoutContainer:`));
+            assert.ok(fxContent.includes(`${prefix}cntHubNav As groupContainer.manualLayoutContainer:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubPort As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubFunnel As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubSearch As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubRefresh As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNewBudget As button:`));
+            assert.ok(fxContent.includes("\"Semantix | FitGap Studio\""));
+            assert.ok(fxContent.includes("\"DYNAMICS 365 & POWER PLATFORM\""));
             assert.ok(
-                fxContent.includes(`Navigate(${expectedScreens[navIdx]}, ScreenTransition.Fade)`),
-                `${scr}.fx.yaml must include sidebar navigation target ${expectedScreens[navIdx]}`
+                !fxContent.includes(`${prefix}txtHdrProject`),
+                `Hub screen ${scr}.fx.yaml must NOT contain ${prefix}txtHdrProject`
             );
+            for (const hubTarget of ["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]) {
+                assert.ok(
+                    fxContent.includes(`Navigate(${hubTarget}, ScreenTransition.Fade)`),
+                    `${scr}.fx.yaml must include Hub navigation target ${hubTarget}`
+                );
+            }
+        } else {
+            assert.ok(fxContent.includes(`${prefix}cntTopbar As groupContainer.manualLayoutContainer:`));
+            assert.ok(fxContent.includes(`${prefix}cntStepperBar As groupContainer.manualLayoutContainer:`));
+            assert.ok(fxContent.includes(`${prefix}cntProjMetaPopover As groupContainer.manualLayoutContainer:`));
+            assert.ok(fxContent.includes(`${prefix}txtHdrProject As text:`));
+            assert.ok(fxContent.includes(`${prefix}txtHdrClient As text:`));
+            assert.ok(fxContent.includes(`${prefix}txtHdrCode As text:`));
+            assert.ok(fxContent.includes(`${prefix}btnTopRefresh As button:`) && fxContent.includes("\"Atualizar\""));
+            assert.ok(fxContent.includes(`${prefix}btnTopExportDocx As button:`) && fxContent.includes("\"Exportar Word\""));
+            assert.ok(fxContent.includes(`${prefix}btnTopSave As button:`) && fxContent.includes("\"Salvar\""));
+            assert.ok(fxContent.includes("\"Dynamics 365 & Power Platform\""));
+            assert.ok(
+                fxContent.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=\"") &&
+                !fxContent.includes("atos_FitGapStudio.html"),
+                `${scr}.fx.yaml topbar export button must launch dedicated atos_DocxExportBridge.html?data=... without redirecting to atos_FitGapStudio.html`
+            );
+            for (const stepTarget of ["ScrPortfolio", "ScrFitGap", "ScrTeam", "ScrSchedule", "ScrOverview"]) {
+                assert.ok(
+                    fxContent.includes(`Navigate(${stepTarget}, ScreenTransition.Fade)`),
+                    `${scr}.fx.yaml must include Workspace stepper/back navigation target ${stepTarget}`
+                );
+            }
         }
     }
 });
@@ -421,10 +454,10 @@ test("Task 2: ScrPortfolio, ScrOverview, and ScrFitGap implement native gallerie
     // ScrOverview checks: 3 scenario containers + 2 side-by-side galleries
     assert.ok(scrOverview.includes("\"OTIMISTA\"") && scrOverview.includes("\"MÉDIA\"") && scrOverview.includes("\"PESSIMISTA\""));
     assert.ok(scrOverview.includes("s01_galActivities As gallery.galleryVertical:"));
-    assert.ok(scrOverview.includes("s01_galReqSummary As gallery.galleryVertical:"));
+    assert.ok(scrOverview.includes("s01_galReqDirect As gallery.galleryVertical:"));
     assert.ok(!scrOverview.includes("As galleryTemplate:"), "ScrOverview must not declare manual As galleryTemplate:");
 
-    // ScrFitGap checks: Novo Requisito, spacious 2-row Novo Item Fit-Gap, required 'FitGap Item (atos_fitgapitem)', estimates sync, master-detail galleries
+    // ScrFitGap checks: Novo Requisito, spacious right-side drawer for Novo/Editar Item Fit-Gap, required 'FitGap Item (atos_fitgapitem)', estimates sync, master-detail galleries
     assert.ok(scrFitGap.includes("Patch(Requisitos, Defaults(Requisitos)"), "ScrFitGap must create requirements via Patch(Requisitos, Defaults(Requisitos), ...)");
     assert.match(
         scrFitGap,
@@ -435,16 +468,17 @@ test("Task 2: ScrPortfolio, ScrOverview, and ScrFitGap implement native gallerie
         scrFitGap.includes("Patch('Estimativas de Atividade'"),
         "ScrFitGap must sync 'Estimativas de Atividade' when Fit-Gap items change"
     );
+    assert.ok(scrFitGap.includes("s02_cntItemDrawer As groupContainer.manualLayoutContainer:"));
     assert.ok(scrFitGap.includes("s02_galReqs As gallery.galleryVertical:"));
     assert.ok(scrFitGap.includes("s02_galItems As gallery.galleryVertical:"));
     assert.ok(!scrFitGap.includes("As galleryTemplate:"), "ScrFitGap must not declare manual As galleryTemplate:");
     assert.ok(scrFitGap.includes("TextMode.MultiLine"), "ScrFitGap item description must use TextMode.MultiLine");
-    const descMatch = scrFitGap.match(/s02_txtItemDesc As text:([\s\S]*?)(?:\n    [a-z0-9_]+ As |\n$)/);
+    const descMatch = scrFitGap.match(/s02_txtItemDesc As text:([\s\S]*?)(?:\n            [a-z0-9_]+ As |\n$)/);
     assert.ok(descMatch, "s02_txtItemDesc control must exist in ScrFitGap.fx.yaml");
     const widthMatch = descMatch[1].match(/Width:\s*=(\d+)/);
     const heightMatch = descMatch[1].match(/Height:\s*=(\d+)/);
-    assert.ok(widthMatch && Number(widthMatch[1]) >= 1070, "s02_txtItemDesc Width must be >= 1070");
-    assert.ok(heightMatch && Number(heightMatch[1]) >= 56, "s02_txtItemDesc Height must be >= 56");
+    assert.ok(widthMatch && Number(widthMatch[1]) >= 500, "s02_txtItemDesc drawer Width must be >= 500");
+    assert.ok(heightMatch && Number(heightMatch[1]) >= 240, "s02_txtItemDesc drawer Height must be >= 240");
 });
 
 function extractFormulasFromFxYaml(content) {
@@ -663,7 +697,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     assert.deepEqual(foundGalleries, {
         s00_galPortfolio: 1,
         s01_galActivities: 1,
-        s01_galReqSummary: 1,
+        s01_galReqDirect: 1,
         s02_galReqs: 1,
         s02_galItems: 1,
         s03_galEstimates: 1,
@@ -673,8 +707,9 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s04_galRates: 1,
         s04_galHolidays: 1,
         s05_galCommercialSummary: 1,
-        s06_galGantt: 1,
+        s06_galSchedule: 1,
         s07_galFunnel: 1,
+        s07_galStageDeals: 1,
         s08_galNlqResults: 1
     });
 });
@@ -741,21 +776,30 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
         "colCalcMatrix must keep exact unrounded _rawO/_rawP/_rawM and OptHours/AvgHours/PessHours"
     );
 
-    // 4. Every screen resets shared header inputs on OnVisible
+    // 4. Workspace screens reset shared header popover inputs on OnVisible; Hub screens have zero project-header inputs
     const expectedScreens = [
         "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
         "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch"
     ];
+    const hubScreens = new Set(["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]);
     for (let i = 0; i < expectedScreens.length; i++) {
-        const fx = fs.readFileSync(path.join(srcDir, `${expectedScreens[i]}.fx.yaml`), "utf8");
+        const scrName = expectedScreens[i];
+        const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
         const p = `s0${i}_`;
-        assert.ok(fx.includes("OnVisible:"), `${expectedScreens[i]}.fx.yaml must define OnVisible`);
-        assert.ok(
-            fx.includes(`Reset(${p}txtHdrProject)`) &&
-            fx.includes(`Reset(${p}txtHdrClient)`) &&
-            fx.includes(`Reset(${p}txtHdrCode)`),
-            `${expectedScreens[i]}.fx.yaml OnVisible must reset ${p}txtHdrProject, ${p}txtHdrClient, and ${p}txtHdrCode`
-        );
+        assert.ok(fx.includes("OnVisible:"), `${scrName}.fx.yaml must define OnVisible`);
+        if (hubScreens.has(scrName)) {
+            assert.ok(
+                !fx.includes(`${p}txtHdrProject`),
+                `Hub screen ${scrName}.fx.yaml must not contain ${p}txtHdrProject`
+            );
+        } else {
+            assert.ok(
+                fx.includes(`Reset(${p}txtHdrProject)`) &&
+                fx.includes(`Reset(${p}txtHdrClient)`) &&
+                fx.includes(`Reset(${p}txtHdrCode)`),
+                `Workspace screen ${scrName}.fx.yaml OnVisible must reset ${p}txtHdrProject, ${p}txtHdrClient, and ${p}txtHdrCode`
+            );
+        }
     }
 
     // 5. ScrFitGap s02_ddReq Default + Reset(...) on edit/clear + previous RQ sync + RowKey highlight
@@ -806,14 +850,14 @@ test("Task 3: ScrTeam (03 Equipe por RQ) implements RQ filter, regenerate standa
     assert.ok(scrTeam.includes("s03_ddReqFilter As dropdown:"), "ScrTeam must include requirement filter dropdown s03_ddReqFilter");
     assert.ok(scrTeam.includes("\"Todos os requisitos\"") && scrTeam.includes("colProjReqs"), "s03_ddReqFilter must offer 'Todos os requisitos' + colProjReqs");
     assert.ok(
-        scrTeam.includes("\"Regerar Atividades Padrão no Dataverse\""),
-        "ScrTeam must include 'Regerar Atividades Padrão no Dataverse' button"
+        scrTeam.includes("\"Recalcular Atividades Padrão\""),
+        "ScrTeam must include 'Recalcular Atividades Padrão' button"
     );
     assert.ok(scrTeam.includes("s03_galEstimates As gallery.galleryVertical:"), "ScrTeam must include native gallery s03_galEstimates");
     assert.ok(scrTeam.includes("colProjEstimates"), "s03_galEstimates must operate over colProjEstimates");
     assert.ok(scrTeam.includes("'Código RQ'") && scrTeam.includes("'Nome da atividade'"), "s03_galEstimates must display Código RQ and Nome da atividade");
-    assert.ok(scrTeam.includes("s03_ddRowProfile As dropdown:") && scrTeam.includes("'Perfis Profissionais'"), "s03_galEstimates must include native dropdown of 'Perfis Profissionais'");
-    assert.ok(scrTeam.includes("s03_txtRowAdjHours As text:") && scrTeam.includes("'Horas ajustadas'"), "s03_galEstimates must include numeric text input for 'Horas ajustadas'");
+    assert.ok(scrTeam.includes("s03_ddRowProfile As dropdown:") && scrTeam.includes("'Perfis Profissionais'"), "s03_galEstimates must include native profile dropdown syncing 'Perfis Profissionais'");
+    assert.ok(scrTeam.includes("s03_txtAdjHours As text:") && scrTeam.includes("'Horas ajustadas'"), "s03_galEstimates must include numeric text input for 'Horas ajustadas'");
     assert.ok(scrTeam.includes("\"Salvar Linha\""), "s03_galEstimates must include 'Salvar Linha' button");
     assert.match(
         scrTeam,
@@ -839,22 +883,23 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
 
     // 1. FIN subtab
     for (const finCtrl of [
-        "s04_txtMarginPct As text:",
-        "s04_txtAdditionalPct As text:",
-        "s04_txtSafetyPct As text:",
-        "s04_txtTaxPct As text:",
+        "s04_txtMargin As text:",
+        "s04_txtAdditional As text:",
+        "s04_txtSafety As text:",
+        "s04_txtWorkHours As text:",
+        "s04_lblTaxTotal As label:",
         "s04_galActCoeffs As gallery.galleryVertical:",
         "s04_galTaxes As gallery.galleryVertical:"
     ]) {
         assert.ok(scrSettings.includes(finCtrl), `ScrSettings FIN subtab missing ${finCtrl}`);
     }
-    assert.ok(scrSettings.includes("\"Salvar Parâmetros no Projeto\""), "ScrSettings FIN subtab must include 'Salvar Parâmetros no Projeto' button");
+    assert.ok(scrSettings.includes("\"Salvar Premissas\""), "ScrSettings FIN subtab must include 'Salvar Premissas' button");
     assert.ok(scrSettings.includes("Patch(\n                Projetos") || scrSettings.includes("Patch(Projetos"), "ScrSettings must Patch(Projetos, ...) preserving atos_detalhesproposta");
 
     // 2. PROF subtab & 9 Semantix ARC/AD/PM rates
     assert.ok(
-        scrSettings.includes("\"Sincronizar 9 Perfis Oficiais Semantix no Dataverse\""),
-        "ScrSettings PROF subtab must include 'Sincronizar 9 Perfis Oficiais Semantix no Dataverse' button"
+        scrSettings.includes("\"Restaurar Perfis Oficiais\""),
+        "ScrSettings PROF subtab must include 'Restaurar Perfis Oficiais' button"
     );
     assert.ok(scrSettings.includes("s04_galProfiles As gallery.galleryVertical:"), "ScrSettings PROF subtab must include s04_galProfiles");
     const expectedProfiles = [
@@ -887,7 +932,7 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
     }
 
     // 3. COMP subtab: OrgOwned alternate key upsert with all 5 required columns
-    assert.ok(scrSettings.includes("s04_ddCompCatFilter As dropdown:"), "ScrSettings COMP subtab must include category filter dropdown");
+    assert.ok(scrSettings.includes("s04_ddCompCat As dropdown:"), "ScrSettings COMP subtab must include category filter dropdown");
     assert.ok(scrSettings.includes("s04_galRates As gallery.galleryVertical:"), "ScrSettings COMP subtab must include s04_galRates");
     assert.ok(scrSettings.includes("\"Salvar Taxa\""), "ScrSettings COMP subtab must include 'Salvar Taxa' button");
     const ratePatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Taxas de Complexidade'[\s\S]*?\}\s*\)/g)];
@@ -904,11 +949,11 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
         assert.ok(!/Proprietário|ownerid/i.test(m[0]), "OrgOwned 'Taxas de Complexidade' must never set Proprietário/ownerid");
     }
 
-    // 4. HOL subtab: lowercase datepicker, + Adicionar Feriado, Gerar Feriados Nacionais, s04_galHolidays with Trash icon
-    assert.ok(scrSettings.includes("s04_dpHolidayDate As datepicker:"), "ScrSettings HOL subtab must include lowercase As datepicker: s04_dpHolidayDate");
-    assert.ok(scrSettings.includes("s04_txtHolidayName As text:"), "ScrSettings HOL subtab must include s04_txtHolidayName");
+    // 4. HOL subtab: lowercase datepicker, + Adicionar Feriado, Carregar Feriados Nacionais, s04_galHolidays with Trash icon
+    assert.ok(scrSettings.includes("s04_dpHolDate As datepicker:"), "ScrSettings HOL subtab must include lowercase As datepicker: s04_dpHolDate");
+    assert.ok(scrSettings.includes("s04_txtHolName As text:"), "ScrSettings HOL subtab must include s04_txtHolName");
     assert.ok(scrSettings.includes("\"+ Adicionar Feriado\""), "ScrSettings HOL subtab must include '+ Adicionar Feriado' button");
-    assert.ok(scrSettings.includes("\"Gerar Feriados Nacionais\""), "ScrSettings HOL subtab must include 'Gerar Feriados Nacionais' button");
+    assert.ok(scrSettings.includes("\"Carregar Feriados Nacionais\""), "ScrSettings HOL subtab must include 'Carregar Feriados Nacionais' button");
     assert.ok(scrSettings.includes("s04_galHolidays As gallery.galleryVertical:"), "ScrSettings HOL subtab must include s04_galHolidays");
     assert.ok(scrSettings.includes("s04_icoDelHoliday As icon.Trash:"), "s04_galHolidays must include delete icon s04_icoDelHoliday");
     assert.match(
@@ -924,12 +969,13 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
 
     // OnVisible resets
     for (const resetCtrl of [
-        "Reset(s04_txtMarginPct)",
-        "Reset(s04_txtAdditionalPct)",
-        "Reset(s04_txtSafetyPct)",
-        "Reset(s04_txtTaxPct)",
-        "Reset(s04_dpHolidayDate)",
-        "Reset(s04_txtHolidayName)"
+        "Reset(s04_txtMargin)",
+        "Reset(s04_txtAdditional)",
+        "Reset(s04_txtSafety)",
+        "Reset(s04_txtWorkHours)",
+        "Reset(s04_ddCompCat)",
+        "Reset(s04_dpHolDate)",
+        "Reset(s04_txtHolName)"
     ]) {
         assert.ok(scrSettings.includes(resetCtrl), `ScrSettings OnVisible must include ${resetCtrl}`);
     }
@@ -972,8 +1018,8 @@ test("Task 3: ScrProposals (05 Propostas) implements 3 section subtabs, 8 multil
 
     // Save button preserving CustomActivities, CustomProfiles, ProfessionalProfiles, Taxes, Lifecycle, cachedSummary
     assert.ok(
-        scrProposals.includes("\"Salvar Textos da Proposta no Dataverse\""),
-        "ScrProposals must include 'Salvar Textos da Proposta no Dataverse' button"
+        scrProposals.includes("\"Salvar Proposta\""),
+        "ScrProposals must include 'Salvar Proposta' button"
     );
     for (const preservedKey of [
         "CustomActivities:",
@@ -1023,11 +1069,12 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
         "utf8"
     );
 
-    // 1. Critical 1: s03_ddRowProfile projects Value and compiles a Value rule in packed .msapp
+    // 1. Critical 1: s03_ddRowProfile binds colEffectiveProfiles (Value = Name) and compiles a Value rule in packed .msapp
     assert.ok(
-        scrTeam.includes("s03_ddRowProfile.Selected.ProfileId") &&
-        scrTeam.includes("Value: Coalesce(_profOpt.'Nome do perfil'"),
-        "s03_ddRowProfile must project { Value: Coalesce(_profOpt.'Nome do perfil', ...), ProfileId: ... }"
+        scrTeam.includes("s03_ddRowProfile.Selected.Name") &&
+        scrTeam.includes("Sort(colEffectiveProfiles, Order, SortOrder.Ascending)") &&
+        scrTeam.includes("Value: =Name"),
+        "s03_ddRowProfile must bind Sort(colEffectiveProfiles, Order, SortOrder.Ascending) with Value: =Name"
     );
     const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const entries = readZipEntries(msappPath);
@@ -1087,11 +1134,11 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
         "colCalcMatrix must expose RawOptHours, RawAvgHours, and RawPessHours"
     );
     assert.ok(
-        scrTeam.includes("_cmRow.RawOptHours") &&
-        scrTeam.includes("_cmRow.RawAvgHours") &&
-        scrTeam.includes("_cmRow.RawPessHours") &&
+        scrTeam.includes("_cmOpt.RawOptHours") &&
+        scrTeam.includes("_cmAvg.RawAvgHours") &&
+        scrTeam.includes("_cmPess.RawPessHours") &&
         scrTeam.includes("ReqId = ThisItem.ReqId"),
-        "ScrTeam must resolve _cmRow by scalar ReqId = ThisItem.ReqId (with ReqCode fallback) and display RawOptHours / RawAvgHours / RawPessHours"
+        "ScrTeam must resolve colCalcMatrix rows by scalar ReqId = ThisItem.ReqId (with ReqCode fallback) and display RawOptHours / RawAvgHours / RawPessHours"
     );
     assert.ok(
         engineFormulasSrc.includes("Round(_cm.RawOptHours, 2)") &&
@@ -1102,7 +1149,7 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
     );
 
     // 5. Important 3: ScrSettings financial OnChange recalculation, PROF snapshot sync, and draft Reset(...)
-    for (const finInput of ["s04_txtMarginPct", "s04_txtAdditionalPct", "s04_txtSafetyPct", "s04_txtTaxPct"]) {
+    for (const finInput of ["s04_txtSafety", "s04_txtMargin", "s04_txtAdditional"]) {
         const blk = scrSettings.match(new RegExp(`${finInput} As text:([\\s\\S]*?)(?:\\n            s04_)`));
         assert.ok(blk && blk[1].includes("Set(varTotalDirectAvgHours"), `${finInput}.OnChange must trigger fxRecalculateMemory()`);
     }
@@ -1186,15 +1233,15 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
     // Top controls & resets
     assert.ok(scrSchedule.includes("s06_dpStartDate As datepicker:"), "ScrSchedule must include s06_dpStartDate As datepicker");
     assert.ok(scrSchedule.includes("s06_ddReqFilter As dropdown:"), "ScrSchedule must include s06_ddReqFilter As dropdown");
-    assert.ok(scrSchedule.includes("s06_ddProfileFilter As dropdown:"), "ScrSchedule must include s06_ddProfileFilter As dropdown");
+    assert.ok(scrSchedule.includes("s06_ddProfFilter As dropdown:"), "ScrSchedule must include s06_ddProfFilter As dropdown");
     assert.ok(
-        scrSchedule.includes("\"Atualizar / Recalcular Cronograma no Dataverse\""),
-        "ScrSchedule must include 'Atualizar / Recalcular Cronograma no Dataverse' button"
+        scrSchedule.includes("\"Recalcular Cronograma\""),
+        "ScrSchedule must include 'Recalcular Cronograma' button"
     );
     for (const resetCtrl of [
         "Reset(s06_dpStartDate)",
         "Reset(s06_ddReqFilter)",
-        "Reset(s06_ddProfileFilter)"
+        "Reset(s06_ddProfFilter)"
     ]) {
         assert.ok(scrSchedule.includes(resetCtrl), `ScrSchedule OnVisible/extraResetFx must include ${resetCtrl}`);
     }
@@ -1215,21 +1262,21 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
     );
 
     // 3 KPI cards
-    for (const kpiLabel of ["\"Início do Projeto\"", "\"Término Previsto\"", "\"Dias Corridos / Atividades\""]) {
+    for (const kpiLabel of ["\"Início do Projeto\"", "\"Término Previsto\"", "\"Prazo Corrido & Esforço\""]) {
         assert.ok(scrSchedule.includes(kpiLabel), `ScrSchedule must include KPI card ${kpiLabel}`);
     }
 
-    // Native Gantt gallery + 520px timeline track + zero-division guard Max(1, varSchedSpanDays)
-    assert.ok(scrSchedule.includes("s06_galGantt As gallery.galleryVertical:"), "ScrSchedule must include s06_galGantt");
-    assert.ok(scrSchedule.includes("Width: =520"), "ScrSchedule Gantt timeline track must be 520px wide");
+    // Native Gantt gallery + 540px timeline track + zero-division guard Max(1, varSchedSpanDays)
+    assert.ok(scrSchedule.includes("s06_galSchedule As gallery.galleryVertical:"), "ScrSchedule must include s06_galSchedule");
+    assert.ok(scrSchedule.includes("Width: =540"), "ScrSchedule Gantt timeline track must be 540px wide");
     assert.match(
         scrSchedule,
-        /Max\(\s*0\s*,\s*Min\(\s*508\s*,\s*Round\(\s*520\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        /Max\(\s*0\s*,\s*Min\(\s*528\s*,\s*Round\(\s*540\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
         "Gantt bar X must use exact formula guarded by Max(1, varSchedSpanDays)"
     );
     assert.match(
         scrSchedule,
-        /Max\(\s*12\s*,\s*Min\(\s*520\s*,\s*Round\(\s*520\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        /Max\(\s*12\s*,\s*Min\(\s*540\s*-\s*_barX\s*,\s*Round\(\s*540\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
         "Gantt bar Width must use exact formula guarded by Max(1, varSchedSpanDays)"
     );
 
@@ -1245,7 +1292,7 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
         }
         return null;
     }
-    for (const ddName of ["s06_ddReqFilter", "s06_ddProfileFilter"]) {
+    for (const ddName of ["s06_ddReqFilter", "s06_ddProfFilter"]) {
         let ddNode = null;
         for (const cf of Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"))) {
             const parsed = JSON.parse(entries[cf].toString("utf8"));
@@ -1260,82 +1307,84 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
     }
 });
 
-test("Task 4: ScrLifecycle (07 Fluxo & Funil) implements 5 stage steppers (auto-filling dates only when blank), SDM/Client inputs, safe GO conversion %, and s07_galFunnel", () => {
+test("Task 4: ScrOverview Governance & ScrLifecycle Split-View Funnel implement 5 stage steppers (auto-filling dates only when blank), SDM/Client inputs, safe GO conversion %, and s07_galFunnel + s07_galStageDeals", () => {
+    const scrOverview = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrOverview.fx.yaml"), "utf8");
     const scrLifecycle = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrLifecycle.fx.yaml"), "utf8");
 
-    // 5 stage steppers setting varLcStage and auto-filling Today() ONLY when blank
+    // 5 stage steppers on ScrOverview setting varStage/varLcStage and auto-filling Today() ONLY when blank
     for (const st of ["\"Em Estimativa\"", "\"Em Revisão SDM\"", "\"Enviada ao Cliente\"", "\"Go\"", "\"No-Go\""]) {
         assert.ok(
-            scrLifecycle.includes(`Set(varLcStage, ${st})`),
-            `ScrLifecycle must include stepper button setting varLcStage = ${st}`
+            scrOverview.includes(`Set(varStage, ${st})`) && scrOverview.includes(`Set(varLcStage, ${st})`),
+            `ScrOverview must include stepper button setting varStage and varLcStage = ${st}`
         );
     }
     assert.match(
-        scrLifecycle,
-        /If\(\s*IsBlank\(\s*Trim\(\s*varLcSentSdmAt\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
-        "Stepping to Em Revisão SDM must auto-fill varLcSentSdmAt with Today() ONLY when blank"
+        scrOverview,
+        /If\(\s*IsBlank\(\s*Trim\(\s*varSentSdmDate\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
+        "Stepping to Em Revisão SDM must auto-fill varSentSdmDate with Today() ONLY when blank"
     );
     assert.match(
-        scrLifecycle,
-        /If\(\s*IsBlank\(\s*Trim\(\s*varLcSentClientAt\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
-        "Stepping to Enviada ao Cliente must auto-fill varLcSentClientAt with Today() ONLY when blank"
+        scrOverview,
+        /If\(\s*IsBlank\(\s*Trim\(\s*varSentClientDate\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
+        "Stepping to Enviada ao Cliente must auto-fill varSentClientDate with Today() ONLY when blank"
     );
     assert.match(
-        scrLifecycle,
-        /If\(\s*IsBlank\(\s*Trim\(\s*varLcDecisionAt\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
-        "Stepping to Go/No-Go must auto-fill varLcDecisionAt with Today() ONLY when blank"
+        scrOverview,
+        /If\(\s*IsBlank\(\s*Trim\(\s*varDecisionDate\s*\)\s*\)[\s\S]*?Text\(\s*Today\(\)\s*,\s*"yyyy-mm-dd"\s*\)/,
+        "Stepping to Go/No-Go must auto-fill varDecisionDate with Today() ONLY when blank"
     );
 
-    // Exact required controls & OnVisible resets
+    // Exact required commercial governance controls & OnVisible resets on ScrOverview (sub-visão APROVACAO)
     const requiredControls = [
-        ["s07_dpEstStart", "datepicker"],
-        ["s07_txtSdmName", "text"],
-        ["s07_dpSentSdm", "datepicker"],
-        ["s07_txtClientName", "text"],
-        ["s07_txtClientRole", "text"],
-        ["s07_txtClientEmail", "text"],
-        ["s07_dpSentClient", "datepicker"],
-        ["s07_dpDecision", "datepicker"],
-        ["s07_txtDecisionNotes", "text"]
+        ["s01_dpEstStart", "datepicker"],
+        ["s01_txtSdmName", "text"],
+        ["s01_dpSentSdm", "datepicker"],
+        ["s01_txtClientRecName", "text"],
+        ["s01_txtClientRecRole", "text"],
+        ["s01_txtClientRecEmail", "text"],
+        ["s01_dpSentClient", "datepicker"],
+        ["s01_dpDecision", "datepicker"],
+        ["s01_txtDecisionNotes", "text"]
     ];
     for (const [ctrlName, ctrlType] of requiredControls) {
         assert.ok(
-            scrLifecycle.includes(`${ctrlName} As ${ctrlType}:`),
-            `ScrLifecycle must declare ${ctrlName} As ${ctrlType}:`
+            scrOverview.includes(`${ctrlName} As ${ctrlType}:`),
+            `ScrOverview must declare ${ctrlName} As ${ctrlType}:`
         );
         assert.ok(
-            scrLifecycle.includes(`Reset(${ctrlName})`),
-            `ScrLifecycle OnVisible/extraResetFx must Reset(${ctrlName})`
+            scrOverview.includes(`Reset(${ctrlName})`),
+            `ScrOverview OnVisible/extraResetFx must Reset(${ctrlName})`
         );
     }
     assert.ok(
-        scrLifecycle.includes("\"Salvar Fluxo no Dataverse\""),
-        "ScrLifecycle must include 'Salvar Fluxo no Dataverse' button"
+        scrOverview.includes("\"Salvar Governança\""),
+        "ScrOverview must include 'Salvar Governança' button"
     );
     assert.ok(
-        scrLifecycle.includes("Patch(\n                Projetos") || scrLifecycle.includes("Patch(Projetos"),
-        "Salvar Fluxo no Dataverse must Patch(Projetos, ...) updating atos_detalhesproposta"
+        scrOverview.includes("Patch(\n                Projetos") || scrOverview.includes("Patch(Projetos"),
+        "Salvar Governança must Patch(Projetos, ...) updating atos_detalhesproposta"
     );
 
-    // Lower Card: 4 Funnel KPIs + safe Go/No-Go conversion + s07_galFunnel + proportional 420px bar
+    // ScrLifecycle Hub Executive Split-View: 4 Funnel KPIs + safe Go/No-Go conversion + s07_galFunnel + s07_galStageDeals
     for (const kpiTitle of [
-        "\"Total na Carteira\"",
-        "\"Aguardando Cliente\"",
-        "\"Aprovados em GO\"",
-        "\"Taxa de Conversão GO %\""
+        "\"ORÇAMENTOS NA CARTEIRA\"",
+        "\"AGUARDANDO CLIENTE\"",
+        "\"APROVADOS (GO)\"",
+        "\"CONVERSÃO GO / DECIDIDOS\""
     ]) {
         assert.ok(scrLifecycle.includes(kpiTitle), `ScrLifecycle must include KPI card ${kpiTitle}`);
     }
     assert.match(
         scrLifecycle,
-        /If\(\s*CountRows\(\s*Filter\(\s*colPortfolioLive\s*,\s*Stage\s*=\s*"Go"\s*\|\|\s*Stage\s*=\s*"No-Go"\s*\)\s*\)\s*=\s*0\s*,\s*0\s*,/,
+        /If\(\s*_goCnt\s*\+\s*_noCnt\s*>\s*0\s*,/,
         "ScrLifecycle GO conversion KPI must guard zero division when Go + No-Go count is 0"
     );
     assert.ok(scrLifecycle.includes("s07_galFunnel As gallery.galleryVertical:"), "ScrLifecycle must include s07_galFunnel");
+    assert.ok(scrLifecycle.includes("s07_galStageDeals As gallery.galleryVertical:"), "ScrLifecycle must include split-view deals gallery s07_galStageDeals");
     assert.match(
         scrLifecycle,
-        /Max\(\s*8\s*,\s*Round\(\s*420\s*\*\s*ThisItem\.StageValue\s*\/\s*Max\(\s*1\s*,\s*varFunnelMaxStageValue\s*\)\s*,\s*0\s*\)\s*\)/,
-        "s07_galFunnel proportional bar Width must use Max(8, Round(420 * ThisItem.StageValue / Max(1, varFunnelMaxStageValue), 0))"
+        /Max\(\s*10\s*,\s*Round\(\s*360\s*\*\s*ThisItem\.StageValue\s*\/\s*Max\(\s*1\s*,\s*varFunnelMaxStageValue\s*\)\s*,\s*0\s*\)\s*\)/,
+        "s07_galFunnel proportional bar Width must use Max(10, Round(360 * ThisItem.StageValue / Max(1, varFunnelMaxStageValue), 0))"
     );
 });
 
@@ -1388,8 +1437,8 @@ test("Task 4: ScrNaturalSearch (08 Busca Natural) implements s08_txtQuery, Pergu
     );
 });
 
-test("Task 4 Fix Round 1: ScrNaturalSearch routes 'Em Revisão SDM' without recipient shadowing, re-evaluates unconditionally on OnVisible, and ScrLifecycle optional datepickers default to Blank() + Reset on Limpar", () => {
-    const scrLifecycle = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrLifecycle.fx.yaml"), "utf8");
+test("Task 4 Fix Round 1: ScrNaturalSearch routes 'Em Revisão SDM' without recipient shadowing, re-evaluates unconditionally on OnVisible, and ScrOverview optional datepickers default to Blank() + Reset on Limpar", () => {
+    const scrOverview = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrOverview.fx.yaml"), "utf8");
     const scrNaturalSearch = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrNaturalSearch.fx.yaml"), "utf8");
 
     // 1a. ScrNaturalSearch: SDM stage phrases ("revisao sdm", "em revisao", "com sdm", "no sdm") must NOT be swallowed by _isRecipientIntent
@@ -1410,22 +1459,22 @@ test("Task 4 Fix Round 1: ScrNaturalSearch routes 'Em Revisão SDM' without reci
         "ScrNaturalSearch OnVisible/extraResetFx must evaluate If(IsBlank(Trim(varNlqQuery)), \"Resumo do funil\", varNlqQuery)"
     );
 
-    // 2a. ScrLifecycle: Optional milestone datepickers must default to Blank() (never Today()) when milestone string is empty
+    // 2a. ScrOverview Governance: Optional milestone datepickers must default to typed BlankDate (never Today()) when milestone string is empty
     for (const [dpCtrl, lcVar] of [
-        ["s07_dpSentSdm", "varLcSentSdmAt"],
-        ["s07_dpSentClient", "varLcSentClientAt"],
-        ["s07_dpDecision", "varLcDecisionAt"]
+        ["s01_dpSentSdm", "varSentSdmDate"],
+        ["s01_dpSentClient", "varSentClientDate"],
+        ["s01_dpDecision", "varDecisionDate"]
     ]) {
-        const dpMatch = scrLifecycle.match(new RegExp(`${dpCtrl} As datepicker:([\\s\\S]*?)(?:\\n        s07_)`));
-        assert.ok(dpMatch, `${dpCtrl} block must exist in ScrLifecycle.fx.yaml`);
+        const dpMatch = scrOverview.match(new RegExp(`${dpCtrl} As datepicker:([\\s\\S]*?)(?:\\n        s01_)`));
+        assert.ok(dpMatch, `${dpCtrl} block must exist in ScrOverview.fx.yaml`);
         assert.ok(
-            !dpMatch[1].includes("Today()"),
+            !dpMatch[1].includes(", Today())"),
             `${dpCtrl}.DefaultDate must never fall back to Today() when ${lcVar} is blank`
         );
         assert.match(
             dpMatch[1],
-            new RegExp(`DefaultDate:\\s*=If\\(\\s*!IsBlank\\(\\s*Trim\\(\\s*${lcVar}\\s*\\)\\s*\\)\\s*,\\s*IfError\\(\\s*DateValue\\(\\s*${lcVar}\\s*\\)\\s*,\\s*Blank\\(\\)\\s*\\)\\s*,\\s*Blank\\(\\)\\s*\\)`),
-            `${dpCtrl}.DefaultDate must evaluate to Blank() when ${lcVar} is empty`
+            new RegExp(`DefaultDate:\\s*=If\\(\\s*!IsBlank\\(\\s*Trim\\(\\s*${lcVar}\\s*\\)\\s*\\)\\s*,\\s*IfError\\(\\s*DateValue\\(\\s*${lcVar}\\s*\\)\\s*,\\s*If\\(false,\\s*Today\\(\\),\\s*Blank\\(\\)\\)\\s*\\)\\s*,\\s*If\\(false,\\s*Today\\(\\),\\s*Blank\\(\\)\\)\\s*\\)`),
+            `${dpCtrl}.DefaultDate must evaluate to typed Blank() when ${lcVar} is empty`
         );
         assert.ok(
             dpMatch[1].includes("InputTextPlaceholder: =\"Pendente\""),
@@ -1433,14 +1482,14 @@ test("Task 4 Fix Round 1: ScrNaturalSearch routes 'Em Revisão SDM' without reci
         );
     }
 
-    // 2b. ScrLifecycle: All 3 'Limpar' buttons must call Reset(...) on their corresponding optional datepicker
+    // 2b. ScrOverview Governance: All 3 'Limpar' buttons must call Reset(...) on their corresponding optional datepicker
     for (const [clearBtn, dpCtrl] of [
-        ["s07_btnClearSentSdm", "s07_dpSentSdm"],
-        ["s07_btnClearSentClient", "s07_dpSentClient"],
-        ["s07_btnClearDecision", "s07_dpDecision"]
+        ["s01_btnClearSentSdm", "s01_dpSentSdm"],
+        ["s01_btnClearSentClient", "s01_dpSentClient"],
+        ["s01_btnClearDecision", "s01_dpDecision"]
     ]) {
-        const btnMatch = scrLifecycle.match(new RegExp(`${clearBtn} As button:([\\s\\S]*?)(?:\\n        s07_)`));
-        assert.ok(btnMatch, `${clearBtn} block must exist in ScrLifecycle.fx.yaml`);
+        const btnMatch = scrOverview.match(new RegExp(`${clearBtn} As button:([\\s\\S]*?)(?:\\n        s01_)`));
+        assert.ok(btnMatch, `${clearBtn} block must exist in ScrOverview.fx.yaml`);
         assert.ok(
             btnMatch[1].includes(`Reset(${dpCtrl})`),
             `${clearBtn}.OnSelect must call Reset(${dpCtrl}) after clearing the milestone date variable`
@@ -1482,9 +1531,9 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s02_ddComp",
         "s03_ddReqFilter",
         "s03_ddRowProfile",
-        "s04_ddCompCatFilter",
+        "s04_ddCompCat",
         "s06_ddReqFilter",
-        "s06_ddProfileFilter"
+        "s06_ddProfFilter"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
@@ -1543,26 +1592,26 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
     const studioHtml = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.html"), "utf8");
     const studioJs = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.js"), "utf8");
 
-    // Sugestão #1: Quick Flow Bar on 01 Visão geral across all 3 editions
-    assert.ok(scrOverview.includes("s01_cntQuickFlowBar As groupContainer.manualLayoutContainer:"), "ScrOverview must contain s01_cntQuickFlowBar");
-    assert.ok(scrOverview.includes("s01_rectFlowAccent As rectangle:"), "ScrOverview must contain s01_rectFlowAccent");
-    assert.ok(scrOverview.includes("s01_lblFlowTitle As label:") && scrOverview.includes("\"FLUXO COMERCIAL\""), "ScrOverview must contain FLUXO COMERCIAL label");
-    for (const btnName of ["s01_btnQuickStage1", "s01_btnQuickStage2", "s01_btnQuickStage3", "s01_btnQuickStage4", "s01_btnQuickStage5"]) {
+    // Sugestão #1: Approval & Commercial Flow Bar on ScrOverview across all 3 editions
+    assert.ok(scrOverview.includes("s01_cntApprovalBar As groupContainer.manualLayoutContainer:"), "ScrOverview must contain s01_cntApprovalBar");
+    assert.ok(scrOverview.includes("s01_cntFlowSummary As groupContainer.manualLayoutContainer:"), "ScrOverview must contain s01_cntFlowSummary");
+    assert.ok(scrOverview.includes("s01_lblStagePrompt As label:") && scrOverview.includes("\"ETAPA:\""), "ScrOverview must contain ETAPA: label");
+    for (const btnName of ["s01_btnStage1", "s01_btnStage2", "s01_btnStage3", "s01_btnStage4", "s01_btnStage5"]) {
         assert.ok(scrOverview.includes(`${btnName} As button:`), `ScrOverview missing ${btnName}`);
     }
     assert.ok(
-        scrOverview.includes("s01_btnOpenFunnelTab As button:") &&
-        scrOverview.includes("\"Detalhes & Funil ->\"") &&
-        scrOverview.includes("OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)"),
-        "ScrOverview must include s01_btnOpenFunnelTab navigating to ScrLifecycle"
+        scrOverview.includes("s01_btnEditGov As button:") &&
+        scrOverview.includes("\"Editar SDM & Destinatário →\"") &&
+        scrOverview.includes("Set(varOverviewTab, \"APROVACAO\")"),
+        "ScrOverview must include s01_btnEditGov switching to APROVACAO sub-view"
     );
-    assert.ok(scrOverview.includes("s01_lblFlowMetaSummary As label:"), "ScrOverview must include s01_lblFlowMetaSummary");
+    assert.ok(scrOverview.includes("s01_lblFlowSummary As label:"), "ScrOverview must include s01_lblFlowSummary");
     const ovPatches = [
         ...scrOverview.matchAll(
             /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
         )
     ];
-    assert.equal(ovPatches.length, 6, "ScrOverview must persist Projetos in topbar + all 5 quick stage buttons");
+    assert.equal(ovPatches.length, 7, "ScrOverview must persist Projetos in topbar + Salvar Governança + all 5 stage buttons");
 
     for (const ovLegacyCtrl of ["lblOvFlowBg", "lblOvFlowAccent", "lblOvFlowTitle", "btnOvStageEst", "btnOvStageSdm", "btnOvStageClient", "btnOvStageGo", "btnOvStageNoGo", "btnOvOpenFunnel", "lblOvFlowMeta"]) {
         assert.ok(legacyScreen1.includes(`${ovLegacyCtrl} As `), `CanvasAppSrc Screen1.fx.yaml missing ${ovLegacyCtrl}`);
@@ -1570,17 +1619,21 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
     assert.ok(studioHtml.includes("class=\"overview-flow-card\"") && studioHtml.includes("id=\"btnOverviewGoLifecycle\"") && studioHtml.includes("id=\"overviewFlowMeta\""), "Studio Web HTML must include overview-flow-card, btnOverviewGoLifecycle, and overviewFlowMeta");
     assert.ok(studioJs.includes("getElementById(\"overviewFlowMeta\")") && studioJs.includes("getElementById(\"btnOverviewGoLifecycle\")"), "Studio Web JS must wire overviewFlowMeta and btnOverviewGoLifecycle");
 
-    // Sugestão #2: Clickable Commercial Stage Badge on Global Topbar
+    // Sugestão #2: Live Commercial Stage & Scenario Pills on Workspace Topbar + Hub Navigation on Hub Screens
     const expectedScreens = [
         "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
         "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch"
     ];
+    const hubScreensSet = new Set(["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]);
     for (let i = 0; i < expectedScreens.length; i++) {
-        const fx = fs.readFileSync(path.join(srcDir, `${expectedScreens[i]}.fx.yaml`), "utf8");
-        const badgeMatch = fx.match(new RegExp(`s0${i}_btnTopStageBadge As button:([\\s\\S]*?)(?:\\n        s0${i}_)`));
-        assert.ok(badgeMatch, `${expectedScreens[i]} must contain s0${i}_btnTopStageBadge`);
-        assert.ok(badgeMatch[1].includes("DisplayMode: =DisplayMode.Edit"), `s0${i}_btnTopStageBadge must use DisplayMode.Edit`);
-        assert.ok(badgeMatch[1].includes("OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)"), `s0${i}_btnTopStageBadge must navigate to ScrLifecycle`);
+        const scrName = expectedScreens[i];
+        const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
+        if (hubScreensSet.has(scrName)) {
+            assert.ok(fx.includes(`s0${i}_btnHubFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
+        } else {
+            assert.ok(fx.includes(`s0${i}_lblTopProjMeta As label:`) && fx.includes("Coalesce(varStage, \"Em Estimativa\")"), `${scrName} topbar must display live commercial stage`);
+            assert.ok(fx.includes(`s0${i}_cntTopAvg As groupContainer.manualLayoutContainer:`), `${scrName} topbar must display live scenario pills`);
+        }
     }
     assert.match(studioHtml, /<button[^>]*id="activeStagePill"/, "Studio Web activeStagePill must be a clickable <button>");
     assert.ok(studioJs.includes("getElementById(\"activeStagePill\")"), "Studio Web JS must bind click on activeStagePill");
@@ -1588,7 +1641,7 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
 
     // Sugestão #3: Clear Filters button + Live Filtered Portfolio Summary
     assert.ok(scrPortfolio.includes("s00_btnClearFilters As button:") && scrPortfolio.includes("Reset(s00_txtSearch)") && scrPortfolio.includes("Reset(s00_ddStage)"), "ScrPortfolio must include s00_btnClearFilters resetting search and stage");
-    assert.ok(scrPortfolio.includes("s00_lblFilterSummary As label:") && scrPortfolio.includes("Total filtrado:"), "ScrPortfolio must include s00_lblFilterSummary");
+    assert.ok(scrPortfolio.includes("s00_lblFilterSummary As label:") && scrPortfolio.includes("Exibindo "), "ScrPortfolio must include s00_lblFilterSummary");
     assert.ok(scrPortfolio.includes("RGBA(243, 235, 255, 1)"), "ScrPortfolio must highlight active project row with RGBA(243, 235, 255, 1)");
     assert.ok(legacyScreen1.includes("btnClearPortFilters As button:") && legacyScreen1.includes("Soma filtrada:"), "CanvasAppSrc must include btnClearPortFilters and Soma filtrada");
     assert.ok(studioHtml.includes("id=\"btnClearPortfolioFilters\"") && studioHtml.includes("id=\"portfolioSummaryStats\"") && studioJs.includes("Soma filtrada:"), "Studio Web must include btnClearPortfolioFilters and portfolioSummaryStats");
@@ -1905,9 +1958,9 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v2.3.4 & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
+    // 1. Solution v2.4.0 & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.3\.4<\/Version>/, "Solution.xml must declare Version 2.3.4");
+    assert.match(solutionXml, /<Version>2\.4\.0<\/Version>/, "Solution.xml must declare Version 2.4.0");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
@@ -2067,18 +2120,18 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
     const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
 
     const rowSelectMatches = [...scrPortfolio.matchAll(/OnSelect:\s*=Select\(s00_btnOpenProj\)/g)];
-    assert.equal(rowSelectMatches.length, 8, "All 8 data labels in s00_galPortfolio must trigger Select(s00_btnOpenProj)");
+    assert.equal(rowSelectMatches.length, 9, "All 9 clickable cells (8 labels + stage badge) in s00_galPortfolio must trigger Select(s00_btnOpenProj)");
     const galPortHdr = scrPortfolio.match(/s00_galPortfolio As gallery\.galleryVertical:([\s\S]*?)s00_rectRowSep As rectangle:/);
     assert.ok(galPortHdr && !galPortHdr[1].includes("OnSelect:"), "s00_galPortfolio itself must not define OnSelect");
-    const trashBlock = scrPortfolio.match(/s00_icoTrash As icon\.Trash:([\s\S]*?)$/);
-    assert.ok(trashBlock && !trashBlock[1].includes("Select(s00_btnOpenProj)"), "s00_icoTrash must never trigger Select(s00_btnOpenProj)");
+    const trashBlock = scrPortfolio.match(/s00_icoDeleteProj As icon\.Trash:([\s\S]*?)s00_cntNewBudgetOverlay As groupContainer/);
+    assert.ok(trashBlock && !trashBlock[1].includes("Select(s00_btnOpenProj)"), "s00_icoDeleteProj must never trigger Select(s00_btnOpenProj)");
 
-    const refreshBtnBlock = scrPortfolio.match(/s00_btnRefreshList As button:([\s\S]*?)s00_lblNewCodeCap As label:/);
+    const refreshBtnBlock = scrPortfolio.match(/s00_btnHubRefresh As button:([\s\S]*?)s00_btnHubNewBudget As button:/);
     assert.ok(
         refreshBtnBlock &&
         refreshBtnBlock[1].includes("Refresh('FitGap Items')") &&
         refreshBtnBlock[1].includes("Set(varCurrentProjectId, varCurrentProjectId)"),
-        "s00_btnRefreshList must refresh child tables and reload varCurrentProjectId from Dataverse instead of overwriting with stale memory"
+        "s00_btnHubRefresh must refresh child tables and reload varCurrentProjectId from Dataverse instead of overwriting with stale memory"
     );
 
     assert.ok(
@@ -2090,10 +2143,10 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
 
     assert.ok(
         scrTeam.includes("Reset(s03_ddRowProfile)") &&
-        scrTeam.includes("Reset(s03_txtRowAdjHours)") &&
+        scrTeam.includes("Reset(s03_txtAdjHours)") &&
         /_exEstRec:\s*LookUp\(\s*colProjEstimates/.test(scrTeam) &&
         /_cmGen\.RawAvgHours\s*>\s*0\s*\|\|\s*_cmGen\.AvgHours\s*>\s*0/.test(scrTeam),
-        "ScrTeam must reset row inputs on save and use in-memory colProjEstimates lookup + >0 guard during Regerar Atividades"
+        "ScrTeam must reset row inputs on save and use in-memory colProjEstimates lookup + >0 guard during Recalcular Atividades Padrão"
     );
 
     for (const stReset of [
@@ -2283,7 +2336,7 @@ test("v2.3.3 LabCE AppChecker Zero-BindingErrors: case-sensitive Lookup NameMapp
     );
 });
 
-test("v2.3.4 Portfolio Live Calc & Direct Word (.docx) Export Bridge: DataflowAnalysisEnabled=false, full DefaultPublicViews, batch live hours/price fallback, and atos_DocxExportBridge.html", () => {
+test("v2.3.4 / v2.4.0 Portfolio Live Calc & Direct Word (.docx) Export Bridge: DataflowAnalysisEnabled=true, full DefaultPublicViews, two-phase live hours/price fallback, and atos_DocxExportBridge.html", () => {
     const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
     const srcDir = path.join(nativeSrcDir, "Src");
     const manifestPath = path.join(nativeSrcDir, "CanvasManifest.json");
@@ -2295,24 +2348,24 @@ test("v2.3.4 Portfolio Live Calc & Direct Word (.docx) Export Bridge: DataflowAn
         "utf8"
     );
 
-    // 1. DataflowAnalysisEnabled === false in CanvasManifest.json and packed .msapp Header.json & Properties.json
+    // 1. DataflowAnalysisEnabled === true + formuladataprefetch === true in CanvasManifest.json and packed .msapp Header.json & Properties.json
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    assert.equal(manifest.Header.AnalysisOptions.DataflowAnalysisEnabled, false);
-    assert.equal(manifest.Header.AnalysisOptions.DataflowAnalysisFlagStateToggledByUser, true);
-    assert.equal(manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled, false);
-    assert.equal(manifest.Properties.AppPreviewFlagsMap.formuladataprefetch, false);
+    assert.equal(manifest.Header.AnalysisOptions.DataflowAnalysisEnabled, true);
+    assert.equal(manifest.Header.AnalysisOptions.DataflowAnalysisFlagStateToggledByUser, false);
+    assert.equal(manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled, true);
+    assert.equal(manifest.Properties.AppPreviewFlagsMap.formuladataprefetch, true);
 
     const msappEntries = readZipEntries(msappPath);
     assert.ok(msappEntries["Header.json"], "Header.json must exist in packed .msapp");
     const packedHeader = JSON.parse(msappEntries["Header.json"].toString("utf8"));
     assert.equal(
         packedHeader.AnalysisOptions && packedHeader.AnalysisOptions.DataflowAnalysisEnabled,
-        false,
-        "Packed .msapp Header.json must have AnalysisOptions.DataflowAnalysisEnabled === false"
+        true,
+        "Packed .msapp Header.json must have AnalysisOptions.DataflowAnalysisEnabled === true"
     );
     const packedProps = JSON.parse(msappEntries["Properties.json"].toString("utf8"));
-    assert.equal(packedProps.AppPreviewFlagsMap.dataflowanalysisenabled, false);
-    assert.equal(packedProps.AppPreviewFlagsMap.formuladataprefetch, false);
+    assert.equal(packedProps.AppPreviewFlagsMap.dataflowanalysisenabled, true);
+    assert.equal(packedProps.AppPreviewFlagsMap.formuladataprefetch, true);
 
     // 2. DefaultPublicViews include all critical custom atos_* columns across TableDefinitions
     const expectedViewCols = {
@@ -2347,8 +2400,8 @@ test("v2.3.4 Portfolio Live Calc & Direct Word (.docx) Export Bridge: DataflowAn
         "_effH: If(_e.HasAdj, _e.AdjHrs, _e.HasOptPess, (_e.OptHrs + _e.PessHrs) / 2, _e.ProbHrs)",
         "_pEsts: Ungroup(",
         "_pItems: Ungroup(",
-        "AverageHours: If(_cachedHrs > 0, _cachedHrs, _liveCalc.Hrs)",
-        "EstimatedPrice: If(_cachedPrice > 0, _cachedPrice, _liveCalc.Price)"
+        "AverageHours: If(_pl.AverageHours > 0, _pl.AverageHours, _liveCalc.Hrs)",
+        "EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price)"
     ]) {
         assert.ok(
             engineFormulasSrc.includes(reqSnippet),
@@ -2424,10 +2477,179 @@ test("v2.3.4 Portfolio Live Calc & Direct Word (.docx) Export Bridge: DataflowAn
 
     const scrProposals = fs.readFileSync(path.join(srcDir, "ScrProposals.fx.yaml"), "utf8");
     const techBtnMatch = scrProposals.match(/s05_btnExportTechDocx As button:([\s\S]*?)s05_btnExportCommDocx As button:/);
-    const commBtnMatch = scrProposals.match(/s05_btnExportCommDocx As button:([\s\S]*?)s05_cntCommercialCard As groupContainer/);
-    assert.ok(techBtnMatch && techBtnMatch[1].includes("Width: =152") && techBtnMatch[1].includes("X: =794") && techBtnMatch[1].includes("Patch(Projetos"));
-    assert.ok(commBtnMatch && commBtnMatch[1].includes("Width: =152") && commBtnMatch[1].includes("X: =954") && commBtnMatch[1].includes("Patch(Projetos"));
+    const commBtnMatch = scrProposals.match(/s05_btnExportCommDocx As button:([\s\S]*?)s05_cntToolbar As groupContainer/);
+    assert.ok(techBtnMatch && techBtnMatch[1].includes("Width: =176") && techBtnMatch[1].includes("X: =954") && techBtnMatch[1].includes("Patch(Projetos"));
+    assert.ok(commBtnMatch && commBtnMatch[1].includes("Width: =180") && commBtnMatch[1].includes("X: =1138") && commBtnMatch[1].includes("Patch(Projetos"));
 
     const studioJs = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.js"), "utf8");
     assert.ok(studioJs.includes("parseAutoExportParams"), "atos_FitGapStudio.js must also support safety-net ?data= auto-export params");
+});
+
+test("v2.4.0 Project-UI Approach A Overhaul & Zero Database Jargon", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const manifestPath = path.join(nativeSrcDir, "CanvasManifest.json");
+    const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const engineFormulasSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"),
+        "utf8"
+    );
+    const screenPortfolioSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "screenPortfolio.js"),
+        "utf8"
+    );
+
+    // 1. Zero database/technical jargon across all UI properties, status/NLQ strings, AppDescription, and meta.xml
+    const forbiddenUiJargon = [
+        /no Dataverse/i,
+        /do Dataverse/i,
+        /do Banco/i,
+        /Microsoft Dataverse/i,
+        /atos_/i,
+        /\bOData\b/i,
+        /ScheduleRecalculationPlugin/i,
+        /OrgOwned/i,
+        /FITGAP\|/i
+    ];
+
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const appDesc = String(manifest.Properties.AppDescription || "");
+    assert.ok(appDesc.length > 20, "CanvasManifest.json AppDescription must be populated");
+    for (const pat of forbiddenUiJargon) {
+        assert.doesNotMatch(appDesc, pat, `CanvasManifest.json AppDescription must not contain ${pat}`);
+    }
+
+    const metaXml = fs.readFileSync(metaPath, "utf8");
+    const metaDescMatch = metaXml.match(/<Description>([\s\S]*?)<\/Description>/);
+    const metaCommitMatch = metaXml.match(/<CommitMessage>([\s\S]*?)<\/CommitMessage>/);
+    const metaAppVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(metaDescMatch && metaDescMatch[1].trim().length > 20, "meta.xml <Description> must be populated");
+    assert.ok(metaCommitMatch && metaCommitMatch[1].trim().length > 10, "meta.xml <CommitMessage> must be populated");
+    assert.ok(
+        metaAppVerMatch && metaAppVerMatch[1] >= "2026-12-26T22:00:00Z",
+        "atos_fitgapnativo_b8f42.meta.xml <AppVersion> must be >= 2026-12-26T22:00:00Z"
+    );
+    for (const pat of forbiddenUiJargon) {
+        assert.doesNotMatch(metaDescMatch[1], pat, `meta.xml <Description> must not contain ${pat}`);
+        assert.doesNotMatch(metaCommitMatch[1], pat, `meta.xml <CommitMessage> must not contain ${pat}`);
+    }
+
+    const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
+    for (const yml of yamlFiles) {
+        const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
+
+        // In App.fx.yaml, "Microsoft Dataverse" is permitted ONLY inside ClearCollect(colPlatforms, ...)
+        const contentWithoutPlatforms = yml === "App.fx.yaml"
+            ? content.replace(/ClearCollect\(\s*colPlatforms,[\s\S]*?\);/, "")
+            : content;
+        assert.doesNotMatch(
+            contentWithoutPlatforms,
+            /Microsoft Dataverse/i,
+            `${yml} must not mention 'Microsoft Dataverse' outside colPlatforms`
+        );
+
+        // Inspect all Text:, HintText:, and InputTextPlaceholder: property formulas
+        const formulas = extractFormulasFromFxYaml(content);
+        for (const f of formulas) {
+            if (f.propName === "Text" || f.propName === "HintText" || f.propName === "InputTextPlaceholder") {
+                for (const pat of forbiddenUiJargon) {
+                    assert.doesNotMatch(
+                        f.expr,
+                        pat,
+                        `UI property ${f.propName} in ${yml}:${f.line} must not contain technical jargon ${pat}: ${f.expr}`
+                    );
+                }
+            }
+        }
+
+        // Inspect all Set(varStatus, ...), Set(varNlqAnswer, ...), and Set(varNlqIntentTitle, ...) assignments
+        for (const m of content.matchAll(/Set\(\s*(varStatus|varNlqAnswer|varNlqIntentTitle)\s*,([\s\S]*?)\)/g)) {
+            for (const pat of forbiddenUiJargon) {
+                assert.doesNotMatch(
+                    m[2],
+                    pat,
+                    `Set(${m[1]}, ...) in ${yml} must not contain technical jargon ${pat}: ${m[2]}`
+                );
+            }
+        }
+    }
+
+    // 2. Two-phase unbreakable portfolio load in fxBuildPortfolioLive() & strict consistentreturnschemafortabularfunctions compliance
+    const fnStart = engineFormulasSrc.indexOf("function fxBuildPortfolioLive()");
+    const fnEnd = engineFormulasSrc.indexOf("function fxRecalculateMemory()");
+    assert.ok(fnStart >= 0 && fnEnd > fnStart, "fxBuildPortfolioLive() must exist in engineFormulas.js");
+    const fxBuildPortBody = engineFormulasSrc.slice(fnStart, fnEnd);
+
+    const phase1Pos = fxBuildPortBody.indexOf("ClearCollect(\n    colPortfolioLive,\n    ForAll(\n        Filter(Projetos, !IsBlank(Projeto))");
+    const phase2IfErrorPos = fxBuildPortBody.indexOf("IfError(\n        CountRows(\n            ClearCollect(\n                colPortfolioEnriched,");
+    const allReqsPos = fxBuildPortBody.indexOf("_allReqs: ForAll(");
+    assert.ok(phase1Pos >= 0, "Phase 1 must populate colPortfolioLive directly via Filter(Projetos, !IsBlank(Projeto))");
+    assert.ok(
+        phase2IfErrorPos > phase1Pos && allReqsPos > phase2IfErrorPos,
+        "Phase 1 ClearCollect(colPortfolioLive, ...) must execute completely outside any child-table With(_allReqs/_allEsts/_allItems), and Phase 2 must be guarded by IfError(...)"
+    );
+    assert.ok(
+        fxBuildPortBody.includes("Filter(Requisitos, !IsBlank(Requisito))") &&
+        fxBuildPortBody.includes("Filter('Estimativas de Atividade', !IsBlank('Estimativa de Atividade'))") &&
+        fxBuildPortBody.includes("Filter('FitGap Items', !IsBlank('FitGap Item (atos_fitgapitemid)'))"),
+        "Phase 2 child table loads must filter solely on PrimaryId GUIDs (!IsBlank(Requisito), !IsBlank('Estimativa de Atividade'), !IsBlank('FitGap Item (atos_fitgapitemid)'))"
+    );
+    assert.ok(
+        !/Filter\(\s*Requisitos\s*,\s*!IsBlank\(\s*Projeto\s*\)\s*\)/.test(fxBuildPortBody) &&
+        !/Filter\(\s*'Estimativas de Atividade'\s*,\s*!IsBlank\(\s*Requisito\s*\)\s*\)/.test(fxBuildPortBody) &&
+        !/Filter\(\s*'FitGap Items'\s*,\s*!IsBlank\(\s*Requisito\s*\)\s*\)/.test(fxBuildPortBody),
+        "Phase 2 must NEVER filter child tables with server-delegated !IsBlank(<Lookup>)"
+    );
+    assert.ok(
+        !screenPortfolioSrc.includes("ClearCollect(colMasterProfiles, colOfficialProfiles)") &&
+        !/CountRows\(\s*If\(/.test(engineFormulasSrc),
+        "Master catalog refresh must satisfy consistentreturnschemafortabularfunctions (zero 4-vs-6 column ClearCollect fallback and zero tabular If inside IfError)"
+    );
+
+    // 3. Approach A Hub + 4-Step Workspace architecture, 1366x768 geometry, globally unique control names, and Power Apps Server 3.26121.9.0 rules
+    const seenGlobalControls = new Set();
+    for (const yml of yamlFiles) {
+        const content = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        const lines = content.split(/\r?\n/);
+        let blockIndent = -1;
+        for (const line of lines) {
+            if (!line.trim()) continue;
+            const indent = line.match(/^(\s*)/)[1].length;
+            if (blockIndent >= 0 && indent > blockIndent) continue;
+            blockIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(line)) {
+                blockIndent = indent;
+                continue;
+            }
+            const m = line.match(/^\s*([A-Za-z0-9_']+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (m && m[1] !== "App" && m[1] !== "Host") {
+                assert.equal(seenGlobalControls.has(m[1]), false, `Duplicate global control name ${m[1]} in ${yml}`);
+                seenGlobalControls.add(m[1]);
+            }
+        }
+
+        const manualContainers = (content.match(/As groupContainer\.manualLayoutContainer:/g) || []).length;
+        assert.equal(
+            (content.match(/LayoutDirection:\s*=LayoutDirection\.Horizontal/g) || []).length,
+            manualContainers,
+            `${yml} must declare LayoutDirection.Horizontal on 100% of manualLayoutContainers`
+        );
+        assert.equal(
+            (content.match(/LayoutMode:\s*=LayoutMode\.Manual/g) || []).length,
+            manualContainers,
+            `${yml} must declare LayoutMode.Manual on 100% of manualLayoutContainers`
+        );
+        assert.ok(!/Ungroup\([\s\S]*?,\s*"Items"\s*\)/.test(content), `${yml} must have zero quoted "Items" in Ungroup`);
+        assert.ok(!content.includes("[$-pt-BR]"), `${yml} must have zero [$-pt-BR] format strings`);
+    }
+    assert.ok(seenGlobalControls.size > 400, `Expected >400 unique native controls across the 9 screens, got ${seenGlobalControls.size}`);
+
+    const msappEntries = readZipEntries(msappPath);
+    const packedHeader = JSON.parse(msappEntries["Header.json"].toString("utf8"));
+    const packedProps = JSON.parse(msappEntries["Properties.json"].toString("utf8"));
+    assert.equal(packedHeader.AnalysisOptions.DataflowAnalysisEnabled, true);
+    assert.equal(packedProps.AppPreviewFlagsMap.dataflowanalysisenabled, true);
+    assert.equal(packedProps.AppPreviewFlagsMap.formuladataprefetch, true);
+    assert.equal(packedProps.DocumentLayoutWidth, 1366);
+    assert.equal(packedProps.DocumentLayoutHeight, 768);
 });

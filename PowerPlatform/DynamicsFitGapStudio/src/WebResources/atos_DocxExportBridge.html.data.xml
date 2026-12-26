@@ -3,7 +3,7 @@
   <WebResourceId>{a1b2c3d4-6666-4a7b-8c9d-0e1f2a3b4c06}</WebResourceId>
   <Name>atos_DocxExportBridge.html</Name>
   <DisplayName>Dynamics FitGap - Exportador Direto Word Oficial Semantix (.docx)</DisplayName>
-  <Description>Ponte dedicada de download imediato das Propostas Técnica e Comercial Semantix (.docx) a partir do Microsoft Dataverse.</Description>
+  <Description>Ponte dedicada de download imediato das Propostas Técnica e Comercial Semantix (.docx).</Description>
   <LanguageCode>1046</LanguageCode>
   <WebResourceType>1</WebResourceType>
   <IntroducedVersion>2.3.4.0</IntroducedVersion>

@@ -11,7 +11,12 @@ App As appinfo:
         Set(varSchedMinDate, Today());
         Set(varSchedMaxDate, Today());
         Set(varSchedSpanDays, 1);
-        Set(varStatus, "Conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse.");
+        Set(varShowNewBudgetModal, false);
+        Set(varShowProjMetaModal, false);
+        Set(varShowItemDrawer, false);
+        Set(varOverviewTab, "RESUMO");
+        Set(varFunnelDrillStage, "Todas as etapas");
+        Set(varStatus, "Pronto para iniciar ou selecionar um orçamento.");
         Set(varProjName, "Novo Orçamento");
         Set(varClientName, "");
         Set(varProposalCode, "");
@@ -252,6 +257,7 @@ App As appinfo:
                     }
                 );
         Clear(colPortfolioLive);
+        ClearCollect(colPortfolioEnriched, Filter(colPortfolioLive, false));
         ClearCollect(
                     colProjReqs,
                     {

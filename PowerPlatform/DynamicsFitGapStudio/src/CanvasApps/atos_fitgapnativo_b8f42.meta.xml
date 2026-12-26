@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>atos_fitgapnativo_b8f42</Name>
-  <AppVersion>2026-12-26T18:00:00Z</AppVersion>
+  <AppVersion>2026-12-26T22:00:00Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26121.9.0</CreatedByClientVersion>
   <MinClientVersion>3.26121.9.0</MinClientVersion>
@@ -10,8 +10,8 @@
   <GalleryItemId xsi:nil="true"></GalleryItemId>
   <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>
   <DisplayName>Dynamics FitGap Studio — Nativo</DisplayName>
-  <Description>Aplicativo Canvas 100% nativo conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse para estimativas Fit-Gap, equipe por RQ, parâmetros ARC/AD/PM, propostas, cronograma Gantt, fluxo comercial e busca natural.</Description>
-  <CommitMessage>Pacote semente nativo conectado às 8 tabelas Dataverse.</CommitMessage>
+  <Description>Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 &amp; Power Platform.</Description>
+  <CommitMessage>Hub executivo de carteira e jornada guiada em 4 etapas Semantix AI.</CommitMessage>
   <Publisher xsi:nil="true"></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
   <ConnectionReferences>{}</ConnectionReferences>

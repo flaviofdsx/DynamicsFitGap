@@ -1,19 +1,19 @@
 "use strict";
 
 /**
- * Tela 06 Cronograma (ScrSchedule) — Gantt 100% Nativo integrado ao ScheduleRecalculationPlugin.
+ * Etapa 3 do Workspace — Tela Cronograma Gantt (ScrSchedule, prefixo "s06").
  *
- * Controles nativos:
- *   - s06_dpStartDate (datepicker vinculado à data de início do projeto)
- *   - s06_ddReqFilter e s06_ddProfileFilter (dropdowns com Value explícito)
- *   - s06_btnRecalcSchedule ("Atualizar / Recalcular Cronograma no Dataverse")
- *   - 3 cartões KPI ("Início do Projeto", "Término Previsto", "Dias Corridos / Atividades")
- *   - s06_galGantt (gallery.galleryVertical) + trilha de 520px (groupContainer.manualLayoutContainer)
- *     com barra horizontal arredondada (button DisplayMode.View) protegida por Max(1, varSchedSpanDays)
+ * Controles nativos em largura total (1326px):
+ *   - renderWorkspaceShell("s06", 3, ...) + renderStep3SegmentedBar("s06", "SCHEDULE", exportTechFx, exportCommFx)
+ *   - s06_cntToolbar (X=20, Y=164, Width=1326, Height=48): s06_dpStartDate, s06_ddReqFilter, s06_ddProfFilter,
+ *     "Limpar Filtros" e s06_btnRecalcSchedule ("Recalcular Cronograma")
+ *   - 3 Cards KPI (Y=220, Height=68, Width=432 em X=20, 467, 914)
+ *   - s06_cntGanttCard (X=20, Y=296, Width=1326, Height=460) + s06_galSchedule (Width=1326, Height=420)
+ *     com trilha visual Gantt de 540px protegida por Max(1, varSchedSpanDays).
  */
 
-const { yamlProp, indentLines } = require("./constants");
-const { renderShell } = require("./shell");
+const { DOCX_EXPORT_BRIDGE_URL, yamlProp, indentLines } = require("./constants");
+const { renderWorkspaceShell, renderStep3SegmentedBar } = require("./shell");
 const {
     fxSyncRequirementEstimatesUpsertOnly,
     fxReloadProjectEstimates,
@@ -33,14 +33,14 @@ function renderKpiCard(prefix, x, titleText, valueFx, subFx, accentRgba) {
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =64
-        Width: =364
+        Height: =68
+        Width: =432
         X: =${x}
-        Y: =188
+        Y: =220
 
         ${prefix}_rectAccent As rectangle:
             Fill: =${accentRgba}
-            Height: =64
+            Height: =68
             Width: =5
             X: =0
             Y: =0
@@ -51,9 +51,9 @@ function renderKpiCard(prefix, x, titleText, valueFx, subFx, accentRgba) {
             Height: =18
             Size: =8
             Text: ="${titleText}"
-            Width: =340
-            X: =16
-            Y: =4
+            Width: =404
+            X: =18
+            Y: =6
 
         ${prefix}_lblVal As label:
             Color: =RGBA(18, 4, 42, 1)
@@ -61,22 +61,36 @@ function renderKpiCard(prefix, x, titleText, valueFx, subFx, accentRgba) {
             Height: =24
             Size: =12
 ${yamlProp("Text", valueFx, 12)}
-            Width: =340
-            X: =16
-            Y: =21
+            Width: =404
+            X: =18
+            Y: =23
 
         ${prefix}_lblSub As label:
             Color: =RGBA(110, 96, 145, 1)
             FontWeight: =FontWeight.Semibold
             Height: =16
-            Size: =7.5
+            Size: =7.8
 ${yamlProp("Text", subFx, 12)}
-            Width: =340
-            X: =16
-            Y: =44`;
+            Width: =404
+            X: =18
+            Y: =47`;
 }
 
 function buildScrSchedule() {
+    const exportTechFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
+    Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
+    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+)`;
+
+    const exportCommFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
+    Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
+    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+)`;
+
     const reqFilterItemsFx = `Ungroup(
     Table(
         { Items: Table({ Value: "Todos os requisitos", ReqCode: "TODOS" }) },
@@ -108,6 +122,11 @@ function buildScrSchedule() {
     Items
 )`;
 
+    const clearFiltersFx = `Set(varSchedReqFilter, "Todos os requisitos");
+Set(varSchedProfileFilter, "Todos os perfis");
+Reset(s06_ddReqFilter);
+Reset(s06_ddProfFilter)`;
+
     const recalcScheduleFx = `If(
     !IsBlank(varCurrentProjectId),
     Set(varScheduleStartDate, Coalesce(s06_dpStartDate.SelectedDate, varScheduleStartDate, varProjectStartDate, Today()));
@@ -118,23 +137,27 @@ function buildScrSchedule() {
     );
     Refresh('Estimativas de Atividade');
     ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
-    Patch(
-        Projetos,
-        LookUp(Projetos, Projeto = varCurrentProjectId),
-        {
-            'Data de início': varScheduleStartDate
-        }
+    If(
+        !IsBlank(LookUp(Projetos, Projeto = varCurrentProjectId).Projeto),
+        Patch(
+            Projetos,
+            LookUp(Projetos, Projeto = varCurrentProjectId),
+            {
+                'Data de início': varScheduleStartDate
+            }
+        )
     );
     Refresh('Item de Cronogramas');
     ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
     Set(
         varStatus,
-        "Cronograma recalculado pelo servidor Dataverse (" & CountRows(colProjSchedule) & " itens FITGAP| sincronizados)."
-    )
+        "Cronograma recalculado com sucesso (" & CountRows(colProjSchedule) & " atividades planejadas)."
+    ),
+    Set(varStatus, "Selecione ou crie um orçamento antes de recalcular o cronograma.")
 )`;
 
-    const ganttItemsFx = `Filter(
+    const scheduleFilteredItemsFx = `Filter(
     colProjSchedule,
     (
         IsBlank(s06_ddReqFilter.Selected.ReqCode) ||
@@ -143,9 +166,9 @@ function buildScrSchedule() {
         ReqCode = s06_ddReqFilter.Selected.ReqCode
     ) &&
     (
-        IsBlank(s06_ddProfileFilter.Selected.Value) ||
-        s06_ddProfileFilter.Selected.Value = "Todos os perfis" ||
-        Lower(Trim(ProfileName)) = Lower(Trim(s06_ddProfileFilter.Selected.Value))
+        IsBlank(s06_ddProfFilter.Selected.Value) ||
+        s06_ddProfFilter.Selected.Value = "Todos os perfis" ||
+        Lower(Trim(ProfileName)) = Lower(Trim(s06_ddProfFilter.Selected.Value))
     )
 )`;
 
@@ -167,13 +190,19 @@ function buildScrSchedule() {
     RGBA(90, 23, 154, 1)
 )`;
 
-    const ganttBarXFx = `Max(0, Min(508, Round(520 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))`;
-    const ganttBarWidthFx = `Max(12, Min(520, Round(520 * (DateDiff(ThisItem.StartDate, ThisItem.EndDate, TimeUnit.Days) + 1) / Max(1, varSchedSpanDays), 0)))`;
+    const ganttBarXFx = `Max(0, Min(528, Round(540 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))`;
+
+    const ganttBarWidthFx = `With(
+    {
+        _barX: Max(0, Min(528, Round(540 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))
+    },
+    Max(12, Min(540 - _barX, Round(540 * (DateDiff(ThisItem.StartDate, ThisItem.EndDate, TimeUnit.Days) + 1) / Max(1, varSchedSpanDays), 0)))
+)`;
 
     const kpiRowYaml = [
         renderKpiCard(
             "s06_kpiStart",
-            234,
+            20,
             "Início do Projeto",
             `If(CountRows(colProjSchedule) > 0, Text(varSchedMinDate, "dd/mm/yyyy"), Text(Coalesce(varScheduleStartDate, Today()), "dd/mm/yyyy"))`,
             `"Calendário útil Semantix • " & CountRows(colProjHolidays) & " feriado(s) considerados"`,
@@ -181,43 +210,45 @@ function buildScrSchedule() {
         ),
         renderKpiCard(
             "s06_kpiEnd",
-            611,
+            467,
             "Término Previsto",
             `If(CountRows(colProjSchedule) > 0, Text(varSchedMaxDate, "dd/mm/yyyy"), "—")`,
-            `If(CountRows(colProjSchedule) > 0, "Calculado via ScheduleRecalculationPlugin", "Clique em Atualizar / Recalcular Cronograma")`,
+            `If(CountRows(colProjSchedule) > 0, "Calculado conforme capacidade e calendário útil", "Clique em 'Recalcular Cronograma' para gerar as datas")`,
             "RGBA(127, 53, 253, 1)"
         ),
         renderKpiCard(
             "s06_kpiSpan",
-            988,
-            "Dias Corridos / Atividades",
+            914,
+            "Prazo Corrido & Esforço",
             `If(CountRows(colProjSchedule) > 0, Text(varSchedSpanDays) & " dias • " & Text(CountRows(colProjSchedule)) & " ativ.", "0 dias • 0 ativ.")`,
-            `"Esforço total cronogramado: " & Text(Coalesce(Sum(colProjSchedule, Hours), 0), "0.0") & " h"`,
+            `"Esforço total planejado: " & Text(Coalesce(Sum(colProjSchedule, Hours), 0), "0.0") & " h"`,
             "RGBA(0, 148, 198, 1)"
         )
     ].join("\n\n");
 
-    const bodyYaml = `    s06_cntToolbar As groupContainer.manualLayoutContainer:
+    const bodyYaml = `${renderStep3SegmentedBar("s06", "SCHEDULE", exportTechFx, exportCommFx)}
+
+    s06_cntToolbar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =64
-        Width: =1118
-        X: =234
-        Y: =118
+        Height: =48
+        Width: =1326
+        X: =20
+        Y: =164
 
         s06_lblStartDateCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =16
-            Size: =8
-            Text: ="Data de Início do Projeto"
-            Width: =164
-            X: =14
-            Y: =6
+            Height: =28
+            Size: =8.2
+            Text: ="Início:"
+            Width: =48
+            X: =12
+            Y: =10
 
         s06_dpStartDate As datepicker:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -227,20 +258,20 @@ function buildScrSchedule() {
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varScheduleStartDate, Self.SelectedDate))
-            Size: =9
-            Width: =164
-            X: =14
-            Y: =24
+            Size: =8.8
+            Width: =148
+            X: =62
+            Y: =8
 
         s06_lblReqFilterCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =16
-            Size: =8
-            Text: ="Filtrar por RQ"
-            Width: =278
-            X: =192
-            Y: =6
+            Height: =28
+            Size: =8.2
+            Text: ="RQ:"
+            Width: =30
+            X: =222
+            Y: =10
 
         s06_ddReqFilter As dropdown:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -253,21 +284,21 @@ ${yamlProp("Items", reqFilterItemsFx, 12)}
             OnChange: =Set(varSchedReqFilter, Self.Selected.Value)
             Size: =8.5
             Value: =Value
-            Width: =278
-            X: =192
-            Y: =24
+            Width: =304
+            X: =254
+            Y: =8
 
-        s06_lblProfileFilterCap As label:
+        s06_lblProfFilterCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =16
-            Size: =8
-            Text: ="Filtrar por Perfil"
-            Width: =258
-            X: =484
-            Y: =6
+            Height: =28
+            Size: =8.2
+            Text: ="Perfil:"
+            Width: =44
+            X: =570
+            Y: =10
 
-        s06_ddProfileFilter As dropdown:
+        s06_ddProfFilter As dropdown:
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -278,16 +309,36 @@ ${yamlProp("Items", profileFilterItemsFx, 12)}
             OnChange: =Set(varSchedProfileFilter, Self.Selected.Value)
             Size: =8.5
             Value: =Value
-            Width: =258
-            X: =484
-            Y: =24
+            Width: =278
+            X: =616
+            Y: =8
+
+        s06_btnClearFilters As button:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(246, 242, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", clearFiltersFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Limpar Filtros"
+            Width: =124
+            X: =906
+            Y: =8
 
         s06_btnRecalcSchedule As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =34
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", recalcScheduleFx, 12)}
@@ -295,11 +346,11 @@ ${yamlProp("OnSelect", recalcScheduleFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
-            Text: ="Atualizar / Recalcular Cronograma no Dataverse"
-            Width: =348
-            X: =756
-            Y: =20
+            Size: =8.8
+            Text: ="Recalcular Cronograma"
+            Width: =270
+            X: =1042
+            Y: =7
 
 ${kpiRowYaml}
 
@@ -310,77 +361,77 @@ ${kpiRowYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =498
-        Width: =1118
-        X: =234
-        Y: =258
+        Height: =460
+        Width: =1326
+        X: =20
+        Y: =296
 
         s06_rectGanttHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =36
-            Width: =1118
+            Height: =40
+            Width: =1326
             X: =0
             Y: =0
 
         s06_lblColRq As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =40
             Size: =8
             Text: ="RQ"
-            Width: =68
-            X: =10
+            Width: =72
+            X: =12
             Y: =0
 
         s06_lblColAct As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =40
             Size: =8
             Text: ="ATIVIDADE"
-            Width: =156
-            X: =84
+            Width: =208
+            X: =92
             Y: =0
 
         s06_lblColProf As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =40
             Size: =8
-            Text: ="PERFIL"
-            Width: =148
-            X: =244
+            Text: ="PERFIL PROFISSIONAL"
+            Width: =216
+            X: =308
             Y: =0
 
         s06_lblColHrs As label:
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =40
             Size: =8
             Text: ="HORAS"
-            Width: =58
-            X: =396
+            Width: =74
+            X: =532
             Y: =0
 
         s06_lblColWindow As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =40
             Size: =8
-            Text: ="INÍCIO -> TÉRMINO"
-            Width: =124
-            X: =458
+            Text: ="INÍCIO → TÉRMINO"
+            Width: =148
+            X: =616
             Y: =0
 
         s06_lblColTimeline As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =40
             Size: =8
-            Text: ="LINHA DO TEMPO GANTT (520px • " & Text(varSchedMinDate, "dd/mm/yyyy") & " -> " & Text(varSchedMaxDate, "dd/mm/yyyy") & ")"
-            Width: =520
-            X: =586
+            Text: ="LINHA DO TEMPO GANTT (" & Text(varSchedMinDate, "dd/mm/yyyy") & " → " & Text(varSchedMaxDate, "dd/mm/yyyy") & ")"
+            Width: =540
+            X: =772
             Y: =0
 
         s06_lblEmptySchedule As label:
@@ -389,28 +440,28 @@ ${kpiRowYaml}
             FontWeight: =FontWeight.Semibold
             Height: =64
             Size: =9.5
-            Text: ="Nenhum item FITGAP| de cronograma encontrado para o filtro atual. Clique em 'Atualizar / Recalcular Cronograma no Dataverse' para acionar o ScheduleRecalculationPlugin no servidor."
-            Visible: =CountRows(colProjSchedule) = 0
+            Text: ="Nenhuma atividade planejada para este filtro. Clique em 'Recalcular Cronograma' para gerar as datas."
+${yamlProp("Visible", `CountRows(${scheduleFilteredItemsFx}) = 0`, 12)}
             Width: =960
-            X: =79
-            Y: =196
+            X: =183
+            Y: =198
 
-        s06_galGantt As gallery.galleryVertical:
-            Height: =460
-${yamlProp("Items", ganttItemsFx, 12)}
+        s06_galSchedule As gallery.galleryVertical:
+            Height: =420
+${yamlProp("Items", scheduleFilteredItemsFx, 12)}
             Layout: =Layout.Vertical
             TemplateFill: =RGBA(255, 255, 255, 1)
             TemplatePadding: =0
             TemplateSize: =48
-            Visible: =CountRows(colProjSchedule) > 0
-            Width: =1118
+${yamlProp("Visible", `CountRows(${scheduleFilteredItemsFx}) > 0`, 12)}
+            Width: =1326
             X: =0
-            Y: =36
+            Y: =40
 
             s06_rectRowSep As rectangle:
                 Fill: =RGBA(238, 233, 248, 1)
                 Height: =1
-                Width: =1118
+                Width: =1326
                 X: =0
                 Y: =47
 
@@ -425,10 +476,10 @@ ${yamlProp("Items", ganttItemsFx, 12)}
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
-                Size: =7.5
+                Size: =7.8
                 Text: =ThisItem.ReqCode
-                Width: =68
-                X: =10
+                Width: =72
+                X: =12
                 Y: =12
 
             s06_lblRowActivity As label:
@@ -437,18 +488,18 @@ ${yamlProp("Items", ganttItemsFx, 12)}
                 Height: =36
                 Size: =8.5
                 Text: =ThisItem.ActivityName
-                Width: =156
-                X: =84
+                Width: =208
+                X: =92
                 Y: =6
 
             s06_lblRowProfile As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Normal
                 Height: =36
-                Size: =8
+                Size: =8.2
                 Text: =ThisItem.ProfileName
-                Width: =148
-                X: =244
+                Width: =216
+                X: =308
                 Y: =6
 
             s06_lblRowHours As label:
@@ -458,8 +509,8 @@ ${yamlProp("Items", ganttItemsFx, 12)}
                 Height: =36
                 Size: =8.5
                 Text: =Text(ThisItem.Hours, "0.0") & "h"
-                Width: =58
-                X: =396
+                Width: =74
+                X: =532
                 Y: =6
 
             s06_lblRowDates As label:
@@ -467,9 +518,9 @@ ${yamlProp("Items", ganttItemsFx, 12)}
                 FontWeight: =FontWeight.Semibold
                 Height: =36
                 Size: =8
-                Text: =Text(ThisItem.StartDate, "dd/mm") & " -> " & Text(ThisItem.EndDate, "dd/mm")
-                Width: =124
-                X: =458
+                Text: =Text(ThisItem.StartDate, "dd/mm/yyyy") & " → " & Text(ThisItem.EndDate, "dd/mm/yyyy")
+                Width: =148
+                X: =616
                 Y: =6
 
             s06_cntGanttTrack As groupContainer.manualLayoutContainer:
@@ -480,8 +531,8 @@ ${yamlProp("Items", ganttItemsFx, 12)}
                 BorderThickness: =1
                 Fill: =RGBA(246, 242, 255, 1)
                 Height: =26
-                Width: =520
-                X: =586
+                Width: =540
+                X: =772
                 Y: =11
 
                 s06_btnGanttBar As button:
@@ -502,13 +553,13 @@ ${yamlProp("X", ganttBarXFx, 20)}
                     Y: =2`;
 
     const extraResetFx = [
-        "Set(varScheduleStartDate, Coalesce(varProjectStartDate, Today()));",
-        "Reset(s06_dpStartDate);",
-        "Reset(s06_ddReqFilter);",
-        "Reset(s06_ddProfileFilter);"
-    ].join("\n");
+        "Set(varScheduleStartDate, Coalesce(varProjectStartDate, Today()))",
+        "Reset(s06_dpStartDate)",
+        "Reset(s06_ddReqFilter)",
+        "Reset(s06_ddProfFilter)"
+    ].join(";\n");
 
-    return renderShell("s06", 6, {
+    return renderWorkspaceShell("s06", 3, {
         screenName: "ScrSchedule",
         bodyYaml,
         extraResetFx,

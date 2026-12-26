@@ -1,12 +1,12 @@
-# Metodologia Fit-Gap, Fórmulas e Custos Oficiais Semantix
+# Metodologia Fit-Gap, Fórmulas e Custos Oficiais Semantix (`v3.0.0`)
 
-O motor de cálculo do **Dynamics FitGap Studio** é idêntico no **Windows Desktop (`EstimationCalculator` em C#)**, no **Studio Web / Dataverse (`atos_FitGapEngine.js`)** e no **Canvas App (`Power Fx`)**, garantindo paridade ao centavo.
+O motor matemático do **Dynamics FitGap Studio (`v3.0.0`)** é rigorosamente idêntico no **Windows Desktop (`Estimator.cs` em C#)**, no **Studio Web (`atos_FitGapEngine.js`)** e no **Canvas App 100% Nativo (`Power Fx` em `engineFormulas.js`)**, garantindo paridade absoluta ao décimo de hora e ao centavo de real.
 
 ---
 
 ## 1. Tabela Oficial de Custos de Profissionais Semantix (`ARC / AD / PM`)
 
-Todos os novos orçamentos utilizam como padrão os **9 perfis e custos/hora oficiais da Semantix**:
+Todos os novos orçamentos criados na plataforma vêm pré-configurados com os **9 perfis e custos/hora oficiais da Semantix AI**:
 
 | Código | Perfil Profissional | Custo / Hora (`R$`) | Alocação Padrão em Novos Orçamentos |
 |---|---|---:|---|
@@ -22,13 +22,14 @@ Todos os novos orçamentos utilizam como padrão os **9 perfis e custos/hora ofi
 
 ![Tabela Oficial de Perfis Semantix ARC/AD/PM](../images/parametros-perfis-semantix.png)
 
-> **Preservação de Orçamentos Históricos:** Quando o subagente **Key User** da sessão importa uma planilha histórica que possua tarifas específicas na aba `RESUMO`, o orçamento preserva fielmente as tarifas daquele documento para manter `100%` de paridade com a proposta emitida ao cliente, enquanto a tabela oficial acima permanece disponível em `04 Parâmetros` e `08 Busca Natural`.
+> [!NOTE]
+> **Preservação de Orçamentos Históricos:** Quando o subagente **Key User** da sessão importa uma planilha oficial de estimativa (`.xlsx`) que contenha tarifas específicas na aba `RESUMO` (como `VW Carros - FASE 1` ou `AOD1922.26`), o orçamento preserva fielmente as tarifas e alocações daquele documento para manter `100%` de paridade com os valores acordados, enquanto a tabela corporativa acima permanece sempre disponível para novos orçamentos e consultas no Assistente IA.
 
 ---
 
 ## 2. Matriz Padrão Categoria × Complexidade
 
-Cada item Fit-Gap recebe horas diretas **Otimista (`O`)**, **Pessimista (`P`)** e **Média (`M = (O + P) / 2`)**:
+Cada item Fit-Gap recebe horas diretas **Otimista (`O`)**, **Pessimista (`P`)** e **Média (`M = (O + P) / 2`)** (ou horas medidas explícitas quando informadas na planilha):
 
 | Categoria | Faixas Disponíveis (`Otimista → Pessimista`) | Atividade Direta Alimentada |
 |---|---|---|
@@ -42,19 +43,30 @@ Cada item Fit-Gap recebe horas diretas **Otimista (`O`)**, **Pessimista (`P`)** 
 
 ---
 
-## 3. Fórmulas de Esforço, Segurança e Preço
+## 3. Fórmulas de Esforço, Segurança e Preço (`v3.0.0`)
 
 Para cada cenário $c \in \{\text{Otimista}, \text{Média}, \text{Pessimista}\}$:
 
 1. **Esforço Direto de Construção ($H_{\text{dir}}$):**
    $$H_{\text{dir}} = H_{\text{Funcional}} + H_{\text{Desenvolvimento}}$$
-2. **Atividades Derivadas:** cada atividade derivada $k$ (`Análise`, `Testes`, `Homologação`, `Documentação`, `Arquitetura`, `Gerenciamento do projeto`) recebe $H_k = H_{\text{dir}} \times \text{Coef}_k$.
-3. **Subtotal e Segurança:**
+2. **Atividades Derivadas:** cada atividade derivada $k$ (`Análise`, `Testes`, `Homologação`, `Documentação`, `Arquitetura`, `Gerenciamento do projeto`) recebe $H_k = H_{\text{dir}} \times \text{Coef}_k$ (respeitando eventuais `HoursOverride` por requisito/atividade).
+3. **Subtotal e Coeficiente de Segurança:**
    $$H_{\text{sub}} = H_{\text{dir}} + \sum_k H_k + H_{\text{Instalação}}, \qquad H_{\text{seg}} = H_{\text{sub}} \times s$$
-   onde $s$ é o coeficiente de segurança (ex.: `20%` ou `40%`).
+   onde $s$ é o coeficiente de segurança do orçamento (ex.: `20%` ou `40%`).
 4. **Total Arredondado em Meia Hora (`0,5 h`):**
    $$H_{\text{total}} = \frac{\operatorname{round}\!\big(2 \cdot (H_{\text{sub}} + H_{\text{seg}})\big)}{2}$$
 5. **Custo Ajustado e Preço Estimado (`Gross-up` de Impostos):**
    $$\text{CustoAjustado} = \text{CustoBase} \times (1 + s) \times (1 + a)$$
    $$\text{PreçoEstimado} = \frac{\text{CustoAjustado} \times (1 + m)}{1 - t}$$
-   onde $a$ = adicional (`5%`), $m$ = margem (`35%`) e $t$ = impostos (`11,05%`).
+   onde $a$ = adicional (ex.: `5%` ou `0%`), $m$ = margem (ex.: `35%`) e $t$ = impostos (ex.: `11,05%` ou `14,25%`).
+
+---
+
+## 4. Casos Reais Homologados na Suíte `v3.0.0`
+
+| Código | Orçamento | Cliente | Requisitos / Itens | Otimista | Média (Referência) | Pessimista |
+|---|---|---|---:|---:|---:|---:|
+| `VW-FASE1` | **VW Carros - FASE 1** | Volkswagen do Brasil | `8 RQs` / `111 itens` | `2.822,5 h` (`R$ 488.760,36`) | **`3.691,0 h` (`R$ 639.148,59`)** | `4.560,0 h` (`R$ 789.536,81`) |
+| `AODXXXX.26` | **Processo de Automações – Vendas Exportação (1Phoenix)** | Volkswagen do Brasil | `8 RQs` / `111 itens` | `2.822,5 h` (`R$ 488.760,36`) | **`3.691,0 h` (`R$ 639.148,59`)** | `4.560,0 h` (`R$ 789.536,81`) |
+| `AOD1922.26` | **ONE Dynamics - Vendas Domésticas - Cancelamento de IC** | VWCO | `2 RQs` / `12 itens` | `97,0 h` (`R$ 24.546,55`) | **`129,0 h` (`R$ 32.728,73`)** | `161,5 h` (`R$ 40.910,91`) |
+| `19998` | **Marketing — Customer Insights & Dashboards** | Volkswagen | `3 RQs` / `14 itens` | `260,5 h` (`R$ 65.185,12`) | **`377,5 h` (`R$ 94.346,88`)** | `494,0 h` (`R$ 123.508,64`) |

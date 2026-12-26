@@ -145,7 +145,7 @@ test("DataSources directory contains NativeCDSDataSourceInfo descriptors for all
     }
 });
 
-test("Solution.xml (v2.4.0) and atos_fitgapnativo_b8f42.meta.xml register new Canvas App while preserving atos_canvasapp_ed7e5", () => {
+test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Canvas App while preserving atos_canvasapp_ed7e5", () => {
     const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
     const legacyMetaPath = path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml");
     const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
@@ -190,7 +190,7 @@ test("Solution.xml (v2.4.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.\d+\.\d+<\/Version>/);
+    assert.match(solutionXml, /<Version>3\.0\.0<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -1958,9 +1958,9 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v2.4.0 & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
+    // 1. Solution v3.0.0 & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.4\.0<\/Version>/, "Solution.xml must declare Version 2.4.0");
+    assert.match(solutionXml, /<Version>3\.0\.0<\/Version>/, "Solution.xml must declare Version 3.0.0");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(

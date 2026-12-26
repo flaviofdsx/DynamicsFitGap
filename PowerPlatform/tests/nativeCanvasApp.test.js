@@ -328,7 +328,11 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
         assert.ok(fxContent.includes("\"FIT-GAP NATIVO\""));
         assert.ok(fxContent.includes("\"DYNAMICS 365 & POWER PLATFORM\""));
         assert.ok(fxContent.includes("\"Tecnologia Fit-Gap: Dynamics 365 & Power Platform\""));
-        assert.ok(fxContent.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html\")"));
+        assert.ok(
+            fxContent.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=\"") &&
+            !fxContent.includes("atos_FitGapStudio.html"),
+            `${scr}.fx.yaml topbar export button must launch dedicated atos_DocxExportBridge.html?data=... without redirecting to atos_FitGapStudio.html`
+        );
 
         for (let navIdx = 0; navIdx < expectedScreens.length; navIdx++) {
             assert.ok(
@@ -988,11 +992,16 @@ test("Task 3: ScrProposals (05 Propostas) implements 3 section subtabs, 8 multil
         );
     }
 
-    // Word exporter CTA + commercial summary gallery
+    // Word exporter CTAs (Técnica + Comercial) + commercial summary gallery
     assert.ok(
-        scrProposals.includes("\"Abrir Exportador Word Oficial (.docx)\"") &&
-        scrProposals.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html\")"),
-        "ScrProposals must include 'Abrir Exportador Word Oficial (.docx)' button launching atos_FitGapStudio.html"
+        scrProposals.includes("s05_btnExportTechDocx As button:") &&
+        scrProposals.includes("\"Exportar Técnica (.docx)\"") &&
+        scrProposals.includes("\"mode=tech&projectId=\"") &&
+        scrProposals.includes("s05_btnExportCommDocx As button:") &&
+        scrProposals.includes("\"Exportar Comercial (.docx)\"") &&
+        scrProposals.includes("\"mode=comm&projectId=\"") &&
+        !scrProposals.includes("atos_FitGapStudio.html"),
+        "ScrProposals must include 'Exportar Técnica (.docx)' and 'Exportar Comercial (.docx)' buttons launching atos_DocxExportBridge.html?data=..."
     );
     assert.ok(
         scrProposals.includes("s05_galCommercialSummary As gallery.galleryVertical:"),
@@ -1896,14 +1905,20 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v2.3.3 & AppVersion >= 2026-12-26T15:00:00Z
+    // 1. Solution v2.3.4 & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>2\.3\.3<\/Version>/, "Solution.xml must declare Version 2.3.3");
+    assert.match(solutionXml, /<Version>2\.3\.4<\/Version>/, "Solution.xml must declare Version 2.3.4");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
-        appVerMatch && appVerMatch[1] >= "2026-12-26T15:00:00Z",
-        "atos_fitgapnativo_b8f42.meta.xml AppVersion must be >= 2026-12-26T15:00:00Z"
+        appVerMatch && appVerMatch[1] >= "2026-12-26T18:00:00Z",
+        "atos_fitgapnativo_b8f42.meta.xml AppVersion must be >= 2026-12-26T18:00:00Z"
+    );
+    const legacyMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml"), "utf8");
+    const legacyAppVerMatch = legacyMetaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(
+        legacyAppVerMatch && legacyAppVerMatch[1] >= "2026-12-26T18:00:00Z",
+        "atos_canvasapp_ed7e5.meta.xml AppVersion must also be >= 2026-12-26T18:00:00Z"
     );
     assert.match(metaXml, /<CreatedByClientVersion>3\.26121\.9\.0<\/CreatedByClientVersion>/);
     assert.match(metaXml, /<MinClientVersion>3\.26121\.9\.0<\/MinClientVersion>/);
@@ -2266,4 +2281,153 @@ test("v2.3.3 LabCE AppChecker Zero-BindingErrors: case-sensitive Lookup NameMapp
         allRules.some((r) => r.script.includes("\"#,##0.00\", \"pt-BR\"")),
         "Packed .msapp InvariantScripts must format currency via Text(..., \"#,##0.00\", \"pt-BR\")"
     );
+});
+
+test("v2.3.4 Portfolio Live Calc & Direct Word (.docx) Export Bridge: DataflowAnalysisEnabled=false, full DefaultPublicViews, batch live hours/price fallback, and atos_DocxExportBridge.html", () => {
+    const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const manifestPath = path.join(nativeSrcDir, "CanvasManifest.json");
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const solutionXmlPath = path.join(solutionSrcDir, "Other", "Solution.xml");
+    const unmanagedZipPath = path.join(powerPlatformDir, "artifacts", "DynamicsFitGapStudio_unmanaged.zip");
+    const engineFormulasSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"),
+        "utf8"
+    );
+
+    // 1. DataflowAnalysisEnabled === false in CanvasManifest.json and packed .msapp Header.json & Properties.json
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    assert.equal(manifest.Header.AnalysisOptions.DataflowAnalysisEnabled, false);
+    assert.equal(manifest.Header.AnalysisOptions.DataflowAnalysisFlagStateToggledByUser, true);
+    assert.equal(manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled, false);
+    assert.equal(manifest.Properties.AppPreviewFlagsMap.formuladataprefetch, false);
+
+    const msappEntries = readZipEntries(msappPath);
+    assert.ok(msappEntries["Header.json"], "Header.json must exist in packed .msapp");
+    const packedHeader = JSON.parse(msappEntries["Header.json"].toString("utf8"));
+    assert.equal(
+        packedHeader.AnalysisOptions && packedHeader.AnalysisOptions.DataflowAnalysisEnabled,
+        false,
+        "Packed .msapp Header.json must have AnalysisOptions.DataflowAnalysisEnabled === false"
+    );
+    const packedProps = JSON.parse(msappEntries["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.AppPreviewFlagsMap.dataflowanalysisenabled, false);
+    assert.equal(packedProps.AppPreviewFlagsMap.formuladataprefetch, false);
+
+    // 2. DefaultPublicViews include all critical custom atos_* columns across TableDefinitions
+    const expectedViewCols = {
+        Projetos: ["atos_adicional", "atos_detalhesproposta", "atos_nomedoprojeto", "atos_cliente", "atos_margem", "atos_coeficientedeseguranca", "atos_impostos"],
+        Requisitos: ["atos_codigorq", "atos_titulo", "atos_projeto", "atos_ordem"],
+        "FitGap Items": ["atos_fitgapitem", "atos_requisito", "atos_descricao", "atos_plataformaourecurso", "atos_categoria", "atos_complexidade", "atos_horasotimistasmedidas", "atos_horaspessimistasmedidas"],
+        "Estimativas de Atividade": ["atos_nomedaatividade", "atos_requisito", "atos_perfilprofissional", "atos_esforcootimistah", "atos_esforcoprovavelh", "atos_esforcopessimistah", "atos_horasajustadas", "atos_ordem"],
+        "Perfis Profissionais": ["atos_nomedoperfil", "atos_custoporhora", "atos_valordevendaporhora", "atos_horasprodutivaspordia", "atos_capacidadeparalela"],
+        "Taxas de Complexidade": ["atos_name", "atos_categoria", "atos_complexidade", "atos_horasotimistas", "atos_horaspessimistas"],
+        Feriados: ["atos_nome", "atos_data", "atos_projeto"],
+        "Item de Cronogramas": ["atos_identificadordalinha", "atos_estimativadeatividade", "atos_esforcohoras", "atos_datadeinicio", "atos_datadetermino"]
+    };
+    for (const [dispName, cols] of Object.entries(expectedViewCols)) {
+        const td = JSON.parse(fs.readFileSync(path.join(tdDir, `${dispName}.json`), "utf8"));
+        const defView = JSON.parse(td.TableDefinition.DefaultPublicView);
+        assert.ok(Array.isArray(defView.value) && defView.value.length === 1, `${dispName} must embed DefaultPublicView`);
+        const layoutXml = defView.value[0].layoutxml;
+        for (const col of cols) {
+            assert.ok(
+                layoutXml.includes(`name="${col}"`),
+                `${dispName} DefaultPublicView layoutxml missing custom column '${col}'`
+            );
+        }
+    }
+
+    // 3. fxBuildPortfolioLive computes live AverageHours and EstimatedPrice from _allReqs / _allEsts / _allItems when cachedSummary is absent/zero
+    for (const reqSnippet of [
+        "_allReqs: ForAll(",
+        "_allEsts: ForAll(",
+        "_allItems: ForAll(",
+        "HasOptPess: !IsBlank(_ae.'Esforço otimista (h)') && !IsBlank(_ae.'Esforço pessimista (h)')",
+        "_effH: If(_e.HasAdj, _e.AdjHrs, _e.HasOptPess, (_e.OptHrs + _e.PessHrs) / 2, _e.ProbHrs)",
+        "_pEsts: Ungroup(",
+        "_pItems: Ungroup(",
+        "AverageHours: If(_cachedHrs > 0, _cachedHrs, _liveCalc.Hrs)",
+        "EstimatedPrice: If(_cachedPrice > 0, _cachedPrice, _liveCalc.Price)"
+    ]) {
+        assert.ok(
+            engineFormulasSrc.includes(reqSnippet),
+            `fxBuildPortfolioLive missing live batch calculation snippet: ${reqSnippet}`
+        );
+    }
+    assert.ok(!/Ungroup\([\s\S]*?,\s*"Items"\s*\)/.test(engineFormulasSrc), "fxBuildPortfolioLive must use unquoted Ungroup(..., Items)");
+
+    // 4. Dedicated atos_DocxExportBridge.html (< 15 KB, < 2.5 MB), registered in Solution.xml and packed solution customizations.xml, and wired in all buttons
+    const bridgeHtmlPath = path.join(solutionSrcDir, "WebResources", "atos_DocxExportBridge.html");
+    const bridgeDataXmlPath = path.join(solutionSrcDir, "WebResources", "atos_DocxExportBridge.html.data.xml");
+    assert.ok(fs.existsSync(bridgeHtmlPath), "atos_DocxExportBridge.html must exist");
+    assert.ok(fs.existsSync(bridgeDataXmlPath), "atos_DocxExportBridge.html.data.xml must exist");
+    const bridgeDataXml = fs.readFileSync(bridgeDataXmlPath, "utf8");
+    assert.match(bridgeDataXml, /<WebResourceId>\{a1b2c3d4-6666-4a7b-8c9d-0e1f2a3b4c06\}<\/WebResourceId>/i);
+    assert.match(bridgeDataXml, /<FileName>\/WebResources\/atos_DocxExportBridgehtmlA1B2C3D4-6666-4A7B-8C9D-0E1F2A3B4C06<\/FileName>/);
+
+    // Ensure all <WebResourceId> across src/WebResources/*.data.xml are globally unique
+    const webResourcesDir = path.join(solutionSrcDir, "WebResources");
+    const dataXmlFiles = fs.readdirSync(webResourcesDir).filter((f) => f.endsWith(".data.xml"));
+    assert.ok(dataXmlFiles.length >= 15, "Expected at least 15 WebResource .data.xml descriptors");
+    const seenWebResourceIds = new Map();
+    for (const dxf of dataXmlFiles) {
+        const xmlText = fs.readFileSync(path.join(webResourcesDir, dxf), "utf8");
+        const idMatch = xmlText.match(/<WebResourceId>([^<]+)<\/WebResourceId>/i);
+        assert.ok(idMatch, `${dxf} must declare <WebResourceId>`);
+        const normId = idMatch[1].trim().toLowerCase();
+        assert.equal(
+            seenWebResourceIds.has(normId),
+            false,
+            `Duplicate <WebResourceId> ${normId} between ${dxf} and ${seenWebResourceIds.get(normId)}`
+        );
+        seenWebResourceIds.set(normId, dxf);
+    }
+    const bridgeStat = fs.statSync(bridgeHtmlPath);
+    assert.ok(bridgeStat.size > 500 && bridgeStat.size < 15 * 1024, `Expected atos_DocxExportBridge.html < 15 KB, got ${bridgeStat.size} bytes`);
+    assert.ok(bridgeStat.size < 2.5 * 1024 * 1024);
+
+    const bridgeHtml = fs.readFileSync(bridgeHtmlPath, "utf8");
+    assert.ok(bridgeHtml.includes("Exportador Word Oficial Semantix (.docx)"));
+    assert.ok(!bridgeHtml.includes("atos_FitGapStudio.js"), "atos_DocxExportBridge.html must NOT load the Studio Web UI script atos_FitGapStudio.js");
+    for (const depScript of [
+        "atos_TechTemplate.js",
+        "atos_CommTemplate.js",
+        "atos_ScheduleAutomation.js",
+        "atos_FitGapEngine.js",
+        "atos_SemantixDocxExporter.js"
+    ]) {
+        assert.ok(bridgeHtml.includes(`src="${depScript}"`), `atos_DocxExportBridge.html must load ${depScript}`);
+    }
+    assert.ok(
+        bridgeHtml.includes("exportProjectToDesktopJson") &&
+        bridgeHtml.includes("createTechnicalDocxBytes") &&
+        bridgeHtml.includes("createCommercialDocxBytes"),
+        "atos_DocxExportBridge.html must generate official Technical & Commercial .docx bytes directly from Dataverse"
+    );
+    for (const pat of FORBIDDEN_PERSONA_PATTERNS) {
+        assert.ok(!pat.test(bridgeHtml), `Forbidden persona reference (${pat}) in atos_DocxExportBridge.html`);
+    }
+
+    const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
+    assert.match(solutionXml, /<RootComponent type="61" schemaName="atos_DocxExportBridge\.html" behavior="0" \/>/);
+
+    if (fs.existsSync(unmanagedZipPath)) {
+        const solZipEntries = readZipEntries(unmanagedZipPath);
+        assert.ok(solZipEntries["customizations.xml"], "customizations.xml must exist in DynamicsFitGapStudio_unmanaged.zip");
+        const packedCustXml = solZipEntries["customizations.xml"].toString("utf8");
+        assert.ok(
+            packedCustXml.includes("<Name>atos_DocxExportBridge.html</Name>"),
+            "Packed customizations.xml inside solution zip must register <WebResource> atos_DocxExportBridge.html"
+        );
+    }
+
+    const scrProposals = fs.readFileSync(path.join(srcDir, "ScrProposals.fx.yaml"), "utf8");
+    const techBtnMatch = scrProposals.match(/s05_btnExportTechDocx As button:([\s\S]*?)s05_btnExportCommDocx As button:/);
+    const commBtnMatch = scrProposals.match(/s05_btnExportCommDocx As button:([\s\S]*?)s05_cntCommercialCard As groupContainer/);
+    assert.ok(techBtnMatch && techBtnMatch[1].includes("Width: =152") && techBtnMatch[1].includes("X: =794") && techBtnMatch[1].includes("Patch(Projetos"));
+    assert.ok(commBtnMatch && commBtnMatch[1].includes("Width: =152") && commBtnMatch[1].includes("X: =954") && commBtnMatch[1].includes("Patch(Projetos"));
+
+    const studioJs = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_FitGapStudio.js"), "utf8");
+    assert.ok(studioJs.includes("parseAutoExportParams"), "atos_FitGapStudio.js must also support safety-net ?data= auto-export params");
 });

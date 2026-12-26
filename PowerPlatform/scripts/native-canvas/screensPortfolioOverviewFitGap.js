@@ -10,6 +10,7 @@
 const { BLANK_GUID_FX, yamlProp, indentLines } = require("./constants");
 const { renderShell } = require("./shell");
 const {
+    fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxRefreshFunnelSummary,
     fxReloadProjectReqs,
@@ -95,8 +96,11 @@ function buildScrPortfolio() {
 Refresh(Requisitos);
 Refresh('FitGap Items');
 Refresh('Estimativas de Atividade');
+Refresh('Perfis Profissionais');
+Refresh('Taxas de Complexidade');
 Refresh(Feriados);
 Refresh('Item de Cronogramas');
+${stripSemi(fxRefreshMasterCatalogs())};
 ${stripSemi(fxBuildPortfolioLive())};
 If(
     !IsBlank(varCurrentProjectId),

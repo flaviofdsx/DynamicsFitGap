@@ -15,6 +15,8 @@
           <cell name="atos_custoporhora" width="150" />
           <cell name="atos_valordevendaporhora" width="150" />
           <cell name="atos_horasprodutivaspordia" width="150" />
+          <cell name="atos_capacidadeparalela" width="140" />
+          <cell name="atos_employeehrnumber" width="140" />
         </row>
       </grid>
     </layoutxml>
@@ -33,6 +35,8 @@
           <attribute name="atos_custoporhora" />
           <attribute name="atos_valordevendaporhora" />
           <attribute name="atos_horasprodutivaspordia" />
+          <attribute name="atos_capacidadeparalela" />
+          <attribute name="atos_employeehrnumber" />
         </entity>
       </fetch>
     </fetchxml>

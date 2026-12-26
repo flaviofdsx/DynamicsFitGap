@@ -19,6 +19,8 @@
           <cell name="atos_esforcopessimistah" width="150" />
           <cell name="atos_grupodeparalelismo" width="150" />
           <cell name="atos_ordem" width="150" />
+          <cell name="atos_requisito" width="150" />
+          <cell name="atos_horasajustadas" width="150" />
         </row>
       </grid>
     </layoutxml>
@@ -41,6 +43,8 @@
           <attribute name="atos_esforcopessimistah" />
           <attribute name="atos_grupodeparalelismo" />
           <attribute name="atos_ordem" />
+          <attribute name="atos_requisito" />
+          <attribute name="atos_horasajustadas" />
         </entity>
       </fetch>
     </fetchxml>

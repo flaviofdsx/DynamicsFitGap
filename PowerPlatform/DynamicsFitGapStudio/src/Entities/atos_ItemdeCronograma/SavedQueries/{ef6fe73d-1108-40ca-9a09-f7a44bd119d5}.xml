@@ -11,6 +11,13 @@
       <grid name="resultset" jump="atos_identificadordalinha" select="1" icon="1" preview="1">
         <row name="result" id="atos_itemdecronogramaid">
           <cell name="atos_identificadordalinha" width="300" />
+          <cell name="atos_estimativadeatividade" width="180" />
+          <cell name="atos_ordem" width="100" />
+          <cell name="atos_esforcohoras" width="120" />
+          <cell name="atos_grupodeparalelismo" width="140" />
+          <cell name="atos_datadeinicio" width="140" />
+          <cell name="atos_datadetermino" width="140" />
+          <cell name="atos_tipodeatividade" width="150" />
           <cell name="createdon" width="125" />
         </row>
       </grid>
@@ -26,6 +33,13 @@
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
+          <attribute name="atos_estimativadeatividade" />
+          <attribute name="atos_ordem" />
+          <attribute name="atos_esforcohoras" />
+          <attribute name="atos_grupodeparalelismo" />
+          <attribute name="atos_datadeinicio" />
+          <attribute name="atos_datadetermino" />
+          <attribute name="atos_tipodeatividade" />
         </entity>
       </fetch>
     </fetchxml>

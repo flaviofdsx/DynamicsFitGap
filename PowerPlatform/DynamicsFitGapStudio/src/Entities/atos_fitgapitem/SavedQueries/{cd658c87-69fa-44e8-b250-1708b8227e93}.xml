@@ -11,6 +11,13 @@
       <grid name="resultset" jump="atos_fitgapitem" select="1" icon="1" preview="1">
         <row name="result" id="atos_fitgapitemid">
           <cell name="atos_fitgapitem" width="300" />
+          <cell name="atos_requisito" width="150" />
+          <cell name="atos_descricao" width="250" />
+          <cell name="atos_plataformaourecurso" width="180" />
+          <cell name="atos_categoria" width="150" />
+          <cell name="atos_complexidade" width="150" />
+          <cell name="atos_horasotimistasmedidas" width="120" />
+          <cell name="atos_horaspessimistasmedidas" width="120" />
           <cell name="createdon" width="125" />
         </row>
       </grid>
@@ -26,6 +33,13 @@
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
+          <attribute name="atos_requisito" />
+          <attribute name="atos_descricao" />
+          <attribute name="atos_plataformaourecurso" />
+          <attribute name="atos_categoria" />
+          <attribute name="atos_complexidade" />
+          <attribute name="atos_horasotimistasmedidas" />
+          <attribute name="atos_horaspessimistasmedidas" />
         </entity>
       </fetch>
     </fetchxml>

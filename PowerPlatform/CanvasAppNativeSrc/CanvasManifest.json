@@ -2,8 +2,8 @@
   "FormatVersion": "0.30",
   "Header": {
     "AnalysisOptions": {
-      "DataflowAnalysisEnabled": true,
-      "DataflowAnalysisFlagStateToggledByUser": false
+      "DataflowAnalysisEnabled": false,
+      "DataflowAnalysisFlagStateToggledByUser": true
     },
     "DocVersion": "1.349",
     "MinVersionToLoad": "1.349",
@@ -26,7 +26,7 @@
       "commentgeneratedformulasv2": true,
       "consistentreturnschemafortabularfunctions": true,
       "copyandmerge": false,
-      "dataflowanalysisenabled": true,
+      "dataflowanalysisenabled": false,
       "datatablev2control": false,
       "dataverseactionsenabled": true,
       "delaycontrolrendering": true,
@@ -60,7 +60,7 @@
       "externalmessage": false,
       "fluentv9controls": false,
       "fluentv9controlspreview": false,
-      "formuladataprefetch": true,
+      "formuladataprefetch": false,
       "generatedebugpublishedapp": false,
       "herocontrols": false,
       "improvedtabstopbehavior": false,

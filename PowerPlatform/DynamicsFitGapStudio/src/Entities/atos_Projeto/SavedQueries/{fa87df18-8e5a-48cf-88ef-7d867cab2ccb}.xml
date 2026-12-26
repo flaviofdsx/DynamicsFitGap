@@ -16,6 +16,8 @@
           <cell name="atos_coeficientedeseguranca" width="150" />
           <cell name="atos_margem" width="150" />
           <cell name="atos_impostos" width="150" />
+          <cell name="atos_adicional" width="120" />
+          <cell name="atos_detalhesproposta" width="200" />
         </row>
       </grid>
     </layoutxml>
@@ -35,6 +37,8 @@
           <attribute name="atos_coeficientedeseguranca" />
           <attribute name="atos_margem" />
           <attribute name="atos_impostos" />
+          <attribute name="atos_adicional" />
+          <attribute name="atos_detalhesproposta" />
         </entity>
       </fetch>
     </fetchxml>

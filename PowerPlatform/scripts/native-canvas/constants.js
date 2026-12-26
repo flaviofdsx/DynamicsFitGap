@@ -199,7 +199,8 @@ const SEMANTIX_LOGO_SVG =
     "<line x1='50' y1='8' x2='64' y2='34' stroke='#7FF0FF' stroke-width='3'/>" +
     "</svg>";
 
-const STUDIO_DOCX_EXPORT_URL = "https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html";
+const DOCX_EXPORT_BRIDGE_URL = "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html";
+const STUDIO_DOCX_EXPORT_URL = DOCX_EXPORT_BRIDGE_URL;
 const BLANK_GUID_FX = 'If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())';
 const BLANK_NUMBER_FX = "If(false, 0, Blank())";
 const BLANK_DATE_FX = "If(false, Today(), Blank())";
@@ -239,6 +240,7 @@ module.exports = {
     DEFAULT_ACTIVITIES,
     DEFAULT_COMPLEXITY_RATES,
     SEMANTIX_LOGO_SVG,
+    DOCX_EXPORT_BRIDGE_URL,
     STUDIO_DOCX_EXPORT_URL,
     BLANK_GUID_FX,
     BLANK_NUMBER_FX,

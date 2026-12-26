@@ -10,7 +10,7 @@
 const {
     SCREEN_DEFINITIONS,
     SEMANTIX_LOGO_SVG,
-    STUDIO_DOCX_EXPORT_URL,
+    DOCX_EXPORT_BRIDGE_URL,
     yamlProp
 } = require("./constants");
 const {
@@ -247,7 +247,11 @@ ${yamlProp("OnSelect", fxRefreshAllFromDataverse(screenPrefix, options.extraRese
             Height: =32
             HoverColor: =RGBA(18, 4, 42, 1)
             HoverFill: =RGBA(127, 240, 255, 1)
-            OnSelect: =Launch("${STUDIO_DOCX_EXPORT_URL}")
+${yamlProp(
+    "OnSelect",
+    `If(\n    IsBlank(varCurrentProjectId),\n    Set(varStatus, "Selecione ou crie um orçamento antes de exportar para Word (.docx)."),\n    Set(varStatus, "Gerando propostas Word (.docx) do orçamento ativo...");\n    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=both&projectId=" & Lower(Text(varCurrentProjectId))))\n)`,
+    12
+)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6

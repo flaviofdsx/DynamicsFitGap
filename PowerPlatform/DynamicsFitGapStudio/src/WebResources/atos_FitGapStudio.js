@@ -76,6 +76,25 @@ DynamicsFitGap.Studio = (function () {
         ]
     };
 
+    function parseAutoExportParams() {
+        if (typeof window === "undefined" || !window.location) {
+            return { projectId: "", exportMode: "" };
+        }
+        try {
+            var searchParams = new URLSearchParams(window.location.search || "");
+            var dataParams = new URLSearchParams(searchParams.get("data") || "");
+            var hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+            var rawId = dataParams.get("projectId") || searchParams.get("projectId") || hashParams.get("projectId") || "";
+            var cleanedId = String(rawId).replace(/[{}]/g, "").trim().toLowerCase();
+            var validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(cleanedId) ? cleanedId : "";
+            var rawExport = (dataParams.get("export") || dataParams.get("mode") || searchParams.get("export") || searchParams.get("mode") || hashParams.get("export") || "").trim().toLowerCase();
+            var validMode = (rawExport === "tech" || rawExport === "comm" || rawExport === "both") ? rawExport : "";
+            return { projectId: validId, exportMode: validMode };
+        } catch (_e) {
+            return { projectId: "", exportMode: "" };
+        }
+    }
+
     function onLoad() {
         var logoEl = document.getElementById("brandLogo");
         if (logoEl && DynamicsFitGap.Templates && DynamicsFitGap.Templates.logoWhiteBase64) {
@@ -91,12 +110,24 @@ DynamicsFitGap.Studio = (function () {
         bindEvents();
         renderAll();
 
+        var autoParams = parseAutoExportParams();
+
         if (typeof window !== "undefined" && window.location && window.location.protocol === "file:" && !window.Xrm) {
             seedLocalPortfolioFallback();
             renderPortfolioAndLifecycle();
             setStatus("Orçamento aberto. Use '00 Orçamentos' para selecionar outro item da carteira.", false);
         } else {
-            loadDataverseProjects().catch(function (err) {
+            loadDataverseProjects(autoParams.projectId).then(async function () {
+                if (autoParams.exportMode === "tech") {
+                    await exportOfficialDocx(false);
+                } else if (autoParams.exportMode === "comm") {
+                    await exportOfficialDocx(true);
+                } else if (autoParams.exportMode === "both") {
+                    await exportOfficialDocx(false);
+                    await new Promise(function (r) { setTimeout(r, 450); });
+                    await exportOfficialDocx(true);
+                }
+            }).catch(function (err) {
                 seedLocalPortfolioFallback();
                 renderPortfolioAndLifecycle();
                 setStatus("Modo offline/local: " + err.message, true);
@@ -634,7 +665,7 @@ DynamicsFitGap.Studio = (function () {
         else state.portfolio.unshift(summaryObj);
     }
 
-    async function loadDataverseProjects() {
+    async function loadDataverseProjects(explicitProjectId) {
         var xrm = DynamicsFitGap.getXrm();
         var res = await xrm.WebApi.retrieveMultipleRecords(
             "atos_projeto",
@@ -644,7 +675,7 @@ DynamicsFitGap.Studio = (function () {
         state.portfolio = state.projects.map(parsePortfolioRowFromEntity);
 
         var formCtx = DynamicsFitGap.detectFormContext ? DynamicsFitGap.detectFormContext() : { id: "" };
-        var initialId = formCtx.id || (state.projects.length ? String(state.projects[0].atos_projetoid || "").replace(/[{}]/g, "").toLowerCase() : "");
+        var initialId = explicitProjectId || formCtx.id || (state.projects.length ? String(state.projects[0].atos_projetoid || "").replace(/[{}]/g, "").toLowerCase() : "");
         if (initialId) {
             await loadProjectFromDataverse(initialId);
         } else {

@@ -338,7 +338,7 @@
         RadiusBottomRight: =4
         Size: =9.5
         FontWeight: =FontWeight.Semibold
-        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=" & EncodeUrl("mode=tech&proposalCode=" & Coalesce(varProposalCode, "") & "&projectName=" & Coalesce(varProjName, "")))
         X: =692
         Y: =10
         Width: =118
@@ -356,7 +356,7 @@
         RadiusBottomRight: =4
         Size: =9.5
         FontWeight: =FontWeight.Semibold
-        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=" & EncodeUrl("mode=comm&proposalCode=" & Coalesce(varProposalCode, "") & "&projectName=" & Coalesce(varProjName, "")))
         X: =816
         Y: =10
         Width: =130
@@ -1516,7 +1516,7 @@
         Visible: =varTab = "PROPOSAL"
         Size: =9.5
         FontWeight: =FontWeight.Bold
-        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_FitGapStudio.html")
+        OnSelect: =Launch("https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=" & EncodeUrl("mode=both&proposalCode=" & Coalesce(varProposalCode, "") & "&projectName=" & Coalesce(varProjName, "")))
         X: =526
         Y: =382
         Width: =420

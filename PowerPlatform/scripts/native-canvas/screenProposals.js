@@ -13,7 +13,7 @@
  *   - "Abrir Exportador Word Oficial (.docx)" + galeria comercial nativa s05_galCommercialSummary
  */
 
-const { STUDIO_DOCX_EXPORT_URL, yamlProp } = require("./constants");
+const { DOCX_EXPORT_BRIDGE_URL, yamlProp } = require("./constants");
 const { renderShell } = require("./shell");
 const { fxSaveCurrentProjectToDataverse } = require("./engineFormulas");
 
@@ -78,6 +78,22 @@ Set(varPaymentTerms, s05_txtPaymentTerms.Text);
 Set(varBillingMilestones, s05_txtBillingMilestones.Text);
 ${stripSemi(fxSaveCurrentProjectToDataverse())};
 Set(varStatus, "Textos executivos e condições comerciais da proposta salvos no Microsoft Dataverse.")`;
+
+    const exportTechDocxFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
+    ${stripSemi(saveProposalFx)};
+    Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
+    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+)`;
+
+    const exportCommDocxFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
+    ${stripSemi(saveProposalFx)};
+    Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
+    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+)`;
 
     const commercialSummaryItemsFx = `Table(
     {
@@ -215,7 +231,26 @@ ${yamlProp("OnSelect", saveProposalFx, 12)}
             X: =324
             Y: =49
 
-        s05_btnOpenDocxExporter As button:
+        s05_btnExportTechDocx As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", exportTechDocxFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: ="Exportar Técnica (.docx)"
+            Width: =152
+            X: =794
+            Y: =48
+
+        s05_btnExportCommDocx As button:
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(127, 53, 253, 1)
@@ -223,15 +258,15 @@ ${yamlProp("OnSelect", saveProposalFx, 12)}
             Height: =32
             HoverColor: =RGBA(18, 4, 42, 1)
             HoverFill: =RGBA(127, 240, 255, 1)
-            OnSelect: =Launch("${STUDIO_DOCX_EXPORT_URL}")
+${yamlProp("OnSelect", exportCommDocxFx, 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
-            Text: ="Abrir Exportador Word Oficial (.docx)"
-            Width: =312
-            X: =794
+            Size: =8
+            Text: ="Exportar Comercial (.docx)"
+            Width: =152
+            X: =954
             Y: =48
 
     s05_cntCommercialCard As groupContainer.manualLayoutContainer:

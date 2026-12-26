@@ -1,20 +1,20 @@
 "use strict";
 
 /**
- * Tela 05 Propostas (ScrProposals) — 100% Nativa conectada ao Microsoft Dataverse.
+ * Etapa 3 do Workspace — Tela Textos da Proposta & Exportação Word (ScrProposals, prefixo "s05").
  *
- * Controles nativos:
- *   - 3 subabas de seções ("OBJ_ESC", "FORA_PREM", "RESP_ENT_RIS_PAG")
- *   - 9 editores TextMode.MultiLine (Objective, Scope, OutOfScope, Assumptions,
- *     Responsibilities, Deliverables, Risks, PaymentTerms, BillingMilestones)
- *   - s05_txtValidityDays + s05_txtEstimatedDuration
- *   - "Salvar Textos da Proposta no Dataverse" (preserva CustomActivities, CustomProfiles,
- *     ProfessionalProfiles, ActivityAssignments, Taxes, Lifecycle, cachedSummary e ProposalDetails)
- *   - "Abrir Exportador Word Oficial (.docx)" + galeria comercial nativa s05_galCommercialSummary
+ * Controles nativos em largura total (1326px):
+ *   - renderWorkspaceShell("s05", 3, { ..., customSaveFx: saveProposalFx })
+ *   - renderStep3SegmentedBar("s05", "PROPOSALS", saveAndExportTechFx, saveAndExportCommFx)
+ *   - s05_cntToolbar (X=20, Y=164, Width=1326, Height=48): 3 pílulas de seção,
+ *     s05_txtValidityDays, s05_txtEstimatedDuration e s05_btnSaveProposal ("Salvar Proposta")
+ *   - Editores de seção (s05_cntSecObjEsc, s05_cntSecForaPrem, s05_cntSecRespEnt:
+ *     X=20, Y=220, Width=924, Height=536)
+ *   - s05_cntCommercialCard (X=958, Y=220, Width=388, Height=536 com s05_galCommercialSummary).
  */
 
-const { DOCX_EXPORT_BRIDGE_URL, yamlProp } = require("./constants");
-const { renderShell } = require("./shell");
+const { DOCX_EXPORT_BRIDGE_URL, yamlProp, indentLines } = require("./constants");
+const { renderWorkspaceShell, renderStep3SegmentedBar } = require("./shell");
 const { fxSaveCurrentProjectToDataverse } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -28,7 +28,7 @@ function renderProposalTabButton(name, x, width, code, labelText) {
             Color: =If(varProposalTab = "${code}", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
             Fill: =If(varProposalTab = "${code}", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =32
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: =Set(varProposalTab, "${code}")
@@ -77,20 +77,24 @@ Set(varRisks, s05_txtRisks.Text);
 Set(varPaymentTerms, s05_txtPaymentTerms.Text);
 Set(varBillingMilestones, s05_txtBillingMilestones.Text);
 ${stripSemi(fxSaveCurrentProjectToDataverse())};
-Set(varStatus, "Textos executivos e condições comerciais da proposta salvos no Microsoft Dataverse.")`;
+If(
+    !IsBlank(varCurrentProjectId),
+    Set(varStatus, "Proposta salva com sucesso."),
+    Set(varStatus, "Selecione ou crie um orçamento antes de salvar a proposta.")
+)`;
 
-    const exportTechDocxFx = `If(
+    const saveAndExportTechFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
-    ${stripSemi(saveProposalFx)};
+    ${indentLines(stripSemi(saveProposalFx), 4)};
     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
     Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
-    const exportCommDocxFx = `If(
+    const saveAndExportCommFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
-    ${stripSemi(saveProposalFx)};
+    ${indentLines(stripSemi(saveProposalFx), 4)};
     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
     Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
@@ -144,53 +148,36 @@ Set(varStatus, "Textos executivos e condições comerciais da proposta salvos no
 )`;
 
     const subtabButtons = [
-        renderProposalTabButton("s05_btnTabObjEsc", 12, 206, "OBJ_ESC", "1. Objetivo & Escopo"),
-        renderProposalTabButton("s05_btnTabForaPrem", 226, 236, "FORA_PREM", "2. Fora do Escopo & Premissas"),
-        renderProposalTabButton("s05_btnTabRespEnt", 470, 314, "RESP_ENT_RIS_PAG", "3. Resp., Entregas, Riscos & Pagto.")
+        renderProposalTabButton("s05_btnTabObjEsc", 10, 178, "OBJ_ESC", "1. Objetivo & Escopo"),
+        renderProposalTabButton("s05_btnTabForaPrem", 194, 220, "FORA_PREM", "2. Fora do Escopo & Premissas"),
+        renderProposalTabButton("s05_btnTabRespEnt", 420, 258, "RESP_ENT_RIS_PAG", "3. Resp., Entregas, Riscos & Pagto.")
     ].join("\n\n");
 
-    const bodyYaml = `    s05_cntToolbar As groupContainer.manualLayoutContainer:
+    const bodyYaml = `${renderStep3SegmentedBar("s05", "PROPOSALS", saveAndExportTechFx, saveAndExportCommFx)}
+
+    s05_cntToolbar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =88
-        Width: =1118
-        X: =234
-        Y: =118
+        Height: =48
+        Width: =1326
+        X: =20
+        Y: =164
 
 ${subtabButtons}
-
-        s05_btnSaveProposal As button:
-            BorderThickness: =0
-            Color: =RGBA(18, 4, 42, 1)
-            Fill: =RGBA(127, 240, 255, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =32
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-${yamlProp("OnSelect", saveProposalFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8.5
-            Text: ="Salvar Textos da Proposta no Dataverse"
-            Width: =312
-            X: =794
-            Y: =7
 
         s05_lblValidityCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =24
+            Height: =28
             Size: =8
-            Text: ="Validade (dias):"
-            Width: =98
-            X: =12
-            Y: =52
+            Text: ="Validade (d):"
+            Width: =82
+            X: =690
+            Y: =10
 
         s05_txtValidityDays As text:
             Align: =Align.Right
@@ -200,22 +187,26 @@ ${yamlProp("OnSelect", saveProposalFx, 12)}
             Default: =Text(Coalesce(varValidityDays, 30))
             Fill: =RGBA(251, 250, 253, 1)
             Format: =TextFormat.Number
-            Height: =30
+            Height: =32
             OnChange: =If(!IsBlank(Trim(Self.Text)), Set(varValidityDays, Value(Trim(Self.Text))))
-            Size: =9
-            Width: =86
-            X: =112
-            Y: =49
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.8
+            Width: =64
+            X: =774
+            Y: =8
 
         s05_lblDurationCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =24
+            Height: =28
             Size: =8
-            Text: ="Prazo Estimado:"
-            Width: =104
-            X: =214
-            Y: =52
+            Text: ="Prazo:"
+            Width: =44
+            X: =848
+            Y: =10
 
         s05_txtEstimatedDuration As text:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -223,51 +214,36 @@ ${yamlProp("OnSelect", saveProposalFx, 12)}
             Color: =RGBA(18, 4, 42, 1)
             Default: =varEstimatedDuration
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =30
+            Height: =32
             HintText: ="Ex.: 12 semanas / 3 meses"
             OnChange: =Set(varEstimatedDuration, Self.Text)
-            Size: =9
-            Width: =460
-            X: =324
-            Y: =49
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.8
+            Width: =246
+            X: =894
+            Y: =8
 
-        s05_btnExportTechDocx As button:
+        s05_btnSaveProposal As button:
             BorderThickness: =0
-            Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(90, 23, 154, 1)
+            Color: =RGBA(18, 4, 42, 1)
+            Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
-            HoverColor: =RGBA(18, 4, 42, 1)
-            HoverFill: =RGBA(127, 240, 255, 1)
-${yamlProp("OnSelect", exportTechDocxFx, 12)}
+            Height: =34
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", saveProposalFx, 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
-            Text: ="Exportar Técnica (.docx)"
-            Width: =152
-            X: =794
-            Y: =48
-
-        s05_btnExportCommDocx As button:
-            BorderThickness: =0
-            Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(127, 53, 253, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =32
-            HoverColor: =RGBA(18, 4, 42, 1)
-            HoverFill: =RGBA(127, 240, 255, 1)
-${yamlProp("OnSelect", exportCommDocxFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8
-            Text: ="Exportar Comercial (.docx)"
-            Width: =152
-            X: =954
-            Y: =48
+            Size: =8.8
+            Text: ="Salvar Proposta"
+            Width: =162
+            X: =1152
+            Y: =7
 
     s05_cntCommercialCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -276,43 +252,43 @@ ${yamlProp("OnSelect", exportCommDocxFx, 12)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =542
-        Width: =358
-        X: =994
-        Y: =214
+        Height: =536
+        Width: =388
+        X: =958
+        Y: =220
 
         s05_rectCommHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =36
-            Width: =358
+            Height: =38
+            Width: =388
             X: =0
             Y: =0
 
         s05_lblCommTitle As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =38
             Size: =9
             Text: ="Quadro Comercial Semantix"
-            Width: =334
-            X: =12
+            Width: =360
+            X: =14
             Y: =0
 
         s05_galCommercialSummary As gallery.galleryVertical:
-            Height: =504
+            Height: =498
 ${yamlProp("Items", commercialSummaryItemsFx, 12)}
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.Highlight, RGBA(242, 235, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =54
-            Width: =358
+            Width: =388
             X: =0
-            Y: =36
+            Y: =38
 
             s05_rectCommSep As rectangle:
                 Fill: =RGBA(238, 233, 248, 1)
                 Height: =1
-                Width: =358
+                Width: =388
                 X: =0
                 Y: =53
 
@@ -320,10 +296,10 @@ ${yamlProp("Items", commercialSummaryItemsFx, 12)}
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =18
-                Size: =7.5
+                Size: =7.8
                 Text: =ThisItem.Metric
-                Width: =334
-                X: =12
+                Width: =360
+                X: =14
                 Y: =6
 
             s05_lblCommDetail As label:
@@ -332,8 +308,8 @@ ${yamlProp("Items", commercialSummaryItemsFx, 12)}
                 Height: =24
                 Size: =9
                 Text: =ThisItem.Detail
-                Width: =334
-                X: =12
+                Width: =360
+                X: =14
                 Y: =25
 
     s05_cntSecObjEsc As groupContainer.manualLayoutContainer:
@@ -343,35 +319,35 @@ ${yamlProp("Items", commercialSummaryItemsFx, 12)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =542
+        Height: =536
         Visible: =varProposalTab = "OBJ_ESC"
-        Width: =748
-        X: =234
-        Y: =214
+        Width: =924
+        X: =20
+        Y: =220
 
-        s05_lblobjectivecap As label:
+        s05_lblObjectiveCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =8.5
+            Size: =8.8
             Text: ="1. Objetivo Executivo (Dynamics 365 & Power Platform)"
-            Width: =720
-            X: =14
-            Y: =8
+            Width: =892
+            X: =16
+            Y: =10
 
-${renderMultilineEditor("s05_txtObjective", "varObjective", "Descreva o objetivo estratégico da implementação Microsoft Dynamics 365 & Power Platform...", 14, 30, 720, 232)}
+${renderMultilineEditor("s05_txtObjective", "varObjective", "Descreva o objetivo estratégico da implementação Microsoft Dynamics 365 & Power Platform...", 16, 32, 892, 226)}
 
-        s05_lblscopecap As label:
+        s05_lblScopeCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =8.5
+            Size: =8.8
             Text: ="2. Escopo Contemplado"
-            Width: =720
-            X: =14
-            Y: =272
+            Width: =892
+            X: =16
+            Y: =270
 
-${renderMultilineEditor("s05_txtScope", "varScope", "Detalhe os módulos Dynamics 365, entidades Dataverse, fluxos Power Automate e apps contemplados...", 14, 294, 720, 234)}
+${renderMultilineEditor("s05_txtScope", "varScope", "Detalhe os módulos Dynamics 365, tabelas corporativas, fluxos Power Automate e aplicativos contemplados...", 16, 292, 892, 228)}
 
     s05_cntSecForaPrem As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -380,35 +356,35 @@ ${renderMultilineEditor("s05_txtScope", "varScope", "Detalhe os módulos Dynamic
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =542
+        Height: =536
         Visible: =varProposalTab = "FORA_PREM"
-        Width: =748
-        X: =234
-        Y: =214
+        Width: =924
+        X: =20
+        Y: =220
 
-        s05_lbloutofscopecap As label:
+        s05_lblOutOfScopeCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =8.5
+            Size: =8.8
             Text: ="3. Fora do Escopo (Sistemas Legados Externos / Itens Não Contemplados)"
-            Width: =720
-            X: =14
-            Y: =8
+            Width: =892
+            X: =16
+            Y: =10
 
-${renderMultilineEditor("s05_txtOutOfScope", "varOutOfScope", "Liste integrações externas, migrações legadas ou licenças não incluídas nesta proposta...", 14, 30, 720, 232)}
+${renderMultilineEditor("s05_txtOutOfScope", "varOutOfScope", "Liste integrações externas, migrações legadas ou licenças não incluídas nesta proposta...", 16, 32, 892, 226)}
 
-        s05_lblassumptionscap As label:
+        s05_lblAssumptionsCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =8.5
+            Size: =8.8
             Text: ="4. Premissas Técnicas e Organizacionais"
-            Width: =720
-            X: =14
-            Y: =272
+            Width: =892
+            X: =16
+            Y: =270
 
-${renderMultilineEditor("s05_txtAssumptions", "varAssumptions", "Registre as premissas de ambientes, acessos, licenciamento Power Platform e disponibilidade do cliente...", 14, 294, 720, 234)}
+${renderMultilineEditor("s05_txtAssumptions", "varAssumptions", "Registre as premissas de ambientes, acessos, licenciamento Power Platform e disponibilidade da equipe cliente...", 16, 292, 892, 228)}
 
     s05_cntSecRespEnt As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -417,90 +393,91 @@ ${renderMultilineEditor("s05_txtAssumptions", "varAssumptions", "Registre as pre
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =542
+        Height: =536
         Visible: =varProposalTab = "RESP_ENT_RIS_PAG"
-        Width: =748
-        X: =234
-        Y: =214
+        Width: =924
+        X: =20
+        Y: =220
 
-        s05_lblrespcap As label:
+        s05_lblRespCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
-            Size: =8
+            Size: =8.2
             Text: ="5. Matriz de Responsabilidades"
-            Width: =352
-            X: =14
-            Y: =8
+            Width: =438
+            X: =16
+            Y: =10
 
-${renderMultilineEditor("s05_txtResponsibilities", "varResponsibilities", "Responsabilidades Semantix e Cliente...", 14, 28, 352, 146)}
+${renderMultilineEditor("s05_txtResponsibilities", "varResponsibilities", "Responsabilidades compartilhadas entre Semantix e Cliente...", 16, 30, 438, 144)}
 
-        s05_lbldelivcap As label:
+        s05_lblDelivCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
-            Size: =8
+            Size: =8.2
             Text: ="6. Entregáveis Oficiais"
-            Width: =352
-            X: =382
-            Y: =8
+            Width: =438
+            X: =470
+            Y: =10
 
-${renderMultilineEditor("s05_txtDeliverables", "varDeliverables", "Artefatos, soluções Dataverse e documentação...", 382, 28, 352, 146)}
+${renderMultilineEditor("s05_txtDeliverables", "varDeliverables", "Artefatos técnicos, soluções Power Platform, treinamentos e documentação...", 470, 30, 438, 144)}
 
-        s05_lblriskscap As label:
+        s05_lblRisksCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
-            Size: =8
+            Size: =8.2
             Text: ="7. Riscos e Mitigações"
-            Width: =352
-            X: =14
+            Width: =438
+            X: =16
             Y: =182
 
-${renderMultilineEditor("s05_txtRisks", "varRisks", "Riscos mapeados e planos de mitigação...", 14, 202, 352, 146)}
+${renderMultilineEditor("s05_txtRisks", "varRisks", "Riscos mapeados e planos de resposta/mitigação...", 16, 202, 438, 144)}
 
-        s05_lblpaycap As label:
+        s05_lblPayCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
-            Size: =8
+            Size: =8.2
             Text: ="8. Condições de Pagamento"
-            Width: =352
-            X: =382
+            Width: =438
+            X: =470
             Y: =182
 
-${renderMultilineEditor("s05_txtPaymentTerms", "varPaymentTerms", "Faturamento, impostos, reajuste e condições comerciais...", 382, 202, 352, 146)}
+${renderMultilineEditor("s05_txtPaymentTerms", "varPaymentTerms", "Faturamento, impostos, reajuste anual e condições comerciais...", 470, 202, 438, 144)}
 
-        s05_lblmilestonescap As label:
+        s05_lblMilestonesCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
-            Size: =8
+            Size: =8.2
             Text: ="9. Marcos de Faturamento (Billing Milestones)"
-            Width: =720
-            X: =14
-            Y: =356
+            Width: =892
+            X: =16
+            Y: =354
 
-${renderMultilineEditor("s05_txtBillingMilestones", "varBillingMilestones", "Descreva os percentuais e marcos de aceite/faturamento do projeto...", 14, 376, 720, 152)}`;
+${renderMultilineEditor("s05_txtBillingMilestones", "varBillingMilestones", "Descreva os percentuais e marcos de aceite e faturamento do projeto...", 16, 374, 892, 146)}`;
 
     const extraResetFx = [
-        "Reset(s05_txtValidityDays);",
-        "Reset(s05_txtEstimatedDuration);",
-        "Reset(s05_txtObjective);",
-        "Reset(s05_txtScope);",
-        "Reset(s05_txtOutOfScope);",
-        "Reset(s05_txtAssumptions);",
-        "Reset(s05_txtResponsibilities);",
-        "Reset(s05_txtDeliverables);",
-        "Reset(s05_txtRisks);",
-        "Reset(s05_txtPaymentTerms);",
-        "Reset(s05_txtBillingMilestones);"
-    ].join("\n");
+        "Reset(s05_txtValidityDays)",
+        "Reset(s05_txtEstimatedDuration)",
+        "Reset(s05_txtObjective)",
+        "Reset(s05_txtScope)",
+        "Reset(s05_txtOutOfScope)",
+        "Reset(s05_txtAssumptions)",
+        "Reset(s05_txtResponsibilities)",
+        "Reset(s05_txtDeliverables)",
+        "Reset(s05_txtRisks)",
+        "Reset(s05_txtPaymentTerms)",
+        "Reset(s05_txtBillingMilestones)"
+    ].join(";\n");
 
-    return renderShell("s05", 5, {
+    return renderWorkspaceShell("s05", 3, {
         screenName: "ScrProposals",
         bodyYaml,
-        extraResetFx
+        extraResetFx,
+        customSaveFx: saveProposalFx
     });
 }
 

@@ -24,7 +24,12 @@ const path = require("node:path");
 
 const { generateNativeDataSources } = require("./generate-native-datasources");
 const { SCREEN_DEFINITIONS } = require("./native-canvas/constants");
-const { renderShell, renderShellPlaceholderScreen } = require("./native-canvas/shell");
+const {
+    renderHubShell,
+    renderWorkspaceShell,
+    renderShell,
+    renderShellPlaceholderScreen
+} = require("./native-canvas/shell");
 const { buildAppFxYaml } = require("./native-canvas/engineFormulas");
 const {
     buildScrPortfolio,
@@ -175,6 +180,8 @@ if (require.main === module) {
 
 module.exports = {
     SCREEN_DEFINITIONS,
+    renderHubShell,
+    renderWorkspaceShell,
     renderShell,
     renderShellPlaceholderScreen,
     buildNativeCanvasApp

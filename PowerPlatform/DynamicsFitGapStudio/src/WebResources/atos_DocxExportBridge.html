@@ -139,7 +139,7 @@
         </div>
         <div><span class="badge">SEMANTIX AI • DYNAMICS 365 &amp; POWER PLATFORM</span></div>
         <h1>Exportador Word Oficial Semantix (.docx)</h1>
-        <div id="projectMeta" class="project-meta">Conectando ao Microsoft Dataverse...</div>
+        <div id="projectMeta" class="project-meta">Carregando dados do orçamento...</div>
         <div id="statusBox" class="status-box">Preparando geração do documento Word (.docx)...</div>
         <div class="btn-row">
             <button type="button" id="btnDlTech" class="btn-dl" disabled>Baixar Proposta Técnica (.docx)</button>
@@ -227,7 +227,7 @@
                 );
                 var list = (res && res.entities) || [];
                 if (!list.length) {
-                    throw new Error("Nenhum orçamento ativo encontrado na tabela Projetos (atos_projeto) do Dataverse.");
+                    throw new Error("Nenhum orçamento ativo encontrado na carteira.");
                 }
                 if (req.proposalCode) {
                     var targetCode = req.proposalCode.toLowerCase();
@@ -269,7 +269,7 @@
                 try {
                     var req = parseRequestParams();
                     var xrm = DynamicsFitGap.getXrm();
-                    setStatus("Carregando dados do orçamento no Microsoft Dataverse...", "");
+                    setStatus("Carregando dados do orçamento...", "");
                     var targetId = await resolveTargetProjectId(xrm, req);
                     var rawDoc = await DynamicsFitGap.Engine.exportProjectToDesktopJson(xrm, targetId);
                     var doc = DynamicsFitGap.Engine.ensureProjectDefaults(rawDoc);

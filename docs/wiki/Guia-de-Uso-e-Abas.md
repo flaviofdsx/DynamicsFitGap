@@ -1,90 +1,76 @@
-# Guia de Uso e Navegação pelas 9 Abas (`v2.3.0`)
+# Guia de Uso — Hub Executivo, Jornada em 4 Etapas e Edições Clássicas (`v3.0.0`)
 
-O **Dynamics FitGap Studio** mantém a mesma estrutura de navegação lateral em todas as edições (**Windows Desktop**, **Power Platform Studio Web / Model-Driven**, **Canvas App (`atos_canvasapp_ed7e5`)** e **Canvas App 100% Nativo — `Dynamics FitGap Studio — Nativo` (`atos_fitgapnativo_b8f42`)**), numerada de `00` a `08`.
+Na versão **`3.0.0`**, o **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`, `atos_fitgapnativo_b8f42`)** apresenta uma experiência executiva totalmente redesenhada para eliminar sobrecarga visual, maximizar a área útil (`1366 × 768` sem barra lateral fixa) e usar exclusivamente vocabulário de negócios (`Salvar`, `Atualizar`, `Novo Orçamento`, `Exportar Word`).
 
-No **Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`)**, todas as 9 telas (`ScrPortfolio` a `ScrNaturalSearch`) são construídas exclusivamente com controles nativos Power Apps (`gallery`, `groupContainer`, `dropdown`, `datepicker`, `text`, `button`, `icon`, `image` — zero `htmlViewer`) conectados diretamente via `NativeCDSDataSourceInfo` às 8 tabelas `atos_*` do Microsoft Dataverse.
-
----
-
-## `00 Orçamentos` — Lista para Seleção da Carteira
-
-Substitui seletores apertados ou botões soltos na barra superior por uma **lista estruturada de seleção**:
-
-- **Busca textual instantânea:** filtra por código da proposta (`AOD1922.26`, `19998`, etc.), nome do projeto, cliente, Service Delivery Manager (SDM) ou nome do destinatário no cliente.
-- **Filtro por etapa comercial e botão `Limpar Filtros`:** `Todas as etapas`, `Em Estimativa`, `Em Revisão SDM`, `Enviada ao Cliente`, `Go` ou `No-Go`, com resumo vivo da carteira filtrada (`Exibindo X de Y • Soma filtrada de horas e R$`) e destaque visual do projeto ativo.
-- **Colunas apresentadas:** `Código`, `Projeto / Orçamento`, `Cliente`, `Etapa do Fluxo`, `SDM`, `Destinatário no Cliente`, `Envio Cliente`, `Média (h)`, `Valor Estimado (R$)` e ação **Abrir**.
-
-![Lista de Orçamentos](../images/orcamentos-lista.png)
+Paralelamente, o **Aplicativo Windows Desktop (`.NET 10`)**, o **Studio Web / Model-Driven (`FitGap Admin`)** e o **Canvas App complementar (`atos_canvasapp_ed7e5`)** preservam a navegação lateral clássica de `00` a `08` com `100%` de compatibilidade de dados e cálculos.
 
 ---
 
-## `01 Visão geral` — Painel Executivo de Cenários
+## Parte 1 — Experiência Executiva do Canvas App 100% Nativo (`v3.0.0`)
 
-Apresenta a fotografia consolidada do orçamento ativo:
+A aplicação divide-se em dois contextos claros: o **Hub Executivo da Carteira** (visão multi-orçamento) e o **Workspace Guiado em 4 Etapas** (foco total no orçamento aberto).
 
-- **Cabeçalho da proposta e Badge Global Clicável:** identificação limpa de Projeto, Cliente e Código da Proposta com foco exclusivo em Dynamics 365 & Power Platform, além da pílula clicável de etapa comercial na topbar para acesso em 1 clique a `07 Fluxo & Funil`.
-- **Faixa Interativa de Fluxo Comercial no Topo:** permite avançar em 1 clique entre `1. Em Estimativa`, `2. Em Revisão SDM`, `3. Enviada ao Cliente`, `4. Go` e `5. No-Go` (preenchendo datas em branco automaticamente e salvando no Dataverse), consultar **SDM Responsável / Destinatário no Cliente / Datas** e abrir `Detalhes & Funil ->`.
-- **3 Cartões Executivos (`Otimista`, `Média` e `Pessimista`):** horas totais arredondadas em múltiplos de `0,5 h` e preço final estimado com impostos, margem, adicional e coeficiente de segurança.
-- **Quadro Esforço e Custo por Atividade:** detalha as 9 atividades oficiais (`Análise`, `Funcional`, `Desenvolvimento`, `Testes`, `Homologação`, `Documentação`, `Arquitetura`, `Gerenciamento do projeto` e `Instalação`) mais a linha de `Coeficiente de segurança` e `TOTAL FINAL (arredondado)`.
-- **Quadro Esforço Direto por Requisito:** soma direta por `RQ-01`, `RQ-02`, ..., acompanhada de barra proporcional Semantix AI (`% Esforço`) e **Preço Estimado proporcional (`R$`)** de cada requisito.
+### 1. Hub Executivo da Carteira (`Meus Orçamentos | Funil Executivo | Assistente IA`)
 
-![Visão Geral no Canvas App 100% Nativo](../images/canvas-nativo-visao-geral.png)
+![Hub Executivo da Carteira v3.0.0](../images/canvas-nativo-v300-hub-carteira.png)
 
----
-
-## `02 Fit-Gap` — Requisitos e Matriz Fit-Gap Ergonômica
-
-Projetada para leitura confortável de descrições técnicas extensas:
-
-1. **Bloco Superior — Novo Requisito:** código padronizado (`RQ-01`, `RQ-02`, ...) e campo largo para o título funcional do requisito.
-2. **Bloco Dedicado — Novo Item Fit-Gap:**
-   - Seletores largos e sem truncamento para **Requisito**, **Plataforma Dynamics 365 / Power Platform**, **Categoria** e **Complexidade**, com **Prévia Viva de Horas (`Otim. / Média / Pess.`)** atualizada em tempo real antes de gravar o item.
-   - **Caixa de descrição multilinha em largura total**, permitindo redigir regras completas de plugins C#, tabelas Dataverse, WebResources JavaScript ou fluxos Power Automate.
-3. **Grade Editável com Quebra Automática de Linha:** exibe e edita descrições longas sem cortar texto, recalculando os 3 cenários imediatamente.
-
-![Formulário Amplo Fit-Gap](../images/fitgap-formulario-amplo.png)
+- **`Meus Orçamentos` (`ScrPortfolio`)**:
+  - **KPIs Instantâneos em Lote**: exibe o total de orçamentos, soma de horas médias e volume financeiro (`R$`) de toda a carteira imediatamente ao abrir ou clicar em **`Atualizar`**, sem exigir clique individual em cada linha.
+  - **Busca Multicoluna e Filtro por Etapa**: pesquisa instantânea por código (`VW-FASE1`, `AODXXXX.26`, `AOD1922.26`, `19998`), título, cliente, SDM ou destinatário, com botão **`Limpar Filtros`**.
+  - **Modal Dedicado `+ Novo Orçamento`**: abre uma janela limpa e centralizada para cadastrar código da proposta, nome do orçamento, cliente e data de início com os 9 perfis `ARC / AD / PM` pré-configurados.
+- **`Funil Executivo` (`ScrLifecycle`)**:
+  - Visão *master-detail* da carteira comercial: barras proporcionais por estágio à esquerda e cartões filtrados à direita com avanço rápido de etapa (`Revisão SDM`, `Enviar Cliente`, `Go`, `No-Go`).
+- **`Assistente IA / Busca` (`ScrNaturalSearch`)**:
+  - Pílulas de consulta em 1 clique (*Resumo do Funil*, *Aguardando Cliente*, *Tabela de Tarifas ARC/AD/PM*, *Maiores Orçamentos*) e caixa de perguntas em português natural sobre toda a carteira.
 
 ---
 
-## `03 Equipe por RQ` — Alocação de Perfis por Requisito
+### 2. Workspace do Orçamento — Jornada Guiada em 4 Etapas
 
-Exibe uma matriz cruzada **Uma linha por Requisito × 9 Atividades**, permitindo:
+Ao clicar em **`Abrir`** em qualquer orçamento da carteira, o cabeçalho passa a exibir:
+- Botão **`← Orçamentos`** para retornar ao Hub;
+- Identificação editável do projeto/cliente/código em *popover* rápido;
+- **3 Pílulas Vivas de Cenários** (`Otimista`, `Média` em destaque e `Pessimista`) recalculadas a cada alteração;
+- Ações globais diretas: **`Atualizar`**, **`Exportar Word`** e **`Salvar`**.
 
-- Definir qual perfil oficial Semantix (`Junior AD02`, `Pleno AD03`, `Senior AD04`, `Especialista AD05`, `Arquiteto ARC05/ARC06`, `PM04/PM05/PM06`) atua em cada atividade de cada `RQ`.
-- Sobrescrever pontualmente o esforço (`HoursOverride`) quando uma atividade exigir ajuste manual específico.
+Logo abaixo do cabeçalho, o **Stepper Horizontal** conduz o usuário pelas **4 etapas do orçamento**:
 
----
+#### Etapa `1. Escopo & Fit-Gap` (`ScrFitGap`)
+![Escopo e Gaveta Fit-Gap v3.0.0](../images/canvas-nativo-v300-fitgap-drawer.png)
 
-## `04 Parâmetros` — Financeiro, Perfis ARC/AD/PM, Complexidade e Feriados
+- **Chips Horizontais de Requisitos (`RQ-01`, `RQ-02`, ...)**: filtram instantaneamente a matriz Fit-Gap e permitem criar/editar requisitos sem sair da tela.
+- **Gaveta Lateral Deslizante de `580px` (`+ Novo Item Fit-Gap` / `Editar`)**: substitui formulários espremidos por um painel lateral amplo com seletores de Requisito, Plataforma Dynamics 365 / Power Platform, Categoria, Complexidade, **Prévia Instantânea de Horas (`Otimista / Média / Pessimista`)** e campo de descrição multilinha espaçoso.
 
-Reúne a governança matemática do orçamento:
+#### Etapa `2. Equipe & Premissas` (`ScrTeam` ↔ `ScrSettings`)
+- Alternador superior direto entre **`Alocação da Equipe por RQ`** e **`Premissas, Tarifas & Feriados`**:
+  - **Alocação por Requisito**: define o perfil Semantix (`AD02`..`AD05`, `ARC05`..`ARC06`, `PM04`..`PM06`) e eventuais ajustes manuais (`HoursOverride`) nas 9 atividades de cada `RQ`.
+  - **Premissas & Governança Matemática**: ajuste de `Segurança (%)`, `Margem (%)`, `Adicional (%)`, `Impostos (%)`, `Horas úteis/dia`, coeficientes das atividades derivadas, catálogo de perfis, matriz de complexidade e calendário de feriados.
 
-- **Parâmetros Financeiros:** `Coeficiente de Segurança (%)`, `Margem (%)`, `Adicional (%)`, `Impostos (%)` e `Horas úteis/dia`.
-- **Atividades e Coeficientes:** percentuais derivados sobre o esforço direto (`Funcional + Desenvolvimento`).
-- **Perfis Profissionais e Tarifas:** pré-carregados com os **9 níveis oficiais da Semantix (`ARC`, `AD`, `PM`)**, preservando tarifas históricas ao abrir projetos legados.
-- **Matriz Categoria × Complexidade:** horas padrão Otimista e Pessimista por faixa.
-- **Calendário de Feriados Nacionais:** dias não úteis descontados automaticamente pelo motor de cronograma.
+#### Etapa `3. Cronograma & Proposta` (`ScrSchedule` ↔ `ScrProposals`)
+- Alternador superior direto entre **`Cronograma Gantt`** e **`Textos & Exportação Word`**:
+  - **Cronograma Gantt**: exibe o período previsto, dias úteis e barras visuais por requisito/perfil respeitando fins de semana, feriados e capacidade paralela.
+  - **Propostas & Download Direto Word (`.docx`)**: edição das 8 seções contratuais (`Objetivo`, `Escopo`, `Fora do Escopo`, `Premissas`, `Responsabilidades`, `Entregáveis`, `Riscos` e `Condições de Pagamento`) e botões dedicados para baixar imediatamente a **Proposta Técnica (`.docx`)** e a **Proposta Comercial (`.docx`)** via `atos_DocxExportBridge.html`.
 
----
+#### Etapa `4. Aprovação & Resumo Executivo` (`ScrOverview`)
+![Aprovação e Resumo Executivo v3.0.0](../images/canvas-nativo-v300-aprovacao-resumo.png)
 
-## `05 Propostas` — Textos Oficiais e Exportação Word (`.docx`) / PDF
-
-- Edição estruturada dos 8 blocos contratuais: `Objetivo`, `Escopo`, `Fora do Escopo`, `Premissas`, `Responsabilidades`, `Entregáveis`, `Riscos` e `Condições de Pagamento`.
-- **Exportação Técnica e Comercial (`.docx` e `.pdf`):** preenche os modelos oficiais Semantix preservando capa, sumário, tabelas `SUB | RQ | Nome`, horas em formato `HH:MM`, matriz de responsabilidades do cliente e os **2 gráficos oficiais de cronograma** na seção `2.7 Entregáveis`.
-
----
-
-## `06 Cronograma` — Macro Cronograma Executivo e Gantt por Perfil
-
-- **Cronograma Macro Semanal/Mensal:** barras executivas por requisito mais barra dedicada de **Homologação Integrada**.
-- **Gantt Detalhado por Perfil e Capacidade Paralela:** respeita fins de semana, feriados nacionais e capacidade simultânea de cada perfil profissional, sincronizado server-side via Plug-in C# `ScheduleRecalculationPlugin` no Dataverse (`FITGAP|`) ao gravar ou recalcular a data de início do projeto.
-
-![Cronograma Gantt no Canvas App 100% Nativo](../images/canvas-nativo-cronograma.png)
+- **Governança Comercial em 1 Clique**: barra interativa para transicionar entre `1. Em Estimativa`, `2. Em Revisão SDM`, `3. Enviada ao Cliente`, `4. Go` e `5. No-Go`, registrando datas, SDM responsável, destinatário no cliente e observações executivas.
+- **3 Cartões Executivos (`Otimista`, `Média`, `Pessimista`)** + **Quadro de Esforço e Custo por Atividade** + **Quadro de Distribuição Direta por Requisito (`% Esforço` e `Preço Estimado`)**.
 
 ---
 
-## `07 Fluxo & Funil` e `08 Busca Natural`
+## Parte 2 — Correspondência com as 9 Abas nas Edições Desktop e Studio Web
 
-Consulte o guia dedicado em **[Fluxo Comercial, Funil e Busca Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)** para detalhes completos sobre o acompanhamento SDM/Cliente/Go-NoGo, funil executivo da carteira e perguntas em linguagem natural.
+Para equipes que operam simultaneamente no **Windows Desktop (`DynamicsFitGapStudio.exe`)** ou no **Studio Web (`atos_FitGapStudio.html`)**, cada aba corresponde diretamente às áreas do Hub e da Jornada em 4 Etapas:
 
-![Fluxo Comercial e Funil no Canvas App 100% Nativo](../images/canvas-nativo-fluxo-funil.png)
+| Aba no Desktop / Studio Web | Equivalente no Canvas App 100% Nativo (`v3.0.0`) |
+|---|---|
+| `00 Orçamentos` | Hub Executivo → **`Meus Orçamentos`** |
+| `01 Visão geral` | Workspace → **`4. Aprovação & Resumo Executivo`** |
+| `02 Fit-Gap` | Workspace → **`1. Escopo & Fit-Gap`** (+ Gaveta `580px`) |
+| `03 Equipe por RQ` | Workspace → **`2. Equipe & Premissas`** (*Alocação por RQ*) |
+| `04 Parâmetros` | Workspace → **`2. Equipe & Premissas`** (*Premissas, Tarifas & Feriados*) |
+| `05 Propostas` | Workspace → **`3. Cronograma & Proposta`** (*Textos & Exportação Word*) |
+| `06 Cronograma` | Workspace → **`3. Cronograma & Proposta`** (*Cronograma Gantt*) |
+| `07 Fluxo & Funil` | Hub Executivo → **`Funil Executivo`** + Faixa de Governança da Etapa 4 |
+| `08 Busca Natural` | Hub Executivo → **`Assistente IA / Busca`** |

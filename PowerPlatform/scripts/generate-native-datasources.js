@@ -26,7 +26,7 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-26T18:00:00Z";
+const MIN_APP_VERSION = "2026-12-26T22:00:00Z";
 const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
@@ -1275,8 +1275,8 @@ function buildMetaXml(databaseReferencesJson, cdsDependenciesJson) {
         "  <GalleryItemId xsi:nil=\"true\"></GalleryItemId>",
         "  <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>",
         "  <DisplayName>Dynamics FitGap Studio — Nativo</DisplayName>",
-        "  <Description>Aplicativo Canvas 100% nativo conectado diretamente às 8 tabelas atos_* do Microsoft Dataverse para estimativas Fit-Gap, equipe por RQ, parâmetros ARC/AD/PM, propostas, cronograma Gantt, fluxo comercial e busca natural.</Description>",
-        "  <CommitMessage>Pacote semente nativo conectado às 8 tabelas Dataverse.</CommitMessage>",
+        "  <Description>Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 &amp; Power Platform.</Description>",
+        "  <CommitMessage>Hub executivo de carteira e jornada guiada em 4 etapas Semantix AI.</CommitMessage>",
         "  <Publisher xsi:nil=\"true\"></Publisher>",
         "  <AuthorizationReferences>[]</AuthorizationReferences>",
         "  <ConnectionReferences>{}</ConnectionReferences>",
@@ -1624,7 +1624,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/26/2026 18:00:00",
+        HeaderLastSavedDateTimeUTC: "12/26/2026 22:00:00",
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,
@@ -1682,13 +1682,15 @@ function generateNativeDataSources(options = {}) {
         const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
         manifest.Header = manifest.Header || {};
         manifest.Header.AnalysisOptions = {
-            DataflowAnalysisEnabled: false,
-            DataflowAnalysisFlagStateToggledByUser: true
+            DataflowAnalysisEnabled: true,
+            DataflowAnalysisFlagStateToggledByUser: false
         };
         manifest.Properties = manifest.Properties || {};
+        manifest.Properties.AppDescription =
+            "Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 & Power Platform.";
         manifest.Properties.AppPreviewFlagsMap = manifest.Properties.AppPreviewFlagsMap || {};
-        manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled = false;
-        manifest.Properties.AppPreviewFlagsMap.formuladataprefetch = false;
+        manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled = true;
+        manifest.Properties.AppPreviewFlagsMap.formuladataprefetch = true;
         manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
         manifest.Properties.LocalDatabaseReferences = databaseReferencesJson;
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");

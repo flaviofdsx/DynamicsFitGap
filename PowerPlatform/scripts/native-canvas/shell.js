@@ -454,8 +454,8 @@ ${navButtonsYaml}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =7.6
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Coalesce(varCurrentUserTier, "")
+            Size: =7.2
+            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
             Width: =148
             X: =764
             Y: =8
@@ -972,8 +972,8 @@ ${scenarioPillsYaml}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =36
-            Size: =7.2
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Coalesce(varCurrentUserTier, "")
+            Size: =7.0
+            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
             Width: =116
             X: =760
             Y: =10

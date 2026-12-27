@@ -127,7 +127,30 @@ ScrLogin As screen:
                         }
                     ).'Usuário FitGap'
                 ) && Refresh('Usuários FitGap'),
-                true
+                With(
+                    {
+                        _flavioRow: LookUp('Usuários FitGap', Lower(Trim('E-mail')) = "flavio.dantas@semantix.ai")
+                    },
+                    If(
+                        !IsBlank(_flavioRow) &&
+                        (
+                            !( ";ADMIN;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") ) ||
+                            !( ";ARQUITETO;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") )
+                        ),
+                        !IsBlank(
+                            Patch(
+                                'Usuários FitGap',
+                                _flavioRow,
+                                {
+                                    'Nível / Cargo': Coalesce(If(IsBlank(Trim(_flavioRow.'Nível / Cargo')), Blank(), _flavioRow.'Nível / Cargo'), "ARC06"),
+                                    'Perfis de acesso': "ADMIN;ARQUITETO",
+                                    'Ativo': "Sim"
+                                }
+                            ).'Usuário FitGap'
+                        ) && Refresh('Usuários FitGap'),
+                        true
+                    )
+                )
             ),
             false
         );
@@ -336,7 +359,7 @@ ScrLogin As screen:
                 Height: =22
                 Size: =9.5
                 Text: =ThisItem.FullName
-                Width: =256
+                Width: =196
                 X: =12
                 Y: =8
 
@@ -347,14 +370,18 @@ ScrLogin As screen:
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =20
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =10
                 RadiusBottomRight: =10
                 RadiusTopLeft: =10
                 RadiusTopRight: =10
                 Size: =7.2
                 Text: =Coalesce(ThisItem.Tier, "PERFIL")
-                Width: =68
-                X: =274
+                Width: =64
+                X: =214
                 Y: =9
 
             s09_btnQuickRoles As button:
@@ -365,14 +392,18 @@ ScrLogin As screen:
                 Fill: =RGBA(37, 8, 74, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =20
+                PaddingBottom: =0
+                PaddingLeft: =6
+                PaddingRight: =6
+                PaddingTop: =0
                 RadiusBottomLeft: =10
                 RadiusBottomRight: =10
                 RadiusTopLeft: =10
                 RadiusTopRight: =10
                 Size: =6.8
-                Text: =ThisItem.Roles
-                Width: =114
-                X: =348
+                Text: =Substitute(ThisItem.Roles, ";", " + ")
+                Width: =178
+                X: =284
                 Y: =9
 
             s09_lblQuickEmail As label:
@@ -623,8 +654,19 @@ ScrLogin As screen:
                         Set(varCurrentUserName, _loginMatch.FullName);
                         Set(varCurrentUserEmail, _loginMatch.Email);
                         Set(varCurrentUserTier, _loginMatch.Tier);
-                        Set(varCurrentUserRoles, _loginMatch.Roles);
-                        Set(varAuthIsAdmin, ("ADMIN" in varCurrentUserRoles));
+                        Set(
+                            varCurrentUserRoles,
+                            If(
+                                Lower(Trim(_loginMatch.Email)) = "flavio.dantas@semantix.ai" &&
+                                (
+                                    !( ";ADMIN;" in (";" & Upper(Trim(_loginMatch.Roles)) & ";") ) ||
+                                    !( ";ARQUITETO;" in (";" & Upper(Trim(_loginMatch.Roles)) & ";") )
+                                ),
+                                "ADMIN;ARQUITETO",
+                                _loginMatch.Roles
+                            )
+                        );
+                        Set(varAuthIsAdmin, ("ADMIN" in varCurrentUserRoles) || ("ADMINISTRADOR" in varCurrentUserRoles) || (Lower(Trim(_loginMatch.Email)) = "flavio.dantas@semantix.ai"));
                         Set(varAuthIsPm, ("PM" in varCurrentUserRoles) || varAuthIsAdmin);
                         Set(varAuthIsAnalyst, ("ANALISTA" in varCurrentUserRoles) || varAuthIsAdmin);
                         Set(varAuthIsArchitect, ("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]) || varAuthIsAdmin);
@@ -948,7 +990,30 @@ ScrLogin As screen:
                                 }
                             ).'Usuário FitGap'
                         ) && Refresh('Usuários FitGap'),
-                        true
+                        With(
+                            {
+                                _flavioRow: LookUp('Usuários FitGap', Lower(Trim('E-mail')) = "flavio.dantas@semantix.ai")
+                            },
+                            If(
+                                !IsBlank(_flavioRow) &&
+                                (
+                                    !( ";ADMIN;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") ) ||
+                                    !( ";ARQUITETO;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") )
+                                ),
+                                !IsBlank(
+                                    Patch(
+                                        'Usuários FitGap',
+                                        _flavioRow,
+                                        {
+                                            'Nível / Cargo': Coalesce(If(IsBlank(Trim(_flavioRow.'Nível / Cargo')), Blank(), _flavioRow.'Nível / Cargo'), "ARC06"),
+                                            'Perfis de acesso': "ADMIN;ARQUITETO",
+                                            'Ativo': "Sim"
+                                        }
+                                    ).'Usuário FitGap'
+                                ) && Refresh('Usuários FitGap'),
+                                true
+                            )
+                        )
                     ),
                     false
                 );

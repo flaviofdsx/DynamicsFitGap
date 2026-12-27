@@ -226,7 +226,7 @@ ${yamlProp("Items", quickUsersItemsFx, 12)}
                 Height: =22
                 Size: =9.5
                 Text: =ThisItem.FullName
-                Width: =256
+                Width: =196
                 X: =12
                 Y: =8
 
@@ -237,14 +237,18 @@ ${yamlProp("Items", quickUsersItemsFx, 12)}
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =20
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =10
                 RadiusBottomRight: =10
                 RadiusTopLeft: =10
                 RadiusTopRight: =10
                 Size: =7.2
                 Text: =Coalesce(ThisItem.Tier, "PERFIL")
-                Width: =68
-                X: =274
+                Width: =64
+                X: =214
                 Y: =9
 
             s09_btnQuickRoles As button:
@@ -255,14 +259,18 @@ ${yamlProp("Items", quickUsersItemsFx, 12)}
                 Fill: =RGBA(37, 8, 74, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =20
+                PaddingBottom: =0
+                PaddingLeft: =6
+                PaddingRight: =6
+                PaddingTop: =0
                 RadiusBottomLeft: =10
                 RadiusBottomRight: =10
                 RadiusTopLeft: =10
                 RadiusTopRight: =10
                 Size: =6.8
-                Text: =ThisItem.Roles
-                Width: =114
-                X: =348
+                Text: =Substitute(ThisItem.Roles, ";", " + ")
+                Width: =178
+                X: =284
                 Y: =9
 
             s09_lblQuickEmail As label:

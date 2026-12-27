@@ -3698,6 +3698,24 @@ test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, a
         "ScrAdminUsers must support multi-profile role toggles, portable environment parameters, master data restore, and push audit history"
     );
 
+    // 4b. Flavio Dantas multi-role visibility (ADMIN + ARQUITETO) on ScrLogin, topbar _lblUserPill, ScrAdminUsers & engineFormulas
+    assert.ok(
+        scrLogin.includes("Substitute(ThisItem.Roles, \";\", \" + \")") &&
+        scrLogin.includes("PaddingTop: =0") &&
+        scrLogin.includes("PaddingLeft: =6"),
+        "ScrLogin s09_btnQuickRoles must render multi-role badges cleanly with zero vertical padding and ' + ' separator so ADMIN + ARQUITETO never clips"
+    );
+    const scrPortfolioHdr = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    assert.ok(
+        scrPortfolioHdr.includes("varCurrentUserRoles") &&
+        scrPortfolioHdr.includes("\";\", \" + \""),
+        "Hub/Workspace _lblUserPill must display active user roles (e.g. ADMIN + ARQUITETO) alongside user name"
+    );
+    assert.ok(
+        scrAdmin.includes("_curLoggedUser: LookUp(colFitGapUsers"),
+        "ScrAdminUsers OnVisible must pre-select the logged-in user when varEditingUserGuidStr is blank so ADMIN + ARQUITETO toggles show immediately"
+    );
+
     // 5. Packed .msapp must compile cleanly with ParserErrorCount === 0 and BindingErrorCount === 0 across all 11 screens
     const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));

@@ -181,7 +181,30 @@ IfError(
                 }
             ).'Usuário FitGap'
         ) && Refresh('Usuários FitGap'),
-        true
+        With(
+            {
+                _flavioRow: LookUp('Usuários FitGap', Lower(Trim('E-mail')) = "flavio.dantas@semantix.ai")
+            },
+            If(
+                !IsBlank(_flavioRow) &&
+                (
+                    !( ";ADMIN;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") ) ||
+                    !( ";ARQUITETO;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") )
+                ),
+                !IsBlank(
+                    Patch(
+                        'Usuários FitGap',
+                        _flavioRow,
+                        {
+                            'Nível / Cargo': Coalesce(If(IsBlank(Trim(_flavioRow.'Nível / Cargo')), Blank(), _flavioRow.'Nível / Cargo'), "ARC06"),
+                            'Perfis de acesso': "ADMIN;ARQUITETO",
+                            'Ativo': "Sim"
+                        }
+                    ).'Usuário FitGap'
+                ) && Refresh('Usuários FitGap'),
+                true
+            )
+        )
     ),
     false
 );`;
@@ -531,8 +554,19 @@ With(
         Set(varCurrentUserName, _loginMatch.FullName);
         Set(varCurrentUserEmail, _loginMatch.Email);
         Set(varCurrentUserTier, _loginMatch.Tier);
-        Set(varCurrentUserRoles, _loginMatch.Roles);
-        Set(varAuthIsAdmin, ("ADMIN" in varCurrentUserRoles));
+        Set(
+            varCurrentUserRoles,
+            If(
+                Lower(Trim(_loginMatch.Email)) = "flavio.dantas@semantix.ai" &&
+                (
+                    !( ";ADMIN;" in (";" & Upper(Trim(_loginMatch.Roles)) & ";") ) ||
+                    !( ";ARQUITETO;" in (";" & Upper(Trim(_loginMatch.Roles)) & ";") )
+                ),
+                "ADMIN;ARQUITETO",
+                _loginMatch.Roles
+            )
+        );
+        Set(varAuthIsAdmin, ("ADMIN" in varCurrentUserRoles) || ("ADMINISTRADOR" in varCurrentUserRoles) || (Lower(Trim(_loginMatch.Email)) = "flavio.dantas@semantix.ai"));
         Set(varAuthIsPm, ("PM" in varCurrentUserRoles) || varAuthIsAdmin);
         Set(varAuthIsAnalyst, ("ANALISTA" in varCurrentUserRoles) || varAuthIsAdmin);
         Set(varAuthIsArchitect, ("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]) || varAuthIsAdmin);

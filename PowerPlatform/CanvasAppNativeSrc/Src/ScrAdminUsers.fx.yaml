@@ -150,7 +150,30 @@ ScrAdminUsers As screen:
                                 }
                             ).'Usuário FitGap'
                         ) && Refresh('Usuários FitGap'),
-                        true
+                        With(
+                            {
+                                _flavioRow: LookUp('Usuários FitGap', Lower(Trim('E-mail')) = "flavio.dantas@semantix.ai")
+                            },
+                            If(
+                                !IsBlank(_flavioRow) &&
+                                (
+                                    !( ";ADMIN;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") ) ||
+                                    !( ";ARQUITETO;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") )
+                                ),
+                                !IsBlank(
+                                    Patch(
+                                        'Usuários FitGap',
+                                        _flavioRow,
+                                        {
+                                            'Nível / Cargo': Coalesce(If(IsBlank(Trim(_flavioRow.'Nível / Cargo')), Blank(), _flavioRow.'Nível / Cargo'), "ARC06"),
+                                            'Perfis de acesso': "ADMIN;ARQUITETO",
+                                            'Ativo': "Sim"
+                                        }
+                                    ).'Usuário FitGap'
+                                ) && Refresh('Usuários FitGap'),
+                                true
+                            )
+                        )
                     ),
                     false
                 );
@@ -235,6 +258,31 @@ ScrAdminUsers As screen:
                         )
                     ),
                     false
+                );
+                If(
+                    IsBlank(Trim(varEditingUserGuidStr)),
+                    With(
+                        {
+                            _curLoggedUser: LookUp(colFitGapUsers, Lower(Trim(Email)) = Lower(Trim(varCurrentUserEmail)))
+                        },
+                        If(
+                            !IsBlank(_curLoggedUser) && !IsBlank(_curLoggedUser.UserGuidStr),
+                            Set(varEditingUserGuidStr, _curLoggedUser.UserGuidStr);
+                            Set(varEditUserName, _curLoggedUser.FullName);
+                            Set(varEditUserEmail, _curLoggedUser.Email);
+                            Set(varEditUserTier, If(!IsBlank(Trim(_curLoggedUser.Tier)), _curLoggedUser.Tier, "ARC06"));
+                            Set(varEditUserPass, _curLoggedUser.AccessPass);
+                            Set(varEditUserActive, If(_curLoggedUser.ActiveFlag = "Não", "Não", "Sim"));
+                            Set(varEditUserChatId, _curLoggedUser.GoogleChatId);
+                            Set(varEditUserRolesStr, If(!IsBlank(Trim(_curLoggedUser.Roles)), _curLoggedUser.Roles, "ADMIN;ARQUITETO"));
+                            Reset(s10_txtUserName);
+                            Reset(s10_txtUserEmail);
+                            Reset(s10_ddUserTier);
+                            Reset(s10_txtUserPass);
+                            Reset(s10_ddUserActive);
+                            Reset(s10_txtUserChatId)
+                        )
+                    )
                 );
                 Set(varAdminFeedback, "");
                 Reset(s10_ddPushMode);
@@ -660,8 +708,8 @@ ScrAdminUsers As screen:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =7.6
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Coalesce(varCurrentUserTier, "")
+            Size: =7.2
+            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
             Width: =148
             X: =764
             Y: =8
@@ -5082,7 +5130,30 @@ ScrAdminUsers As screen:
                                 }
                             ).'Usuário FitGap'
                         ) && Refresh('Usuários FitGap'),
-                        true
+                        With(
+                            {
+                                _flavioRow: LookUp('Usuários FitGap', Lower(Trim('E-mail')) = "flavio.dantas@semantix.ai")
+                            },
+                            If(
+                                !IsBlank(_flavioRow) &&
+                                (
+                                    !( ";ADMIN;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") ) ||
+                                    !( ";ARQUITETO;" in (";" & Upper(Trim(Coalesce(_flavioRow.'Perfis de acesso', ""))) & ";") )
+                                ),
+                                !IsBlank(
+                                    Patch(
+                                        'Usuários FitGap',
+                                        _flavioRow,
+                                        {
+                                            'Nível / Cargo': Coalesce(If(IsBlank(Trim(_flavioRow.'Nível / Cargo')), Blank(), _flavioRow.'Nível / Cargo'), "ARC06"),
+                                            'Perfis de acesso': "ADMIN;ARQUITETO",
+                                            'Ativo': "Sim"
+                                        }
+                                    ).'Usuário FitGap'
+                                ) && Refresh('Usuários FitGap'),
+                                true
+                            )
+                        )
                     ),
                     false
                 );

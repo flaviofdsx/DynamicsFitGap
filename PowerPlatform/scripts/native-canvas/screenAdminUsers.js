@@ -105,6 +105,26 @@ function buildScrAdminUsers() {
     const extraOnVisibleFx = [
         stripSemi(fxEnsureMasterDataInTenant()),
         stripSemi(fxRefreshUsersAndParams()),
+        `If(
+    IsBlank(Trim(varEditingUserGuidStr)),
+    With(
+        {
+            _curLoggedUser: LookUp(colFitGapUsers, Lower(Trim(Email)) = Lower(Trim(varCurrentUserEmail)))
+        },
+        If(
+            !IsBlank(_curLoggedUser) && !IsBlank(_curLoggedUser.UserGuidStr),
+            Set(varEditingUserGuidStr, _curLoggedUser.UserGuidStr);
+            Set(varEditUserName, _curLoggedUser.FullName);
+            Set(varEditUserEmail, _curLoggedUser.Email);
+            Set(varEditUserTier, If(!IsBlank(Trim(_curLoggedUser.Tier)), _curLoggedUser.Tier, "ARC06"));
+            Set(varEditUserPass, _curLoggedUser.AccessPass);
+            Set(varEditUserActive, If(_curLoggedUser.ActiveFlag = "Não", "Não", "Sim"));
+            Set(varEditUserChatId, _curLoggedUser.GoogleChatId);
+            Set(varEditUserRolesStr, If(!IsBlank(Trim(_curLoggedUser.Roles)), _curLoggedUser.Roles, "ADMIN;ARQUITETO"));
+            ${indentLines(resetUserFormControlsFx, 12).trimStart()}
+        )
+    )
+)`,
         "Set(varAdminFeedback, \"\")",
         resetParamControlsFx
     ].join(";\n");

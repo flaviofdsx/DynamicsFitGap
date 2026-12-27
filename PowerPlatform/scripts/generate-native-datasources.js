@@ -26,7 +26,7 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-27T02:00:00Z";
+const MIN_APP_VERSION = "2026-12-27T02:30:00Z";
 const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
@@ -1624,7 +1624,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/27/2026 02:00:00",
+        HeaderLastSavedDateTimeUTC: "12/27/2026 02:30:00",
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,

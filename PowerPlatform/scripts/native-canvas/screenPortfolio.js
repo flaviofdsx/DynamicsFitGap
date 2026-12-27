@@ -109,6 +109,19 @@ function buildScrPortfolio() {
             'Margem (%)': 35,
             'Impostos (%)': 11.05,
             'Adicional (%)': 5,
+            'Etapa comercial': "Em Estimativa",
+            'Código da proposta': _codeIn,
+            'SDM responsável': "",
+            'Destinatário no cliente': "",
+            'Governança comercial': JSON(
+                {
+                    Stage: "Em Estimativa",
+                    ProposalCode: _codeIn,
+                    ValidityDays: 30,
+                    EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd")
+                },
+                JSONFormat.Compact
+            ),
             'Configurações da proposta': JSON(
                 {
                     schemaVersion: 3,

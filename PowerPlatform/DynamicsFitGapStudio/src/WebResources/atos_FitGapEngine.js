@@ -1003,6 +1003,7 @@ DynamicsFitGap.Engine = (function () {
             }
         };
 
+        var lcObj = normalizedDoc.Lifecycle || {};
         var projectPayload = {
             atos_nomedoprojeto: doc.Name || doc.name || "Projeto Importado",
             atos_cliente: doc.Client || doc.client || "",
@@ -1011,6 +1012,24 @@ DynamicsFitGap.Engine = (function () {
             atos_margem: margin * 100,
             atos_impostos: taxTotal * 100,
             atos_adicional: additional * 100,
+            atos_etapacomercial: lcObj.Stage || "Em Estimativa",
+            atos_codigoproposta: doc.ProposalCode || doc.proposalCode || "",
+            atos_sdmresponsavel: lcObj.SdmName || "",
+            atos_destinatariocliente: lcObj.ClientRecipientName || "",
+            atos_governancacomercial: JSON.stringify({
+                Stage: lcObj.Stage || "Em Estimativa",
+                ProposalCode: doc.ProposalCode || doc.proposalCode || "",
+                ValidityDays: proposalConfig.validityDays,
+                EstimationStartedAt: lcObj.EstimationStartedAt || "",
+                SentToSdmAt: lcObj.SentToSdmAt || "",
+                SdmName: lcObj.SdmName || "",
+                SentToClientAt: lcObj.SentToClientAt || "",
+                ClientRecipientName: lcObj.ClientRecipientName || "",
+                ClientRecipientRole: lcObj.ClientRecipientRole || "",
+                ClientRecipientEmail: lcObj.ClientRecipientEmail || "",
+                DecisionAt: lcObj.DecisionAt || "",
+                DecisionNotes: String(lcObj.DecisionNotes || "").slice(0, 2800)
+            }).slice(0, 3990),
             atos_detalhesproposta: JSON.stringify(proposalConfig)
         };
 

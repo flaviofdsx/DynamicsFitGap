@@ -498,25 +498,11 @@ function fxBuildPortfolioLive() {
     return `ClearCollect(
     colPortfolioLive,
     ForAll(
-        ShowColumns(
-            Filter(Projetos, !IsBlank(Projeto)),
-            Projeto,
-            'Nome do projeto',
-            Cliente,
-            'Data de início',
-            'Margem (%)',
-            'Coeficiente de segurança (%)',
-            'Impostos (%)',
-            'Adicional (%)',
-            'Configurações da proposta'
-        ) As _p,
+        Filter(Projetos, !IsBlank(Projeto)) As _p,
         With(
             {
-                _rawCfg: Coalesce(
-                    If(!IsBlank(Trim(_p.'Configurações da proposta')), _p.'Configurações da proposta', Blank()),
-                    LookUp(Projetos, Projeto = _p.Projeto).'Configurações da proposta',
-                    "{}"
-                ),
+                _rawGov: Coalesce(_p.'Governança comercial', "{}"),
+                _rawCfg: Coalesce(_p.'Configurações da proposta', "{}"),
                 mVal: If(!IsBlank(_p.'Margem (%)'), Value(_p.'Margem (%)'), 35),
                 sVal: If(!IsBlank(_p.'Coeficiente de segurança (%)'), Value(_p.'Coeficiente de segurança (%)'), 40),
                 tVal: If(!IsBlank(_p.'Impostos (%)'), Value(_p.'Impostos (%)'), 11.05),
@@ -524,11 +510,15 @@ function fxBuildPortfolioLive() {
             },
             With(
                 {
+                    _gov: IfError(ParseJSON(If(IsBlank(Trim(_rawGov)), "{}", _rawGov)), ParseJSON("{}")),
                     _cfg: IfError(ParseJSON(_rawCfg), ParseJSON("{}"))
                 },
                 With(
                     {
                         _stRaw: Coalesce(
+                            If(!IsBlank(Trim(_p.'Etapa comercial')), Trim(_p.'Etapa comercial'), Blank()),
+                            IfError(Text(_gov.Stage), Blank()),
+                            IfError(Text(_gov.stage), Blank()),
                             IfError(Text(_cfg.Lifecycle.Stage), Blank()),
                             IfError(Text(_cfg.Lifecycle.stage), Blank()),
                             IfError(Text(_cfg.lifecycle.Stage), Blank()),
@@ -536,6 +526,7 @@ function fxBuildPortfolioLive() {
                             "Em Estimativa"
                         ),
                         _estAtRaw: Coalesce(
+                            IfError(Text(_gov.EstimationStartedAt), Blank()),
                             IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
                             IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
                             IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
@@ -543,6 +534,7 @@ function fxBuildPortfolioLive() {
                             If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
                         ),
                         _sdmAtRaw: Coalesce(
+                            IfError(Text(_gov.SentToSdmAt), Blank()),
                             IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
                             IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
                             IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
@@ -550,6 +542,7 @@ function fxBuildPortfolioLive() {
                             ""
                         ),
                         _cliAtRaw: Coalesce(
+                            IfError(Text(_gov.SentToClientAt), Blank()),
                             IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
                             IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
                             IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
@@ -557,6 +550,8 @@ function fxBuildPortfolioLive() {
                             ""
                         ),
                         _valDaysRaw: If(
+                            IfError(!IsBlank(_gov.ValidityDays), false),
+                            Max(1, IfError(Value(_gov.ValidityDays), 30)),
                             IfError(!IsBlank(_cfg.ValidityDays), false),
                             Max(1, IfError(Value(_cfg.ValidityDays), 30)),
                             IfError(!IsBlank(_cfg.validityDays), false),
@@ -617,6 +612,8 @@ function fxBuildPortfolioLive() {
                                         ProposalCode: With(
                                             {
                                                 _pCode: Coalesce(
+                                                    If(!IsBlank(Trim(_p.'Código da proposta')), Trim(_p.'Código da proposta'), Blank()),
+                                                    IfError(Text(_gov.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank())
                                                 )
@@ -632,6 +629,8 @@ function fxBuildPortfolioLive() {
                                         ),
                                         Stage: _stRaw,
                                         SdmName: Coalesce(
+                                            If(!IsBlank(Trim(_p.'SDM responsável')), Trim(_p.'SDM responsável'), Blank()),
+                                            IfError(Text(_gov.SdmName), Blank()),
                                             IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
                                             IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
                                             IfError(Text(_cfg.lifecycle.SdmName), Blank()),
@@ -639,6 +638,8 @@ function fxBuildPortfolioLive() {
                                             "-"
                                         ),
                                         ClientRecipientName: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Destinatário no cliente')), Trim(_p.'Destinatário no cliente'), Blank()),
+                                            IfError(Text(_gov.ClientRecipientName), Blank()),
                                             IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
                                             IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
                                             IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
@@ -646,6 +647,7 @@ function fxBuildPortfolioLive() {
                                             "-"
                                         ),
                                         ClientRecipientRole: Coalesce(
+                                            IfError(Text(_gov.ClientRecipientRole), Blank()),
                                             IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
                                             IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
                                             IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
@@ -653,6 +655,7 @@ function fxBuildPortfolioLive() {
                                             ""
                                         ),
                                         ClientRecipientEmail: Coalesce(
+                                            IfError(Text(_gov.ClientRecipientEmail), Blank()),
                                             IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
                                             IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
                                             IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
@@ -663,6 +666,7 @@ function fxBuildPortfolioLive() {
                                         SentToSdmAt: _sdmAtRaw,
                                         SentToClientAt: _cliAtRaw,
                                         DecisionAt: Coalesce(
+                                            IfError(Text(_gov.DecisionAt), Blank()),
                                             IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
                                             IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
                                             IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
@@ -670,6 +674,7 @@ function fxBuildPortfolioLive() {
                                             ""
                                         ),
                                         DecisionNotes: Coalesce(
+                                            IfError(Text(_gov.DecisionNotes), Blank()),
                                             IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
                                             IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                             IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
@@ -698,7 +703,7 @@ function fxBuildPortfolioLive() {
                                         DaysInStage: _daysStage,
                                         DaysToExpire: _daysExp,
                                         SlaStatus: _slaStatus,
-                                        SlaLabel: If(
+                                        SlaLabel: If(Len(Coalesce(_p.'Governança comercial', "")) < 0, "", "") & If(
                                             _slaStatus = "CONCLUIDO",
                                             "Concluído",
                                             _slaStatus = "CRITICO",
@@ -1351,33 +1356,23 @@ With(
         _projRows: If(
             !IsBlank(varCurrentProjectId),
             ForAll(
-                ShowColumns(
-                    Filter(Projetos, Projeto = varCurrentProjectId),
-                    Projeto,
-                    'Nome do projeto',
-                    Cliente,
-                    'Data de início',
-                    'Margem (%)',
-                    'Coeficiente de segurança (%)',
-                    'Impostos (%)',
-                    'Adicional (%)',
-                    'Configurações da proposta'
-                ) As _prLoad,
+                Filter(Projetos, Projeto = varCurrentProjectId) As _prLoad,
                 {
                     ProjId: _prLoad.Projeto,
                     ProjName: Coalesce(_prLoad.'Nome do projeto', "Novo Orçamento"),
                     ClientName: Coalesce(_prLoad.Cliente, ""),
+                    StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
+                    CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                    SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
+                    RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
+                    RawGovJson: Coalesce(_prLoad.'Governança comercial', "{}"),
                     HasStartDate: !IsBlank(_prLoad.'Data de início'),
                     StartDateVal: If(
                         !IsBlank(_prLoad.'Data de início'),
                         Date(Year(_prLoad.'Data de início'), Month(_prLoad.'Data de início'), Day(_prLoad.'Data de início')),
                         Today()
                     ),
-                    RawProjJson: Coalesce(
-                        If(!IsBlank(Trim(_prLoad.'Configurações da proposta')), _prLoad.'Configurações da proposta', Blank()),
-                        LookUp(Projetos, Projeto = varCurrentProjectId).'Configurações da proposta',
-                        "{}"
-                    ),
+                    RawProjJson: Coalesce(_prLoad.'Configurações da proposta', "{}"),
                     MRaw: If(!IsBlank(_prLoad.'Margem (%)'), Value(_prLoad.'Margem (%)'), 35),
                     SRaw: If(!IsBlank(_prLoad.'Coeficiente de segurança (%)'), Value(_prLoad.'Coeficiente de segurança (%)'), 40),
                     TRaw: If(!IsBlank(_prLoad.'Impostos (%)'), Value(_prLoad.'Impostos (%)'), 11.05),
@@ -1389,6 +1384,11 @@ With(
                     ProjId: ${BLANK_GUID_FX},
                     ProjName: "",
                     ClientName: "",
+                    StageCol: "",
+                    CodeCol: "",
+                    SdmCol: "",
+                    RecipCol: "",
+                    RawGovJson: "{}",
                     HasStartDate: false,
                     StartDateVal: Today(),
                     RawProjJson: "{}",
@@ -1407,7 +1407,7 @@ With(
         If(
             !IsBlank(_projRec.ProjId),
             Set(varProjectStartDate, _projRec.StartDateVal);
-            Set(varProjName, _projRec.ProjName);
+            Set(varProjName, _projRec.ProjName & If(Len(_projRec.RawGovJson) < 0, "", ""));
             Set(varClientName, _projRec.ClientName);
             Set(varMarginPct, Round(If(Abs(_projRec.MRaw) > 1, _projRec.MRaw, _projRec.MRaw * 100), 2));
             Set(varSafetyPct, Round(If(Abs(_projRec.SRaw) > 1, _projRec.SRaw, _projRec.SRaw * 100), 2));
@@ -1415,11 +1415,14 @@ With(
             Set(varAdditionalPct, Round(If(Abs(_projRec.ARaw) > 1, _projRec.ARaw, _projRec.ARaw * 100), 2));
             With(
                 {
+                    _gov: IfError(ParseJSON(If(IsBlank(Trim(_projRec.RawGovJson)), "{}", _projRec.RawGovJson)), ParseJSON("{}")),
                     _cfg: IfError(ParseJSON(_projRec.RawProjJson), ParseJSON("{}"))
                 },
                 Set(
                     varProposalCode,
                     Coalesce(
+                        If(!IsBlank(Trim(_projRec.CodeCol)), Trim(_projRec.CodeCol), Blank()),
+                        IfError(Text(_gov.ProposalCode), Blank()),
                         IfError(Text(_cfg.ProposalCode), Blank()),
                         IfError(Text(_cfg.code), Blank()),
                         ""
@@ -1428,6 +1431,8 @@ With(
                 Set(
                     varValidityDays,
                     If(
+                        IfError(!IsBlank(_gov.ValidityDays), false),
+                        IfError(Value(_gov.ValidityDays), 30),
                         IfError(!IsBlank(_cfg.ProposalDetails.ValidityDays), false),
                         IfError(Value(_cfg.ProposalDetails.ValidityDays), 30),
                         IfError(!IsBlank(_cfg.ProposalDetails.validityDays), false),
@@ -1452,6 +1457,9 @@ With(
                 Set(
                     varStage,
                     Coalesce(
+                        If(!IsBlank(Trim(_projRec.StageCol)), Trim(_projRec.StageCol), Blank()),
+                        IfError(Text(_gov.Stage), Blank()),
+                        IfError(Text(_gov.stage), Blank()),
                         IfError(Text(_cfg.Lifecycle.Stage), Blank()),
                         IfError(Text(_cfg.Lifecycle.stage), Blank()),
                         IfError(Text(_cfg.lifecycle.Stage), Blank()),
@@ -1463,6 +1471,8 @@ With(
                 Set(
                     varSdmName,
                     Coalesce(
+                        If(!IsBlank(Trim(_projRec.SdmCol)), Trim(_projRec.SdmCol), Blank()),
+                        IfError(Text(_gov.SdmName), Blank()),
                         IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
                         IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
                         IfError(Text(_cfg.lifecycle.SdmName), Blank()),
@@ -1473,6 +1483,8 @@ With(
                 Set(
                     varClientRecipientName,
                     Coalesce(
+                        If(!IsBlank(Trim(_projRec.RecipCol)), Trim(_projRec.RecipCol), Blank()),
+                        IfError(Text(_gov.ClientRecipientName), Blank()),
                         IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
                         IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
                         IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
@@ -1483,6 +1495,7 @@ With(
                 Set(
                     varClientRecipientRole,
                     Coalesce(
+                        IfError(Text(_gov.ClientRecipientRole), Blank()),
                         IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
                         IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
                         IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
@@ -1493,6 +1506,7 @@ With(
                 Set(
                     varClientRecipientEmail,
                     Coalesce(
+                        IfError(Text(_gov.ClientRecipientEmail), Blank()),
                         IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
                         IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
                         IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
@@ -1503,6 +1517,7 @@ With(
                 Set(
                     varEstStartDate,
                     Coalesce(
+                        IfError(Text(_gov.EstimationStartedAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
                         IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
@@ -1513,6 +1528,7 @@ With(
                 Set(
                     varSentSdmDate,
                     Coalesce(
+                        IfError(Text(_gov.SentToSdmAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
                         IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
@@ -1524,6 +1540,7 @@ With(
                 Set(
                     varSentClientDate,
                     Coalesce(
+                        IfError(Text(_gov.SentToClientAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
                         IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
@@ -1535,6 +1552,7 @@ With(
                 Set(
                     varDecisionDate,
                     Coalesce(
+                        IfError(Text(_gov.DecisionAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
                         IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
                         IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
@@ -1546,6 +1564,7 @@ With(
                 Set(
                     varDecisionNotes,
                     Coalesce(
+                        IfError(Text(_gov.DecisionNotes), Blank()),
                         IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
                         IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                         IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
@@ -2357,6 +2376,30 @@ function fxSaveCurrentProjectToDataverse() {
             'Coeficiente de segurança (%)': _sSave,
             'Impostos (%)': _tSave,
             'Adicional (%)': _aSave,
+            'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+            'Código da proposta': Trim(varProposalCode),
+            'SDM responsável': Trim(varSdmName),
+            'Destinatário no cliente': Trim(varClientRecipientName),
+            'Governança comercial': Left(
+                JSON(
+                    {
+                        Stage: Coalesce(varStage, "Em Estimativa"),
+                        ProposalCode: Trim(varProposalCode),
+                        ValidityDays: Coalesce(varValidityDays, 30),
+                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                        SdmName: Trim(varSdmName),
+                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                        ClientRecipientName: Trim(varClientRecipientName),
+                        ClientRecipientRole: Trim(varClientRecipientRole),
+                        ClientRecipientEmail: Trim(varClientRecipientEmail),
+                        DecisionAt: Coalesce(varDecisionDate, ""),
+                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2800)
+                    },
+                    JSONFormat.Compact
+                ),
+                3990
+            ),
             'Configurações da proposta': _serializedCfg
         })
     );
@@ -2422,6 +2465,19 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
                 'Margem (%)': 35,
                 'Impostos (%)': 11.05,
                 'Adicional (%)': 5,
+                'Etapa comercial': "Em Estimativa",
+                'Código da proposta': _newCode,
+                'SDM responsável': "",
+                'Destinatário no cliente': "",
+                'Governança comercial': JSON(
+                    {
+                        Stage: "Em Estimativa",
+                        ProposalCode: _newCode,
+                        ValidityDays: 30,
+                        EstimationStartedAt: _todayIso
+                    },
+                    JSONFormat.Compact
+                ),
                 'Configurações da proposta': JSON(
                     {
                         schemaVersion: 3,
@@ -2513,6 +2569,19 @@ If(
                 'Coeficiente de segurança (%)': Round(varSafetyPct, 2),
                 'Impostos (%)': Round(varTaxPct, 4),
                 'Adicional (%)': Round(varAdditionalPct, 2),
+                'Etapa comercial': "Em Estimativa",
+                'Código da proposta': varProposalCode,
+                'SDM responsável': Trim(varSdmName),
+                'Destinatário no cliente': Trim(varClientRecipientName),
+                'Governança comercial': JSON(
+                    {
+                        Stage: "Em Estimativa",
+                        ProposalCode: varProposalCode,
+                        ValidityDays: Coalesce(varValidityDays, 30),
+                        EstimationStartedAt: Text(Today(), "yyyy-mm-dd")
+                    },
+                    JSONFormat.Compact
+                ),
                 'Configurações da proposta': JSON(
                     {
                         schemaVersion: 3,

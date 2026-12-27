@@ -3386,6 +3386,33 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     }
     assert.ok(loadFx.includes("colProjectAttachments"), "fxLoadProjectAndRecalc must call fxReloadProjectAttachments()");
 
+    // 7b. Fix Round 1: fxCloneBudget resets all 9 tracking variables, varProjGuidStr, and colProjectAttachments before saving cloned budget
+    const cloneFx = engineFx.fxCloneBudget("ThisItem.ProjectId");
+    validatePowerFxSyntaxBalance(cloneFx, "fxCloneBudget");
+    const cloneLoadEndIdx = cloneFx.indexOf("ClearCollect(colCloneReqsBackup");
+    const cloneSaveIdx = cloneFx.indexOf("'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2)");
+    assert.ok(cloneLoadEndIdx > 0 && cloneSaveIdx > cloneLoadEndIdx, "fxCloneBudget must load source project before saving cloned project");
+    const cloneResetWindow = cloneFx.slice(cloneLoadEndIdx, cloneSaveIdx);
+    for (const expectedCloneReset of [
+        "Set(varStage, \"Em Estimativa\")",
+        "Set(varCreatedByPm, Coalesce(varCurrentUserName, User().FullName))",
+        "Set(varEstimatorName, \"\")",
+        "Set(varEstimatorEmail, \"\")",
+        "Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))",
+        "Set(varEstElapsedMin, 0)",
+        "Set(varEstFinishedIso, \"\")",
+        "Set(varTechValidatedBy, \"\")",
+        "Set(varDecisionTimestamp, \"\")",
+        "Set(varDecisionAuthor, \"\")",
+        "Set(varProjGuidStr, Text(varNewProjId))",
+        "Clear(colProjectAttachments)"
+    ]) {
+        assert.ok(
+            cloneResetWindow.includes(expectedCloneReset),
+            `fxCloneBudget must reset tracking state before fxSaveCurrentProjectToDataverse(): missing '${expectedCloneReset}'`
+        );
+    }
+
     // 8. Verify pac canvas pack compiles ALL newly exported Power Fx helpers against the 12 DataSources with ParserErrorCount === 0 and BindingErrorCount === 0
     const mainMsappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const mainProps = JSON.parse(readZipEntries(mainMsappPath)["Properties.json"].toString("utf8"));

@@ -3798,6 +3798,15 @@ If(
     Set(varProjName, Trim(Coalesce(varProjName, "Orçamento")) & " (Revisão)");
     Set(varStage, "Em Estimativa");
     Set(varLcStage, "Em Estimativa");
+    Set(varCreatedByPm, Coalesce(varCurrentUserName, User().FullName));
+    Set(varEstimatorName, "");
+    Set(varEstimatorEmail, "");
+    Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+    Set(varEstElapsedMin, 0);
+    Set(varEstFinishedIso, "");
+    Set(varTechValidatedBy, "");
+    Set(varDecisionTimestamp, "");
+    Set(varDecisionAuthor, "");
     Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
     Set(varSentSdmDate, "");
     Set(varLcSentSdmAt, "");
@@ -3806,6 +3815,7 @@ If(
     Set(varDecisionDate, "");
     Set(varLcDecisionAt, "");
     Set(varDecisionNotes, "");
+    Clear(colProjectAttachments);
     Set(
         varNewProjId,
         Patch(
@@ -3823,12 +3833,24 @@ If(
                 'Código da proposta': varProposalCode,
                 'SDM responsável': Trim(varSdmName),
                 'Destinatário no cliente': Trim(varClientRecipientName),
+                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                'Responsável pela estimativa': "",
+                'E-mail do responsável': "",
+                'Início do ciclo atual': varEstStartedIso,
+                'Conclusão da estimativa em': "",
+                'Tempo de estimativa (min)': 0,
+                'Validado tecnicamente por': "",
+                'Data e hora da decisão': "",
+                'Decisão registrada por': "",
                 'Governança comercial': JSON(
                     {
                         Stage: "Em Estimativa",
                         ProposalCode: varProposalCode,
                         ValidityDays: Coalesce(varValidityDays, 30),
-                        EstimationStartedAt: Text(Today(), "yyyy-mm-dd")
+                        EstimationStartedAt: Text(Today(), "yyyy-mm-dd"),
+                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                        EstStartedIso: varEstStartedIso,
+                        EstElapsedMin: 0
                     },
                     JSONFormat.Compact
                 ),
@@ -3846,6 +3868,7 @@ If(
         ).Projeto
     );
     Set(varCurrentProjectId, varNewProjId);
+    Set(varProjGuidStr, Text(varNewProjId));
     Refresh(Projetos);
     If(
         CountRows(colCloneReqsBackup) > 0,

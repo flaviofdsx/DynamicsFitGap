@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{8303a100-c303-4803-9303-000000000001}</formid>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{8303a100-c303-4803-9303-000000000002}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{8303a100-c303-4803-9303-000000000003}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000010}">
+                        <labels>
+                          <label description="Categoria do anexo" languagecode="1046" />
+                        </labels>
+                        <control id="atos_categoriaanexo" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_categoriaanexo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000011}">
+                        <labels>
+                          <label description="Conteúdo Base64" languagecode="1046" />
+                        </labels>
+                        <control id="atos_conteudobase64" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="atos_conteudobase64" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000012}">
+                        <labels>
+                          <label description="Data e hora do envio" languagecode="1046" />
+                        </labels>
+                        <control id="atos_datahoraenvio" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_datahoraenvio" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000013}">
+                        <labels>
+                          <label description="Enviado por" languagecode="1046" />
+                        </labels>
+                        <control id="atos_enviadopor" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_enviadopor" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000014}">
+                        <labels>
+                          <label description="Nome do arquivo" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nomearquivo" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_nomearquivo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000015}">
+                        <labels>
+                          <label description="Projeto" languagecode="1046" />
+                        </labels>
+                        <control id="atos_projeto" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="atos_projeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000016}">
+                        <labels>
+                          <label description="Tamanho (KB)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_tamanho" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="atos_tamanho" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8303a100-c303-4803-9303-000000000017}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Formulário principal de Anexo do Orçamento." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

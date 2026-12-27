@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8404d100-c404-4804-9404-000000000011}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_assunto" select="1" icon="1" preview="1">
+        <row name="result" id="atos_notificacaofitgapid">
+          <cell name="atos_assunto" width="260" />
+          <cell name="atos_caixaremetente" width="150" />
+          <cell name="atos_datahoradisparo" width="150" />
+          <cell name="atos_datahoraresposta" width="150" />
+          <cell name="atos_destinatariosemail" width="150" />
+          <cell name="atos_destinatariosnomes" width="150" />
+          <cell name="atos_destinatariosoriginais" width="150" />
+          <cell name="atos_disparadopor" width="150" />
+          <cell name="atos_etapacorrespondente" width="150" />
+          <cell name="atos_evento" width="150" />
+          <cell name="atos_mensagem" width="150" />
+          <cell name="atos_parecerdecisao" width="150" />
+          <cell name="atos_perfisalvo" width="150" />
+          <cell name="atos_projeto" width="150" />
+          <cell name="atos_requerdecisao" width="150" />
+          <cell name="atos_respondidopor" width="150" />
+          <cell name="atos_resumodecisao" width="150" />
+          <cell name="atos_statuschat" width="150" />
+          <cell name="atos_statusemail" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_notificacaofitgap">
+          <attribute name="atos_notificacaofitgapid" />
+          <attribute name="createdon" />
+          <attribute name="atos_assunto" />
+          <attribute name="atos_caixaremetente" />
+          <attribute name="atos_datahoradisparo" />
+          <attribute name="atos_datahoraresposta" />
+          <attribute name="atos_destinatariosemail" />
+          <attribute name="atos_destinatariosnomes" />
+          <attribute name="atos_destinatariosoriginais" />
+          <attribute name="atos_disparadopor" />
+          <attribute name="atos_etapacorrespondente" />
+          <attribute name="atos_evento" />
+          <attribute name="atos_mensagem" />
+          <attribute name="atos_parecerdecisao" />
+          <attribute name="atos_perfisalvo" />
+          <attribute name="atos_projeto" />
+          <attribute name="atos_requerdecisao" />
+          <attribute name="atos_respondidopor" />
+          <attribute name="atos_resumodecisao" />
+          <attribute name="atos_statuschat" />
+          <attribute name="atos_statusemail" />
+          <order attribute="atos_assunto" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Notificações FitGap" languagecode="1033" />
+      <LocalizedName description="Notificações FitGap Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

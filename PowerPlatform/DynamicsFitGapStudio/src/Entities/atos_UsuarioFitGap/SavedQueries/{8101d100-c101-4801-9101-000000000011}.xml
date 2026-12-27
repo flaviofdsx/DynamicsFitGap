@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8101d100-c101-4801-9101-000000000011}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_nomecompleto" select="1" icon="1" preview="1">
+        <row name="result" id="atos_usuariofitgapid">
+          <cell name="atos_nomecompleto" width="260" />
+          <cell name="atos_ativo" width="150" />
+          <cell name="atos_email" width="150" />
+          <cell name="atos_googlechatid" width="150" />
+          <cell name="atos_nivelcargo" width="150" />
+          <cell name="atos_perfisacesso" width="150" />
+          <cell name="atos_senhaacesso" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_usuariofitgap">
+          <attribute name="atos_usuariofitgapid" />
+          <attribute name="createdon" />
+          <attribute name="atos_nomecompleto" />
+          <attribute name="atos_ativo" />
+          <attribute name="atos_email" />
+          <attribute name="atos_googlechatid" />
+          <attribute name="atos_nivelcargo" />
+          <attribute name="atos_perfisacesso" />
+          <attribute name="atos_senhaacesso" />
+          <order attribute="atos_nomecompleto" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Usuários FitGap" languagecode="1033" />
+      <LocalizedName description="Usuários FitGap Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

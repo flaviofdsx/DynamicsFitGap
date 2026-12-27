@@ -195,6 +195,7 @@ App As appinfo:
                     colStageFilters,
                     { Value: "Todas as etapas" },
                     { Value: "Em Estimativa" },
+                    { Value: "Em Validação Técnica" },
                     { Value: "Em Revisão SDM" },
                     { Value: "Enviada ao Cliente" },
                     { Value: "Go" },

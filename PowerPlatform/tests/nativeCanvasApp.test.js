@@ -20,7 +20,11 @@ const EXPECTED_TABLES = [
     { displayName: "Perfis Profissionais", logicalName: "atos_perfilprofissional", entitySetName: "atos_perfilprofissionals", metadataId: "f818a94b-9f78-469b-9e9f-471ecbfec002", objectTypeCode: 12048 },
     { displayName: "Taxas de Complexidade", logicalName: "atos_taxadecomplexidade", entitySetName: "atos_taxadecomplexidades", metadataId: "c7e4afbf-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11588 },
     { displayName: "Feriados", logicalName: "atos_feriado", entitySetName: "atos_feriados", metadataId: "62eb90c6-81b8-4865-88a7-ff54c55a21d4", objectTypeCode: 12070 },
-    { displayName: "Item de Cronogramas", logicalName: "atos_itemdecronograma", entitySetName: "atos_itemdecronogramas", metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11563 }
+    { displayName: "Item de Cronogramas", logicalName: "atos_itemdecronograma", entitySetName: "atos_itemdecronogramas", metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11563 },
+    { displayName: "Usuários FitGap", logicalName: "atos_usuariofitgap", entitySetName: "atos_usuariofitgaps", metadataId: "96288570-7824-5399-b371-e79af265ca7e", objectTypeCode: 12081 },
+    { displayName: "Parâmetros FitGap", logicalName: "atos_parametrofitgap", entitySetName: "atos_parametrofitgaps", metadataId: "0933b365-8503-51bf-9530-e02f5d941361", objectTypeCode: 12082 },
+    { displayName: "Anexos do Orçamento", logicalName: "atos_anexoorcamento", entitySetName: "atos_anexoorcamentos", metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c", objectTypeCode: 12083 },
+    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d", objectTypeCode: 12084 }
 ];
 
 const FORBIDDEN_PERSONA_PATTERNS = [
@@ -49,12 +53,12 @@ function collectFilesRecursive(dir) {
     return out;
 }
 
-test("generateNativeDataSources exports reusable generator function and returns all 8 Dataverse table descriptors", () => {
+test("generateNativeDataSources exports reusable generator function and returns all 12 Dataverse table descriptors", () => {
     const mod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     assert.equal(typeof mod.generateNativeDataSources, "function");
     const result = mod.generateNativeDataSources();
     assert.ok(result && Array.isArray(result.tables));
-    assert.equal(result.tables.length, 8);
+    assert.equal(result.tables.length, 12);
 });
 
 test("generateNativeDataSources updates DatabaseReferences and CdsDependencies in place while preserving existing AppVersion, Description, and CommitMessage", () => {
@@ -673,7 +677,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     const props = JSON.parse(entries["Properties.json"].toString("utf8"));
     const packedDbRefs = JSON.parse(props.LocalDatabaseReferences || "{}");
     assert.ok(packedDbRefs["default.cds"] && packedDbRefs["default.cds"].dataSources);
-    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 8);
+    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 12);
 
     const controlFiles = Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"));
     assert.equal(controlFiles.length, 10, "Expected 10 top-level control JSON files (App + 9 screens) inside .msapp");
@@ -1773,10 +1777,12 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
     assert.ok(fs.existsSync(tdDir), "pkgs/TableDefinitions directory must exist");
     assert.ok(fs.existsSync(qvSrcPath), "Other/References/QualifiedValues.json must exist");
 
-    // 1. Validate all 8 pkgs/TableDefinitions/<PreferredName>.json and disambiguated DataSources/<PreferredName>.json
+    // 1. Validate all 12 pkgs/TableDefinitions/<PreferredName>.json and disambiguated DataSources/<PreferredName>.json
     const expectedCustomNavProps = {
         atos_requisito: [{ attr: "atos_projeto", nav: "atos_Projeto" }],
         atos_feriado: [{ attr: "atos_projeto", nav: "atos_Projeto" }],
+        atos_anexoorcamento: [{ attr: "atos_projeto", nav: "atos_Projeto" }],
+        atos_notificacaofitgap: [{ attr: "atos_projeto", nav: "atos_Projeto" }],
         atos_fitgapitem: [{ attr: "atos_requisito", nav: "atos_Requisito" }],
         atos_estimativadeatividade: [
             { attr: "atos_requisito", nav: "atos_Requisito" },
@@ -1886,15 +1892,15 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
     assert.ok(zipEntries["References/QualifiedValues.json"], "References/QualifiedValues.json must exist in .msapp");
 
     const packedQv = JSON.parse(zipEntries["References/QualifiedValues.json"].toString("utf8"));
-    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 8);
+    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 12);
 
     const packedDs = JSON.parse(zipEntries["References/DataSources.json"].toString("utf8")).DataSources;
     const packedNative = packedDs.filter((d) => d.Type === "NativeCDSDataSourceInfo");
     const packedViews = packedDs.filter((d) => d.Type === "ViewInfo");
     const packedOptionSets = packedDs.filter((d) => d.Type === "OptionSetInfo");
 
-    assert.equal(packedNative.length, 8, "Packed .msapp must contain 8 NativeCDSDataSourceInfo entries");
-    assert.equal(packedViews.length, 8, "Packed .msapp must contain 8 ViewInfo entries");
+    assert.equal(packedNative.length, 12, "Packed .msapp must contain 12 NativeCDSDataSourceInfo entries");
+    assert.equal(packedViews.length, 12, "Packed .msapp must contain 12 ViewInfo entries");
     assert.ok(packedOptionSets.length >= 17, "Packed .msapp must contain state/status/picklist OptionSetInfo entries");
 
     for (const d of packedNative) {
@@ -2197,6 +2203,8 @@ test("v2.3.3 LabCE AppChecker Zero-BindingErrors: case-sensitive Lookup NameMapp
     const expectedLookupMappings = {
         Requisitos: { atos_Projeto: "Projeto" },
         Feriados: { atos_Projeto: "Projeto (vazio = global)" },
+        "Anexos do Orçamento": { atos_Projeto: "Projeto" },
+        "Notificações FitGap": { atos_Projeto: "Projeto" },
         "FitGap Items": { atos_Requisito: "Requisito" },
         "Estimativas de Atividade": {
             atos_Requisito: "Requisito",
@@ -2845,4 +2853,228 @@ test("Stage & governance persistence uses dedicated StringType columns on Projet
         /If\(\s*varOverviewTab\s*=\s*"APROVACAO"/,
         "s01_btnTopSave must only read s01_cntGovCard inputs when varOverviewTab = \"APROVACAO\""
     );
+});
+
+test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on Projetos, 4-section Card Forms, and 6 lifecycle stages", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+
+    // 1. Pre-flight ruling: 9 screens preserved in Task 1; 12 Dataverse tables in generator
+    const genResult = dsMod.generateNativeDataSources();
+    assert.equal(genResult.tables.length, 12, "generateNativeDataSources() must return 12 Dataverse tables");
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 9, "Task 1 must preserve 9 screens in SCREEN_DEFINITIONS");
+
+    // 2. Solution.xml version 3.2.0 + 4 new RootComponents (type=1)
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    assert.match(solutionXml, /<Version>3\.2\.0<\/Version>/, "Solution.xml must declare <Version>3.2.0</Version>");
+    for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
+        assert.match(
+            solutionXml,
+            new RegExp(`<RootComponent type="1" schemaName="${schemaName}" behavior="0" \\/>`),
+            `Solution.xml missing RootComponent type="1" for ${schemaName}`
+        );
+    }
+
+    // 3. Exact column mappings in DataSources/{Usuários FitGap,Parâmetros FitGap,Anexos do Orçamento,Notificações FitGap,Projetos}.json + DefaultPublicViews
+    const dsDir = path.join(nativeSrcDir, "DataSources");
+    const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const expectedTableMappings = {
+        "Usuários FitGap": {
+            atos_usuariofitgapid: "Usuário FitGap",
+            atos_nomecompleto: "Nome completo",
+            atos_email: "E-mail",
+            atos_nivelcargo: "Nível / Cargo",
+            atos_perfisacesso: "Perfis de acesso",
+            atos_senhaacesso: "Senha de acesso",
+            atos_ativo: "Ativo",
+            atos_googlechatid: "Identificador Google Chat"
+        },
+        "Parâmetros FitGap": {
+            atos_parametrofitgapid: "Parâmetro FitGap",
+            atos_chaveconfiguracao: "Chave de configuração",
+            atos_mododisparoemail: "Modo de disparo de e-mail",
+            atos_caixacorreioaremetente: "Caixa de correio remetente",
+            atos_caixacorreiohomologacao: "Caixa de correio de homologação",
+            atos_caixacorreiosdmpadrao: "Caixa de correio SDM padrão",
+            atos_nomesdmpadrao: "Nome SDM padrão",
+            atos_caixacorreioarquitetura: "Caixa adicional Validação Técnica",
+            atos_dominioemailpadrao: "Domínio de e-mail padrão",
+            atos_urlbaseambiente: "URL base do ambiente",
+            atos_webhookgooglechat: "Webhook Google Chat (Fase 2)"
+        },
+        "Anexos do Orçamento": {
+            atos_anexoorcamentoid: "Anexo do Orçamento",
+            atos_nomearquivo: "Nome do arquivo",
+            atos_categoriaanexo: "Categoria do anexo",
+            atos_tamanho: "Tamanho (KB)",
+            atos_enviadopor: "Enviado por",
+            atos_datahoraenvio: "Data e hora do envio",
+            atos_conteudobase64: "Conteúdo Base64",
+            atos_Projeto: "Projeto"
+        },
+        "Notificações FitGap": {
+            atos_notificacaofitgapid: "Notificação FitGap",
+            atos_assunto: "Assunto",
+            atos_evento: "Evento",
+            atos_etapacorrespondente: "Etapa correspondente",
+            atos_perfisalvo: "Perfis alvo",
+            atos_requerdecisao: "Requer decisão",
+            atos_resumodecisao: "Resumo para decisão",
+            atos_caixaremetente: "Caixa remetente configurada",
+            atos_destinatariosemail: "Destinatários efetivos (E-mail)",
+            atos_destinatariosoriginais: "Destinatários originais",
+            atos_destinatariosnomes: "Destinatários (Nomes)",
+            atos_mensagem: "Mensagem",
+            atos_statusemail: "Status E-mail",
+            atos_statuschat: "Status Google Chat",
+            atos_disparadopor: "Disparado por",
+            atos_datahoradisparo: "Data e hora do disparo",
+            atos_respondidopor: "Respondido por",
+            atos_datahoraresposta: "Data e hora da resposta",
+            atos_parecerdecisao: "Parecer da decisão",
+            atos_Projeto: "Projeto"
+        },
+        Projetos: {
+            atos_criadopor: "Criado por",
+            atos_responsavelestimativa: "Responsável pela estimativa",
+            atos_emailresponsavel: "E-mail do responsável",
+            atos_inicioestimativaem: "Início do ciclo atual",
+            atos_fimestimativaem: "Conclusão da estimativa em",
+            atos_tempoestimativamin: "Tempo de estimativa (min)",
+            atos_validadopor: "Validado tecnicamente por",
+            atos_datahoradecisao: "Data e hora da decisão",
+            atos_decididopor: "Decisão registrada por",
+            atos_anexoorcamento_Projeto_atos_projeto: "Anexos do Orçamento",
+            atos_notificacaofitgap_Projeto_atos_projeto: "Notificações FitGap"
+        }
+    };
+
+    for (const [tableName, colMap] of Object.entries(expectedTableMappings)) {
+        const dsPath = path.join(dsDir, `${tableName}.json`);
+        assert.ok(fs.existsSync(dsPath), `Missing DataSources/${tableName}.json`);
+        const dsEntries = JSON.parse(fs.readFileSync(dsPath, "utf8"));
+        const nativeDs = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+        assert.ok(nativeDs && nativeDs.NativeCDSDataSourceInfoNameMapping, `Missing NativeCDSDataSourceInfoNameMapping in ${tableName}.json`);
+        for (const [colKey, colLabel] of Object.entries(colMap)) {
+            assert.equal(
+                nativeDs.NativeCDSDataSourceInfoNameMapping[colKey],
+                colLabel,
+                `Expected ${tableName}.json mapping '${colKey}' === '${colLabel}', got '${nativeDs.NativeCDSDataSourceInfoNameMapping[colKey]}'`
+            );
+        }
+
+        const tdJson = JSON.parse(fs.readFileSync(path.join(tdDir, `${tableName}.json`), "utf8"));
+        const defView = JSON.parse(tdJson.TableDefinition.DefaultPublicView);
+        assert.ok(Array.isArray(defView.value) && defView.value.length === 1, `${tableName} must embed DefaultPublicView`);
+        const fetchAndLayoutCheck = fs.readFileSync(
+            path.join(
+                solutionSrcDir,
+                "Entities",
+                tableName === "Projetos"
+                    ? "atos_Projeto"
+                    : tableName === "Usuários FitGap"
+                        ? "atos_UsuarioFitGap"
+                        : tableName === "Parâmetros FitGap"
+                            ? "atos_ParametroFitGap"
+                            : tableName === "Anexos do Orçamento"
+                                ? "atos_AnexoOrcamento"
+                                : "atos_NotificacaoFitGap",
+                "SavedQueries",
+                `${defView.value[0].savedqueryid ? `{${defView.value[0].savedqueryid}}` : ""}.xml`
+            ),
+            "utf8"
+        );
+        for (const colKey of Object.keys(colMap)) {
+            if (colKey.includes("_Projeto_atos_projeto")) continue;
+            const attrName = colKey === "atos_Projeto" ? "atos_projeto" : colKey;
+            assert.ok(
+                fetchAndLayoutCheck.includes(`<attribute name="${attrName}" />`),
+                `${tableName} default public SavedQuery fetchxml must include <attribute name="${attrName}" />`
+            );
+        }
+    }
+
+    // 4. All 4 new Card Forms must have ColorStrip, CardHeader, CardDetails, CardFooter
+    for (const entityFolder of ["atos_UsuarioFitGap", "atos_ParametroFitGap", "atos_AnexoOrcamento", "atos_NotificacaoFitGap"]) {
+        const cardDir = path.join(solutionSrcDir, "Entities", entityFolder, "FormXml", "card");
+        assert.ok(fs.existsSync(cardDir), `Missing FormXml/card directory for ${entityFolder}`);
+        const cardFiles = fs.readdirSync(cardDir).filter((f) => f.endsWith(".xml"));
+        assert.equal(cardFiles.length, 1, `Expected 1 Card Form XML in ${entityFolder}/FormXml/card`);
+        const cardXml = fs.readFileSync(path.join(cardDir, cardFiles[0]), "utf8");
+        for (const sectionName of ["ColorStrip", "CardHeader", "CardDetails", "CardFooter"]) {
+            assert.match(
+                cardXml,
+                new RegExp(`<section[^>]*\\bname="${sectionName}"`),
+                `${entityFolder} Card Form missing mandatory section '${sectionName}'`
+            );
+        }
+    }
+
+    // 5. 1:N custom relationships with CascadeDelete=Cascade and ReferencingEntityNavigationPropertyName=atos_Projeto + system relationships
+    const projRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships", "atos_Projeto.xml"), "utf8");
+    const masterRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships.xml"), "utf8");
+    for (const relName of ["atos_anexoorcamento_Projeto_atos_projeto", "atos_notificacaofitgap_Projeto_atos_projeto"]) {
+        const relBlockMatch = projRelsXml.match(
+            new RegExp(`<EntityRelationship Name="${relName}">([\\s\\S]*?)<\\/EntityRelationship>`)
+        );
+        assert.ok(relBlockMatch, `Other/Relationships/atos_Projeto.xml missing ${relName}`);
+        assert.match(relBlockMatch[1], /<CascadeDelete>Cascade<\/CascadeDelete>/, `${relName} must set CascadeDelete=Cascade`);
+        assert.match(
+            relBlockMatch[1],
+            /<NavigationPropertyName>atos_Projeto<\/NavigationPropertyName>/,
+            `${relName} must set ReferencingEntityNavigationPropertyName=atos_Projeto`
+        );
+        assert.ok(
+            masterRelsXml.includes(`<EntityRelationship Name="${relName}" />`),
+            `Other/Relationships.xml missing ${relName}`
+        );
+    }
+
+    // 6. LIFECYCLE_STAGES (6 stages), ACCESS_ROLES (5 roles), NATIONAL_HOLIDAYS_SEED (>=9), and fxBridgeUrlExpr()
+    assert.deepEqual(constantsMod.LIFECYCLE_STAGES, [
+        "Em Estimativa",
+        "Em Validação Técnica",
+        "Em Revisão SDM",
+        "Enviada ao Cliente",
+        "Go",
+        "No-Go"
+    ]);
+    assert.deepEqual(constantsMod.STAGE_FILTERS, ["Todas as etapas", ...constantsMod.LIFECYCLE_STAGES]);
+    assert.deepEqual(constantsMod.ACCESS_ROLES, [
+        { Code: "ADMIN", Label: "Administrador" },
+        { Code: "PM", Label: "Project Manager" },
+        { Code: "ANALISTA", Label: "Analista de Estimativa" },
+        { Code: "ARQUITETO", Label: "Validador Técnico (ARC/AD05)" },
+        { Code: "SDM", Label: "Service Delivery Manager" }
+    ]);
+    assert.ok(
+        Array.isArray(constantsMod.NATIONAL_HOLIDAYS_SEED) && constantsMod.NATIONAL_HOLIDAYS_SEED.length >= 9,
+        "NATIONAL_HOLIDAYS_SEED must contain at least 9 Brazilian national holidays"
+    );
+    for (const hol of constantsMod.NATIONAL_HOLIDAYS_SEED) {
+        assert.match(String(hol.DateIso || ""), /^\d{4}-\d{2}-\d{2}$/, `Invalid DateIso on holiday ${JSON.stringify(hol)}`);
+        assert.ok(typeof hol.Name === "string" && hol.Name.trim().length > 2, `Invalid Name on holiday ${JSON.stringify(hol)}`);
+    }
+    assert.equal(typeof constantsMod.fxBridgeUrlExpr, "function");
+    assert.equal(
+        constantsMod.fxBridgeUrlExpr(),
+        `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "${constantsMod.DOCX_EXPORT_BRIDGE_URL}")`
+    );
+
+    // 7. pac solution pack succeeds on a temporary zip (0 errors)
+    const tmpZipPath = path.join(os.tmpdir(), `DynamicsFitGapStudio_task1_test_${Date.now()}.zip`);
+    try {
+        const packOut = execFileSync(
+            "pac",
+            ["solution", "pack", "--zipfile", tmpZipPath, "--folder", solutionSrcDir, "--packagetype", "Unmanaged"],
+            { encoding: "utf8" }
+        );
+        assert.ok(fs.existsSync(tmpZipPath) && fs.statSync(tmpZipPath).size > 10000, `Expected non-empty packed solution zip, output: ${packOut}`);
+    } finally {
+        if (fs.existsSync(tmpZipPath)) {
+            fs.unlinkSync(tmpZipPath);
+        }
+    }
 });

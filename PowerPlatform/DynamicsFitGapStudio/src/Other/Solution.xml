@@ -7,7 +7,7 @@
       <LocalizedName description="DynamicsFitGapStudio" languagecode="1046" />
     </LocalizedNames>
     <Descriptions />
-    <Version>3.1.2</Version>
+    <Version>3.2.0</Version>
     <Managed>0</Managed>
     <Publisher>
       <UniqueName>SemantixAI</UniqueName>
@@ -83,14 +83,18 @@
       </Addresses>
     </Publisher>
     <RootComponents>
+      <RootComponent type="1" schemaName="atos_anexoorcamento" behavior="0" />
       <RootComponent type="1" schemaName="atos_estimativadeatividade" behavior="0" />
       <RootComponent type="1" schemaName="atos_feriado" behavior="0" />
       <RootComponent type="1" schemaName="atos_fitgapitem" behavior="0" />
       <RootComponent type="1" schemaName="atos_itemdecronograma" behavior="0" />
+      <RootComponent type="1" schemaName="atos_notificacaofitgap" behavior="0" />
+      <RootComponent type="1" schemaName="atos_parametrofitgap" behavior="0" />
       <RootComponent type="1" schemaName="atos_perfilprofissional" behavior="0" />
       <RootComponent type="1" schemaName="atos_projeto" behavior="0" />
       <RootComponent type="1" schemaName="atos_requisito" behavior="0" />
       <RootComponent type="1" schemaName="atos_taxadecomplexidade" behavior="0" />
+      <RootComponent type="1" schemaName="atos_usuariofitgap" behavior="0" />
       <RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" />
       <RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" />
       <RootComponent type="61" schemaName="atos_ActivityGenerator.html" behavior="0" />

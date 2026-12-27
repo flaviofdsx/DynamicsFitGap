@@ -56,6 +56,38 @@
       "Values": {
         "Informações": "5b0b1494-1aea-4403-9ee5-411f254ff898"
       }
+    },
+    {
+      "Kind": "default.cds_atos_usuariofitgap_forms",
+      "Namespace": "Usuários FitGap (Forms)",
+      "Values": {
+        "Criação Rápida": "8101b100-c101-4801-9101-000000000002",
+        "Informações": "8101a100-c101-4801-9101-000000000001"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_parametrofitgap_forms",
+      "Namespace": "Parâmetros FitGap (Forms)",
+      "Values": {
+        "Criação Rápida": "8202b100-c202-4802-9202-000000000002",
+        "Informações": "8202a100-c202-4802-9202-000000000001"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_anexoorcamento_forms",
+      "Namespace": "Anexos do Orçamento (Forms)",
+      "Values": {
+        "Criação Rápida": "8303b100-c303-4803-9303-000000000002",
+        "Informações": "8303a100-c303-4803-9303-000000000001"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_notificacaofitgap_forms",
+      "Namespace": "Notificações FitGap (Forms)",
+      "Values": {
+        "Criação Rápida": "8404b100-c404-4804-9404-000000000002",
+        "Informações": "8404a100-c404-4804-9404-000000000001"
+      }
     }
   ]
 }

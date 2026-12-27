@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8303d100-c303-4803-9303-000000000011}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_nomearquivo" select="1" icon="1" preview="1">
+        <row name="result" id="atos_anexoorcamentoid">
+          <cell name="atos_nomearquivo" width="260" />
+          <cell name="atos_categoriaanexo" width="150" />
+          <cell name="atos_conteudobase64" width="150" />
+          <cell name="atos_datahoraenvio" width="150" />
+          <cell name="atos_enviadopor" width="150" />
+          <cell name="atos_projeto" width="150" />
+          <cell name="atos_tamanho" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_anexoorcamento">
+          <attribute name="atos_anexoorcamentoid" />
+          <attribute name="createdon" />
+          <attribute name="atos_nomearquivo" />
+          <attribute name="atos_categoriaanexo" />
+          <attribute name="atos_conteudobase64" />
+          <attribute name="atos_datahoraenvio" />
+          <attribute name="atos_enviadopor" />
+          <attribute name="atos_projeto" />
+          <attribute name="atos_tamanho" />
+          <order attribute="atos_nomearquivo" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Anexos do Orçamento" languagecode="1033" />
+      <LocalizedName description="Anexos do Orçamento Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

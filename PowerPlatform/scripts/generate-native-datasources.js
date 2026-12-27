@@ -4,7 +4,7 @@
 /**
  * Gatekeeper de Metadados Dataverse para o Canvas App 100% Nativo (atos_fitgapnativo_b8f42).
  *
- * Lê os 8 diretórios Entities/* (Entity.xml, SavedQueries/*.xml, FormXml/**\/*.xml)
+ * Lê os 12 diretórios Entities/* (Entity.xml, SavedQueries/*.xml, FormXml/**\/*.xml)
  * e relacionamentos 1:N/N:1 em Other/Relationships/*.xml de DynamicsFitGapStudio/src,
  * gerando de forma 100% determinística:
  *   - PowerPlatform/CanvasAppNativeSrc/DataSources/<PreferredName>.json
@@ -93,6 +93,38 @@ const TABLE_SPECS = [
         entitySetName: "atos_itemdecronogramas",
         metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f",
         objectTypeCode: 11563
+    },
+    {
+        folderName: "atos_UsuarioFitGap",
+        displayName: "Usuários FitGap",
+        logicalName: "atos_usuariofitgap",
+        entitySetName: "atos_usuariofitgaps",
+        metadataId: "96288570-7824-5399-b371-e79af265ca7e",
+        objectTypeCode: 12081
+    },
+    {
+        folderName: "atos_ParametroFitGap",
+        displayName: "Parâmetros FitGap",
+        logicalName: "atos_parametrofitgap",
+        entitySetName: "atos_parametrofitgaps",
+        metadataId: "0933b365-8503-51bf-9530-e02f5d941361",
+        objectTypeCode: 12082
+    },
+    {
+        folderName: "atos_AnexoOrcamento",
+        displayName: "Anexos do Orçamento",
+        logicalName: "atos_anexoorcamento",
+        entitySetName: "atos_anexoorcamentos",
+        metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c",
+        objectTypeCode: 12083
+    },
+    {
+        folderName: "atos_NotificacaoFitGap",
+        displayName: "Notificações FitGap",
+        logicalName: "atos_notificacaofitgap",
+        entitySetName: "atos_notificacaofitgaps",
+        metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d",
+        objectTypeCode: 12084
     }
 ];
 

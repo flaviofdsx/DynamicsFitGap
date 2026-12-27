@@ -1,0 +1,95 @@
+[
+  {
+    "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
+    "EntitySetName": "atos_anexoorcamentos",
+    "IsHidden": false,
+    "IsSampleData": false,
+    "IsWritable": true,
+    "LogicalName": "atos_anexoorcamento",
+    "MaxGetRowsCount": 2000,
+    "Name": "Anexos do Orçamento",
+    "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
+      "atos_Projeto": "Projeto",
+      "atos_anexoorcamentoid": "Anexo do Orçamento",
+      "atos_categoriaanexo": "Categoria do anexo",
+      "atos_conteudobase64": "Conteúdo Base64",
+      "atos_datahoraenvio": "Data e hora do envio",
+      "atos_enviadopor": "Enviado por",
+      "atos_nomearquivo": "Nome do arquivo",
+      "atos_tamanho": "Tamanho (KB)",
+      "createdby": "Criada Por",
+      "createdon": "Data de Criação",
+      "createdonbehalfby": "Criado por (Delegado)",
+      "importsequencenumber": "Número de Sequência de Importação",
+      "modifiedby": "Modificado Por",
+      "modifiedon": "Data de Modificação",
+      "modifiedonbehalfby": "Modificado por (Delegado)",
+      "overriddencreatedon": "Registro Criado em",
+      "owningbusinessunit": "Unidade de Negócios Proprietária",
+      "owningteam": "Equipe Proprietária",
+      "owninguser": "Usuário Proprietário",
+      "statecode": "Status",
+      "statuscode": "Razão do Status",
+      "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
+    },
+    "PreferredName": "Anexos do Orçamento",
+    "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Anexos do Orçamento (Views)",
+    "Name": "_atos_anexoorcamento_views",
+    "RelatedEntityName": "Anexos do Orçamento",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "8303d100-c303-4803-9303-000000000011": "Anexos do Orçamento Ativos(as)",
+      "8303d100-c303-4803-9303-000000000012": "Exibição de Consulta de Anexo do Orçamento",
+      "8303d100-c303-4803-9303-000000000013": "Localização Rápida de Anexos do Orçamento Ativos(as)",
+      "8303d100-c303-4803-9303-000000000014": "Exibição de Localização Avançada de Anexo do Orçamento",
+      "8303d100-c303-4803-9303-000000000015": "Exibição Associada de Anexo do Orçamento"
+    }
+  },
+  {
+    "DisplayName": "Status (Anexos do Orçamento)",
+    "Name": "atos_anexoorcamento_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Anexos do Orçamento"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Anexos do Orçamento",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Anexos do Orçamento)",
+    "Name": "atos_anexoorcamento_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Anexos do Orçamento"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Anexos do Orçamento",
+    "Type": "OptionSetInfo"
+  }
+]

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{8202a100-c202-4802-9202-000000000001}</formid>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{8202a100-c202-4802-9202-000000000002}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{8202a100-c202-4802-9202-000000000003}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000010}">
+                        <labels>
+                          <label description="Caixa adicional Validação Técnica" languagecode="1046" />
+                        </labels>
+                        <control id="atos_caixacorreioarquitetura" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_caixacorreioarquitetura" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000011}">
+                        <labels>
+                          <label description="Caixa de correio de homologação" languagecode="1046" />
+                        </labels>
+                        <control id="atos_caixacorreiohomologacao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_caixacorreiohomologacao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000012}">
+                        <labels>
+                          <label description="Caixa de correio remetente" languagecode="1046" />
+                        </labels>
+                        <control id="atos_caixacorreioaremetente" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_caixacorreioaremetente" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000013}">
+                        <labels>
+                          <label description="Caixa de correio SDM padrão" languagecode="1046" />
+                        </labels>
+                        <control id="atos_caixacorreiosdmpadrao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_caixacorreiosdmpadrao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000014}">
+                        <labels>
+                          <label description="Chave de configuração" languagecode="1046" />
+                        </labels>
+                        <control id="atos_chaveconfiguracao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_chaveconfiguracao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000015}">
+                        <labels>
+                          <label description="Domínio de e-mail padrão" languagecode="1046" />
+                        </labels>
+                        <control id="atos_dominioemailpadrao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_dominioemailpadrao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000016}">
+                        <labels>
+                          <label description="Modo de disparo de e-mail" languagecode="1046" />
+                        </labels>
+                        <control id="atos_mododisparoemail" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_mododisparoemail" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000017}">
+                        <labels>
+                          <label description="Nome SDM padrão" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nomesdmpadrao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_nomesdmpadrao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000018}">
+                        <labels>
+                          <label description="URL base do ambiente" languagecode="1046" />
+                        </labels>
+                        <control id="atos_urlbaseambiente" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_urlbaseambiente" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000019}">
+                        <labels>
+                          <label description="Webhook Google Chat (Fase 2)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_webhookgooglechat" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_webhookgooglechat" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8202a100-c202-4802-9202-000000000020}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Formulário principal de Parâmetro FitGap." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8202d100-c202-4802-9202-000000000015}</savedqueryid>
+    <layoutxml>
+      <grid name="atos_parametrofitgaps" jump="atos_chaveconfiguracao" select="1" icon="1" preview="1">
+        <row name="atos_parametrofitgap" id="atos_parametrofitgapid">
+          <cell name="atos_chaveconfiguracao" width="280" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>2</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_parametrofitgap">
+          <attribute name="atos_parametrofitgapid" />
+          <attribute name="atos_chaveconfiguracao" />
+          <order attribute="atos_chaveconfiguracao" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Parâmetro FitGap Associated View" languagecode="1033" />
+      <LocalizedName description="Exibição Associada de Parâmetro FitGap" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

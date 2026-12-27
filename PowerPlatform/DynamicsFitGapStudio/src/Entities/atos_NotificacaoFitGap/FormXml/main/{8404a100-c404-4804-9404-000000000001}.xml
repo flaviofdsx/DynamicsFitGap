@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{8404a100-c404-4804-9404-000000000001}</formid>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{8404a100-c404-4804-9404-000000000002}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{8404a100-c404-4804-9404-000000000003}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000010}">
+                        <labels>
+                          <label description="Assunto" languagecode="1046" />
+                        </labels>
+                        <control id="atos_assunto" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_assunto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000011}">
+                        <labels>
+                          <label description="Caixa remetente configurada" languagecode="1046" />
+                        </labels>
+                        <control id="atos_caixaremetente" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_caixaremetente" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000012}">
+                        <labels>
+                          <label description="Data e hora do disparo" languagecode="1046" />
+                        </labels>
+                        <control id="atos_datahoradisparo" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_datahoradisparo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000013}">
+                        <labels>
+                          <label description="Data e hora da resposta" languagecode="1046" />
+                        </labels>
+                        <control id="atos_datahoraresposta" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_datahoraresposta" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000014}">
+                        <labels>
+                          <label description="Destinatários efetivos (E-mail)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_destinatariosemail" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_destinatariosemail" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000015}">
+                        <labels>
+                          <label description="Destinatários (Nomes)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_destinatariosnomes" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_destinatariosnomes" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000016}">
+                        <labels>
+                          <label description="Destinatários originais" languagecode="1046" />
+                        </labels>
+                        <control id="atos_destinatariosoriginais" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_destinatariosoriginais" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000017}">
+                        <labels>
+                          <label description="Disparado por" languagecode="1046" />
+                        </labels>
+                        <control id="atos_disparadopor" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_disparadopor" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000018}">
+                        <labels>
+                          <label description="Etapa correspondente" languagecode="1046" />
+                        </labels>
+                        <control id="atos_etapacorrespondente" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_etapacorrespondente" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000019}">
+                        <labels>
+                          <label description="Evento" languagecode="1046" />
+                        </labels>
+                        <control id="atos_evento" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_evento" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000020}">
+                        <labels>
+                          <label description="Mensagem" languagecode="1046" />
+                        </labels>
+                        <control id="atos_mensagem" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="atos_mensagem" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000021}">
+                        <labels>
+                          <label description="Parecer da decisão" languagecode="1046" />
+                        </labels>
+                        <control id="atos_parecerdecisao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_parecerdecisao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000022}">
+                        <labels>
+                          <label description="Perfis alvo" languagecode="1046" />
+                        </labels>
+                        <control id="atos_perfisalvo" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_perfisalvo" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000023}">
+                        <labels>
+                          <label description="Projeto" languagecode="1046" />
+                        </labels>
+                        <control id="atos_projeto" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="atos_projeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000024}">
+                        <labels>
+                          <label description="Requer decisão" languagecode="1046" />
+                        </labels>
+                        <control id="atos_requerdecisao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_requerdecisao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000025}">
+                        <labels>
+                          <label description="Respondido por" languagecode="1046" />
+                        </labels>
+                        <control id="atos_respondidopor" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_respondidopor" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000026}">
+                        <labels>
+                          <label description="Resumo para decisão" languagecode="1046" />
+                        </labels>
+                        <control id="atos_resumodecisao" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_resumodecisao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000027}">
+                        <labels>
+                          <label description="Status Google Chat" languagecode="1046" />
+                        </labels>
+                        <control id="atos_statuschat" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_statuschat" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000028}">
+                        <labels>
+                          <label description="Status E-mail" languagecode="1046" />
+                        </labels>
+                        <control id="atos_statusemail" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_statusemail" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8404a100-c404-4804-9404-000000000029}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Formulário principal de Notificação FitGap." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

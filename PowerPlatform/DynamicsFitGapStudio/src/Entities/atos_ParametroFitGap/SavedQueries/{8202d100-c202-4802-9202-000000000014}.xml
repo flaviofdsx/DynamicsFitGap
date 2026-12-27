@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8202d100-c202-4802-9202-000000000014}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_chaveconfiguracao" select="1" icon="1" preview="1">
+        <row name="result" id="atos_parametrofitgapid">
+          <cell name="atos_chaveconfiguracao" width="260" />
+          <cell name="atos_caixacorreioarquitetura" width="150" />
+          <cell name="atos_caixacorreiohomologacao" width="150" />
+          <cell name="atos_caixacorreioaremetente" width="150" />
+          <cell name="atos_caixacorreiosdmpadrao" width="150" />
+          <cell name="atos_dominioemailpadrao" width="150" />
+          <cell name="atos_mododisparoemail" width="150" />
+          <cell name="atos_nomesdmpadrao" width="150" />
+          <cell name="atos_urlbaseambiente" width="150" />
+          <cell name="atos_webhookgooglechat" width="150" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>1</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_parametrofitgap">
+          <attribute name="atos_parametrofitgapid" />
+          <attribute name="atos_chaveconfiguracao" />
+          <attribute name="atos_caixacorreioarquitetura" />
+          <attribute name="atos_caixacorreiohomologacao" />
+          <attribute name="atos_caixacorreioaremetente" />
+          <attribute name="atos_caixacorreiosdmpadrao" />
+          <attribute name="atos_dominioemailpadrao" />
+          <attribute name="atos_mododisparoemail" />
+          <attribute name="atos_nomesdmpadrao" />
+          <attribute name="atos_urlbaseambiente" />
+          <attribute name="atos_webhookgooglechat" />
+          <order attribute="atos_chaveconfiguracao" descending="false" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>3.2.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Parâmetro FitGap Advanced Find View" languagecode="1033" />
+      <LocalizedName description="Exibição de Localização Avançada de Parâmetro FitGap" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

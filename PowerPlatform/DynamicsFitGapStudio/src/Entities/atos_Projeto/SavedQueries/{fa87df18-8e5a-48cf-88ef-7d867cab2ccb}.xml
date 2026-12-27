@@ -23,6 +23,15 @@
           <cell name="atos_destinatariocliente" width="160" />
           <cell name="atos_governancacomercial" width="160" />
           <cell name="atos_detalhesproposta" width="200" />
+          <cell name="atos_criadopor" width="160" />
+          <cell name="atos_responsavelestimativa" width="160" />
+          <cell name="atos_emailresponsavel" width="160" />
+          <cell name="atos_inicioestimativaem" width="140" />
+          <cell name="atos_fimestimativaem" width="140" />
+          <cell name="atos_tempoestimativamin" width="130" />
+          <cell name="atos_validadopor" width="160" />
+          <cell name="atos_datahoradecisao" width="140" />
+          <cell name="atos_decididopor" width="160" />
         </row>
       </grid>
     </layoutxml>
@@ -49,6 +58,15 @@
           <attribute name="atos_destinatariocliente" />
           <attribute name="atos_governancacomercial" />
           <attribute name="atos_detalhesproposta" />
+          <attribute name="atos_criadopor" />
+          <attribute name="atos_responsavelestimativa" />
+          <attribute name="atos_emailresponsavel" />
+          <attribute name="atos_inicioestimativaem" />
+          <attribute name="atos_fimestimativaem" />
+          <attribute name="atos_tempoestimativamin" />
+          <attribute name="atos_validadopor" />
+          <attribute name="atos_datahoradecisao" />
+          <attribute name="atos_decididopor" />
         </entity>
       </fetch>
     </fetchxml>

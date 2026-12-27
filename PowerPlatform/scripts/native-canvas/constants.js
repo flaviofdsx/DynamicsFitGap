@@ -128,6 +128,7 @@ const CATEGORIES = [
 
 const LIFECYCLE_STAGES = [
     "Em Estimativa",
+    "Em Validação Técnica",
     "Em Revisão SDM",
     "Enviada ao Cliente",
     "Go",
@@ -137,6 +138,35 @@ const LIFECYCLE_STAGES = [
 const STAGE_FILTERS = [
     "Todas as etapas",
     ...LIFECYCLE_STAGES
+];
+
+const ACCESS_ROLES = [
+    { Code: "ADMIN", Label: "Administrador" },
+    { Code: "PM", Label: "Project Manager" },
+    { Code: "ANALISTA", Label: "Analista de Estimativa" },
+    { Code: "ARQUITETO", Label: "Validador Técnico (ARC/AD05)" },
+    { Code: "SDM", Label: "Service Delivery Manager" }
+];
+
+const NATIONAL_HOLIDAYS_SEED = [
+    { DateIso: "2026-01-01", Name: "Confraternização Universal" },
+    { DateIso: "2026-04-21", Name: "Tiradentes" },
+    { DateIso: "2026-05-01", Name: "Dia do Trabalho" },
+    { DateIso: "2026-09-07", Name: "Independência do Brasil" },
+    { DateIso: "2026-10-12", Name: "Nossa Senhora Aparecida" },
+    { DateIso: "2026-11-02", Name: "Finados" },
+    { DateIso: "2026-11-15", Name: "Proclamação da República" },
+    { DateIso: "2026-11-20", Name: "Dia da Consciência Negra" },
+    { DateIso: "2026-12-25", Name: "Natal" },
+    { DateIso: "2027-01-01", Name: "Confraternização Universal" },
+    { DateIso: "2027-04-21", Name: "Tiradentes" },
+    { DateIso: "2027-05-01", Name: "Dia do Trabalho" },
+    { DateIso: "2027-09-07", Name: "Independência do Brasil" },
+    { DateIso: "2027-10-12", Name: "Nossa Senhora Aparecida" },
+    { DateIso: "2027-11-02", Name: "Finados" },
+    { DateIso: "2027-11-15", Name: "Proclamação da República" },
+    { DateIso: "2027-11-20", Name: "Dia da Consciência Negra" },
+    { DateIso: "2027-12-25", Name: "Natal" }
 ];
 
 const DEFAULT_ACTIVITIES = [
@@ -262,6 +292,10 @@ const BLANK_GUID_FX = 'If(false, GUID("00000000-0000-0000-0000-000000000000"), B
 const BLANK_NUMBER_FX = "If(false, 0, Blank())";
 const BLANK_DATE_FX = "If(false, Today(), Blank())";
 
+function fxBridgeUrlExpr() {
+    return `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "${DOCX_EXPORT_BRIDGE_URL}")`;
+}
+
 /**
  * Formata uma propriedade Power Fx em YAML (.fx.yaml v0.30).
  * Sempre que a fórmula tiver múltiplas linhas ou contiver '#', emite bloco escalar '|-'
@@ -294,6 +328,8 @@ module.exports = {
     CATEGORIES,
     LIFECYCLE_STAGES,
     STAGE_FILTERS,
+    ACCESS_ROLES,
+    NATIONAL_HOLIDAYS_SEED,
     DEFAULT_ACTIVITIES,
     DEFAULT_COMPLEXITY_RATES,
     ACCELERATOR_TEMPLATES,
@@ -303,6 +339,7 @@ module.exports = {
     BLANK_GUID_FX,
     BLANK_NUMBER_FX,
     BLANK_DATE_FX,
+    fxBridgeUrlExpr,
     yamlProp,
     indentLines
 };

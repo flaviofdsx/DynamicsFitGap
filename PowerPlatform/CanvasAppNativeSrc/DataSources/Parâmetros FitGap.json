@@ -1,0 +1,98 @@
+[
+  {
+    "CdsFCBContext": "{\"FileType\":true,\"ImageExternalStorage\":true}",
+    "EntitySetName": "atos_parametrofitgaps",
+    "IsHidden": false,
+    "IsSampleData": false,
+    "IsWritable": true,
+    "LogicalName": "atos_parametrofitgap",
+    "MaxGetRowsCount": 2000,
+    "Name": "Parâmetros FitGap",
+    "NativeCDSDataSourceInfoNameMapping": {
+      "_ownerid_value": "Proprietário",
+      "atos_caixacorreioaremetente": "Caixa de correio remetente",
+      "atos_caixacorreioarquitetura": "Caixa adicional Validação Técnica",
+      "atos_caixacorreiohomologacao": "Caixa de correio de homologação",
+      "atos_caixacorreiosdmpadrao": "Caixa de correio SDM padrão",
+      "atos_chaveconfiguracao": "Chave de configuração",
+      "atos_dominioemailpadrao": "Domínio de e-mail padrão",
+      "atos_mododisparoemail": "Modo de disparo de e-mail",
+      "atos_nomesdmpadrao": "Nome SDM padrão",
+      "atos_parametrofitgapid": "Parâmetro FitGap",
+      "atos_urlbaseambiente": "URL base do ambiente",
+      "atos_webhookgooglechat": "Webhook Google Chat (Fase 2)",
+      "createdby": "Criada Por",
+      "createdon": "Data de Criação",
+      "createdonbehalfby": "Criado por (Delegado)",
+      "importsequencenumber": "Número de Sequência de Importação",
+      "modifiedby": "Modificado Por",
+      "modifiedon": "Data de Modificação",
+      "modifiedonbehalfby": "Modificado por (Delegado)",
+      "overriddencreatedon": "Registro Criado em",
+      "owningbusinessunit": "Unidade de Negócios Proprietária",
+      "owningteam": "Equipe Proprietária",
+      "owninguser": "Usuário Proprietário",
+      "statecode": "Status",
+      "statuscode": "Razão do Status",
+      "timezoneruleversionnumber": "Número de Versão da Regra de Fuso Horário",
+      "utcconversiontimezonecode": "Código de Fuso Horário de Conversão de UTC",
+      "versionnumber": "Número da Versão"
+    },
+    "PreferredName": "Parâmetros FitGap",
+    "Type": "NativeCDSDataSourceInfo"
+  },
+  {
+    "DisplayName": "Parâmetros FitGap (Views)",
+    "Name": "_atos_parametrofitgap_views",
+    "RelatedEntityName": "Parâmetros FitGap",
+    "TrimmedViewName": true,
+    "Type": "ViewInfo",
+    "ViewInfoNameMapping": {
+      "8202d100-c202-4802-9202-000000000011": "Parâmetros FitGap Ativos(as)",
+      "8202d100-c202-4802-9202-000000000012": "Exibição de Consulta de Parâmetro FitGap",
+      "8202d100-c202-4802-9202-000000000013": "Localização Rápida de Parâmetros FitGap Ativos(as)",
+      "8202d100-c202-4802-9202-000000000014": "Exibição de Localização Avançada de Parâmetro FitGap",
+      "8202d100-c202-4802-9202-000000000015": "Exibição Associada de Parâmetro FitGap"
+    }
+  },
+  {
+    "DisplayName": "Status (Parâmetros FitGap)",
+    "Name": "atos_parametrofitgap_statecode",
+    "OptionSetInfoNameMapping": {
+      "0": "Ativo(a)",
+      "1": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statecode",
+        "OptionSetReferenceEntityName": "Parâmetros FitGap"
+      }
+    },
+    "OptionSetTypeKey": "StateType",
+    "RelatedColumnInvariantName": "statecode",
+    "RelatedEntityName": "Parâmetros FitGap",
+    "Type": "OptionSetInfo"
+  },
+  {
+    "DisplayName": "Razão do Status (Parâmetros FitGap)",
+    "Name": "atos_parametrofitgap_statuscode",
+    "OptionSetInfoNameMapping": {
+      "1": "Ativo(a)",
+      "2": "Inativo(a)"
+    },
+    "OptionSetIsBooleanValued": false,
+    "OptionSetIsGlobal": false,
+    "OptionSetReference": {
+      "OptionSetReferenceItem0": {
+        "OptionSetReferenceColumnName": "statuscode",
+        "OptionSetReferenceEntityName": "Parâmetros FitGap"
+      }
+    },
+    "OptionSetTypeKey": "StatusType",
+    "RelatedColumnInvariantName": "statuscode",
+    "RelatedEntityName": "Parâmetros FitGap",
+    "Type": "OptionSetInfo"
+  }
+]

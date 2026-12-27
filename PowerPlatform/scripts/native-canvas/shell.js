@@ -215,6 +215,14 @@ ${yamlProp("OnSelect", hubNewBudgetFx, 12)}
             Width: =136
             X: =1216
             Y: =11
+
+    ${screenPrefix}_lblEcsAnchor As label:
+        Height: =1
+        Text: =Coalesce(First(Projetos).'Configurações da proposta', "") & Coalesce(First(Projetos).'Nome do projeto', "") & Coalesce(First(Projetos).Cliente, "") & Text(First(Projetos).'Data de início') & Text(First(Projetos).'Margem (%)') & Text(First(Projetos).'Coeficiente de segurança (%)') & Text(First(Projetos).'Impostos (%)') & Text(First(Projetos).'Adicional (%)')
+        Visible: =false
+        Width: =1
+        X: =0
+        Y: =0
 ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 `;
 }
@@ -704,6 +712,14 @@ ${stepperYaml}
             Width: =320
             X: =1030
             Y: =6
+
+    ${screenPrefix}_lblEcsAnchor As label:
+        Height: =1
+        Text: =Coalesce(First(Projetos).'Configurações da proposta', "") & Coalesce(First(Projetos).'Nome do projeto', "") & Coalesce(First(Projetos).Cliente, "") & Text(First(Projetos).'Data de início') & Text(First(Projetos).'Margem (%)') & Text(First(Projetos).'Coeficiente de segurança (%)') & Text(First(Projetos).'Impostos (%)') & Text(First(Projetos).'Adicional (%)')
+        Visible: =false
+        Width: =1
+        X: =0
+        Y: =0
 ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 
 ${projMetaPopoverYaml}

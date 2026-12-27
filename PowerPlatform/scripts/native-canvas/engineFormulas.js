@@ -498,10 +498,25 @@ function fxBuildPortfolioLive() {
     return `ClearCollect(
     colPortfolioLive,
     ForAll(
-        Filter(Projetos, !IsBlank(Projeto)) As _p,
+        ShowColumns(
+            Filter(Projetos, !IsBlank(Projeto)),
+            Projeto,
+            'Nome do projeto',
+            Cliente,
+            'Data de início',
+            'Margem (%)',
+            'Coeficiente de segurança (%)',
+            'Impostos (%)',
+            'Adicional (%)',
+            'Configurações da proposta'
+        ) As _p,
         With(
             {
-                _rawCfg: Coalesce(_p.'Configurações da proposta', "{}"),
+                _rawCfg: Coalesce(
+                    If(!IsBlank(Trim(_p.'Configurações da proposta')), _p.'Configurações da proposta', Blank()),
+                    LookUp(Projetos, Projeto = _p.Projeto).'Configurações da proposta',
+                    "{}"
+                ),
                 mVal: If(!IsBlank(_p.'Margem (%)'), Value(_p.'Margem (%)'), 35),
                 sVal: If(!IsBlank(_p.'Coeficiente de segurança (%)'), Value(_p.'Coeficiente de segurança (%)'), 40),
                 tVal: If(!IsBlank(_p.'Impostos (%)'), Value(_p.'Impostos (%)'), 11.05),
@@ -1336,7 +1351,18 @@ With(
         _projRows: If(
             !IsBlank(varCurrentProjectId),
             ForAll(
-                Filter(Projetos, Projeto = varCurrentProjectId) As _prLoad,
+                ShowColumns(
+                    Filter(Projetos, Projeto = varCurrentProjectId),
+                    Projeto,
+                    'Nome do projeto',
+                    Cliente,
+                    'Data de início',
+                    'Margem (%)',
+                    'Coeficiente de segurança (%)',
+                    'Impostos (%)',
+                    'Adicional (%)',
+                    'Configurações da proposta'
+                ) As _prLoad,
                 {
                     ProjId: _prLoad.Projeto,
                     ProjName: Coalesce(_prLoad.'Nome do projeto', "Novo Orçamento"),
@@ -1347,7 +1373,11 @@ With(
                         Date(Year(_prLoad.'Data de início'), Month(_prLoad.'Data de início'), Day(_prLoad.'Data de início')),
                         Today()
                     ),
-                    RawProjJson: Coalesce(_prLoad.'Configurações da proposta', "{}"),
+                    RawProjJson: Coalesce(
+                        If(!IsBlank(Trim(_prLoad.'Configurações da proposta')), _prLoad.'Configurações da proposta', Blank()),
+                        LookUp(Projetos, Projeto = varCurrentProjectId).'Configurações da proposta',
+                        "{}"
+                    ),
                     MRaw: If(!IsBlank(_prLoad.'Margem (%)'), Value(_prLoad.'Margem (%)'), 35),
                     SRaw: If(!IsBlank(_prLoad.'Coeficiente de segurança (%)'), Value(_prLoad.'Coeficiente de segurança (%)'), 40),
                     TRaw: If(!IsBlank(_prLoad.'Impostos (%)'), Value(_prLoad.'Impostos (%)'), 11.05),
@@ -2330,6 +2360,7 @@ function fxSaveCurrentProjectToDataverse() {
             'Configurações da proposta': _serializedCfg
         })
     );
+    Refresh(Projetos);
     ForAll(
         colProjReqs As _rqSyncAll,
         ${indentLines(fxSyncRequirementEstimatesUpsertOnly("_rqSyncAll.ReqId"), 8)}

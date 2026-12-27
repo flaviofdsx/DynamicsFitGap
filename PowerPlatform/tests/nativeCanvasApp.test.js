@@ -2590,7 +2590,8 @@ test("v2.4.0 Project-UI Approach A Overhaul & Zero Database Jargon", () => {
     assert.ok(fnStart >= 0 && fnEnd > fnStart, "fxBuildPortfolioLive() must exist in engineFormulas.js");
     const fxBuildPortBody = engineFormulasSrc.slice(fnStart, fnEnd).replace(/\r\n/g, "\n");
 
-    const phase1Pos = fxBuildPortBody.indexOf("ClearCollect(\n    colPortfolioLive,\n    ForAll(\n        Filter(Projetos, !IsBlank(Projeto))");
+    const phase1Match = fxBuildPortBody.match(/ClearCollect\(\n\s+colPortfolioLive,\n\s+ForAll\(\n\s+(?:ShowColumns\(\n\s+)?Filter\(Projetos, !IsBlank\(Projeto\)\)/);
+    const phase1Pos = phase1Match ? phase1Match.index : -1;
     const phase2IfErrorPos = fxBuildPortBody.indexOf("IfError(\n        CountRows(\n            ClearCollect(\n                colPortfolioEnriched,");
     const allReqsPos = fxBuildPortBody.indexOf("_allReqs: ForAll(");
     assert.ok(phase1Pos >= 0, "Phase 1 must populate colPortfolioLive directly via Filter(Projetos, !IsBlank(Projeto))");
@@ -2794,4 +2795,73 @@ test("v3.1.0 10 Native Canvas Improvements: Clone, Privacy Mode, SLA Alerts, Com
     } finally {
         if (fs.existsSync(tmpXlsx)) fs.unlinkSync(tmpXlsx);
     }
+});
+
+test("Stage & governance persistence across screen refresh and Atualizar enforces Explicit Column Selection retention for 'Configurações da proposta'", () => {
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const portfolioFx = engineFx.fxBuildPortfolioLive();
+    const loadFx = engineFx.fxLoadProjectAndRecalc("varCurrentProjectId");
+    const saveFx = engineFx.fxSaveCurrentProjectToDataverse();
+
+    // 1. Both portfolio list build and single-project reload must wrap Filter(Projetos, ...) in ShowColumns(..., 'Configurações da proposta')
+    assert.match(
+        portfolioFx,
+        /ShowColumns\(\s*Filter\(\s*Projetos[\s\S]*?'Configurações da proposta'\s*\)\s*As\s+_p/,
+        "fxBuildPortfolioLive must wrap Filter(Projetos, ...) in ShowColumns including 'Configurações da proposta' so ECS never drops lifecycle stage"
+    );
+    assert.match(
+        loadFx,
+        /ShowColumns\(\s*Filter\(\s*Projetos[\s\S]*?'Configurações da proposta'\s*\)\s*As\s+_prLoad/,
+        "fxLoadProjectAndRecalc must wrap Filter(Projetos, ...) in ShowColumns including 'Configurações da proposta' so ECS never resets varStage on Atualizar"
+    );
+
+    // 2. Direct single-record LookUp fallback on 'Configurações da proposta' if Memo column is omitted from tabular batch
+    assert.match(
+        portfolioFx,
+        /LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*_p\.Projeto\s*\)\.'Configurações da proposta'/,
+        "fxBuildPortfolioLive must include LookUp(Projetos, Projeto = _p.Projeto).'Configurações da proposta' fallback"
+    );
+    assert.match(
+        loadFx,
+        /LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)\.'Configurações da proposta'/,
+        "fxLoadProjectAndRecalc must include LookUp(Projetos, Projeto = varCurrentProjectId).'Configurações da proposta' fallback"
+    );
+
+    // 3. fxSaveCurrentProjectToDataverse must immediately Refresh(Projetos) after Patch(Projetos, ...) before rebuilding colPortfolioLive
+    assert.match(
+        saveFx,
+        /Patch\(\s*Projetos[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg\s*\}\)\s*\);\s*Refresh\(\s*Projetos\s*\);/,
+        "fxSaveCurrentProjectToDataverse must call Refresh(Projetos) immediately after Patch(Projetos, ...)"
+    );
+
+    // 4. Every screen must render hidden UI column anchor label binding First(Projetos).'Configurações da proposta' for static ECS analysis
+    const srcDir = path.join(nativeSrcDir, "Src");
+    for (const scr of [
+        "ScrPortfolio",
+        "ScrOverview",
+        "ScrFitGap",
+        "ScrTeam",
+        "ScrSettings",
+        "ScrProposals",
+        "ScrSchedule",
+        "ScrLifecycle",
+        "ScrNaturalSearch"
+    ]) {
+        const fx = fs.readFileSync(path.join(srcDir, `${scr}.fx.yaml`), "utf8");
+        assert.match(
+            fx,
+            /_lblEcsAnchor As label:[\s\S]*?First\(Projetos\)\.'Configurações da proposta'/,
+            `${scr}.fx.yaml must include hidden _lblEcsAnchor bound to First(Projetos).'Configurações da proposta'`
+        );
+    }
+
+    // 5. ScrOverview topbar Salvar must guard hidden APROVACAO input reads behind If(varOverviewTab = "APROVACAO", ...)
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const topSaveSection = scrOverview.match(/s01_btnTopSave As button:[\s\S]*?s01_cntStepperBar As groupContainer/);
+    assert.ok(topSaveSection, "s01_btnTopSave must exist in ScrOverview.fx.yaml");
+    assert.match(
+        topSaveSection[0],
+        /If\(\s*varOverviewTab\s*=\s*"APROVACAO"/,
+        "s01_btnTopSave must only read s01_cntGovCard inputs when varOverviewTab = \"APROVACAO\""
+    );
 });

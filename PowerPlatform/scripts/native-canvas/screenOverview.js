@@ -351,7 +351,10 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     ].join("\n");
 
     const topSaveFx = [
-        `${syncGovInputsFx};`,
+        `If(`,
+        `    varOverviewTab = "APROVACAO",`,
+        `${indentLines(syncGovInputsFx, 4)}`,
+        `);`,
         `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
         `${stripSemi(fxRefreshFunnelSummary())}`
     ].join("\n");

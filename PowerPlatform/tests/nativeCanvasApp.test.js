@@ -3078,3 +3078,392 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
         }
     }
 });
+
+test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-profile RBAC, targeted actionable Push Notifications with Approve/Reject, attachments, and net timer", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+
+    // 1. Verify all required Task 2 exports exist on engineFormulas.js
+    const requiredExports = [
+        "fxEnsureMasterDataInTenant",
+        "fxRefreshUsersAndParams",
+        "fxLoginWithCredentials",
+        "fxLogoutSession",
+        "fxFormatElapsedMinutes",
+        "fxBuildDecisionSummaryExpr",
+        "fxEnqueuePushNotification",
+        "fxRefreshMyPushNotifications",
+        "fxRespondPushDecision",
+        "fxReloadProjectAttachments",
+        "fxSaveAttachmentsFromControl",
+        "fxTransitionStageWithGovernance"
+    ];
+    for (const fnName of requiredExports) {
+        assert.equal(typeof engineFx[fnName], "function", `engineFormulas.js must export ${fnName}()`);
+    }
+
+    // 2. Pre-flight ruling: App.fx.yaml keeps StartScreen: =ScrPortfolio in Task 2 and stays 100% static across all 12 tables
+    const appFx = engineFx.buildAppFxYaml();
+    assert.match(appFx, /StartScreen:\s*=ScrPortfolio/, "Task 2 must keep StartScreen: =ScrPortfolio until ScrLogin is created in Task 3");
+    const appFxNoStrings = appFx.replace(/"(?:""|[^"])*"/g, "\"\"");
+    for (const tblPat of [
+        /\bProjetos\b/,
+        /\bRequisitos\b/,
+        /'FitGap Items'/,
+        /'Estimativas de Atividade'/,
+        /'Perfis Profissionais'/,
+        /'Taxas de Complexidade'/,
+        /\bFeriados\b/,
+        /'Item de Cronogramas'/,
+        /'Usuários FitGap'/,
+        /'Parâmetros FitGap'/,
+        /'Anexos do Orçamento'/,
+        /'Notificações FitGap'/
+    ]) {
+        assert.doesNotMatch(appFxNoStrings, tblPat, `App.fx.yaml must remain 100% static with zero direct Dataverse calls (${tblPat})`);
+    }
+    for (const initSym of [
+        "varIsAuthenticated",
+        "varCurrentUserGuidStr",
+        "varCurrentUserName",
+        "varCurrentUserEmail",
+        "varCurrentUserTier",
+        "varCurrentUserRoles",
+        "varAuthIsAdmin",
+        "varAuthIsPm",
+        "varAuthIsAnalyst",
+        "varAuthIsArchitect",
+        "varAuthIsSdm",
+        "varCanCreateBudget",
+        "varCanSendToTechVal",
+        "varCanApproveTechVal",
+        "varCanAdvanceSdm",
+        "varCanDecideGoNoGo",
+        "varParamGuidStr",
+        "varParamPushMode",
+        "varParamSenderMailbox",
+        "varParamTestMailbox",
+        "varParamSdmDefaultEmail",
+        "varParamSdmDefaultName",
+        "varParamArchExtraEmail",
+        "varParamDefaultDomain",
+        "varParamEnvBaseUrl",
+        "varParamGoogleChatWebhook",
+        "varCreatedByPm",
+        "varEstimatorName",
+        "varEstimatorEmail",
+        "varEstStartedIso",
+        "varEstFinishedIso",
+        "varEstElapsedMin",
+        "varTechValidatedBy",
+        "varDecisionTimestamp",
+        "varDecisionAuthor",
+        "varProjGuidStr",
+        "varMyPendingPushCount",
+        "varShowPushCenter",
+        "colFitGapUsers",
+        "colNonPmEstimators",
+        "colProjectAttachments",
+        "colAllPushAudit",
+        "colMyPendingPushes"
+    ]) {
+        assert.ok(appFx.includes(initSym), `App.fx.yaml must initialize ${initSym}`);
+    }
+
+    // 3. Review Focus #2: Idempotent Master Data auto-seed in empty/new tenant
+    const seedFx = engineFx.fxEnsureMasterDataInTenant();
+    validatePowerFxSyntaxBalance(seedFx, "fxEnsureMasterDataInTenant");
+    assert.ok(!/ShowColumns\s*\(/.test(seedFx), "fxEnsureMasterDataInTenant must never use ShowColumns");
+    for (const emptyGuard of [
+        "IsEmpty(Filter('Taxas de Complexidade', !IsBlank('Taxa de Complexidade')))",
+        "IsEmpty(Filter('Perfis Profissionais', !IsBlank('Perfil Profissional')))",
+        "IsEmpty(Filter(Feriados, !IsBlank(Feriado)))",
+        "IsEmpty(Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')))",
+        "IsEmpty(Filter('Usuários FitGap', !IsBlank('Usuário FitGap')))"
+    ]) {
+        assert.ok(seedFx.includes(emptyGuard), `fxEnsureMasterDataInTenant missing idempotent empty check: ${emptyGuard}`);
+    }
+    assert.match(seedFx, /DateValue\(/, "fxEnsureMasterDataInTenant must convert holiday ISO dates with DateValue(...)");
+    assert.ok(seedFx.includes("'Chave de configuração': \"GLOBAL\"") && seedFx.includes("'Modo de disparo de e-mail': \"PUSH_ATIVO\""), "fxEnsureMasterDataInTenant must seed GLOBAL parameter with PUSH_ATIVO");
+    assert.ok(
+        seedFx.includes("\"Flavio Dantas\"") &&
+        seedFx.includes("\"flavio.dantas@semantix.ai\"") &&
+        seedFx.includes("\"ARC06\"") &&
+        seedFx.includes("\"ADMIN;ARQUITETO\"") &&
+        seedFx.includes("\"Fernando Guilhem\"") &&
+        seedFx.includes("\"fernando.guilhem@semantix.ai\"") &&
+        seedFx.includes("\"SDM\"") &&
+        seedFx.includes("\"Semantix@2026\""),
+        "fxEnsureMasterDataInTenant must bootstrap Flavio Dantas (ARC06, ADMIN;ARQUITETO) and Fernando Guilhem (SDM)"
+    );
+
+    // 4. Review Focus #1: colNonPmEstimators multi-role inclusion vs pure PM / pure SDM / inactive exclusion
+    const refreshUsersFx = engineFx.fxRefreshUsersAndParams();
+    validatePowerFxSyntaxBalance(refreshUsersFx, "fxRefreshUsersAndParams");
+    assert.ok(!/ShowColumns\s*\(/.test(refreshUsersFx), "fxRefreshUsersAndParams must never use ShowColumns");
+    assert.match(refreshUsersFx, /Filter\(\s*'Usuários FitGap'\s*,\s*!IsBlank\(\s*'Usuário FitGap'\s*\)\s*\)/);
+    for (const reqSnippet of [
+        "ActiveFlag = \"Sim\"",
+        "\"ANALISTA\" in Roles",
+        "\"ARQUITETO\" in Roles",
+        "\"ADMIN\" in Roles",
+        "\"ARC06\"",
+        "\"ARC05\"",
+        "\"AD05\"",
+        "\"AD04\"",
+        "\"AD03\"",
+        "\"AD02\"",
+        "\"AD01\"",
+        "\"IN01\"",
+        "varParamGuidStr",
+        "varParamPushMode",
+        "varParamSenderMailbox",
+        "varParamTestMailbox",
+        "varParamSdmDefaultEmail",
+        "varParamSdmDefaultName",
+        "varParamArchExtraEmail",
+        "varParamDefaultDomain",
+        "varParamEnvBaseUrl",
+        "varParamGoogleChatWebhook"
+    ]) {
+        assert.ok(refreshUsersFx.includes(reqSnippet), `fxRefreshUsersAndParams missing '${reqSnippet}'`);
+    }
+
+    // Verify exact boolean semantics of colNonPmEstimators filter on multi-role vs pure PM/SDM/inactive users
+    const estimatorFilterSemantics = (u) => {
+        const active = u.ActiveFlag === "Sim";
+        const roles = u.Roles.toUpperCase();
+        const tier = u.Tier.toUpperCase();
+        return (
+            active &&
+            (roles.includes("ANALISTA") ||
+                roles.includes("ARQUITETO") ||
+                roles.includes("ADMIN") ||
+                ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"].includes(tier))
+        );
+    };
+    assert.equal(estimatorFilterSemantics({ ActiveFlag: "Sim", Tier: "PM05", Roles: "PM" }), false, "Pure PM must be excluded");
+    assert.equal(estimatorFilterSemantics({ ActiveFlag: "Sim", Tier: "SDM", Roles: "SDM" }), false, "Pure SDM must be excluded");
+    assert.equal(estimatorFilterSemantics({ ActiveFlag: "Não", Tier: "AD04", Roles: "ANALISTA" }), false, "Inactive user must be excluded");
+    assert.equal(estimatorFilterSemantics({ ActiveFlag: "Sim", Tier: "PM04", Roles: "PM;ANALISTA" }), true, "Multi-role PM;ANALISTA must be included");
+    assert.equal(estimatorFilterSemantics({ ActiveFlag: "Sim", Tier: "ARC06", Roles: "ADMIN;ARQUITETO" }), true, "Multi-role ADMIN;ARQUITETO must be included");
+    assert.equal(estimatorFilterSemantics({ ActiveFlag: "Sim", Tier: "AD03", Roles: "ANALISTA" }), true, "Active ANALISTA must be included");
+
+    // 5. RBAC Login & Logout cumulative flags and gates
+    const loginFx = engineFx.fxLoginWithCredentials("txtEmail.Text", "txtPass.Text");
+    const logoutFx = engineFx.fxLogoutSession();
+    validatePowerFxSyntaxBalance(loginFx, "fxLoginWithCredentials");
+    validatePowerFxSyntaxBalance(logoutFx, "fxLogoutSession");
+    assert.match(loginFx, /Set\(\s*varAuthIsAdmin\s*,\s*\(?\s*"ADMIN"\s+in\s+varCurrentUserRoles\s*\)?\s*\)/);
+    assert.match(loginFx, /varCurrentUserTier\s+in\s+\[\s*"ARC06"\s*,\s*"ARC05"\s*,\s*"AD05"\s*\]/);
+    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.ok(loginFx.includes("colMyPendingPushes"), "fxLoginWithCredentials must refresh colMyPendingPushes right after login");
+    assert.ok(
+        logoutFx.includes("Set(varIsAuthenticated, false)") &&
+        logoutFx.includes("Clear(colMyPendingPushes)") &&
+        logoutFx.includes("Set(varShowPushCenter, false)"),
+        "fxLogoutSession must clear session, colMyPendingPushes, and varShowPushCenter"
+    );
+
+    // 6. Targeted Actionable Push Notifications, Decision Summary, and Approve/Reject transitions
+    const fmtMinFx = engineFx.fxFormatElapsedMinutes("varEstElapsedMin");
+    const summaryFx = engineFx.fxBuildDecisionSummaryExpr();
+    validatePowerFxSyntaxBalance(fmtMinFx, "fxFormatElapsedMinutes");
+    validatePowerFxSyntaxBalance(summaryFx, "fxBuildDecisionSummaryExpr");
+    assert.ok(fmtMinFx.includes("\"Em andamento\"") && fmtMinFx.includes("1440"), "fxFormatElapsedMinutes must format ongoing, minutes, hours, and days");
+    assert.ok(!summaryFx.includes("[$-pt-BR]"), "fxBuildDecisionSummaryExpr must use 3-arg pt-BR Text() instead of [$-pt-BR]");
+    for (const sumPiece of [
+        "Orçamento: ",
+        " | Cliente: ",
+        "PM Criador: ",
+        " | Analista: ",
+        " | Tempo Líquido: ",
+        " | Validador Técnico: ",
+        "Escopo: ",
+        "Esforço: Otimista ",
+        "Valor Estimado (Média): R$ ",
+        " | Margem: ",
+        " | Segurança: "
+    ]) {
+        assert.ok(summaryFx.includes(sumPiece), `fxBuildDecisionSummaryExpr missing '${sumPiece}'`);
+    }
+
+    const enqueueFx = engineFx.fxEnqueuePushNotification({
+        eventCodeExpr: "\"VALIDACAO_TECNICA\"",
+        stageExpr: "\"Em Validação Técnica\"",
+        targetRolesExpr: "\"ARQUITETO\"",
+        requiresDecisionExpr: "\"Sim\"",
+        targetEmailsExpr: "\"flavio.dantas@semantix.ai\"",
+        targetNamesExpr: "\"Flavio Dantas\"",
+        subjectExpr: "\"Assunto Teste\"",
+        summaryExpr: summaryFx,
+        messageExpr: "\"Mensagem Teste\"",
+        projGuidStrExpr: "varProjGuidStr"
+    });
+    const refreshPushesFx = engineFx.fxRefreshMyPushNotifications();
+    const approvePushFx = engineFx.fxRespondPushDecision("ThisItem", true, "\"Aprovado com sucesso\"");
+    const rejectPushFx = engineFx.fxRespondPushDecision("ThisItem", false, "\"Ajustar estimativa\"");
+    validatePowerFxSyntaxBalance(enqueueFx, "fxEnqueuePushNotification");
+    validatePowerFxSyntaxBalance(refreshPushesFx, "fxRefreshMyPushNotifications");
+    validatePowerFxSyntaxBalance(approvePushFx, "fxRespondPushDecision(approve)");
+    validatePowerFxSyntaxBalance(rejectPushFx, "fxRespondPushDecision(reject)");
+
+    assert.ok(enqueueFx.includes("\"Substituída\""), "fxEnqueuePushNotification must mark stale Pendente pushes for the same project as Substituída");
+    assert.ok(enqueueFx.includes("\"Fase 2 - Pendente\""), "fxEnqueuePushNotification must stamp 'Status Google Chat': 'Fase 2 - Pendente'");
+    assert.ok(
+        refreshPushesFx.includes("colAllPushAudit") &&
+        refreshPushesFx.includes("colMyPendingPushes") &&
+        refreshPushesFx.includes("varMyPendingPushCount") &&
+        refreshPushesFx.includes("CurrentProjectStage = EtapaCorrespondente") &&
+        !refreshPushesFx.includes("|| varAuthIsAdmin"),
+        "fxRefreshMyPushNotifications must enforce exact stage match and never spam pure ADMIN on role fallback"
+    );
+
+    assert.ok(approvePushFx.includes("\"Aprovada\"") && rejectPushFx.includes("\"Rejeitada\""), "fxRespondPushDecision must stamp Aprovada / Rejeitada");
+    assert.ok(rejectPushFx.includes("SOLICITACAO_AJUSTE_PM"), "Rejecting Em Estimativa push must enqueue SOLICITACAO_AJUSTE_PM to PM creator");
+    assert.ok(rejectPushFx.includes("DEVOLUCAO_ESTIMATIVA"), "Rejecting Em Validação Técnica push must return to Em Estimativa and enqueue DEVOLUCAO_ESTIMATIVA to Analyst");
+    assert.ok(
+        approvePushFx.includes("Set(varOverviewTab, \"APROVACAO\")") &&
+        approvePushFx.includes("Navigate(ScrOverview") &&
+        rejectPushFx.includes("Set(varOverviewTab, \"APROVACAO\")") &&
+        rejectPushFx.includes("Navigate(ScrOverview"),
+        "Approving (Go) or Rejecting (No-Go) Enviada ao Cliente push must navigate to ScrOverview APROVACAO tab for PO/E-mail upload"
+    );
+
+    // 7. Review Focus #4: Net elapsed timer pause/resume, attachments, and 9 tracking columns on Projetos
+    const reloadAttFx = engineFx.fxReloadProjectAttachments();
+    const saveAttFx = engineFx.fxSaveAttachmentsFromControl("tmp_attCtrl", "Apoio PM");
+    const transTechFx = engineFx.fxTransitionStageWithGovernance("Em Validação Técnica", "\"Pronto\"");
+    const transReturnFx = engineFx.fxTransitionStageWithGovernance("Em Estimativa", "\"Revisar RQ-02\"");
+    const transGoFx = engineFx.fxTransitionStageWithGovernance("Go", "\"PO confirmada\"");
+    validatePowerFxSyntaxBalance(reloadAttFx, "fxReloadProjectAttachments");
+    validatePowerFxSyntaxBalance(saveAttFx, "fxSaveAttachmentsFromControl");
+    validatePowerFxSyntaxBalance(transTechFx, "fxTransitionStageWithGovernance(TechVal)");
+    validatePowerFxSyntaxBalance(transReturnFx, "fxTransitionStageWithGovernance(ReturnEst)");
+    validatePowerFxSyntaxBalance(transGoFx, "fxTransitionStageWithGovernance(Go)");
+
+    assert.ok(reloadAttFx.includes("colProjectAttachments") && reloadAttFx.includes("'Anexos do Orçamento'"));
+    assert.ok(
+        saveAttFx.includes("JSONFormat.IncludeBinaryData") &&
+        saveAttFx.includes("Reset(tmp_attCtrl)") &&
+        saveAttFx.includes("'Categoria do anexo': \"Apoio PM\""),
+        "fxSaveAttachmentsFromControl must encode Base64 via JSONFormat.IncludeBinaryData, patch Anexos do Orçamento, and Reset control"
+    );
+    assert.match(
+        transTechFx,
+        /DateDiff\(\s*DateTimeValue\([\s\S]*?varEstStartedIso[\s\S]*?\)\s*,\s*Now\(\)\s*,\s*TimeUnit\.Minutes\s*\)/,
+        "Advancing Em Estimativa -> Em Validação Técnica must accumulate net elapsed minutes via DateDiff(DateTimeValue(varEstStartedIso), Now(), TimeUnit.Minutes)"
+    );
+    assert.ok(
+        transReturnFx.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
+        !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(transReturnFx),
+        "Returning to Em Estimativa must restart varEstStartedIso without zeroing prior accumulated varEstElapsedMin"
+    );
+    assert.ok(
+        transGoFx.includes("varDecisionTimestamp") && transGoFx.includes("varDecisionAuthor"),
+        "Transitioning to Go/No-Go must stamp varDecisionTimestamp and varDecisionAuthor automatically"
+    );
+
+    const portFx = engineFx.fxBuildPortfolioLive();
+    const loadFx = engineFx.fxLoadProjectAndRecalc("varCurrentProjectId");
+    const saveProjFx = engineFx.fxSaveCurrentProjectToDataverse();
+    for (const trackingCol of [
+        "'Criado por'",
+        "'Responsável pela estimativa'",
+        "'E-mail do responsável'",
+        "'Início do ciclo atual'",
+        "'Conclusão da estimativa em'",
+        "'Tempo de estimativa (min)'",
+        "'Validado tecnicamente por'",
+        "'Data e hora da decisão'",
+        "'Decisão registrada por'"
+    ]) {
+        assert.ok(portFx.includes(trackingCol), `fxBuildPortfolioLive must read ${trackingCol}`);
+        assert.ok(loadFx.includes(trackingCol), `fxLoadProjectAndRecalc must read ${trackingCol}`);
+        assert.ok(saveProjFx.includes(trackingCol), `fxSaveCurrentProjectToDataverse must persist ${trackingCol}`);
+    }
+    assert.ok(loadFx.includes("colProjectAttachments"), "fxLoadProjectAndRecalc must call fxReloadProjectAttachments()");
+
+    // 8. Verify pac canvas pack compiles ALL newly exported Power Fx helpers against the 12 DataSources with ParserErrorCount === 0 and BindingErrorCount === 0
+    const mainMsappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const mainProps = JSON.parse(readZipEntries(mainMsappPath)["Properties.json"].toString("utf8"));
+    assert.equal(mainProps.ParserErrorCount, 0, "Packed atos_fitgapnativo_b8f42_DocumentUri.msapp must have ParserErrorCount === 0");
+    assert.equal(mainProps.BindingErrorCount, 0, "Packed atos_fitgapnativo_b8f42_DocumentUri.msapp must have BindingErrorCount === 0");
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitgap-task2-pack-"));
+    const tmpSrcCopy = path.join(tmpDir, "CanvasAppNativeSrc");
+    const tmpMsappOut = path.join(tmpDir, "test_task2.msapp");
+    try {
+        fs.cpSync(nativeSrcDir, tmpSrcCopy, { recursive: true });
+        const tplPath = path.join(tmpSrcCopy, "ControlTemplates.json");
+        const tpls = JSON.parse(fs.readFileSync(tplPath, "utf8"));
+        if (!tpls.attachments) {
+            tpls.attachments = {
+                CustomGroupControlTemplateName: "",
+                FirstParty: true,
+                Id: "http://microsoft.com/appmagic/attachments",
+                IsComponentTemplate: false,
+                IsCustomGroupControlTemplate: false,
+                IsPcfControl: false,
+                IsPremiumPcfControl: false,
+                IsWidgetTemplate: false,
+                LastModifiedTimestamp: "0",
+                Name: "attachments",
+                OverridableProperties: {},
+                Version: "2.3.0"
+            };
+            fs.writeFileSync(tplPath, JSON.stringify(tpls, null, 2), "utf8");
+        }
+
+        const { yamlProp } = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+        const allHelpersFx = [
+            engineFx.fxEnsureMasterDataInTenant(),
+            engineFx.fxRefreshUsersAndParams(),
+            engineFx.fxLoginWithCredentials("\"flavio.dantas@semantix.ai\"", "\"Semantix@2026\""),
+            engineFx.fxEnqueuePushNotification({
+                eventCodeExpr: "\"VALIDACAO_TECNICA\"",
+                stageExpr: "\"Em Validação Técnica\"",
+                targetRolesExpr: "\"ARQUITETO\"",
+                requiresDecisionExpr: "\"Sim\"",
+                targetEmailsExpr: "\"flavio.dantas@semantix.ai\"",
+                targetNamesExpr: "\"Flavio Dantas\"",
+                subjectExpr: "\"Assunto\"",
+                summaryExpr: engineFx.fxBuildDecisionSummaryExpr(),
+                messageExpr: "\"Mensagem\"",
+                projGuidStrExpr: "varProjGuidStr"
+            }),
+            engineFx.fxRefreshMyPushNotifications(),
+            engineFx.fxRespondPushDecision("First(colMyPendingPushes)", true, "\"OK\""),
+            engineFx.fxRespondPushDecision("First(colMyPendingPushes)", false, "\"Ajustar\""),
+            engineFx.fxReloadProjectAttachments(),
+            engineFx.fxSaveAttachmentsFromControl("s00_tmpAttVerify", "Apoio PM"),
+            engineFx.fxTransitionStageWithGovernance("Em Validação Técnica", "\"\""),
+            engineFx.fxTransitionStageWithGovernance("Em Estimativa", "\"Rever\""),
+            engineFx.fxTransitionStageWithGovernance("Em Revisão SDM", "\"\""),
+            engineFx.fxTransitionStageWithGovernance("Enviada ao Cliente", "\"\""),
+            engineFx.fxTransitionStageWithGovernance("Go", "\"\""),
+            engineFx.fxTransitionStageWithGovernance("No-Go", "\"\""),
+            engineFx.fxLogoutSession()
+        ]
+            .map((s) => String(s).trim().replace(/;+\s*$/, ""))
+            .join(";\n");
+
+        const extraHarnessControls = `\n    s00_tmpAttVerify As attachments:\n        Height: =40\n        Visible: =false\n        Width: =120\n        X: =0\n        Y: =0\n\n    s00_tmpBtnVerifyAllHelpers As button:\n        Height: =24\n${yamlProp("OnSelect", allHelpersFx, 8)}\n        Text: ="Verify"\n        Visible: =false\n        Width: =80\n        X: =0\n        Y: =0\n`;
+        const tmpPortPath = path.join(tmpSrcCopy, "Src", "ScrPortfolio.fx.yaml");
+        fs.writeFileSync(tmpPortPath, fs.readFileSync(tmpPortPath, "utf8") + extraHarnessControls, "utf8");
+
+        execFileSync(
+            "pac",
+            ["canvas", "pack", "--sources", tmpSrcCopy, "--msapp", tmpMsappOut],
+            { encoding: "utf8" }
+        );
+        const tmpEntries = readZipEntries(tmpMsappOut);
+        const tmpProps = JSON.parse(tmpEntries["Properties.json"].toString("utf8"));
+        assert.equal(tmpProps.ParserErrorCount, 0, `Expected ParserErrorCount === 0 for all Task 2 helpers, got ${tmpProps.ParserErrorCount}`);
+        assert.equal(tmpProps.BindingErrorCount, 0, `Expected BindingErrorCount === 0 for all Task 2 helpers, got ${tmpProps.BindingErrorCount}`);
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});

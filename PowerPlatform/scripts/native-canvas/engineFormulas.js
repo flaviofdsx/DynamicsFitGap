@@ -21,7 +21,10 @@ const {
     OFFICIAL_PROFILES,
     PLATFORMS,
     CATEGORIES,
+    LIFECYCLE_STAGES,
     STAGE_FILTERS,
+    ACCESS_ROLES,
+    NATIONAL_HOLIDAYS_SEED,
     DEFAULT_ACTIVITIES,
     DEFAULT_COMPLEXITY_RATES,
     ACCELERATOR_TEMPLATES,
@@ -33,6 +36,610 @@ const {
 
 function stripSemi(fx) {
     return String(fx).trim().replace(/;+\s*$/, "");
+}
+
+function fxFormatElapsedMinutes(minExpr) {
+    return `With(
+    {
+        _m: Coalesce(${minExpr}, 0)
+    },
+    If(
+        _m <= 0,
+        "Em andamento",
+        _m < 60,
+        Text(Round(_m, 0)) & " min",
+        _m < 1440,
+        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+    )
+)`;
+}
+
+function fxEnsureMasterDataInTenant() {
+    return `IfError(
+    If(
+        IsEmpty(Filter('Taxas de Complexidade', !IsBlank('Taxa de Complexidade'))),
+        CountRows(
+            ForAll(
+                colDefaultComplexityRates As _drSeed,
+                Patch(
+                    'Taxas de Complexidade',
+                    Defaults('Taxas de Complexidade'),
+                    {
+                        Name: _drSeed.Category & " - " & _drSeed.Complexity,
+                        Categoria: _drSeed.Category,
+                        Complexidade: _drSeed.Complexity,
+                        'Horas Otimistas': _drSeed.Opt,
+                        'Horas Pessimistas': _drSeed.Pess
+                    }
+                )
+            )
+        ) >= 0 && Refresh('Taxas de Complexidade'),
+        true
+    ),
+    false
+);
+IfError(
+    If(
+        IsEmpty(Filter('Perfis Profissionais', !IsBlank('Perfil Profissional'))),
+        CountRows(
+            ForAll(
+                colOfficialProfiles As _opSeed,
+                Patch(
+                    'Perfis Profissionais',
+                    Defaults('Perfis Profissionais'),
+                    {
+                        'Nome do perfil': _opSeed.Name,
+                        Especialidade: _opSeed.Code,
+                        'Custo por hora': _opSeed.Rate,
+                        'Valor de venda por hora': _opSeed.Rate,
+                        'Horas produtivas por dia': 8,
+                        'Capacidade paralela': 1
+                    }
+                )
+            )
+        ) >= 0 && Refresh('Perfis Profissionais'),
+        true
+    ),
+    false
+);
+IfError(
+    If(
+        IsEmpty(Filter(Feriados, !IsBlank(Feriado))),
+        CountRows(
+            ForAll(
+                colNationalHolidaysSeed As _holSeed,
+                Patch(
+                    Feriados,
+                    Defaults(Feriados),
+                    {
+                        'Nome do feriado': _holSeed.Name,
+                        'Data do feriado': DateValue(_holSeed.DateIso, "en-US")
+                    }
+                )
+            )
+        ) >= 0 && Refresh(Feriados),
+        true
+    ),
+    false
+);
+IfError(
+    If(
+        IsEmpty(Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap'))),
+        !IsBlank(
+            Patch(
+                'Parâmetros FitGap',
+                Defaults('Parâmetros FitGap'),
+                {
+                    'Chave de configuração': "GLOBAL",
+                    'Modo de disparo de e-mail': "PUSH_ATIVO",
+                    'Caixa de correio SDM padrão': "fernando.guilhem@semantix.ai",
+                    'Nome SDM padrão': "Fernando Guilhem",
+                    'Domínio de e-mail padrão': "@semantix.ai",
+                    'Caixa de correio remetente': "",
+                    'Caixa de correio de homologação': "",
+                    'Caixa adicional Validação Técnica': "",
+                    'URL base do ambiente': "",
+                    'Webhook Google Chat (Fase 2)': ""
+                }
+            ).'Parâmetro FitGap'
+        ) && Refresh('Parâmetros FitGap'),
+        true
+    ),
+    false
+);
+IfError(
+    If(
+        IsEmpty(Filter('Usuários FitGap', !IsBlank('Usuário FitGap'))),
+        !IsBlank(
+            Patch(
+                'Usuários FitGap',
+                Defaults('Usuários FitGap'),
+                {
+                    'Nome completo': "Flavio Dantas",
+                    'E-mail': "flavio.dantas@semantix.ai",
+                    'Nível / Cargo': "ARC06",
+                    'Perfis de acesso': "ADMIN;ARQUITETO",
+                    'Senha de acesso': "Semantix@2026",
+                    'Ativo': "Sim",
+                    'Identificador Google Chat': ""
+                }
+            ).'Usuário FitGap'
+        ) &&
+        !IsBlank(
+            Patch(
+                'Usuários FitGap',
+                Defaults('Usuários FitGap'),
+                {
+                    'Nome completo': "Fernando Guilhem",
+                    'E-mail': "fernando.guilhem@semantix.ai",
+                    'Nível / Cargo': "SDM",
+                    'Perfis de acesso': "SDM",
+                    'Senha de acesso': "Semantix@2026",
+                    'Ativo': "Sim",
+                    'Identificador Google Chat': ""
+                }
+            ).'Usuário FitGap'
+        ) && Refresh('Usuários FitGap'),
+        true
+    ),
+    false
+);`;
+}
+
+function fxRefreshUsersAndParams() {
+    return `IfError(Refresh('Usuários FitGap'), false);
+IfError(Refresh('Parâmetros FitGap'), false);
+IfError(
+    CountRows(
+        ClearCollect(
+            colFitGapUsers,
+            Sort(
+                ForAll(
+                    Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                    {
+                        UserGuidStr: Text(_u.'Usuário FitGap'),
+                        FullName: Coalesce(_u.'Nome completo', ""),
+                        Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                        Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                        Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                        AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                        ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                        GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                        DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                    }
+                ),
+                FullName,
+                SortOrder.Ascending
+            )
+        )
+    ) >= 0,
+    false
+);
+ClearCollect(
+    colNonPmEstimators,
+    Filter(
+        colFitGapUsers,
+        ActiveFlag = "Sim" &&
+        (
+            ("ANALISTA" in Roles) ||
+            ("ARQUITETO" in Roles) ||
+            ("ADMIN" in Roles) ||
+            (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+        )
+    )
+);
+IfError(
+    With(
+        {
+            _paramRows: ForAll(
+                Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                {
+                    ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                    CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                    PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                    SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                    TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                    SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                    SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                    ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                    DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                    EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                    ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                }
+            )
+        },
+        With(
+            {
+                _globPrm: Coalesce(
+                    LookUp(_paramRows, CfgKey = "GLOBAL"),
+                    First(_paramRows)
+                )
+            },
+            Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+            Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+            Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+            Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+            Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+            Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+            Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+            Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+            Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+            Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+        )
+    ),
+    false
+);`;
+}
+
+function fxBuildDecisionSummaryExpr() {
+    return `Left(
+    "Orçamento: " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, "") &
+    " | Cliente: " & Coalesce(If(!IsBlank(Trim(varClientName)), Trim(varClientName), Blank()), If(!IsBlank(Trim(varProjClient)), Trim(varProjClient), Blank()), "-") & Char(10) &
+    "PM Criador: " & Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "-") &
+    " | Analista: " & Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "-") &
+    " | Tempo Líquido: " & ${fxFormatElapsedMinutes("varEstElapsedMin")} &
+    If(!IsBlank(Trim(varTechValidatedBy)), " | Validador Técnico: " & Trim(varTechValidatedBy), "") & Char(10) &
+    "Escopo: " & Text(CountRows(colProjReqs)) & " requisito(s) • " & Text(CountRows(colProjItems)) & " item(ns) Fit-Gap" & Char(10) &
+    "Esforço: Otimista " & Text(Coalesce(varOptTotalHours, varOptRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Média " & Text(Coalesce(varAvgTotalHours, varAvgRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Pessimista " & Text(Coalesce(varPessTotalHours, varPessRoundedHours, 0), "#,##0.0", "pt-BR") & " h" & Char(10) &
+    "Valor Estimado (Média): R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") &
+    " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
+    1900
+)`;
+}
+
+function fxEnqueuePushNotification(opts = {}) {
+    const {
+        eventCodeExpr = "\"NOTIFICACAO\"",
+        stageExpr = "Coalesce(varStage, \"Em Estimativa\")",
+        targetRolesExpr = "\"\"",
+        requiresDecisionExpr = "\"Sim\"",
+        targetEmailsExpr = "\"\"",
+        targetNamesExpr = "\"\"",
+        subjectExpr = "\"Notificação FitGap\"",
+        summaryExpr = fxBuildDecisionSummaryExpr(),
+        messageExpr = "\"\"",
+        projGuidStrExpr = "varProjGuidStr"
+    } = opts;
+
+    return `With(
+    {
+        _enqProjId: If(
+            !IsBlank(Trim(${projGuidStrExpr})),
+            GUID(Trim(${projGuidStrExpr})),
+            varCurrentProjectId
+        ),
+        _enqReqDec: Coalesce(${requiresDecisionExpr}, "Sim"),
+        _enqOrigEmails: Trim(Coalesce(${targetEmailsExpr}, ""))
+    },
+    If(
+        Upper(Trim(varParamPushMode)) <> "DESATIVADO" && !IsBlank(_enqProjId),
+        With(
+            {
+                _staleNotifs: ForAll(
+                    Filter(
+                        'Notificações FitGap',
+                        Projeto.Projeto = _enqProjId && 'Status E-mail' = "Pendente"
+                    ) As _sn,
+                    {
+                        StaleId: _sn.'Notificação FitGap'
+                    }
+                ),
+                _enqEffEmails: If(
+                    Upper(Trim(varParamPushMode)) = "HOMOLOGACAO" && !IsBlank(Trim(varParamTestMailbox)),
+                    Lower(Trim(varParamTestMailbox)),
+                    Lower(_enqOrigEmails)
+                )
+            },
+            If(
+                CountRows(_staleNotifs) > 0,
+                ForAll(
+                    _staleNotifs As _stRow,
+                    Patch(
+                        'Notificações FitGap',
+                        LookUp('Notificações FitGap', 'Notificação FitGap' = _stRow.StaleId),
+                        {
+                            'Status E-mail': "Substituída"
+                        }
+                    )
+                )
+            );
+            Patch(
+                'Notificações FitGap',
+                Defaults('Notificações FitGap'),
+                {
+                    Assunto: Left(Coalesce(${subjectExpr}, "Notificação FitGap"), 295),
+                    Evento: Left(Coalesce(${eventCodeExpr}, "NOTIFICACAO"), 95),
+                    'Etapa correspondente': Left(Coalesce(${stageExpr}, "Em Estimativa"), 95),
+                    'Perfis alvo': Left(Coalesce(${targetRolesExpr}, ""), 195),
+                    'Requer decisão': _enqReqDec,
+                    'Resumo para decisão': Left(Coalesce(${summaryExpr}, ""), 1950),
+                    'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                    'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
+                    'Destinatários originais': Left(_enqOrigEmails, 990),
+                    'Destinatários (Nomes)': Left(Coalesce(${targetNamesExpr}, ""), 990),
+                    Mensagem: Left(Coalesce(${messageExpr}, ""), 95000),
+                    'Status E-mail': If(_enqReqDec = "Sim", "Pendente", "Informativa"),
+                    'Status Google Chat': "Fase 2 - Pendente",
+                    'Disparado por': If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), "Sistema"),
+                    'Data e hora do disparo': Text(Now(), "dd/mm/yyyy hh:nn"),
+                    Projeto: LookUp(Projetos, Projeto = _enqProjId)
+                }
+            );
+            Refresh('Notificações FitGap')
+        )
+    )
+);`;
+}
+
+function fxRefreshMyPushNotifications() {
+    return `IfError(Refresh('Notificações FitGap'), false);
+IfError(Refresh(Projetos), false);
+IfError(
+    With(
+        {
+            _projStageMap: ForAll(
+                Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                {
+                    ProjIdStr: Text(_pmp.Projeto),
+                    ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                    ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                    CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                }
+            ),
+            _rawPushRows: ForAll(
+                Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                {
+                    NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                    ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                    Subject: Coalesce(_nf.Assunto, ""),
+                    EventCode: Coalesce(_nf.Evento, ""),
+                    EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                    PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                    RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                    DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                    SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                    TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                    OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                    TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                    MessageBody: Coalesce(_nf.Mensagem, ""),
+                    Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                    ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                    SentBy: Coalesce(_nf.'Disparado por', ""),
+                    SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                    RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                    RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                    DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                    CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                }
+            )
+        },
+        CountRows(
+            ClearCollect(
+                colAllPushAudit,
+                Sort(
+                    ForAll(
+                        _rawPushRows As _rn,
+                        With(
+                            {
+                                _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                            },
+                            {
+                                NotifGuidStr: _rn.NotifGuidStr,
+                                ProjGuidStr: _rn.ProjGuidStr,
+                                ProjectExists: !IsBlank(_pmMatch),
+                                ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                StageName: _rn.EtapaCorrespondente,
+                                EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                EventCode: _rn.EventCode,
+                                PerfisAlvo: _rn.PerfisAlvo,
+                                RequerDecisao: _rn.RequerDecisao,
+                                DecisionSummary: _rn.DecisionSummary,
+                                Subject: _rn.Subject,
+                                MessageBody: _rn.MessageBody,
+                                SenderMailbox: _rn.SenderMailbox,
+                                TargetEmails: _rn.TargetEmails,
+                                OriginalEmails: _rn.OriginalEmails,
+                                TargetNames: _rn.TargetNames,
+                                Status: _rn.Status,
+                                ChatStatus: _rn.ChatStatus,
+                                SentBy: _rn.SentBy,
+                                SentAt: _rn.SentAt,
+                                RespondedBy: _rn.RespondedBy,
+                                RespondedAt: _rn.RespondedAt,
+                                DecisionComment: _rn.DecisionComment,
+                                CreatedOnSort: _rn.CreatedOnSort
+                            }
+                        )
+                    ),
+                    CreatedOnSort,
+                    SortOrder.Descending
+                )
+            )
+        ) >= 0
+    ),
+    false
+);
+ClearCollect(
+    colMyPendingPushes,
+    Filter(
+        colAllPushAudit,
+        varIsAuthenticated &&
+        Status = "Pendente" &&
+        RequerDecisao = "Sim" &&
+        ProjectExists &&
+        !IsBlank(EtapaCorrespondente) &&
+        CurrentProjectStage = EtapaCorrespondente &&
+        (
+            (
+                !IsBlank(Trim(varCurrentUserEmail)) &&
+                (
+                    (Lower(Trim(varCurrentUserEmail)) in Lower(TargetEmails)) ||
+                    (Lower(Trim(varCurrentUserEmail)) in Lower(OriginalEmails))
+                )
+            ) ||
+            (
+                EtapaCorrespondente = "Em Validação Técnica" &&
+                ("ARQUITETO" in PerfisAlvo) &&
+                (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+            ) ||
+            (
+                EtapaCorrespondente = "Em Revisão SDM" &&
+                ("SDM" in PerfisAlvo) &&
+                ("SDM" in varCurrentUserRoles)
+            )
+        )
+    )
+);
+Set(varMyPendingPushCount, CountRows(colMyPendingPushes));`;
+}
+
+function fxLoginWithCredentials(emailExpr, passwordExpr) {
+    return `${stripSemi(fxRefreshUsersAndParams())};
+With(
+    {
+        _loginMatch: LookUp(
+            colFitGapUsers,
+            ActiveFlag = "Sim" &&
+            !IsBlank(Trim(${emailExpr})) &&
+            !IsBlank(${passwordExpr}) &&
+            Lower(Trim(Email)) = Lower(Trim(${emailExpr})) &&
+            AccessPass = ${passwordExpr}
+        )
+    },
+    If(
+        !IsBlank(_loginMatch) && !IsBlank(_loginMatch.UserGuidStr),
+        Set(varLoginError, "");
+        Set(varIsAuthenticated, true);
+        Set(varCurrentUserGuidStr, _loginMatch.UserGuidStr);
+        Set(varCurrentUserName, _loginMatch.FullName);
+        Set(varCurrentUserEmail, _loginMatch.Email);
+        Set(varCurrentUserTier, _loginMatch.Tier);
+        Set(varCurrentUserRoles, _loginMatch.Roles);
+        Set(varAuthIsAdmin, ("ADMIN" in varCurrentUserRoles));
+        Set(varAuthIsPm, ("PM" in varCurrentUserRoles) || varAuthIsAdmin);
+        Set(varAuthIsAnalyst, ("ANALISTA" in varCurrentUserRoles) || varAuthIsAdmin);
+        Set(varAuthIsArchitect, ("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]) || varAuthIsAdmin);
+        Set(varAuthIsSdm, ("SDM" in varCurrentUserRoles) || varAuthIsAdmin);
+        Set(varCanCreateBudget, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
+        Set(varCanEditEstimate, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
+        Set(varCanSendToTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
+        Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
+        Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
+        Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
+        ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)};
+        Set(varShowPushCenter, CountRows(colMyPendingPushes) > 0);
+        Set(varStatus, "Bem-vindo(a), " & varCurrentUserName & " (" & varCurrentUserRoles & ")."),
+        Set(varIsAuthenticated, false);
+        Set(varLoginError, "E-mail ou senha inválidos, ou usuário inativo.");
+        Set(varStatus, "Falha de autenticação: verifique seu e-mail e senha.")
+    )
+);`;
+}
+
+function fxLogoutSession() {
+    return `Set(varIsAuthenticated, false);
+Set(varLoginError, "");
+Set(varCurrentUserGuidStr, "");
+Set(varCurrentUserName, "");
+Set(varCurrentUserEmail, "");
+Set(varCurrentUserTier, "");
+Set(varCurrentUserRoles, "");
+Set(varAuthIsAdmin, false);
+Set(varAuthIsPm, false);
+Set(varAuthIsAnalyst, false);
+Set(varAuthIsArchitect, false);
+Set(varAuthIsSdm, false);
+Set(varCanCreateBudget, false);
+Set(varCanEditEstimate, false);
+Set(varCanSendToTechVal, false);
+Set(varCanApproveTechVal, false);
+Set(varCanAdvanceSdm, false);
+Set(varCanDecideGoNoGo, false);
+Clear(colMyPendingPushes);
+Set(varMyPendingPushCount, 0);
+Set(varShowPushCenter, false);
+Set(varStatus, "Sessão encerrada com segurança.");`;
+}
+
+function fxReloadProjectAttachments() {
+    return `With(
+    {
+        _attProjId: If(
+            !IsBlank(Trim(varProjGuidStr)),
+            GUID(Trim(varProjGuidStr)),
+            varCurrentProjectId
+        )
+    },
+    If(
+        !IsBlank(_attProjId),
+        ClearCollect(
+            colProjectAttachments,
+            ForAll(
+                Filter('Anexos do Orçamento', Projeto.Projeto = _attProjId) As _at,
+                {
+                    AttachGuidStr: Text(_at.'Anexo do Orçamento'),
+                    FileName: Coalesce(_at.'Nome do arquivo', "Arquivo"),
+                    Category: Coalesce(_at.'Categoria do anexo', "Apoio PM"),
+                    SizeKb: If(!IsBlank(_at.'Tamanho (KB)'), Round(Value(_at.'Tamanho (KB)'), 1), 0),
+                    UploadedBy: Coalesce(_at.'Enviado por', ""),
+                    UploadedAt: Coalesce(_at.'Data e hora do envio', "")
+                }
+            )
+        ),
+        Clear(colProjectAttachments)
+    )
+);`;
+}
+
+function fxSaveAttachmentsFromControl(ctrlName, categoryLiteral) {
+    return `If(
+    CountRows(${ctrlName}.Attachments) > 0 && (!IsBlank(Trim(varProjGuidStr)) || !IsBlank(varCurrentProjectId)),
+    With(
+        {
+            _targetAttProjId: If(
+                !IsBlank(Trim(varProjGuidStr)),
+                GUID(Trim(varProjGuidStr)),
+                varCurrentProjectId
+            )
+        },
+        ForAll(
+            ${ctrlName}.Attachments As _att,
+            With(
+                {
+                    _rawB64: JSON(_att.Value, JSONFormat.IncludeBinaryData)
+                },
+                With(
+                    {
+                        _cleanB64: If(
+                            StartsWith(_rawB64, "\"") && EndsWith(_rawB64, "\"") && Len(_rawB64) >= 2,
+                            Mid(_rawB64, 2, Len(_rawB64) - 2),
+                            _rawB64
+                        )
+                    },
+                    Patch(
+                        'Anexos do Orçamento',
+                        Defaults('Anexos do Orçamento'),
+                        {
+                            'Nome do arquivo': Left(Coalesce(_att.Name, "anexo.bin"), 250),
+                            'Categoria do anexo': "${categoryLiteral}",
+                            'Tamanho (KB)': Round(Max(0.1, (Len(_cleanB64) * 0.75) / 1024), 1),
+                            'Enviado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
+                            'Data e hora do envio': Text(Now(), "dd/mm/yyyy hh:nn"),
+                            'Conteúdo Base64': _cleanB64,
+                            Projeto: LookUp(Projetos, Projeto = _targetAttProjId)
+                        }
+                    )
+                )
+            )
+        )
+    );
+    Reset(${ctrlName});
+    Refresh('Anexos do Orçamento');
+    ${indentLines(stripSemi(fxReloadProjectAttachments()), 4)}
+);`;
 }
 
 function fxRefreshMasterCatalogs() {
@@ -159,6 +766,9 @@ ClearCollect(colGlobalProfiles, colMasterProfiles);`;
 }
 
 function fxRefreshFunnelSummary() {
+    const stageTableRows = LIFECYCLE_STAGES.map(
+        (st, idx) => `                { StageOrder: ${idx + 1}, Stage: "${st}" }`
+    ).join(",\n");
     return `With(
     {
         _totPortCnt: CountRows(colPortfolioLive),
@@ -168,11 +778,7 @@ function fxRefreshFunnelSummary() {
         colFunnelStages,
         ForAll(
             Table(
-                { StageOrder: 1, Stage: "Em Estimativa" },
-                { StageOrder: 2, Stage: "Em Revisão SDM" },
-                { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                { StageOrder: 4, Stage: "Go" },
-                { StageOrder: 5, Stage: "No-Go" }
+${stageTableRows}
             ) As _fs,
             With(
                 {
@@ -549,6 +1155,18 @@ function fxBuildPortfolioLive() {
                             IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
                             ""
                         ),
+                        _estFinRaw: Coalesce(
+                            If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                            IfError(Text(_gov.EstFinishedIso), Blank()),
+                            ""
+                        ),
+                        _estMinVal: If(
+                            !IsBlank(_p.'Tempo de estimativa (min)'),
+                            Value(_p.'Tempo de estimativa (min)'),
+                            IfError(!IsBlank(_gov.EstElapsedMin), false),
+                            IfError(Value(_gov.EstElapsedMin), 0),
+                            0
+                        ),
                         _valDaysRaw: If(
                             IfError(!IsBlank(_gov.ValidityDays), false),
                             Max(1, IfError(Value(_gov.ValidityDays), 30)),
@@ -568,6 +1186,8 @@ function fxBuildPortfolioLive() {
                                 Trim(_cliAtRaw),
                                 _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
                                 Trim(_sdmAtRaw),
+                                _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                Left(Trim(_estFinRaw), 10),
                                 Trim(_estAtRaw)
                             )
                         },
@@ -679,6 +1299,48 @@ function fxBuildPortfolioLive() {
                                             IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                             IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
                                             IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                            ""
+                                        ),
+                                        CreatedByPm: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                            IfError(Text(_gov.CreatedByPm), Blank()),
+                                            ""
+                                        ),
+                                        EstimatorName: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                            IfError(Text(_gov.EstimatorName), Blank()),
+                                            ""
+                                        ),
+                                        EstimatorEmail: Lower(
+                                            Trim(
+                                                Coalesce(
+                                                    If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                    IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                    ""
+                                                )
+                                            )
+                                        ),
+                                        EstStartedIso: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                            IfError(Text(_gov.EstStartedIso), Blank()),
+                                            ""
+                                        ),
+                                        EstFinishedIso: _estFinRaw,
+                                        EstElapsedMin: _estMinVal,
+                                        EstElapsedLabel: ${indentLines(fxFormatElapsedMinutes("_estMinVal"), 40).trimStart()},
+                                        TechValidatedBy: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                            IfError(Text(_gov.TechValidatedBy), Blank()),
+                                            ""
+                                        ),
+                                        DecisionTimestamp: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                            IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                            ""
+                                        ),
+                                        DecisionAuthor: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                            IfError(Text(_gov.DecisionAuthor), Blank()),
                                             ""
                                         ),
                                         MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
@@ -964,6 +1626,16 @@ If(
                                         SentToClientAt: _pl.SentToClientAt,
                                         DecisionAt: _pl.DecisionAt,
                                         DecisionNotes: _pl.DecisionNotes,
+                                        CreatedByPm: _pl.CreatedByPm,
+                                        EstimatorName: _pl.EstimatorName,
+                                        EstimatorEmail: _pl.EstimatorEmail,
+                                        EstStartedIso: _pl.EstStartedIso,
+                                        EstFinishedIso: _pl.EstFinishedIso,
+                                        EstElapsedMin: _pl.EstElapsedMin,
+                                        EstElapsedLabel: _pl.EstElapsedLabel,
+                                        TechValidatedBy: _pl.TechValidatedBy,
+                                        DecisionTimestamp: _pl.DecisionTimestamp,
+                                        DecisionAuthor: _pl.DecisionAuthor,
                                         MarginPct: _pl.MarginPct,
                                         SafetyPct: _pl.SafetyPct,
                                         TaxPct: _pl.TaxPct,
@@ -1239,6 +1911,9 @@ With(
     Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
     Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
     Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+    Set(varOptTotalHours, varOptRoundedHours);
+    Set(varAvgTotalHours, varAvgRoundedHours);
+    Set(varPessTotalHours, varPessRoundedHours);
     Set(varOptBaseCost, _costO);
     Set(varAvgBaseCost, _costM);
     Set(varPessBaseCost, _costP);
@@ -1315,6 +1990,16 @@ If(
             SentToClientAt: Coalesce(varSentClientDate, ""),
             DecisionAt: Coalesce(varDecisionDate, ""),
             DecisionNotes: Coalesce(varDecisionNotes, ""),
+            CreatedByPm: Coalesce(varCreatedByPm, ""),
+            EstimatorName: Coalesce(varEstimatorName, ""),
+            EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+            EstStartedIso: Coalesce(varEstStartedIso, ""),
+            EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+            EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+            EstElapsedLabel: ${indentLines(fxFormatElapsedMinutes("varEstElapsedMin"), 12).trimStart()},
+            TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+            DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+            DecisionAuthor: Coalesce(varDecisionAuthor, ""),
             MarginPct: Round(varMarginPct, 2),
             SafetyPct: Round(varSafetyPct, 2),
             TaxPct: Round(varTaxPct, 4),
@@ -1329,8 +2014,9 @@ ${fxComputeScheduleBottlenecks()}
 ${fxRefreshFunnelSummary()}`;
 }
 
-function fxLoadProjectAndRecalc(projectIdExpr) {
+function fxLoadProjectAndRecalc(projectIdExpr = "If(!IsBlank(Trim(varProjGuidStr)), GUID(Trim(varProjGuidStr)), varCurrentProjectId)") {
     return `Set(varCurrentProjectId, ${projectIdExpr});
+Set(varProjGuidStr, If(!IsBlank(varCurrentProjectId), Text(varCurrentProjectId), ""));
 Clear(colSelectedItemIds);
 Clear(colSelectedEstIds);
 Set(varFitGapSearch, "");
@@ -1365,6 +2051,16 @@ With(
                     CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
                     SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                     RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
+                    CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
+                    EstimatorCol: Coalesce(_prLoad.'Responsável pela estimativa', ""),
+                    EstimatorEmailCol: Lower(Trim(Coalesce(_prLoad.'E-mail do responsável', ""))),
+                    EstStartIsoCol: Coalesce(_prLoad.'Início do ciclo atual', ""),
+                    EstFinIsoCol: Coalesce(_prLoad.'Conclusão da estimativa em', ""),
+                    EstElapsedRaw: If(!IsBlank(_prLoad.'Tempo de estimativa (min)'), Value(_prLoad.'Tempo de estimativa (min)'), 0),
+                    HasEstElapsed: !IsBlank(_prLoad.'Tempo de estimativa (min)'),
+                    TechValCol: Coalesce(_prLoad.'Validado tecnicamente por', ""),
+                    DecTsCol: Coalesce(_prLoad.'Data e hora da decisão', ""),
+                    DecAuthorCol: Coalesce(_prLoad.'Decisão registrada por', ""),
                     RawGovJson: Coalesce(_prLoad.'Governança comercial', "{}"),
                     HasStartDate: !IsBlank(_prLoad.'Data de início'),
                     StartDateVal: If(
@@ -1388,6 +2084,16 @@ With(
                     CodeCol: "",
                     SdmCol: "",
                     RecipCol: "",
+                    CreatedByCol: "",
+                    EstimatorCol: "",
+                    EstimatorEmailCol: "",
+                    EstStartIsoCol: "",
+                    EstFinIsoCol: "",
+                    EstElapsedRaw: 0,
+                    HasEstElapsed: false,
+                    TechValCol: "",
+                    DecTsCol: "",
+                    DecAuthorCol: "",
                     RawGovJson: "{}",
                     HasStartDate: false,
                     StartDateVal: Today(),
@@ -1406,9 +2112,11 @@ With(
         },
         If(
             !IsBlank(_projRec.ProjId),
+            Set(varProjGuidStr, Text(_projRec.ProjId));
             Set(varProjectStartDate, _projRec.StartDateVal);
             Set(varProjName, _projRec.ProjName & If(Len(_projRec.RawGovJson) < 0, "", ""));
             Set(varClientName, _projRec.ClientName);
+            Set(varProjClient, _projRec.ClientName);
             Set(varMarginPct, Round(If(Abs(_projRec.MRaw) > 1, _projRec.MRaw, _projRec.MRaw * 100), 2));
             Set(varSafetyPct, Round(If(Abs(_projRec.SRaw) > 1, _projRec.SRaw, _projRec.SRaw * 100), 2));
             Set(varTaxPct, Round(If(Abs(_projRec.TRaw) > 1, _projRec.TRaw, _projRec.TRaw * 100), 4));
@@ -1418,6 +2126,95 @@ With(
                     _gov: IfError(ParseJSON(If(IsBlank(Trim(_projRec.RawGovJson)), "{}", _projRec.RawGovJson)), ParseJSON("{}")),
                     _cfg: IfError(ParseJSON(_projRec.RawProjJson), ParseJSON("{}"))
                 },
+                Set(
+                    varCreatedByPm,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.CreatedByCol)), Trim(_projRec.CreatedByCol), Blank()),
+                        IfError(Text(_gov.CreatedByPm), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varEstimatorName,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.EstimatorCol)), Trim(_projRec.EstimatorCol), Blank()),
+                        IfError(Text(_gov.EstimatorName), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varEstimatorEmail,
+                    Lower(
+                        Trim(
+                            Coalesce(
+                                If(!IsBlank(Trim(_projRec.EstimatorEmailCol)), Trim(_projRec.EstimatorEmailCol), Blank()),
+                                IfError(Text(_gov.EstimatorEmail), Blank()),
+                                ""
+                            )
+                        )
+                    )
+                );
+                Set(
+                    varEstStartedIso,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.EstStartIsoCol)), Trim(_projRec.EstStartIsoCol), Blank()),
+                        IfError(Text(_gov.EstStartedIso), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varEstFinishedIso,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.EstFinIsoCol)), Trim(_projRec.EstFinIsoCol), Blank()),
+                        IfError(Text(_gov.EstFinishedIso), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varEstElapsedMin,
+                    If(
+                        _projRec.HasEstElapsed,
+                        _projRec.EstElapsedRaw,
+                        IfError(!IsBlank(_gov.EstElapsedMin), false),
+                        IfError(Value(_gov.EstElapsedMin), 0),
+                        0
+                    )
+                );
+                Set(
+                    varTechValidatedBy,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.TechValCol)), Trim(_projRec.TechValCol), Blank()),
+                        IfError(Text(_gov.TechValidatedBy), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varDecisionTimestamp,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.DecTsCol)), Trim(_projRec.DecTsCol), Blank()),
+                        IfError(Text(_gov.DecisionTimestamp), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varDecisionAuthor,
+                    Coalesce(
+                        If(!IsBlank(Trim(_projRec.DecAuthorCol)), Trim(_projRec.DecAuthorCol), Blank()),
+                        IfError(Text(_gov.DecisionAuthor), Blank()),
+                        ""
+                    )
+                );
+                Set(
+                    varSdmOwnerEmail,
+                    Lower(
+                        Trim(
+                            Coalesce(
+                                IfError(Text(_gov.SdmEmail), Blank()),
+                                ""
+                            )
+                        )
+                    )
+                );
                 Set(
                     varProposalCode,
                     Coalesce(
@@ -1954,13 +2751,16 @@ With(
             ${indentLines(stripSemi(fxReloadProjectEstimates()), 12)};
             ${indentLines(stripSemi(fxReloadProjectHolidays()), 12)};
             ${indentLines(stripSemi(fxReloadProjectSchedule()), 12)};
+            ${indentLines(stripSemi(fxReloadProjectAttachments()), 12)};
             Set(varSimSafetyPct, varSafetyPct);
             Set(varSimMarginPct, varMarginPct);
             ${indentLines(stripSemi(fxRecalculateMemory()), 12)},
             Set(varCurrentProjectId, ${BLANK_GUID_FX});
+            Set(varProjGuidStr, "");
             Set(varProjectStartDate, Today());
             Set(varProjName, "Novo Orçamento");
             Set(varClientName, "");
+            Set(varProjClient, "");
             Set(varProposalCode, "");
             Set(varMarginPct, 35);
             Set(varSafetyPct, 40);
@@ -1971,6 +2771,16 @@ With(
             Set(varStage, "Em Estimativa");
             Set(varLcStage, "Em Estimativa");
             Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+            Set(varCreatedByPm, "");
+            Set(varEstimatorName, "");
+            Set(varEstimatorEmail, "");
+            Set(varEstStartedIso, "");
+            Set(varEstFinishedIso, "");
+            Set(varEstElapsedMin, 0);
+            Set(varTechValidatedBy, "");
+            Set(varDecisionTimestamp, "");
+            Set(varDecisionAuthor, "");
+            Set(varSdmOwnerEmail, "");
             Set(varSdmName, "");
             Set(varSentSdmDate, "");
             Set(varLcSentSdmAt, "");
@@ -2010,6 +2820,7 @@ With(
             Clear(colProjEstimates);
             Clear(colProjHolidays);
             Clear(colProjSchedule);
+            Clear(colProjectAttachments);
             Clear(colReqDirectSummary);
             Clear(colCalcMatrix);
             Clear(colOverviewActivities);
@@ -2023,6 +2834,9 @@ With(
             Set(varOptRoundedHours, 0);
             Set(varAvgRoundedHours, 0);
             Set(varPessRoundedHours, 0);
+            Set(varOptTotalHours, 0);
+            Set(varAvgTotalHours, 0);
+            Set(varPessTotalHours, 0);
             Set(varOptBaseCost, 0);
             Set(varAvgBaseCost, 0);
             Set(varPessBaseCost, 0);
@@ -2380,6 +3194,15 @@ function fxSaveCurrentProjectToDataverse() {
             'Código da proposta': Trim(varProposalCode),
             'SDM responsável': Trim(varSdmName),
             'Destinatário no cliente': Trim(varClientRecipientName),
+            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
             'Governança comercial': Left(
                 JSON(
                     {
@@ -2389,12 +3212,22 @@ function fxSaveCurrentProjectToDataverse() {
                         EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                         SentToSdmAt: Coalesce(varSentSdmDate, ""),
                         SdmName: Trim(varSdmName),
+                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
                         SentToClientAt: Coalesce(varSentClientDate, ""),
                         ClientRecipientName: Trim(varClientRecipientName),
                         ClientRecipientRole: Trim(varClientRecipientRole),
                         ClientRecipientEmail: Trim(varClientRecipientEmail),
                         DecisionAt: Coalesce(varDecisionDate, ""),
-                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2800)
+                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
                     },
                     JSONFormat.Compact
                 ),
@@ -2416,6 +3249,413 @@ function fxSaveCurrentProjectToDataverse() {
 );`;
 }
 
+function fxTransitionStageWithGovernance(targetStageLiteral, extraNoteExpr = "\"\"") {
+    const gateExprByStage = {
+        "Em Estimativa": "If(varStage = \"Em Validação Técnica\", varCanApproveTechVal, varCanSendToTechVal)",
+        "Em Validação Técnica": "varCanSendToTechVal",
+        "Em Revisão SDM": "varCanApproveTechVal",
+        "Enviada ao Cliente": "varCanAdvanceSdm",
+        Go: "varCanDecideGoNoGo",
+        "No-Go": "varCanDecideGoNoGo"
+    };
+    const gateFx = gateExprByStage[targetStageLiteral] || "varAuthIsAdmin";
+
+    let stageBodyFx = "";
+    let pushSpec = null;
+
+    if (targetStageLiteral === "Em Validação Técnica") {
+        stageBodyFx = `If(
+            varStage = "Em Estimativa",
+            With(
+                {
+                    _cycleMinAdd: If(
+                        !IsBlank(Trim(varEstStartedIso)),
+                        Max(
+                            0,
+                            IfError(
+                                DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
+                                0
+                            )
+                        ),
+                        0
+                    )
+                },
+                Set(varEstElapsedMin, Round(Coalesce(varEstElapsedMin, 0) + _cycleMinAdd, 1));
+                Set(varEstFinishedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varEstStartedIso, "")
+            )
+        );
+        If(IsBlank(Trim(varEstimatorName)) && !IsBlank(Trim(varCurrentUserName)), Set(varEstimatorName, Trim(varCurrentUserName)));
+        If(IsBlank(Trim(varEstimatorEmail)) && !IsBlank(Trim(varCurrentUserEmail)), Set(varEstimatorEmail, Lower(Trim(varCurrentUserEmail))));
+        Set(varStage, "Em Validação Técnica");
+        Set(varLcStage, "Em Validação Técnica")`;
+        pushSpec = {
+            eventCodeExpr: "\"VALIDACAO_TECNICA\"",
+            stageExpr: "\"Em Validação Técnica\"",
+            targetRolesExpr: "\"ARQUITETO\"",
+            requiresDecisionExpr: "\"Sim\"",
+            targetEmailsExpr: "_archTargetEmails",
+            targetNamesExpr: "_archTargetNames",
+            subjectExpr: "\"[Validação Técnica] \" & If(IsBlank(Trim(varProposalCode)), \"S/C\", Trim(varProposalCode)) & \" — \" & Coalesce(varProjName, \"\")",
+            messageExpr: "\"Estimativa submetida para revisão técnica por \" & Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), varCurrentUserName, \"Analista\") & \".\" & If(!IsBlank(_trExtraNote), \" Observação: \" & _trExtraNote, \"\")"
+        };
+    } else if (targetStageLiteral === "Em Estimativa") {
+        stageBodyFx = `Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+        Set(varStage, "Em Estimativa");
+        Set(varLcStage, "Em Estimativa")`;
+        pushSpec = {
+            eventCodeExpr: "\"DEVOLUCAO_ESTIMATIVA\"",
+            stageExpr: "\"Em Estimativa\"",
+            targetRolesExpr: "\"ANALISTA\"",
+            requiresDecisionExpr: "\"Sim\"",
+            targetEmailsExpr: "_estTargetEmail",
+            targetNamesExpr: "_estTargetName",
+            subjectExpr: "\"[Ajuste de Estimativa] \" & If(IsBlank(Trim(varProposalCode)), \"S/C\", Trim(varProposalCode)) & \" — \" & Coalesce(varProjName, \"\")",
+            messageExpr: "\"Orçamento retornado para ajustes na estimativa por \" & Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), \"Validação Técnica\") & \".\" & If(!IsBlank(_trExtraNote), \" Parecer: \" & _trExtraNote, \"\")"
+        };
+    } else if (targetStageLiteral === "Em Revisão SDM") {
+        stageBodyFx = `If(
+            varStage = "Em Estimativa" && !IsBlank(Trim(varEstStartedIso)),
+            With(
+                {
+                    _cycleMinDirect: Max(
+                        0,
+                        IfError(
+                            DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
+                            0
+                        )
+                    )
+                },
+                Set(varEstElapsedMin, Round(Coalesce(varEstElapsedMin, 0) + _cycleMinDirect, 1));
+                Set(varEstFinishedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varEstStartedIso, "")
+            )
+        );
+        Set(varTechValidatedBy, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), varTechValidatedBy));
+        Set(varSentSdmDate, If(IsBlank(Trim(varSentSdmDate)), Text(Today(), "yyyy-mm-dd"), varSentSdmDate));
+        Set(varLcSentSdmAt, varSentSdmDate);
+        If(IsBlank(Trim(varSdmName)), Set(varSdmName, Coalesce(If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()), "Fernando Guilhem")));
+        Set(varStage, "Em Revisão SDM");
+        Set(varLcStage, "Em Revisão SDM")`;
+        pushSpec = {
+            eventCodeExpr: "\"REVISAO_SDM\"",
+            stageExpr: "\"Em Revisão SDM\"",
+            targetRolesExpr: "\"SDM\"",
+            requiresDecisionExpr: "\"Sim\"",
+            targetEmailsExpr: "_sdmTargetEmail",
+            targetNamesExpr: "_sdmTargetName",
+            subjectExpr: "\"[Revisão SDM] \" & If(IsBlank(Trim(varProposalCode)), \"S/C\", Trim(varProposalCode)) & \" — \" & Coalesce(varProjName, \"\")",
+            messageExpr: "\"Orçamento validado tecnicamente por \" & Coalesce(If(!IsBlank(Trim(varTechValidatedBy)), Trim(varTechValidatedBy), Blank()), varCurrentUserName, \"Arquitetura\") & \" e aguarda revisão SDM.\" & If(!IsBlank(_trExtraNote), \" Parecer: \" & _trExtraNote, \"\")"
+        };
+    } else if (targetStageLiteral === "Enviada ao Cliente") {
+        stageBodyFx = `Set(varSentClientDate, If(IsBlank(Trim(varSentClientDate)), Text(Today(), "yyyy-mm-dd"), varSentClientDate));
+        Set(varLcSentClientAt, varSentClientDate);
+        Set(varStage, "Enviada ao Cliente");
+        Set(varLcStage, "Enviada ao Cliente")`;
+        pushSpec = {
+            eventCodeExpr: "\"AGUARDANDO_DECISAO_CLIENTE\"",
+            stageExpr: "\"Enviada ao Cliente\"",
+            targetRolesExpr: "\"SDM;PM\"",
+            requiresDecisionExpr: "\"Sim\"",
+            targetEmailsExpr: "If(!IsBlank(_pmTargetEmail), _sdmTargetEmail & \";\" & _pmTargetEmail, _sdmTargetEmail)",
+            targetNamesExpr: "If(!IsBlank(_pmTargetName), _sdmTargetName & \"; \" & _pmTargetName, _sdmTargetName)",
+            subjectExpr: "\"[Enviada ao Cliente] \" & If(IsBlank(Trim(varProposalCode)), \"S/C\", Trim(varProposalCode)) & \" — \" & Coalesce(varProjName, \"\")",
+            messageExpr: "\"Proposta comercial enviada ao cliente. Registre Go (com PO) ou No-Go (com e-mail) ao receber o retorno.\" & If(!IsBlank(_trExtraNote), \" Nota: \" & _trExtraNote, \"\")"
+        };
+    } else {
+        const isGo = targetStageLiteral === "Go";
+        stageBodyFx = `Set(varDecisionDate, If(IsBlank(Trim(varDecisionDate)), Text(Today(), "yyyy-mm-dd"), varDecisionDate));
+        Set(varLcDecisionAt, varDecisionDate);
+        Set(varDecisionTimestamp, Text(Now(), "dd/mm/yyyy hh:nn"));
+        Set(varDecisionAuthor, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName));
+        If(!IsBlank(_trExtraNote), Set(varDecisionNotes, _trExtraNote));
+        Set(varStage, "${targetStageLiteral}");
+        Set(varLcStage, "${targetStageLiteral}");
+        Set(varOverviewTab, "APROVACAO")`;
+        pushSpec = {
+            eventCodeExpr: isGo ? "\"DECISAO_GO\"" : "\"DECISAO_NOGO\"",
+            stageExpr: `"${targetStageLiteral}"`,
+            targetRolesExpr: "\"PM;ANALISTA;ARQUITETO;SDM\"",
+            requiresDecisionExpr: "\"Não\"",
+            targetEmailsExpr: "Concat(Filter(Table({ E: _pmTargetEmail }, { E: _estTargetEmail }, { E: _sdmTargetEmail }), !IsBlank(Trim(E))), E, \";\")",
+            targetNamesExpr: "Concat(Filter(Table({ N: _pmTargetName }, { N: _estTargetName }, { N: _sdmTargetName }), !IsBlank(Trim(N))), N, \"; \")",
+            subjectExpr: `"[Decisão ${targetStageLiteral}] " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, "")`,
+            messageExpr: `"Decisão comercial '${targetStageLiteral}' registrada por " & Coalesce(varDecisionAuthor, varCurrentUserName) & " em " & Coalesce(varDecisionTimestamp, "") & "." & If(!IsBlank(_trExtraNote), " Parecer: " & _trExtraNote, "")`
+        };
+    }
+
+    return `If(
+    !(${gateFx}),
+    Set(varStatus, "Acesso restrito: seu perfil atual não possui alçada para avançar para '${targetStageLiteral}'."),
+    !IsBlank(varCurrentProjectId),
+    With(
+        {
+            _trExtraNote: Trim(Coalesce(${extraNoteExpr}, ""))
+        },
+        ${stageBodyFx};
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        With(
+            {
+                _archUsersTr: Filter(
+                    colFitGapUsers,
+                    ActiveFlag = "Sim" &&
+                    !IsBlank(Trim(Email)) &&
+                    (("ARQUITETO" in Roles) || (Tier in ["ARC06", "ARC05", "AD05"]))
+                ),
+                _pmUserTr: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varCreatedByPm))),
+                _estUserTr: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varEstimatorName))),
+                _sdmUserTr: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varSdmName)))
+            },
+            With(
+                {
+                    _archTargetEmails: Concat(_archUsersTr, Email, ";") & If(!IsBlank(Trim(varParamArchExtraEmail)), If(CountRows(_archUsersTr) > 0, ";", "") & Lower(Trim(varParamArchExtraEmail)), ""),
+                    _archTargetNames: If(CountRows(_archUsersTr) > 0, Concat(_archUsersTr, FullName, "; "), "Validação Técnica"),
+                    _pmTargetEmail: If(!IsBlank(_pmUserTr), _pmUserTr.Email, ""),
+                    _pmTargetName: Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "PM"),
+                    _estTargetEmail: Coalesce(If(!IsBlank(Trim(varEstimatorEmail)), Lower(Trim(varEstimatorEmail)), Blank()), If(!IsBlank(_estUserTr), _estUserTr.Email, Blank()), ""),
+                    _estTargetName: Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "Analista"),
+                    _sdmTargetEmail: Coalesce(
+                        If(!IsBlank(Trim(varSdmOwnerEmail)), Lower(Trim(varSdmOwnerEmail)), Blank()),
+                        If(!IsBlank(_sdmUserTr) && !IsBlank(_sdmUserTr.Email), _sdmUserTr.Email, Blank()),
+                        If(!IsBlank(Trim(varParamSdmDefaultEmail)), Lower(Trim(varParamSdmDefaultEmail)), Blank()),
+                        "fernando.guilhem@semantix.ai"
+                    ),
+                    _sdmTargetName: Coalesce(
+                        If(!IsBlank(Trim(varSdmName)), Trim(varSdmName), Blank()),
+                        If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()),
+                        "Fernando Guilhem"
+                    )
+                },
+                ${indentLines(
+                    stripSemi(
+                        fxEnqueuePushNotification({
+                            ...pushSpec,
+                            summaryExpr: fxBuildDecisionSummaryExpr(),
+                            projGuidStrExpr: "varProjGuidStr"
+                        })
+                    ),
+                    16
+                )}
+            )
+        );
+        ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)};
+        Set(varStatus, "Etapa atualizada para '${targetStageLiteral}' com notificação registrada.")
+    )
+);`;
+}
+
+function fxRespondPushDecision(pushItemExpr, isApproveBoolLiteral, commentExpr = "\"\"") {
+    const isApprove = isApproveBoolLiteral === true || isApproveBoolLiteral === "true";
+
+    const transitionLogicFx = isApprove
+        ? `If(
+                _pdStage = "Em Estimativa",
+                With(
+                    {
+                        _pdAddMin: If(
+                            !IsBlank(Trim(varEstStartedIso)),
+                            Max(
+                                0,
+                                IfError(
+                                    DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
+                                    0
+                                )
+                            ),
+                            0
+                        )
+                    },
+                    Set(varEstElapsedMin, Round(Coalesce(varEstElapsedMin, 0) + _pdAddMin, 1));
+                    Set(varEstFinishedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                    Set(varEstStartedIso, "")
+                );
+                If(IsBlank(Trim(varEstimatorName)) && !IsBlank(Trim(varCurrentUserName)), Set(varEstimatorName, Trim(varCurrentUserName)));
+                If(IsBlank(Trim(varEstimatorEmail)) && !IsBlank(Trim(varCurrentUserEmail)), Set(varEstimatorEmail, Lower(Trim(varCurrentUserEmail))));
+                Set(varStage, "Em Validação Técnica");
+                Set(varLcStage, "Em Validação Técnica"),
+                _pdStage = "Em Validação Técnica",
+                Set(varTechValidatedBy, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), varTechValidatedBy));
+                Set(varSentSdmDate, If(IsBlank(Trim(varSentSdmDate)), Text(Today(), "yyyy-mm-dd"), varSentSdmDate));
+                Set(varLcSentSdmAt, varSentSdmDate);
+                If(IsBlank(Trim(varSdmName)), Set(varSdmName, Coalesce(If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()), "Fernando Guilhem")));
+                Set(varStage, "Em Revisão SDM");
+                Set(varLcStage, "Em Revisão SDM"),
+                _pdStage = "Em Revisão SDM",
+                Set(varSentClientDate, If(IsBlank(Trim(varSentClientDate)), Text(Today(), "yyyy-mm-dd"), varSentClientDate));
+                Set(varLcSentClientAt, varSentClientDate);
+                Set(varStage, "Enviada ao Cliente");
+                Set(varLcStage, "Enviada ao Cliente"),
+                _pdStage = "Enviada ao Cliente",
+                Set(varDecisionDate, If(IsBlank(Trim(varDecisionDate)), Text(Today(), "yyyy-mm-dd"), varDecisionDate));
+                Set(varLcDecisionAt, varDecisionDate);
+                Set(varDecisionTimestamp, Text(Now(), "dd/mm/yyyy hh:nn"));
+                Set(varDecisionAuthor, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName));
+                If(!IsBlank(_pdComment), Set(varDecisionNotes, _pdComment));
+                Set(varStage, "Go");
+                Set(varLcStage, "Go")
+            )`
+        : `If(
+                _pdStage = "Em Estimativa",
+                If(IsBlank(Trim(varEstStartedIso)), Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss")));
+                Set(varStage, "Em Estimativa");
+                Set(varLcStage, "Em Estimativa"),
+                _pdStage = "Em Validação Técnica",
+                Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varStage, "Em Estimativa");
+                Set(varLcStage, "Em Estimativa"),
+                _pdStage = "Em Revisão SDM",
+                Set(varStage, "Em Validação Técnica");
+                Set(varLcStage, "Em Validação Técnica"),
+                _pdStage = "Enviada ao Cliente",
+                Set(varDecisionDate, If(IsBlank(Trim(varDecisionDate)), Text(Today(), "yyyy-mm-dd"), varDecisionDate));
+                Set(varLcDecisionAt, varDecisionDate);
+                Set(varDecisionTimestamp, Text(Now(), "dd/mm/yyyy hh:nn"));
+                Set(varDecisionAuthor, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName));
+                If(!IsBlank(_pdComment), Set(varDecisionNotes, _pdComment));
+                Set(varStage, "No-Go");
+                Set(varLcStage, "No-Go")
+            )`;
+
+    const nextPushMetadataFx = isApprove
+        ? `{
+                        Evt: Switch(_pdStage, "Em Estimativa", "VALIDACAO_TECNICA", "Em Validação Técnica", "REVISAO_SDM", "Em Revisão SDM", "AGUARDANDO_DECISAO_CLIENTE", "DECISAO_GO"),
+                        Stg: Switch(_pdStage, "Em Estimativa", "Em Validação Técnica", "Em Validação Técnica", "Em Revisão SDM", "Em Revisão SDM", "Enviada ao Cliente", "Go"),
+                        Rls: Switch(_pdStage, "Em Estimativa", "ARQUITETO", "Em Validação Técnica", "SDM", "Em Revisão SDM", "SDM;PM", "PM;ANALISTA;ARQUITETO;SDM"),
+                        ReqD: If(_pdStage = "Enviada ao Cliente", "Não", "Sim"),
+                        Emls: Switch(
+                            _pdStage,
+                            "Em Estimativa", _pdArchEmails,
+                            "Em Validação Técnica", _pdSdmEmail,
+                            "Em Revisão SDM", If(!IsBlank(_pdPmEmail), _pdSdmEmail & ";" & _pdPmEmail, _pdSdmEmail),
+                            Concat(Filter(Table({ E: _pdPmEmail }, { E: _pdEstEmail }, { E: _pdSdmEmail }), !IsBlank(Trim(E))), E, ";")
+                        ),
+                        Nms: Switch(
+                            _pdStage,
+                            "Em Estimativa", _pdArchNames,
+                            "Em Validação Técnica", _pdSdmName,
+                            "Em Revisão SDM", If(!IsBlank(_pdPmName), _pdSdmName & "; " & _pdPmName, _pdSdmName),
+                            Concat(Filter(Table({ N: _pdPmName }, { N: _pdEstName }, { N: _pdSdmName }), !IsBlank(Trim(N))), N, "; ")
+                        ),
+                        Subj: "[" & Switch(_pdStage, "Em Estimativa", "Validação Técnica", "Em Validação Técnica", "Revisão SDM", "Em Revisão SDM", "Enviada ao Cliente", "Decisão Go") & "] " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, ""),
+                        Msg: "Aprovação registrada por " & Coalesce(varCurrentUserName, "Usuário") & " na etapa '" & _pdStage & "'." & If(!IsBlank(_pdComment), " Parecer: " & _pdComment, "")
+                    }`
+        : `{
+                        Evt: Switch(_pdStage, "Em Estimativa", "SOLICITACAO_AJUSTE_PM", "Em Validação Técnica", "DEVOLUCAO_ESTIMATIVA", "Em Revisão SDM", "VALIDACAO_TECNICA", "DECISAO_NOGO"),
+                        Stg: Switch(_pdStage, "Em Estimativa", "Em Estimativa", "Em Validação Técnica", "Em Estimativa", "Em Revisão SDM", "Em Validação Técnica", "No-Go"),
+                        Rls: Switch(_pdStage, "Em Estimativa", "PM", "Em Validação Técnica", "ANALISTA", "Em Revisão SDM", "ARQUITETO", "PM;ANALISTA;ARQUITETO;SDM"),
+                        ReqD: If(_pdStage = "Enviada ao Cliente", "Não", "Sim"),
+                        Emls: Switch(
+                            _pdStage,
+                            "Em Estimativa", _pdPmEmail,
+                            "Em Validação Técnica", _pdEstEmail,
+                            "Em Revisão SDM", _pdArchEmails,
+                            Concat(Filter(Table({ E: _pdPmEmail }, { E: _pdEstEmail }, { E: _pdSdmEmail }), !IsBlank(Trim(E))), E, ";")
+                        ),
+                        Nms: Switch(
+                            _pdStage,
+                            "Em Estimativa", _pdPmName,
+                            "Em Validação Técnica", _pdEstName,
+                            "Em Revisão SDM", _pdArchNames,
+                            Concat(Filter(Table({ N: _pdPmName }, { N: _pdEstName }, { N: _pdSdmName }), !IsBlank(Trim(N))), N, "; ")
+                        ),
+                        Subj: "[" & Switch(_pdStage, "Em Estimativa", "Solicitação de Ajuste ao PM", "Em Validação Técnica", "Devolução para Estimativa", "Em Revisão SDM", "Retorno SDM para Validação Técnica", "Decisão No-Go") & "] " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, ""),
+                        Msg: "Devolução / rejeição registrada por " & Coalesce(varCurrentUserName, "Usuário") & " na etapa '" & _pdStage & "'." & If(!IsBlank(_pdComment), " Parecer: " & _pdComment, "")
+                    }`;
+
+    return `With(
+    {
+        _pdNotifGuidStr: Trim(Coalesce(${pushItemExpr}.NotifGuidStr, "")),
+        _pdProjGuidStr: Trim(Coalesce(${pushItemExpr}.ProjGuidStr, "")),
+        _pdStage: Trim(Coalesce(${pushItemExpr}.StageName, "")),
+        _pdComment: Trim(Coalesce(${commentExpr}, ""))
+    },
+    If(
+        !IsBlank(_pdNotifGuidStr),
+        Patch(
+            'Notificações FitGap',
+            LookUp('Notificações FitGap', 'Notificação FitGap' = GUID(_pdNotifGuidStr)),
+            {
+                'Status E-mail': "${isApprove ? "Aprovada" : "Rejeitada"}",
+                'Respondido por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Usuário"),
+                'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn"),
+                'Parecer da decisão': Left(_pdComment, 990)
+            }
+        )
+    );
+    If(
+        !IsBlank(_pdProjGuidStr),
+        Set(varProjGuidStr, _pdProjGuidStr);
+        ${indentLines(stripSemi(fxLoadProjectAndRecalc("GUID(_pdProjGuidStr)")), 8)};
+        ${transitionLogicFx};
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        With(
+            {
+                _pdArchUsers: Filter(
+                    colFitGapUsers,
+                    ActiveFlag = "Sim" &&
+                    !IsBlank(Trim(Email)) &&
+                    (("ARQUITETO" in Roles) || (Tier in ["ARC06", "ARC05", "AD05"]))
+                ),
+                _pdPmUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varCreatedByPm))),
+                _pdEstUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varEstimatorName))),
+                _pdSdmUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varSdmName)))
+            },
+            With(
+                {
+                    _pdArchEmails: Concat(_pdArchUsers, Email, ";") & If(!IsBlank(Trim(varParamArchExtraEmail)), If(CountRows(_pdArchUsers) > 0, ";", "") & Lower(Trim(varParamArchExtraEmail)), ""),
+                    _pdArchNames: If(CountRows(_pdArchUsers) > 0, Concat(_pdArchUsers, FullName, "; "), "Validação Técnica"),
+                    _pdPmEmail: If(!IsBlank(_pdPmUser), _pdPmUser.Email, ""),
+                    _pdPmName: Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "PM"),
+                    _pdEstEmail: Coalesce(If(!IsBlank(Trim(varEstimatorEmail)), Lower(Trim(varEstimatorEmail)), Blank()), If(!IsBlank(_pdEstUser), _pdEstUser.Email, Blank()), ""),
+                    _pdEstName: Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "Analista"),
+                    _pdSdmEmail: Coalesce(
+                        If(!IsBlank(Trim(varSdmOwnerEmail)), Lower(Trim(varSdmOwnerEmail)), Blank()),
+                        If(!IsBlank(_pdSdmUser) && !IsBlank(_pdSdmUser.Email), _pdSdmUser.Email, Blank()),
+                        If(!IsBlank(Trim(varParamSdmDefaultEmail)), Lower(Trim(varParamSdmDefaultEmail)), Blank()),
+                        "fernando.guilhem@semantix.ai"
+                    ),
+                    _pdSdmName: Coalesce(
+                        If(!IsBlank(Trim(varSdmName)), Trim(varSdmName), Blank()),
+                        If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()),
+                        "Fernando Guilhem"
+                    )
+                },
+                With(
+                    {
+                        _nxPush: ${nextPushMetadataFx}
+                    },
+                    ${indentLines(
+                        stripSemi(
+                            fxEnqueuePushNotification({
+                                eventCodeExpr: "_nxPush.Evt",
+                                stageExpr: "_nxPush.Stg",
+                                targetRolesExpr: "_nxPush.Rls",
+                                requiresDecisionExpr: "_nxPush.ReqD",
+                                targetEmailsExpr: "_nxPush.Emls",
+                                targetNamesExpr: "_nxPush.Nms",
+                                subjectExpr: "_nxPush.Subj",
+                                summaryExpr: fxBuildDecisionSummaryExpr(),
+                                messageExpr: "_nxPush.Msg",
+                                projGuidStrExpr: "varProjGuidStr"
+                            })
+                        ),
+                        20
+                    )}
+                )
+            )
+        );
+        ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)};
+        If(
+            _pdStage = "Enviada ao Cliente",
+            Set(varOverviewTab, "APROVACAO");
+            Set(varShowPushCenter, false);
+            Set(varStatus, "Decisão '${isApprove ? "Go" : "No-Go"}' registrada. Anexe agora o documento comprobatório (${isApprove ? "PO" : "E-mail"}).");
+            Navigate(ScrOverview, ScreenTransition.Fade),
+            Set(varStatus, "Decisão '${isApprove ? "Aprovada" : "Rejeitada"}' registrada com sucesso.")
+        )
+    )
+);`;
+}
+
 function fxRefreshAllFromDataverse(screenPrefix, extraResetFx, isWorkspace = false) {
     const resetHdrTail = screenPrefix && isWorkspace
         ? `\nReset(${screenPrefix}_txtHdrProject);\nReset(${screenPrefix}_txtHdrClient);\nReset(${screenPrefix}_txtHdrCode);`
@@ -2429,8 +3669,11 @@ Refresh('Perfis Profissionais');
 Refresh('Taxas de Complexidade');
 Refresh(Feriados);
 Refresh('Item de Cronogramas');
+IfError(Refresh('Anexos do Orçamento'), false);
+${fxRefreshUsersAndParams()}
 ${fxRefreshMasterCatalogs()}
 ${fxBuildPortfolioLive()}
+${fxRefreshMyPushNotifications()}
 With(
     {
         _reloadedProjId: If(
@@ -2453,7 +3696,8 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
     return `With(
     {
         _newCode: "PROP-" & Text(Now(), "yyyymmdd-hhmm"),
-        _todayIso: Text(Today(), "yyyy-mm-dd")
+        _todayIso: Text(Today(), "yyyy-mm-dd"),
+        _nowIso: Text(Now(), "yyyy-mm-ddThh:nn:ss")
     },
     Set(
         varNewProjId,
@@ -2469,12 +3713,18 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
                 'Código da proposta': _newCode,
                 'SDM responsável': "",
                 'Destinatário no cliente': "",
+                'Criado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
+                'Início do ciclo atual': _nowIso,
+                'Tempo de estimativa (min)': 0,
                 'Governança comercial': JSON(
                     {
                         Stage: "Em Estimativa",
                         ProposalCode: _newCode,
                         ValidityDays: 30,
-                        EstimationStartedAt: _todayIso
+                        EstimationStartedAt: _todayIso,
+                        CreatedByPm: Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
+                        EstStartedIso: _nowIso,
+                        EstElapsedMin: 0
                     },
                     JSONFormat.Compact
                 ),
@@ -2708,6 +3958,18 @@ function buildStaticCatalogsLines() {
     }
     const accelItemsLines = accelItemsArr.join(",\n");
 
+    const accessRolesLines = ACCESS_ROLES.map(
+        (r) => `            { Code: "${r.Code}", Label: "${r.Label}" }`
+    ).join(",\n");
+
+    const nationalHolidaysLines = NATIONAL_HOLIDAYS_SEED.map(
+        (h) => `            { DateIso: "${h.DateIso}", Name: "${h.Name}" }`
+    ).join(",\n");
+
+    const funnelStagesInitLines = LIFECYCLE_STAGES.map(
+        (st, idx) => `                    { StageOrder: ${idx + 1}, Stage: "${st}" }`
+    ).join(",\n");
+
     return {
         profilesLines,
         platformsLines,
@@ -2718,7 +3980,10 @@ function buildStaticCatalogsLines() {
         actLines,
         rateLines,
         accelPacksLines,
-        accelItemsLines
+        accelItemsLines,
+        accessRolesLines,
+        nationalHolidaysLines,
+        funnelStagesInitLines
     };
 }
 
@@ -2726,8 +3991,11 @@ function fxInitialPortfolioAutoSync() {
     return `If(
     !varInitialDataverseSyncDone,
     Set(varInitialDataverseSyncDone, true);
+    ${indentLines(stripSemi(fxEnsureMasterDataInTenant()), 4)};
+    ${indentLines(stripSemi(fxRefreshUsersAndParams()), 4)};
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
+    ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 4)};
     If(
         CountRows(colPortfolioLive) > 0,
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(colPortfolioLive).ProjectId")), 8)}
@@ -2747,17 +4015,53 @@ function buildAppFxYaml() {
         actLines,
         rateLines,
         accelPacksLines,
-        accelItemsLines
+        accelItemsLines,
+        accessRolesLines,
+        nationalHolidaysLines,
+        funnelStagesInitLines
     } = buildStaticCatalogsLines();
 
     const zeroGuid = 'GUID("00000000-0000-0000-0000-000000000000")';
 
     const onStartBody = [
         `Set(varCurrentProjectId, ${BLANK_GUID_FX});`,
+        `Set(varProjGuidStr, "");`,
         `Set(varNewProjId, ${BLANK_GUID_FX});`,
         `Set(varSelectedReqId, ${BLANK_GUID_FX});`,
         `Set(varEditingItemId, ${BLANK_GUID_FX});`,
         `Set(varEditingItemPrevReqId, ${BLANK_GUID_FX});`,
+        `Set(varIsAuthenticated, false);`,
+        `Set(varLoginError, "");`,
+        `Set(varCurrentUserGuidStr, "");`,
+        `Set(varCurrentUserName, "");`,
+        `Set(varCurrentUserEmail, "");`,
+        `Set(varCurrentUserTier, "");`,
+        `Set(varCurrentUserRoles, "");`,
+        `Set(varAuthIsAdmin, false);`,
+        `Set(varAuthIsPm, false);`,
+        `Set(varAuthIsAnalyst, false);`,
+        `Set(varAuthIsArchitect, false);`,
+        `Set(varAuthIsSdm, false);`,
+        `Set(varCanCreateBudget, false);`,
+        `Set(varCanEditEstimate, false);`,
+        `Set(varCanSendToTechVal, false);`,
+        `Set(varCanApproveTechVal, false);`,
+        `Set(varCanAdvanceSdm, false);`,
+        `Set(varCanDecideGoNoGo, false);`,
+        `Set(varParamGuidStr, "");`,
+        `Set(varParamPushMode, "PUSH_ATIVO");`,
+        `Set(varParamSenderMailbox, "");`,
+        `Set(varParamTestMailbox, "");`,
+        `Set(varParamSdmDefaultEmail, "fernando.guilhem@semantix.ai");`,
+        `Set(varParamSdmDefaultName, "Fernando Guilhem");`,
+        `Set(varParamArchExtraEmail, "");`,
+        `Set(varParamDefaultDomain, "@semantix.ai");`,
+        `Set(varParamEnvBaseUrl, "");`,
+        `Set(varParamGoogleChatWebhook, "");`,
+        `Set(varShowPushCenter, false);`,
+        `Set(varMyPendingPushCount, 0);`,
+        `Set(varAdminTab, "USUARIOS");`,
+        `Set(varEditingUserGuidStr, "");`,
         `Set(varProjectStartDate, Today());`,
         `Set(varScheduleStartDate, Today());`,
         `Set(varSchedMinDate, Today());`,
@@ -2772,6 +4076,8 @@ function buildAppFxYaml() {
         `Set(varShowNewBudgetModal, false);`,
         `Set(varShowProjMetaModal, false);`,
         `Set(varShowItemDrawer, false);`,
+        `Set(varShowSupportDocsModal, false);`,
+        `Set(varShowChangePassModal, false);`,
         `Set(varOverviewTab, "RESUMO");`,
         `Set(varFunnelDrillStage, "Todas as etapas");`,
         `Set(varFitGapSearch, "");`,
@@ -2788,10 +4094,21 @@ function buildAppFxYaml() {
         `Set(varStatus, "Pronto para iniciar ou selecionar um orçamento.");`,
         `Set(varProjName, "Novo Orçamento");`,
         `Set(varClientName, "");`,
+        `Set(varProjClient, "");`,
         `Set(varProposalCode, "");`,
         `Set(varStage, "Em Estimativa");`,
         `Set(varLcStage, "Em Estimativa");`,
         `Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));`,
+        `Set(varCreatedByPm, "");`,
+        `Set(varEstimatorName, "");`,
+        `Set(varEstimatorEmail, "");`,
+        `Set(varEstStartedIso, "");`,
+        `Set(varEstFinishedIso, "");`,
+        `Set(varEstElapsedMin, 0);`,
+        `Set(varTechValidatedBy, "");`,
+        `Set(varDecisionTimestamp, "");`,
+        `Set(varDecisionAuthor, "");`,
+        `Set(varSdmOwnerEmail, "");`,
         `Set(varSdmName, "");`,
         `Set(varSentSdmDate, "");`,
         `Set(varLcSentSdmAt, "");`,
@@ -2851,6 +4168,9 @@ function buildAppFxYaml() {
         `Set(varOptRoundedHours, 0);`,
         `Set(varAvgRoundedHours, 0);`,
         `Set(varPessRoundedHours, 0);`,
+        `Set(varOptTotalHours, 0);`,
+        `Set(varAvgTotalHours, 0);`,
+        `Set(varPessTotalHours, 0);`,
         `Set(varOptBaseCost, 0);`,
         `Set(varAvgBaseCost, 0);`,
         `Set(varPessBaseCost, 0);`,
@@ -2861,6 +4181,8 @@ function buildAppFxYaml() {
         `Set(varAvgEstimatedPrice, 0);`,
         `Set(varPessEstimatedPrice, 0);`,
         `ClearCollect(\n            colOfficialProfiles,\n${profilesLines}\n        );`,
+        `ClearCollect(\n            colAccessRoles,\n${accessRolesLines}\n        );`,
+        `ClearCollect(\n            colNationalHolidaysSeed,\n${nationalHolidaysLines}\n        );`,
         `ClearCollect(\n            colPlatforms,\n${platformsLines}\n        );`,
         `ClearCollect(\n            colCategories,\n${categoriesLines}\n        );`,
         `ClearCollect(\n            colCatFilterOpts,\n${catFilterLines}\n        );`,
@@ -2877,11 +4199,19 @@ function buildAppFxYaml() {
         `ClearCollect(colEffectiveProfiles, colMasterProfiles);`,
         `ClearCollect(colGlobalProfiles, colMasterProfiles);`,
         `ClearCollect(colPrevProjectOnlyProfiles, Filter(colMasterProfiles, false));`,
-        `ClearCollect(\n            colFunnelStages,\n            ForAll(\n                Table(\n                    { StageOrder: 1, Stage: "Em Estimativa" },\n                    { StageOrder: 2, Stage: "Em Revisão SDM" },\n                    { StageOrder: 3, Stage: "Enviada ao Cliente" },\n                    { StageOrder: 4, Stage: "Go" },\n                    { StageOrder: 5, Stage: "No-Go" }\n                ) As _fsInit,\n                {\n                    StageOrder: _fsInit.StageOrder,\n                    Stage: _fsInit.Stage,\n                    StageCount: 0,\n                    StageHours: 0,\n                    StageValue: 0,\n                    SharePct: 0\n                }\n            )\n        );`,
+        `ClearCollect(\n            colFunnelStages,\n            ForAll(\n                Table(\n${funnelStagesInitLines}\n                ) As _fsInit,\n                {\n                    StageOrder: _fsInit.StageOrder,\n                    Stage: _fsInit.Stage,\n                    StageCount: 0,\n                    StageHours: 0,\n                    StageValue: 0,\n                    SharePct: 0\n                }\n            )\n        );`,
         `Set(varFunnelMaxStageValue, 1);`,
-        `ClearCollect(\n            colPortfolioLive,\n            {\n                ProjectId: ${zeroGuid},\n                ProposalCode: "",\n                Name: "",\n                Client: "",\n                StartDate: Today(),\n                Stage: "",\n                SdmName: "",\n                ClientRecipientName: "",\n                ClientRecipientRole: "",\n                ClientRecipientEmail: "",\n                EstimationStartedAt: "",\n                SentToSdmAt: "",\n                SentToClientAt: "",\n                DecisionAt: "",\n                DecisionNotes: "",\n                MarginPct: 0,\n                SafetyPct: 0,\n                TaxPct: 0,\n                AdditionalPct: 0,\n                AverageHours: 0,\n                EstimatedPrice: 0,\n                ValidityDays: 30,\n                DaysInStage: 0,\n                DaysToExpire: 999,\n                SlaStatus: "NO_PRAZO",\n                SlaLabel: ""\n            }\n        );`,
+        `ClearCollect(\n            colPortfolioLive,\n            {\n                ProjectId: ${zeroGuid},\n                ProposalCode: "",\n                Name: "",\n                Client: "",\n                StartDate: Today(),\n                Stage: "",\n                SdmName: "",\n                ClientRecipientName: "",\n                ClientRecipientRole: "",\n                ClientRecipientEmail: "",\n                EstimationStartedAt: "",\n                SentToSdmAt: "",\n                SentToClientAt: "",\n                DecisionAt: "",\n                DecisionNotes: "",\n                CreatedByPm: "",\n                EstimatorName: "",\n                EstimatorEmail: "",\n                EstStartedIso: "",\n                EstFinishedIso: "",\n                EstElapsedMin: 0,\n                EstElapsedLabel: "",\n                TechValidatedBy: "",\n                DecisionTimestamp: "",\n                DecisionAuthor: "",\n                MarginPct: 0,\n                SafetyPct: 0,\n                TaxPct: 0,\n                AdditionalPct: 0,\n                AverageHours: 0,\n                EstimatedPrice: 0,\n                ValidityDays: 30,\n                DaysInStage: 0,\n                DaysToExpire: 999,\n                SlaStatus: "NO_PRAZO",\n                SlaLabel: ""\n            }\n        );`,
         `Clear(colPortfolioLive);`,
         `ClearCollect(colPortfolioEnriched, Filter(colPortfolioLive, false));`,
+        `ClearCollect(\n            colFitGapUsers,\n            {\n                UserGuidStr: "",\n                FullName: "",\n                Email: "",\n                Tier: "",\n                Roles: "",\n                AccessPass: "",\n                ActiveFlag: "Sim",\n                GoogleChatId: "",\n                DisplayLabel: ""\n            }\n        );`,
+        `Clear(colFitGapUsers);`,
+        `ClearCollect(colNonPmEstimators, Filter(colFitGapUsers, false));`,
+        `ClearCollect(\n            colProjectAttachments,\n            {\n                AttachGuidStr: "",\n                FileName: "",\n                Category: "",\n                SizeKb: 0,\n                UploadedBy: "",\n                UploadedAt: ""\n            }\n        );`,
+        `Clear(colProjectAttachments);`,
+        `ClearCollect(\n            colAllPushAudit,\n            {\n                NotifGuidStr: "",\n                ProjGuidStr: "",\n                ProjectExists: false,\n                ProjName: "",\n                ProposalCode: "",\n                CurrentProjectStage: "",\n                StageName: "",\n                EtapaCorrespondente: "",\n                EventCode: "",\n                PerfisAlvo: "",\n                RequerDecisao: "Sim",\n                DecisionSummary: "",\n                Subject: "",\n                MessageBody: "",\n                SenderMailbox: "",\n                TargetEmails: "",\n                OriginalEmails: "",\n                TargetNames: "",\n                Status: "",\n                ChatStatus: "",\n                SentBy: "",\n                SentAt: "",\n                RespondedBy: "",\n                RespondedAt: "",\n                DecisionComment: "",\n                CreatedOnSort: Now()\n            }\n        );`,
+        `Clear(colAllPushAudit);`,
+        `ClearCollect(colMyPendingPushes, Filter(colAllPushAudit, false));`,
         `ClearCollect(\n            colProjReqs,\n            {\n                Requisito: ${zeroGuid},\n                ReqId: ${zeroGuid},\n                'Código RQ': "",\n                Título: "",\n                Descrição: "",\n                Ordem: 1\n            }\n        );`,
         `Clear(colProjReqs);`,
         `ClearCollect(colCloneReqsBackup, Filter(colProjReqs, false));`,
@@ -2937,6 +4267,18 @@ ${indentedOnStart}
 }
 
 module.exports = {
+    fxFormatElapsedMinutes,
+    fxEnsureMasterDataInTenant,
+    fxRefreshUsersAndParams,
+    fxLoginWithCredentials,
+    fxLogoutSession,
+    fxBuildDecisionSummaryExpr,
+    fxEnqueuePushNotification,
+    fxRefreshMyPushNotifications,
+    fxRespondPushDecision,
+    fxReloadProjectAttachments,
+    fxSaveAttachmentsFromControl,
+    fxTransitionStageWithGovernance,
     fxRefreshMasterCatalogs,
     fxRefreshFunnelSummary,
     fxReloadProjectReqs,

@@ -220,6 +220,89 @@ ScrProposals As screen:
                 Refresh('Taxas de Complexidade');
                 Refresh(Feriados);
                 Refresh('Item de Cronogramas');
+                IfError(Refresh('Anexos do Orçamento'), false);
+                IfError(Refresh('Usuários FitGap'), false);
+                IfError(Refresh('Parâmetros FitGap'), false);
+                IfError(
+                    CountRows(
+                        ClearCollect(
+                            colFitGapUsers,
+                            Sort(
+                                ForAll(
+                                    Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                                    {
+                                        UserGuidStr: Text(_u.'Usuário FitGap'),
+                                        FullName: Coalesce(_u.'Nome completo', ""),
+                                        Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                        Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                        Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                        ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                        GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                        DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                                    }
+                                ),
+                                FullName,
+                                SortOrder.Ascending
+                            )
+                        )
+                    ) >= 0,
+                    false
+                );
+                ClearCollect(
+                    colNonPmEstimators,
+                    Filter(
+                        colFitGapUsers,
+                        ActiveFlag = "Sim" &&
+                        (
+                            ("ANALISTA" in Roles) ||
+                            ("ARQUITETO" in Roles) ||
+                            ("ADMIN" in Roles) ||
+                            (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                        )
+                    )
+                );
+                IfError(
+                    With(
+                        {
+                            _paramRows: ForAll(
+                                Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                                {
+                                    ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                                    CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                                    PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                                    SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                                    TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                                    SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                                    SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                                    ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                                    DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                                    EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                    ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                                }
+                            )
+                        },
+                        With(
+                            {
+                                _globPrm: Coalesce(
+                                    LookUp(_paramRows, CfgKey = "GLOBAL"),
+                                    First(_paramRows)
+                                )
+                            },
+                            Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                            Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                            Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                            Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                            Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                            Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                            Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                            Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                            Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                            Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                        )
+                    ),
+                    false
+                );
                 ClearCollect(colEffectiveRates, colDefaultComplexityRates);
                 ClearCollect(
                     colMasterProfiles,
@@ -394,6 +477,18 @@ ScrProposals As screen:
                                             IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
                                             ""
                                         ),
+                                        _estFinRaw: Coalesce(
+                                            If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                                            IfError(Text(_gov.EstFinishedIso), Blank()),
+                                            ""
+                                        ),
+                                        _estMinVal: If(
+                                            !IsBlank(_p.'Tempo de estimativa (min)'),
+                                            Value(_p.'Tempo de estimativa (min)'),
+                                            IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                            IfError(Value(_gov.EstElapsedMin), 0),
+                                            0
+                                        ),
                                         _valDaysRaw: If(
                                             IfError(!IsBlank(_gov.ValidityDays), false),
                                             Max(1, IfError(Value(_gov.ValidityDays), 30)),
@@ -413,6 +508,8 @@ ScrProposals As screen:
                                                 Trim(_cliAtRaw),
                                                 _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
                                                 Trim(_sdmAtRaw),
+                                                _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                                Left(Trim(_estFinRaw), 10),
                                                 Trim(_estAtRaw)
                                             )
                                         },
@@ -524,6 +621,61 @@ ScrProposals As screen:
                                                             IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                                             IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
                                                             IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                            ""
+                                                        ),
+                                                        CreatedByPm: Coalesce(
+                                                            If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                                            IfError(Text(_gov.CreatedByPm), Blank()),
+                                                            ""
+                                                        ),
+                                                        EstimatorName: Coalesce(
+                                                            If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                                            IfError(Text(_gov.EstimatorName), Blank()),
+                                                            ""
+                                                        ),
+                                                        EstimatorEmail: Lower(
+                                                            Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                                    IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                                    ""
+                                                                )
+                                                            )
+                                                        ),
+                                                        EstStartedIso: Coalesce(
+                                                            If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                                            IfError(Text(_gov.EstStartedIso), Blank()),
+                                                            ""
+                                                        ),
+                                                        EstFinishedIso: _estFinRaw,
+                                                        EstElapsedMin: _estMinVal,
+                                                        EstElapsedLabel: With(
+                                                            {
+                                                                _m: Coalesce(_estMinVal, 0)
+                                                            },
+                                                            If(
+                                                                _m <= 0,
+                                                                "Em andamento",
+                                                                _m < 60,
+                                                                Text(Round(_m, 0)) & " min",
+                                                                _m < 1440,
+                                                                Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                            )
+                                                        ),
+                                                        TechValidatedBy: Coalesce(
+                                                            If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                                            IfError(Text(_gov.TechValidatedBy), Blank()),
+                                                            ""
+                                                        ),
+                                                        DecisionTimestamp: Coalesce(
+                                                            If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                                            IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                                            ""
+                                                        ),
+                                                        DecisionAuthor: Coalesce(
+                                                            If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                                            IfError(Text(_gov.DecisionAuthor), Blank()),
                                                             ""
                                                         ),
                                                         MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
@@ -809,6 +961,16 @@ ScrProposals As screen:
                                                         SentToClientAt: _pl.SentToClientAt,
                                                         DecisionAt: _pl.DecisionAt,
                                                         DecisionNotes: _pl.DecisionNotes,
+                                                        CreatedByPm: _pl.CreatedByPm,
+                                                        EstimatorName: _pl.EstimatorName,
+                                                        EstimatorEmail: _pl.EstimatorEmail,
+                                                        EstStartedIso: _pl.EstStartedIso,
+                                                        EstFinishedIso: _pl.EstFinishedIso,
+                                                        EstElapsedMin: _pl.EstElapsedMin,
+                                                        EstElapsedLabel: _pl.EstElapsedLabel,
+                                                        TechValidatedBy: _pl.TechValidatedBy,
+                                                        DecisionTimestamp: _pl.DecisionTimestamp,
+                                                        DecisionAuthor: _pl.DecisionAuthor,
                                                         MarginPct: _pl.MarginPct,
                                                         SafetyPct: _pl.SafetyPct,
                                                         TaxPct: _pl.TaxPct,
@@ -845,10 +1007,11 @@ ScrProposals As screen:
                         ForAll(
                             Table(
                                 { StageOrder: 1, Stage: "Em Estimativa" },
-                                { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                { StageOrder: 4, Stage: "Go" },
-                                { StageOrder: 5, Stage: "No-Go" }
+                                { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                { StageOrder: 5, Stage: "Go" },
+                                { StageOrder: 6, Stage: "No-Go" }
                             ) As _fs,
                             With(
                                 {
@@ -875,6 +1038,127 @@ ScrProposals As screen:
                     );
                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                 );
+                IfError(Refresh('Notificações FitGap'), false);
+                IfError(Refresh(Projetos), false);
+                IfError(
+                    With(
+                        {
+                            _projStageMap: ForAll(
+                                Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                                {
+                                    ProjIdStr: Text(_pmp.Projeto),
+                                    ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                                    ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                                    CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                                }
+                            ),
+                            _rawPushRows: ForAll(
+                                Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                                {
+                                    NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                                    ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                                    Subject: Coalesce(_nf.Assunto, ""),
+                                    EventCode: Coalesce(_nf.Evento, ""),
+                                    EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                                    PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                                    RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                                    DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                                    SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                                    TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                                    OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                                    TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                                    MessageBody: Coalesce(_nf.Mensagem, ""),
+                                    Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                                    ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                                    SentBy: Coalesce(_nf.'Disparado por', ""),
+                                    SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                                    RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                                    RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                                    DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                                    CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                                }
+                            )
+                        },
+                        CountRows(
+                            ClearCollect(
+                                colAllPushAudit,
+                                Sort(
+                                    ForAll(
+                                        _rawPushRows As _rn,
+                                        With(
+                                            {
+                                                _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                                            },
+                                            {
+                                                NotifGuidStr: _rn.NotifGuidStr,
+                                                ProjGuidStr: _rn.ProjGuidStr,
+                                                ProjectExists: !IsBlank(_pmMatch),
+                                                ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                                ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                                CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                                StageName: _rn.EtapaCorrespondente,
+                                                EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                                EventCode: _rn.EventCode,
+                                                PerfisAlvo: _rn.PerfisAlvo,
+                                                RequerDecisao: _rn.RequerDecisao,
+                                                DecisionSummary: _rn.DecisionSummary,
+                                                Subject: _rn.Subject,
+                                                MessageBody: _rn.MessageBody,
+                                                SenderMailbox: _rn.SenderMailbox,
+                                                TargetEmails: _rn.TargetEmails,
+                                                OriginalEmails: _rn.OriginalEmails,
+                                                TargetNames: _rn.TargetNames,
+                                                Status: _rn.Status,
+                                                ChatStatus: _rn.ChatStatus,
+                                                SentBy: _rn.SentBy,
+                                                SentAt: _rn.SentAt,
+                                                RespondedBy: _rn.RespondedBy,
+                                                RespondedAt: _rn.RespondedAt,
+                                                DecisionComment: _rn.DecisionComment,
+                                                CreatedOnSort: _rn.CreatedOnSort
+                                            }
+                                        )
+                                    ),
+                                    CreatedOnSort,
+                                    SortOrder.Descending
+                                )
+                            )
+                        ) >= 0
+                    ),
+                    false
+                );
+                ClearCollect(
+                    colMyPendingPushes,
+                    Filter(
+                        colAllPushAudit,
+                        varIsAuthenticated &&
+                        Status = "Pendente" &&
+                        RequerDecisao = "Sim" &&
+                        ProjectExists &&
+                        !IsBlank(EtapaCorrespondente) &&
+                        CurrentProjectStage = EtapaCorrespondente &&
+                        (
+                            (
+                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                (
+                                    (Lower(Trim(varCurrentUserEmail)) in Lower(TargetEmails)) ||
+                                    (Lower(Trim(varCurrentUserEmail)) in Lower(OriginalEmails))
+                                )
+                            ) ||
+                            (
+                                EtapaCorrespondente = "Em Validação Técnica" &&
+                                ("ARQUITETO" in PerfisAlvo) &&
+                                (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                            ) ||
+                            (
+                                EtapaCorrespondente = "Em Revisão SDM" &&
+                                ("SDM" in PerfisAlvo) &&
+                                ("SDM" in varCurrentUserRoles)
+                            )
+                        )
+                    )
+                );
+                Set(varMyPendingPushCount, CountRows(colMyPendingPushes));
                 With(
                     {
                         _reloadedProjId: If(
@@ -884,6 +1168,7 @@ ScrProposals As screen:
                         )
                     },
                         Set(varCurrentProjectId, Coalesce(_reloadedProjId, First(Projetos).Projeto));
+                    Set(varProjGuidStr, If(!IsBlank(varCurrentProjectId), Text(varCurrentProjectId), ""));
                     Clear(colSelectedItemIds);
                     Clear(colSelectedEstIds);
                     Set(varFitGapSearch, "");
@@ -918,6 +1203,16 @@ ScrProposals As screen:
                                         CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
                                         SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                         RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
+                                        CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
+                                        EstimatorCol: Coalesce(_prLoad.'Responsável pela estimativa', ""),
+                                        EstimatorEmailCol: Lower(Trim(Coalesce(_prLoad.'E-mail do responsável', ""))),
+                                        EstStartIsoCol: Coalesce(_prLoad.'Início do ciclo atual', ""),
+                                        EstFinIsoCol: Coalesce(_prLoad.'Conclusão da estimativa em', ""),
+                                        EstElapsedRaw: If(!IsBlank(_prLoad.'Tempo de estimativa (min)'), Value(_prLoad.'Tempo de estimativa (min)'), 0),
+                                        HasEstElapsed: !IsBlank(_prLoad.'Tempo de estimativa (min)'),
+                                        TechValCol: Coalesce(_prLoad.'Validado tecnicamente por', ""),
+                                        DecTsCol: Coalesce(_prLoad.'Data e hora da decisão', ""),
+                                        DecAuthorCol: Coalesce(_prLoad.'Decisão registrada por', ""),
                                         RawGovJson: Coalesce(_prLoad.'Governança comercial', "{}"),
                                         HasStartDate: !IsBlank(_prLoad.'Data de início'),
                                         StartDateVal: If(
@@ -941,6 +1236,16 @@ ScrProposals As screen:
                                         CodeCol: "",
                                         SdmCol: "",
                                         RecipCol: "",
+                                        CreatedByCol: "",
+                                        EstimatorCol: "",
+                                        EstimatorEmailCol: "",
+                                        EstStartIsoCol: "",
+                                        EstFinIsoCol: "",
+                                        EstElapsedRaw: 0,
+                                        HasEstElapsed: false,
+                                        TechValCol: "",
+                                        DecTsCol: "",
+                                        DecAuthorCol: "",
                                         RawGovJson: "{}",
                                         HasStartDate: false,
                                         StartDateVal: Today(),
@@ -959,9 +1264,11 @@ ScrProposals As screen:
                             },
                             If(
                                 !IsBlank(_projRec.ProjId),
+                                Set(varProjGuidStr, Text(_projRec.ProjId));
                                 Set(varProjectStartDate, _projRec.StartDateVal);
                                 Set(varProjName, _projRec.ProjName & If(Len(_projRec.RawGovJson) < 0, "", ""));
                                 Set(varClientName, _projRec.ClientName);
+                                Set(varProjClient, _projRec.ClientName);
                                 Set(varMarginPct, Round(If(Abs(_projRec.MRaw) > 1, _projRec.MRaw, _projRec.MRaw * 100), 2));
                                 Set(varSafetyPct, Round(If(Abs(_projRec.SRaw) > 1, _projRec.SRaw, _projRec.SRaw * 100), 2));
                                 Set(varTaxPct, Round(If(Abs(_projRec.TRaw) > 1, _projRec.TRaw, _projRec.TRaw * 100), 4));
@@ -971,6 +1278,95 @@ ScrProposals As screen:
                                         _gov: IfError(ParseJSON(If(IsBlank(Trim(_projRec.RawGovJson)), "{}", _projRec.RawGovJson)), ParseJSON("{}")),
                                         _cfg: IfError(ParseJSON(_projRec.RawProjJson), ParseJSON("{}"))
                                     },
+                                    Set(
+                                        varCreatedByPm,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.CreatedByCol)), Trim(_projRec.CreatedByCol), Blank()),
+                                            IfError(Text(_gov.CreatedByPm), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varEstimatorName,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.EstimatorCol)), Trim(_projRec.EstimatorCol), Blank()),
+                                            IfError(Text(_gov.EstimatorName), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varEstimatorEmail,
+                                        Lower(
+                                            Trim(
+                                                Coalesce(
+                                                    If(!IsBlank(Trim(_projRec.EstimatorEmailCol)), Trim(_projRec.EstimatorEmailCol), Blank()),
+                                                    IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                    ""
+                                                )
+                                            )
+                                        )
+                                    );
+                                    Set(
+                                        varEstStartedIso,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.EstStartIsoCol)), Trim(_projRec.EstStartIsoCol), Blank()),
+                                            IfError(Text(_gov.EstStartedIso), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varEstFinishedIso,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.EstFinIsoCol)), Trim(_projRec.EstFinIsoCol), Blank()),
+                                            IfError(Text(_gov.EstFinishedIso), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varEstElapsedMin,
+                                        If(
+                                            _projRec.HasEstElapsed,
+                                            _projRec.EstElapsedRaw,
+                                            IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                            IfError(Value(_gov.EstElapsedMin), 0),
+                                            0
+                                        )
+                                    );
+                                    Set(
+                                        varTechValidatedBy,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.TechValCol)), Trim(_projRec.TechValCol), Blank()),
+                                            IfError(Text(_gov.TechValidatedBy), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varDecisionTimestamp,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.DecTsCol)), Trim(_projRec.DecTsCol), Blank()),
+                                            IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varDecisionAuthor,
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.DecAuthorCol)), Trim(_projRec.DecAuthorCol), Blank()),
+                                            IfError(Text(_gov.DecisionAuthor), Blank()),
+                                            ""
+                                        )
+                                    );
+                                    Set(
+                                        varSdmOwnerEmail,
+                                        Lower(
+                                            Trim(
+                                                Coalesce(
+                                                    IfError(Text(_gov.SdmEmail), Blank()),
+                                                    ""
+                                                )
+                                            )
+                                        )
+                                    );
                                     Set(
                                         varProposalCode,
                                         Coalesce(
@@ -1776,6 +2172,33 @@ ScrProposals As screen:
                                         )
                                     )
                                 );
+                                            With(
+                                    {
+                                        _attProjId: If(
+                                            !IsBlank(Trim(varProjGuidStr)),
+                                            GUID(Trim(varProjGuidStr)),
+                                            varCurrentProjectId
+                                        )
+                                    },
+                                    If(
+                                        !IsBlank(_attProjId),
+                                        ClearCollect(
+                                            colProjectAttachments,
+                                            ForAll(
+                                                Filter('Anexos do Orçamento', Projeto.Projeto = _attProjId) As _at,
+                                                {
+                                                    AttachGuidStr: Text(_at.'Anexo do Orçamento'),
+                                                    FileName: Coalesce(_at.'Nome do arquivo', "Arquivo"),
+                                                    Category: Coalesce(_at.'Categoria do anexo', "Apoio PM"),
+                                                    SizeKb: If(!IsBlank(_at.'Tamanho (KB)'), Round(Value(_at.'Tamanho (KB)'), 1), 0),
+                                                    UploadedBy: Coalesce(_at.'Enviado por', ""),
+                                                    UploadedAt: Coalesce(_at.'Data e hora do envio', "")
+                                                }
+                                            )
+                                        ),
+                                        Clear(colProjectAttachments)
+                                    )
+                                );
                                 Set(varSimSafetyPct, varSafetyPct);
                                 Set(varSimMarginPct, varMarginPct);
                                             ClearCollect(
@@ -2023,6 +2446,9 @@ ScrProposals As screen:
                                     Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                                     Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                                     Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                                    Set(varOptTotalHours, varOptRoundedHours);
+                                    Set(varAvgTotalHours, varAvgRoundedHours);
+                                    Set(varPessTotalHours, varPessRoundedHours);
                                     Set(varOptBaseCost, _costO);
                                     Set(varAvgBaseCost, _costM);
                                     Set(varPessBaseCost, _costP);
@@ -2099,6 +2525,29 @@ ScrProposals As screen:
                                             SentToClientAt: Coalesce(varSentClientDate, ""),
                                             DecisionAt: Coalesce(varDecisionDate, ""),
                                             DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                            CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                            EstimatorName: Coalesce(varEstimatorName, ""),
+                                            EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                            EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                            EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                            EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                            EstElapsedLabel: With(
+                                                {
+                                                    _m: Coalesce(varEstElapsedMin, 0)
+                                                },
+                                                If(
+                                                    _m <= 0,
+                                                    "Em andamento",
+                                                    _m < 60,
+                                                    Text(Round(_m, 0)) & " min",
+                                                    _m < 1440,
+                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                )
+                                            ),
+                                            TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                            DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                            DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                             MarginPct: Round(varMarginPct, 2),
                                             SafetyPct: Round(varSafetyPct, 2),
                                             TaxPct: Round(varTaxPct, 4),
@@ -2185,10 +2634,11 @@ ScrProposals As screen:
                                         ForAll(
                                             Table(
                                                 { StageOrder: 1, Stage: "Em Estimativa" },
-                                                { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                                { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                                { StageOrder: 4, Stage: "Go" },
-                                                { StageOrder: 5, Stage: "No-Go" }
+                                                { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                                { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                                { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                                { StageOrder: 5, Stage: "Go" },
+                                                { StageOrder: 6, Stage: "No-Go" }
                                             ) As _fs,
                                             With(
                                                 {
@@ -2216,9 +2666,11 @@ ScrProposals As screen:
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 ),
                                 Set(varCurrentProjectId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+                                Set(varProjGuidStr, "");
                                 Set(varProjectStartDate, Today());
                                 Set(varProjName, "Novo Orçamento");
                                 Set(varClientName, "");
+                                Set(varProjClient, "");
                                 Set(varProposalCode, "");
                                 Set(varMarginPct, 35);
                                 Set(varSafetyPct, 40);
@@ -2229,6 +2681,16 @@ ScrProposals As screen:
                                 Set(varStage, "Em Estimativa");
                                 Set(varLcStage, "Em Estimativa");
                                 Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+                                Set(varCreatedByPm, "");
+                                Set(varEstimatorName, "");
+                                Set(varEstimatorEmail, "");
+                                Set(varEstStartedIso, "");
+                                Set(varEstFinishedIso, "");
+                                Set(varEstElapsedMin, 0);
+                                Set(varTechValidatedBy, "");
+                                Set(varDecisionTimestamp, "");
+                                Set(varDecisionAuthor, "");
+                                Set(varSdmOwnerEmail, "");
                                 Set(varSdmName, "");
                                 Set(varSentSdmDate, "");
                                 Set(varLcSentSdmAt, "");
@@ -2268,6 +2730,7 @@ ScrProposals As screen:
                                 Clear(colProjEstimates);
                                 Clear(colProjHolidays);
                                 Clear(colProjSchedule);
+                                Clear(colProjectAttachments);
                                 Clear(colReqDirectSummary);
                                 Clear(colCalcMatrix);
                                 Clear(colOverviewActivities);
@@ -2281,6 +2744,9 @@ ScrProposals As screen:
                                 Set(varOptRoundedHours, 0);
                                 Set(varAvgRoundedHours, 0);
                                 Set(varPessRoundedHours, 0);
+                                Set(varOptTotalHours, 0);
+                                Set(varAvgTotalHours, 0);
+                                Set(varPessTotalHours, 0);
                                 Set(varOptBaseCost, 0);
                                 Set(varAvgBaseCost, 0);
                                 Set(varPessBaseCost, 0);
@@ -2611,6 +3077,9 @@ ScrProposals As screen:
                         Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                        Set(varOptTotalHours, varOptRoundedHours);
+                        Set(varAvgTotalHours, varAvgRoundedHours);
+                        Set(varPessTotalHours, varPessRoundedHours);
                         Set(varOptBaseCost, _costO);
                         Set(varAvgBaseCost, _costM);
                         Set(varPessBaseCost, _costP);
@@ -2687,6 +3156,29 @@ ScrProposals As screen:
                                 SentToClientAt: Coalesce(varSentClientDate, ""),
                                 DecisionAt: Coalesce(varDecisionDate, ""),
                                 DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                EstimatorName: Coalesce(varEstimatorName, ""),
+                                EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                EstElapsedLabel: With(
+                                    {
+                                        _m: Coalesce(varEstElapsedMin, 0)
+                                    },
+                                    If(
+                                        _m <= 0,
+                                        "Em andamento",
+                                        _m < 60,
+                                        Text(Round(_m, 0)) & " min",
+                                        _m < 1440,
+                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                    )
+                                ),
+                                TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                 MarginPct: Round(varMarginPct, 2),
                                 SafetyPct: Round(varSafetyPct, 2),
                                 TaxPct: Round(varTaxPct, 4),
@@ -2773,10 +3265,11 @@ ScrProposals As screen:
                             ForAll(
                                 Table(
                                     { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 4, Stage: "Go" },
-                                    { StageOrder: 5, Stage: "No-Go" }
+                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 5, Stage: "Go" },
+                                    { StageOrder: 6, Stage: "No-Go" }
                                 ) As _fs,
                                 With(
                                     {
@@ -2995,6 +3488,15 @@ ScrProposals As screen:
                             'Código da proposta': Trim(varProposalCode),
                             'SDM responsável': Trim(varSdmName),
                             'Destinatário no cliente': Trim(varClientRecipientName),
+                            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
                             'Governança comercial': Left(
                                 JSON(
                                     {
@@ -3004,12 +3506,22 @@ ScrProposals As screen:
                                         EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                         SentToSdmAt: Coalesce(varSentSdmDate, ""),
                                         SdmName: Trim(varSdmName),
+                                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
                                         SentToClientAt: Coalesce(varSentClientDate, ""),
                                         ClientRecipientName: Trim(varClientRecipientName),
                                         ClientRecipientRole: Trim(varClientRecipientRole),
                                         ClientRecipientEmail: Trim(varClientRecipientEmail),
                                         DecisionAt: Coalesce(varDecisionDate, ""),
-                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2800)
+                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
                                     },
                                     JSONFormat.Compact
                                 ),
@@ -3150,6 +3662,18 @@ ScrProposals As screen:
                                                 IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
                                                 ""
                                             ),
+                                            _estFinRaw: Coalesce(
+                                                If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                                                IfError(Text(_gov.EstFinishedIso), Blank()),
+                                                ""
+                                            ),
+                                            _estMinVal: If(
+                                                !IsBlank(_p.'Tempo de estimativa (min)'),
+                                                Value(_p.'Tempo de estimativa (min)'),
+                                                IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                                IfError(Value(_gov.EstElapsedMin), 0),
+                                                0
+                                            ),
                                             _valDaysRaw: If(
                                                 IfError(!IsBlank(_gov.ValidityDays), false),
                                                 Max(1, IfError(Value(_gov.ValidityDays), 30)),
@@ -3169,6 +3693,8 @@ ScrProposals As screen:
                                                     Trim(_cliAtRaw),
                                                     _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
                                                     Trim(_sdmAtRaw),
+                                                    _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                                    Left(Trim(_estFinRaw), 10),
                                                     Trim(_estAtRaw)
                                                 )
                                             },
@@ -3280,6 +3806,61 @@ ScrProposals As screen:
                                                                 IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                                                 IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
                                                                 IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                                ""
+                                                            ),
+                                                            CreatedByPm: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                                                IfError(Text(_gov.CreatedByPm), Blank()),
+                                                                ""
+                                                            ),
+                                                            EstimatorName: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                                                IfError(Text(_gov.EstimatorName), Blank()),
+                                                                ""
+                                                            ),
+                                                            EstimatorEmail: Lower(
+                                                                Trim(
+                                                                    Coalesce(
+                                                                        If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                                        IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                                        ""
+                                                                    )
+                                                                )
+                                                            ),
+                                                            EstStartedIso: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                                                IfError(Text(_gov.EstStartedIso), Blank()),
+                                                                ""
+                                                            ),
+                                                            EstFinishedIso: _estFinRaw,
+                                                            EstElapsedMin: _estMinVal,
+                                                            EstElapsedLabel: With(
+                                                                {
+                                                                    _m: Coalesce(_estMinVal, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            TechValidatedBy: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                                                IfError(Text(_gov.TechValidatedBy), Blank()),
+                                                                ""
+                                                            ),
+                                                            DecisionTimestamp: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                                                IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                                                ""
+                                                            ),
+                                                            DecisionAuthor: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                                                IfError(Text(_gov.DecisionAuthor), Blank()),
                                                                 ""
                                                             ),
                                                             MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
@@ -3565,6 +4146,16 @@ ScrProposals As screen:
                                                             SentToClientAt: _pl.SentToClientAt,
                                                             DecisionAt: _pl.DecisionAt,
                                                             DecisionNotes: _pl.DecisionNotes,
+                                                            CreatedByPm: _pl.CreatedByPm,
+                                                            EstimatorName: _pl.EstimatorName,
+                                                            EstimatorEmail: _pl.EstimatorEmail,
+                                                            EstStartedIso: _pl.EstStartedIso,
+                                                            EstFinishedIso: _pl.EstFinishedIso,
+                                                            EstElapsedMin: _pl.EstElapsedMin,
+                                                            EstElapsedLabel: _pl.EstElapsedLabel,
+                                                            TechValidatedBy: _pl.TechValidatedBy,
+                                                            DecisionTimestamp: _pl.DecisionTimestamp,
+                                                            DecisionAuthor: _pl.DecisionAuthor,
                                                             MarginPct: _pl.MarginPct,
                                                             SafetyPct: _pl.SafetyPct,
                                                             TaxPct: _pl.TaxPct,
@@ -3601,10 +4192,11 @@ ScrProposals As screen:
                             ForAll(
                                 Table(
                                     { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 4, Stage: "Go" },
-                                    { StageOrder: 5, Stage: "No-Go" }
+                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 5, Stage: "Go" },
+                                    { StageOrder: 6, Stage: "No-Go" }
                                 ) As _fs,
                                 With(
                                     {
@@ -3876,6 +4468,9 @@ ScrProposals As screen:
                         Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                        Set(varOptTotalHours, varOptRoundedHours);
+                        Set(varAvgTotalHours, varAvgRoundedHours);
+                        Set(varPessTotalHours, varPessRoundedHours);
                         Set(varOptBaseCost, _costO);
                         Set(varAvgBaseCost, _costM);
                         Set(varPessBaseCost, _costP);
@@ -3952,6 +4547,29 @@ ScrProposals As screen:
                                 SentToClientAt: Coalesce(varSentClientDate, ""),
                                 DecisionAt: Coalesce(varDecisionDate, ""),
                                 DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                EstimatorName: Coalesce(varEstimatorName, ""),
+                                EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                EstElapsedLabel: With(
+                                    {
+                                        _m: Coalesce(varEstElapsedMin, 0)
+                                    },
+                                    If(
+                                        _m <= 0,
+                                        "Em andamento",
+                                        _m < 60,
+                                        Text(Round(_m, 0)) & " min",
+                                        _m < 1440,
+                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                    )
+                                ),
+                                TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                 MarginPct: Round(varMarginPct, 2),
                                 SafetyPct: Round(varSafetyPct, 2),
                                 TaxPct: Round(varTaxPct, 4),
@@ -4038,10 +4656,11 @@ ScrProposals As screen:
                             ForAll(
                                 Table(
                                     { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 4, Stage: "Go" },
-                                    { StageOrder: 5, Stage: "No-Go" }
+                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 5, Stage: "Go" },
+                                    { StageOrder: 6, Stage: "No-Go" }
                                 ) As _fs,
                                 With(
                                     {
@@ -4582,6 +5201,9 @@ ScrProposals As screen:
                             Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                            Set(varOptTotalHours, varOptRoundedHours);
+                            Set(varAvgTotalHours, varAvgRoundedHours);
+                            Set(varPessTotalHours, varPessRoundedHours);
                             Set(varOptBaseCost, _costO);
                             Set(varAvgBaseCost, _costM);
                             Set(varPessBaseCost, _costP);
@@ -4658,6 +5280,29 @@ ScrProposals As screen:
                                     SentToClientAt: Coalesce(varSentClientDate, ""),
                                     DecisionAt: Coalesce(varDecisionDate, ""),
                                     DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                    CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                    EstimatorName: Coalesce(varEstimatorName, ""),
+                                    EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                    EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                    EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                    EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                    EstElapsedLabel: With(
+                                        {
+                                            _m: Coalesce(varEstElapsedMin, 0)
+                                        },
+                                        If(
+                                            _m <= 0,
+                                            "Em andamento",
+                                            _m < 60,
+                                            Text(Round(_m, 0)) & " min",
+                                            _m < 1440,
+                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                        )
+                                    ),
+                                    TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                    DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                    DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                     MarginPct: Round(varMarginPct, 2),
                                     SafetyPct: Round(varSafetyPct, 2),
                                     TaxPct: Round(varTaxPct, 4),
@@ -4744,10 +5389,11 @@ ScrProposals As screen:
                                 ForAll(
                                     Table(
                                         { StageOrder: 1, Stage: "Em Estimativa" },
-                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                        { StageOrder: 4, Stage: "Go" },
-                                        { StageOrder: 5, Stage: "No-Go" }
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
                                     ) As _fs,
                                     With(
                                         {
@@ -4966,6 +5612,15 @@ ScrProposals As screen:
                                 'Código da proposta': Trim(varProposalCode),
                                 'SDM responsável': Trim(varSdmName),
                                 'Destinatário no cliente': Trim(varClientRecipientName),
+                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
                                 'Governança comercial': Left(
                                     JSON(
                                         {
@@ -4975,12 +5630,22 @@ ScrProposals As screen:
                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
                                             SdmName: Trim(varSdmName),
+                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
                                             SentToClientAt: Coalesce(varSentClientDate, ""),
                                             ClientRecipientName: Trim(varClientRecipientName),
                                             ClientRecipientRole: Trim(varClientRecipientRole),
                                             ClientRecipientEmail: Trim(varClientRecipientEmail),
                                             DecisionAt: Coalesce(varDecisionDate, ""),
-                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2800)
+                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
                                         },
                                         JSONFormat.Compact
                                     ),
@@ -5121,6 +5786,18 @@ ScrProposals As screen:
                                                     IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
                                                     ""
                                                 ),
+                                                _estFinRaw: Coalesce(
+                                                    If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                                                    IfError(Text(_gov.EstFinishedIso), Blank()),
+                                                    ""
+                                                ),
+                                                _estMinVal: If(
+                                                    !IsBlank(_p.'Tempo de estimativa (min)'),
+                                                    Value(_p.'Tempo de estimativa (min)'),
+                                                    IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                                    IfError(Value(_gov.EstElapsedMin), 0),
+                                                    0
+                                                ),
                                                 _valDaysRaw: If(
                                                     IfError(!IsBlank(_gov.ValidityDays), false),
                                                     Max(1, IfError(Value(_gov.ValidityDays), 30)),
@@ -5140,6 +5817,8 @@ ScrProposals As screen:
                                                         Trim(_cliAtRaw),
                                                         _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
                                                         Trim(_sdmAtRaw),
+                                                        _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                                        Left(Trim(_estFinRaw), 10),
                                                         Trim(_estAtRaw)
                                                     )
                                                 },
@@ -5251,6 +5930,61 @@ ScrProposals As screen:
                                                                     IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                                                     IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
                                                                     IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                                    ""
+                                                                ),
+                                                                CreatedByPm: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                                                    IfError(Text(_gov.CreatedByPm), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimatorName: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                                                    IfError(Text(_gov.EstimatorName), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimatorEmail: Lower(
+                                                                    Trim(
+                                                                        Coalesce(
+                                                                            If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                                            IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                                            ""
+                                                                        )
+                                                                    )
+                                                                ),
+                                                                EstStartedIso: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                                                    IfError(Text(_gov.EstStartedIso), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstFinishedIso: _estFinRaw,
+                                                                EstElapsedMin: _estMinVal,
+                                                                EstElapsedLabel: With(
+                                                                    {
+                                                                        _m: Coalesce(_estMinVal, 0)
+                                                                    },
+                                                                    If(
+                                                                        _m <= 0,
+                                                                        "Em andamento",
+                                                                        _m < 60,
+                                                                        Text(Round(_m, 0)) & " min",
+                                                                        _m < 1440,
+                                                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                    )
+                                                                ),
+                                                                TechValidatedBy: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                                                    IfError(Text(_gov.TechValidatedBy), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionTimestamp: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                                                    IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionAuthor: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                                                    IfError(Text(_gov.DecisionAuthor), Blank()),
                                                                     ""
                                                                 ),
                                                                 MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
@@ -5536,6 +6270,16 @@ ScrProposals As screen:
                                                                 SentToClientAt: _pl.SentToClientAt,
                                                                 DecisionAt: _pl.DecisionAt,
                                                                 DecisionNotes: _pl.DecisionNotes,
+                                                                CreatedByPm: _pl.CreatedByPm,
+                                                                EstimatorName: _pl.EstimatorName,
+                                                                EstimatorEmail: _pl.EstimatorEmail,
+                                                                EstStartedIso: _pl.EstStartedIso,
+                                                                EstFinishedIso: _pl.EstFinishedIso,
+                                                                EstElapsedMin: _pl.EstElapsedMin,
+                                                                EstElapsedLabel: _pl.EstElapsedLabel,
+                                                                TechValidatedBy: _pl.TechValidatedBy,
+                                                                DecisionTimestamp: _pl.DecisionTimestamp,
+                                                                DecisionAuthor: _pl.DecisionAuthor,
                                                                 MarginPct: _pl.MarginPct,
                                                                 SafetyPct: _pl.SafetyPct,
                                                                 TaxPct: _pl.TaxPct,
@@ -5572,10 +6316,11 @@ ScrProposals As screen:
                                 ForAll(
                                     Table(
                                         { StageOrder: 1, Stage: "Em Estimativa" },
-                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                        { StageOrder: 4, Stage: "Go" },
-                                        { StageOrder: 5, Stage: "No-Go" }
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
                                     ) As _fs,
                                     With(
                                         {
@@ -5847,6 +6592,9 @@ ScrProposals As screen:
                             Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                            Set(varOptTotalHours, varOptRoundedHours);
+                            Set(varAvgTotalHours, varAvgRoundedHours);
+                            Set(varPessTotalHours, varPessRoundedHours);
                             Set(varOptBaseCost, _costO);
                             Set(varAvgBaseCost, _costM);
                             Set(varPessBaseCost, _costP);
@@ -5923,6 +6671,29 @@ ScrProposals As screen:
                                     SentToClientAt: Coalesce(varSentClientDate, ""),
                                     DecisionAt: Coalesce(varDecisionDate, ""),
                                     DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                    CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                    EstimatorName: Coalesce(varEstimatorName, ""),
+                                    EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                    EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                    EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                    EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                    EstElapsedLabel: With(
+                                        {
+                                            _m: Coalesce(varEstElapsedMin, 0)
+                                        },
+                                        If(
+                                            _m <= 0,
+                                            "Em andamento",
+                                            _m < 60,
+                                            Text(Round(_m, 0)) & " min",
+                                            _m < 1440,
+                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                        )
+                                    ),
+                                    TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                    DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                    DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                     MarginPct: Round(varMarginPct, 2),
                                     SafetyPct: Round(varSafetyPct, 2),
                                     TaxPct: Round(varTaxPct, 4),
@@ -6009,10 +6780,11 @@ ScrProposals As screen:
                                 ForAll(
                                     Table(
                                         { StageOrder: 1, Stage: "Em Estimativa" },
-                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                        { StageOrder: 4, Stage: "Go" },
-                                        { StageOrder: 5, Stage: "No-Go" }
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
                                     ) As _fs,
                                     With(
                                         {
@@ -6329,6 +7101,9 @@ ScrProposals As screen:
                             Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                            Set(varOptTotalHours, varOptRoundedHours);
+                            Set(varAvgTotalHours, varAvgRoundedHours);
+                            Set(varPessTotalHours, varPessRoundedHours);
                             Set(varOptBaseCost, _costO);
                             Set(varAvgBaseCost, _costM);
                             Set(varPessBaseCost, _costP);
@@ -6405,6 +7180,29 @@ ScrProposals As screen:
                                     SentToClientAt: Coalesce(varSentClientDate, ""),
                                     DecisionAt: Coalesce(varDecisionDate, ""),
                                     DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                    CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                    EstimatorName: Coalesce(varEstimatorName, ""),
+                                    EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                    EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                    EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                    EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                    EstElapsedLabel: With(
+                                        {
+                                            _m: Coalesce(varEstElapsedMin, 0)
+                                        },
+                                        If(
+                                            _m <= 0,
+                                            "Em andamento",
+                                            _m < 60,
+                                            Text(Round(_m, 0)) & " min",
+                                            _m < 1440,
+                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                        )
+                                    ),
+                                    TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                    DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                    DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                     MarginPct: Round(varMarginPct, 2),
                                     SafetyPct: Round(varSafetyPct, 2),
                                     TaxPct: Round(varTaxPct, 4),
@@ -6491,10 +7289,11 @@ ScrProposals As screen:
                                 ForAll(
                                     Table(
                                         { StageOrder: 1, Stage: "Em Estimativa" },
-                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                        { StageOrder: 4, Stage: "Go" },
-                                        { StageOrder: 5, Stage: "No-Go" }
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
                                     ) As _fs,
                                     With(
                                         {
@@ -6713,6 +7512,15 @@ ScrProposals As screen:
                                 'Código da proposta': Trim(varProposalCode),
                                 'SDM responsável': Trim(varSdmName),
                                 'Destinatário no cliente': Trim(varClientRecipientName),
+                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
                                 'Governança comercial': Left(
                                     JSON(
                                         {
@@ -6722,12 +7530,22 @@ ScrProposals As screen:
                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
                                             SdmName: Trim(varSdmName),
+                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
                                             SentToClientAt: Coalesce(varSentClientDate, ""),
                                             ClientRecipientName: Trim(varClientRecipientName),
                                             ClientRecipientRole: Trim(varClientRecipientRole),
                                             ClientRecipientEmail: Trim(varClientRecipientEmail),
                                             DecisionAt: Coalesce(varDecisionDate, ""),
-                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2800)
+                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
                                         },
                                         JSONFormat.Compact
                                     ),
@@ -6868,6 +7686,18 @@ ScrProposals As screen:
                                                     IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
                                                     ""
                                                 ),
+                                                _estFinRaw: Coalesce(
+                                                    If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                                                    IfError(Text(_gov.EstFinishedIso), Blank()),
+                                                    ""
+                                                ),
+                                                _estMinVal: If(
+                                                    !IsBlank(_p.'Tempo de estimativa (min)'),
+                                                    Value(_p.'Tempo de estimativa (min)'),
+                                                    IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                                    IfError(Value(_gov.EstElapsedMin), 0),
+                                                    0
+                                                ),
                                                 _valDaysRaw: If(
                                                     IfError(!IsBlank(_gov.ValidityDays), false),
                                                     Max(1, IfError(Value(_gov.ValidityDays), 30)),
@@ -6887,6 +7717,8 @@ ScrProposals As screen:
                                                         Trim(_cliAtRaw),
                                                         _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
                                                         Trim(_sdmAtRaw),
+                                                        _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                                        Left(Trim(_estFinRaw), 10),
                                                         Trim(_estAtRaw)
                                                     )
                                                 },
@@ -6998,6 +7830,61 @@ ScrProposals As screen:
                                                                     IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                                                     IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
                                                                     IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                                    ""
+                                                                ),
+                                                                CreatedByPm: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                                                    IfError(Text(_gov.CreatedByPm), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimatorName: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                                                    IfError(Text(_gov.EstimatorName), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimatorEmail: Lower(
+                                                                    Trim(
+                                                                        Coalesce(
+                                                                            If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                                            IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                                            ""
+                                                                        )
+                                                                    )
+                                                                ),
+                                                                EstStartedIso: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                                                    IfError(Text(_gov.EstStartedIso), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstFinishedIso: _estFinRaw,
+                                                                EstElapsedMin: _estMinVal,
+                                                                EstElapsedLabel: With(
+                                                                    {
+                                                                        _m: Coalesce(_estMinVal, 0)
+                                                                    },
+                                                                    If(
+                                                                        _m <= 0,
+                                                                        "Em andamento",
+                                                                        _m < 60,
+                                                                        Text(Round(_m, 0)) & " min",
+                                                                        _m < 1440,
+                                                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                    )
+                                                                ),
+                                                                TechValidatedBy: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                                                    IfError(Text(_gov.TechValidatedBy), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionTimestamp: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                                                    IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionAuthor: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                                                    IfError(Text(_gov.DecisionAuthor), Blank()),
                                                                     ""
                                                                 ),
                                                                 MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
@@ -7283,6 +8170,16 @@ ScrProposals As screen:
                                                                 SentToClientAt: _pl.SentToClientAt,
                                                                 DecisionAt: _pl.DecisionAt,
                                                                 DecisionNotes: _pl.DecisionNotes,
+                                                                CreatedByPm: _pl.CreatedByPm,
+                                                                EstimatorName: _pl.EstimatorName,
+                                                                EstimatorEmail: _pl.EstimatorEmail,
+                                                                EstStartedIso: _pl.EstStartedIso,
+                                                                EstFinishedIso: _pl.EstFinishedIso,
+                                                                EstElapsedMin: _pl.EstElapsedMin,
+                                                                EstElapsedLabel: _pl.EstElapsedLabel,
+                                                                TechValidatedBy: _pl.TechValidatedBy,
+                                                                DecisionTimestamp: _pl.DecisionTimestamp,
+                                                                DecisionAuthor: _pl.DecisionAuthor,
                                                                 MarginPct: _pl.MarginPct,
                                                                 SafetyPct: _pl.SafetyPct,
                                                                 TaxPct: _pl.TaxPct,
@@ -7319,10 +8216,11 @@ ScrProposals As screen:
                                 ForAll(
                                     Table(
                                         { StageOrder: 1, Stage: "Em Estimativa" },
-                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                        { StageOrder: 4, Stage: "Go" },
-                                        { StageOrder: 5, Stage: "No-Go" }
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
                                     ) As _fs,
                                     With(
                                         {
@@ -7594,6 +8492,9 @@ ScrProposals As screen:
                             Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                             Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                            Set(varOptTotalHours, varOptRoundedHours);
+                            Set(varAvgTotalHours, varAvgRoundedHours);
+                            Set(varPessTotalHours, varPessRoundedHours);
                             Set(varOptBaseCost, _costO);
                             Set(varAvgBaseCost, _costM);
                             Set(varPessBaseCost, _costP);
@@ -7670,6 +8571,29 @@ ScrProposals As screen:
                                     SentToClientAt: Coalesce(varSentClientDate, ""),
                                     DecisionAt: Coalesce(varDecisionDate, ""),
                                     DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                    CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                    EstimatorName: Coalesce(varEstimatorName, ""),
+                                    EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                    EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                    EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                    EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                    EstElapsedLabel: With(
+                                        {
+                                            _m: Coalesce(varEstElapsedMin, 0)
+                                        },
+                                        If(
+                                            _m <= 0,
+                                            "Em andamento",
+                                            _m < 60,
+                                            Text(Round(_m, 0)) & " min",
+                                            _m < 1440,
+                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                        )
+                                    ),
+                                    TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                    DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                    DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                     MarginPct: Round(varMarginPct, 2),
                                     SafetyPct: Round(varSafetyPct, 2),
                                     TaxPct: Round(varTaxPct, 4),
@@ -7756,10 +8680,11 @@ ScrProposals As screen:
                                 ForAll(
                                     Table(
                                         { StageOrder: 1, Stage: "Em Estimativa" },
-                                        { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                        { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                        { StageOrder: 4, Stage: "Go" },
-                                        { StageOrder: 5, Stage: "No-Go" }
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
                                     ) As _fs,
                                     With(
                                         {
@@ -8279,6 +9204,9 @@ ScrProposals As screen:
                         Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                        Set(varOptTotalHours, varOptRoundedHours);
+                        Set(varAvgTotalHours, varAvgRoundedHours);
+                        Set(varPessTotalHours, varPessRoundedHours);
                         Set(varOptBaseCost, _costO);
                         Set(varAvgBaseCost, _costM);
                         Set(varPessBaseCost, _costP);
@@ -8355,6 +9283,29 @@ ScrProposals As screen:
                                 SentToClientAt: Coalesce(varSentClientDate, ""),
                                 DecisionAt: Coalesce(varDecisionDate, ""),
                                 DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                EstimatorName: Coalesce(varEstimatorName, ""),
+                                EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                EstElapsedLabel: With(
+                                    {
+                                        _m: Coalesce(varEstElapsedMin, 0)
+                                    },
+                                    If(
+                                        _m <= 0,
+                                        "Em andamento",
+                                        _m < 60,
+                                        Text(Round(_m, 0)) & " min",
+                                        _m < 1440,
+                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                    )
+                                ),
+                                TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                 MarginPct: Round(varMarginPct, 2),
                                 SafetyPct: Round(varSafetyPct, 2),
                                 TaxPct: Round(varTaxPct, 4),
@@ -8441,10 +9392,11 @@ ScrProposals As screen:
                             ForAll(
                                 Table(
                                     { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 4, Stage: "Go" },
-                                    { StageOrder: 5, Stage: "No-Go" }
+                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 5, Stage: "Go" },
+                                    { StageOrder: 6, Stage: "No-Go" }
                                 ) As _fs,
                                 With(
                                     {
@@ -8663,6 +9615,15 @@ ScrProposals As screen:
                             'Código da proposta': Trim(varProposalCode),
                             'SDM responsável': Trim(varSdmName),
                             'Destinatário no cliente': Trim(varClientRecipientName),
+                            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
                             'Governança comercial': Left(
                                 JSON(
                                     {
@@ -8672,12 +9633,22 @@ ScrProposals As screen:
                                         EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                         SentToSdmAt: Coalesce(varSentSdmDate, ""),
                                         SdmName: Trim(varSdmName),
+                                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
                                         SentToClientAt: Coalesce(varSentClientDate, ""),
                                         ClientRecipientName: Trim(varClientRecipientName),
                                         ClientRecipientRole: Trim(varClientRecipientRole),
                                         ClientRecipientEmail: Trim(varClientRecipientEmail),
                                         DecisionAt: Coalesce(varDecisionDate, ""),
-                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2800)
+                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
                                     },
                                     JSONFormat.Compact
                                 ),
@@ -8818,6 +9789,18 @@ ScrProposals As screen:
                                                 IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
                                                 ""
                                             ),
+                                            _estFinRaw: Coalesce(
+                                                If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                                                IfError(Text(_gov.EstFinishedIso), Blank()),
+                                                ""
+                                            ),
+                                            _estMinVal: If(
+                                                !IsBlank(_p.'Tempo de estimativa (min)'),
+                                                Value(_p.'Tempo de estimativa (min)'),
+                                                IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                                IfError(Value(_gov.EstElapsedMin), 0),
+                                                0
+                                            ),
                                             _valDaysRaw: If(
                                                 IfError(!IsBlank(_gov.ValidityDays), false),
                                                 Max(1, IfError(Value(_gov.ValidityDays), 30)),
@@ -8837,6 +9820,8 @@ ScrProposals As screen:
                                                     Trim(_cliAtRaw),
                                                     _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
                                                     Trim(_sdmAtRaw),
+                                                    _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                                    Left(Trim(_estFinRaw), 10),
                                                     Trim(_estAtRaw)
                                                 )
                                             },
@@ -8948,6 +9933,61 @@ ScrProposals As screen:
                                                                 IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
                                                                 IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
                                                                 IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                                ""
+                                                            ),
+                                                            CreatedByPm: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                                                IfError(Text(_gov.CreatedByPm), Blank()),
+                                                                ""
+                                                            ),
+                                                            EstimatorName: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                                                IfError(Text(_gov.EstimatorName), Blank()),
+                                                                ""
+                                                            ),
+                                                            EstimatorEmail: Lower(
+                                                                Trim(
+                                                                    Coalesce(
+                                                                        If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                                        IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                                        ""
+                                                                    )
+                                                                )
+                                                            ),
+                                                            EstStartedIso: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                                                IfError(Text(_gov.EstStartedIso), Blank()),
+                                                                ""
+                                                            ),
+                                                            EstFinishedIso: _estFinRaw,
+                                                            EstElapsedMin: _estMinVal,
+                                                            EstElapsedLabel: With(
+                                                                {
+                                                                    _m: Coalesce(_estMinVal, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            TechValidatedBy: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                                                IfError(Text(_gov.TechValidatedBy), Blank()),
+                                                                ""
+                                                            ),
+                                                            DecisionTimestamp: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                                                IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                                                ""
+                                                            ),
+                                                            DecisionAuthor: Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                                                IfError(Text(_gov.DecisionAuthor), Blank()),
                                                                 ""
                                                             ),
                                                             MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
@@ -9233,6 +10273,16 @@ ScrProposals As screen:
                                                             SentToClientAt: _pl.SentToClientAt,
                                                             DecisionAt: _pl.DecisionAt,
                                                             DecisionNotes: _pl.DecisionNotes,
+                                                            CreatedByPm: _pl.CreatedByPm,
+                                                            EstimatorName: _pl.EstimatorName,
+                                                            EstimatorEmail: _pl.EstimatorEmail,
+                                                            EstStartedIso: _pl.EstStartedIso,
+                                                            EstFinishedIso: _pl.EstFinishedIso,
+                                                            EstElapsedMin: _pl.EstElapsedMin,
+                                                            EstElapsedLabel: _pl.EstElapsedLabel,
+                                                            TechValidatedBy: _pl.TechValidatedBy,
+                                                            DecisionTimestamp: _pl.DecisionTimestamp,
+                                                            DecisionAuthor: _pl.DecisionAuthor,
                                                             MarginPct: _pl.MarginPct,
                                                             SafetyPct: _pl.SafetyPct,
                                                             TaxPct: _pl.TaxPct,
@@ -9269,10 +10319,11 @@ ScrProposals As screen:
                             ForAll(
                                 Table(
                                     { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 4, Stage: "Go" },
-                                    { StageOrder: 5, Stage: "No-Go" }
+                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 5, Stage: "Go" },
+                                    { StageOrder: 6, Stage: "No-Go" }
                                 ) As _fs,
                                 With(
                                     {
@@ -9544,6 +10595,9 @@ ScrProposals As screen:
                         Set(varOptRoundedHours, Round((_subO + (_subO * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varAvgRoundedHours, Round((_subM + (_subM * _sFrac) + 0.000001) * 2, 0) / 2);
                         Set(varPessRoundedHours, Round((_subP + (_subP * _sFrac) + 0.000001) * 2, 0) / 2);
+                        Set(varOptTotalHours, varOptRoundedHours);
+                        Set(varAvgTotalHours, varAvgRoundedHours);
+                        Set(varPessTotalHours, varPessRoundedHours);
                         Set(varOptBaseCost, _costO);
                         Set(varAvgBaseCost, _costM);
                         Set(varPessBaseCost, _costP);
@@ -9620,6 +10674,29 @@ ScrProposals As screen:
                                 SentToClientAt: Coalesce(varSentClientDate, ""),
                                 DecisionAt: Coalesce(varDecisionDate, ""),
                                 DecisionNotes: Coalesce(varDecisionNotes, ""),
+                                CreatedByPm: Coalesce(varCreatedByPm, ""),
+                                EstimatorName: Coalesce(varEstimatorName, ""),
+                                EstimatorEmail: Coalesce(varEstimatorEmail, ""),
+                                EstStartedIso: Coalesce(varEstStartedIso, ""),
+                                EstFinishedIso: Coalesce(varEstFinishedIso, ""),
+                                EstElapsedMin: Coalesce(varEstElapsedMin, 0),
+                                EstElapsedLabel: With(
+                                    {
+                                        _m: Coalesce(varEstElapsedMin, 0)
+                                    },
+                                    If(
+                                        _m <= 0,
+                                        "Em andamento",
+                                        _m < 60,
+                                        Text(Round(_m, 0)) & " min",
+                                        _m < 1440,
+                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                    )
+                                ),
+                                TechValidatedBy: Coalesce(varTechValidatedBy, ""),
+                                DecisionTimestamp: Coalesce(varDecisionTimestamp, ""),
+                                DecisionAuthor: Coalesce(varDecisionAuthor, ""),
                                 MarginPct: Round(varMarginPct, 2),
                                 SafetyPct: Round(varSafetyPct, 2),
                                 TaxPct: Round(varTaxPct, 4),
@@ -9706,10 +10783,11 @@ ScrProposals As screen:
                             ForAll(
                                 Table(
                                     { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 4, Stage: "Go" },
-                                    { StageOrder: 5, Stage: "No-Go" }
+                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                    { StageOrder: 5, Stage: "Go" },
+                                    { StageOrder: 6, Stage: "No-Go" }
                                 ) As _fs,
                                 With(
                                     {

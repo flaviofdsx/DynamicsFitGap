@@ -2,10 +2,43 @@ App As appinfo:
     BackEnabled: =true
     OnStart: |-
         =Set(varCurrentProjectId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varProjGuidStr, "");
         Set(varNewProjId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varSelectedReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varEditingItemId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varEditingItemPrevReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varIsAuthenticated, false);
+        Set(varLoginError, "");
+        Set(varCurrentUserGuidStr, "");
+        Set(varCurrentUserName, "");
+        Set(varCurrentUserEmail, "");
+        Set(varCurrentUserTier, "");
+        Set(varCurrentUserRoles, "");
+        Set(varAuthIsAdmin, false);
+        Set(varAuthIsPm, false);
+        Set(varAuthIsAnalyst, false);
+        Set(varAuthIsArchitect, false);
+        Set(varAuthIsSdm, false);
+        Set(varCanCreateBudget, false);
+        Set(varCanEditEstimate, false);
+        Set(varCanSendToTechVal, false);
+        Set(varCanApproveTechVal, false);
+        Set(varCanAdvanceSdm, false);
+        Set(varCanDecideGoNoGo, false);
+        Set(varParamGuidStr, "");
+        Set(varParamPushMode, "PUSH_ATIVO");
+        Set(varParamSenderMailbox, "");
+        Set(varParamTestMailbox, "");
+        Set(varParamSdmDefaultEmail, "fernando.guilhem@semantix.ai");
+        Set(varParamSdmDefaultName, "Fernando Guilhem");
+        Set(varParamArchExtraEmail, "");
+        Set(varParamDefaultDomain, "@semantix.ai");
+        Set(varParamEnvBaseUrl, "");
+        Set(varParamGoogleChatWebhook, "");
+        Set(varShowPushCenter, false);
+        Set(varMyPendingPushCount, 0);
+        Set(varAdminTab, "USUARIOS");
+        Set(varEditingUserGuidStr, "");
         Set(varProjectStartDate, Today());
         Set(varScheduleStartDate, Today());
         Set(varSchedMinDate, Today());
@@ -20,6 +53,8 @@ App As appinfo:
         Set(varShowNewBudgetModal, false);
         Set(varShowProjMetaModal, false);
         Set(varShowItemDrawer, false);
+        Set(varShowSupportDocsModal, false);
+        Set(varShowChangePassModal, false);
         Set(varOverviewTab, "RESUMO");
         Set(varFunnelDrillStage, "Todas as etapas");
         Set(varFitGapSearch, "");
@@ -36,10 +71,21 @@ App As appinfo:
         Set(varStatus, "Pronto para iniciar ou selecionar um orçamento.");
         Set(varProjName, "Novo Orçamento");
         Set(varClientName, "");
+        Set(varProjClient, "");
         Set(varProposalCode, "");
         Set(varStage, "Em Estimativa");
         Set(varLcStage, "Em Estimativa");
         Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
+        Set(varCreatedByPm, "");
+        Set(varEstimatorName, "");
+        Set(varEstimatorEmail, "");
+        Set(varEstStartedIso, "");
+        Set(varEstFinishedIso, "");
+        Set(varEstElapsedMin, 0);
+        Set(varTechValidatedBy, "");
+        Set(varDecisionTimestamp, "");
+        Set(varDecisionAuthor, "");
+        Set(varSdmOwnerEmail, "");
         Set(varSdmName, "");
         Set(varSentSdmDate, "");
         Set(varLcSentSdmAt, "");
@@ -99,6 +145,9 @@ App As appinfo:
         Set(varOptRoundedHours, 0);
         Set(varAvgRoundedHours, 0);
         Set(varPessRoundedHours, 0);
+        Set(varOptTotalHours, 0);
+        Set(varAvgTotalHours, 0);
+        Set(varPessTotalHours, 0);
         Set(varOptBaseCost, 0);
         Set(varAvgBaseCost, 0);
         Set(varPessBaseCost, 0);
@@ -119,6 +168,35 @@ App As appinfo:
                     { Order: 7, Code: "PM04", Name: "Gerente de Projetos Senior PM04", Rate: 127.79 },
                     { Order: 8, Code: "PM05", Name: "Gerente de Projetos Especialista PM05", Rate: 190.11 },
                     { Order: 9, Code: "PM06", Name: "Gerente de Projetos Padrao PM06", Rate: 271.08 }
+                );
+        ClearCollect(
+                    colAccessRoles,
+                    { Code: "ADMIN", Label: "Administrador" },
+                    { Code: "PM", Label: "Project Manager" },
+                    { Code: "ANALISTA", Label: "Analista de Estimativa" },
+                    { Code: "ARQUITETO", Label: "Validador Técnico (ARC/AD05)" },
+                    { Code: "SDM", Label: "Service Delivery Manager" }
+                );
+        ClearCollect(
+                    colNationalHolidaysSeed,
+                    { DateIso: "2026-01-01", Name: "Confraternização Universal" },
+                    { DateIso: "2026-04-21", Name: "Tiradentes" },
+                    { DateIso: "2026-05-01", Name: "Dia do Trabalho" },
+                    { DateIso: "2026-09-07", Name: "Independência do Brasil" },
+                    { DateIso: "2026-10-12", Name: "Nossa Senhora Aparecida" },
+                    { DateIso: "2026-11-02", Name: "Finados" },
+                    { DateIso: "2026-11-15", Name: "Proclamação da República" },
+                    { DateIso: "2026-11-20", Name: "Dia da Consciência Negra" },
+                    { DateIso: "2026-12-25", Name: "Natal" },
+                    { DateIso: "2027-01-01", Name: "Confraternização Universal" },
+                    { DateIso: "2027-04-21", Name: "Tiradentes" },
+                    { DateIso: "2027-05-01", Name: "Dia do Trabalho" },
+                    { DateIso: "2027-09-07", Name: "Independência do Brasil" },
+                    { DateIso: "2027-10-12", Name: "Nossa Senhora Aparecida" },
+                    { DateIso: "2027-11-02", Name: "Finados" },
+                    { DateIso: "2027-11-15", Name: "Proclamação da República" },
+                    { DateIso: "2027-11-20", Name: "Dia da Consciência Negra" },
+                    { DateIso: "2027-12-25", Name: "Natal" }
                 );
         ClearCollect(
                     colPlatforms,
@@ -279,10 +357,11 @@ App As appinfo:
                     ForAll(
                         Table(
                             { StageOrder: 1, Stage: "Em Estimativa" },
-                            { StageOrder: 2, Stage: "Em Revisão SDM" },
-                            { StageOrder: 3, Stage: "Enviada ao Cliente" },
-                            { StageOrder: 4, Stage: "Go" },
-                            { StageOrder: 5, Stage: "No-Go" }
+                            { StageOrder: 2, Stage: "Em Validação Técnica" },
+                            { StageOrder: 3, Stage: "Em Revisão SDM" },
+                            { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                            { StageOrder: 5, Stage: "Go" },
+                            { StageOrder: 6, Stage: "No-Go" }
                         ) As _fsInit,
                         {
                             StageOrder: _fsInit.StageOrder,
@@ -313,6 +392,16 @@ App As appinfo:
                         SentToClientAt: "",
                         DecisionAt: "",
                         DecisionNotes: "",
+                        CreatedByPm: "",
+                        EstimatorName: "",
+                        EstimatorEmail: "",
+                        EstStartedIso: "",
+                        EstFinishedIso: "",
+                        EstElapsedMin: 0,
+                        EstElapsedLabel: "",
+                        TechValidatedBy: "",
+                        DecisionTimestamp: "",
+                        DecisionAuthor: "",
                         MarginPct: 0,
                         SafetyPct: 0,
                         TaxPct: 0,
@@ -328,6 +417,67 @@ App As appinfo:
                 );
         Clear(colPortfolioLive);
         ClearCollect(colPortfolioEnriched, Filter(colPortfolioLive, false));
+        ClearCollect(
+                    colFitGapUsers,
+                    {
+                        UserGuidStr: "",
+                        FullName: "",
+                        Email: "",
+                        Tier: "",
+                        Roles: "",
+                        AccessPass: "",
+                        ActiveFlag: "Sim",
+                        GoogleChatId: "",
+                        DisplayLabel: ""
+                    }
+                );
+        Clear(colFitGapUsers);
+        ClearCollect(colNonPmEstimators, Filter(colFitGapUsers, false));
+        ClearCollect(
+                    colProjectAttachments,
+                    {
+                        AttachGuidStr: "",
+                        FileName: "",
+                        Category: "",
+                        SizeKb: 0,
+                        UploadedBy: "",
+                        UploadedAt: ""
+                    }
+                );
+        Clear(colProjectAttachments);
+        ClearCollect(
+                    colAllPushAudit,
+                    {
+                        NotifGuidStr: "",
+                        ProjGuidStr: "",
+                        ProjectExists: false,
+                        ProjName: "",
+                        ProposalCode: "",
+                        CurrentProjectStage: "",
+                        StageName: "",
+                        EtapaCorrespondente: "",
+                        EventCode: "",
+                        PerfisAlvo: "",
+                        RequerDecisao: "Sim",
+                        DecisionSummary: "",
+                        Subject: "",
+                        MessageBody: "",
+                        SenderMailbox: "",
+                        TargetEmails: "",
+                        OriginalEmails: "",
+                        TargetNames: "",
+                        Status: "",
+                        ChatStatus: "",
+                        SentBy: "",
+                        SentAt: "",
+                        RespondedBy: "",
+                        RespondedAt: "",
+                        DecisionComment: "",
+                        CreatedOnSort: Now()
+                    }
+                );
+        Clear(colAllPushAudit);
+        ClearCollect(colMyPendingPushes, Filter(colAllPushAudit, false));
         ClearCollect(
                     colProjReqs,
                     {

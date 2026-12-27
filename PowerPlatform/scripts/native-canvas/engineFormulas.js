@@ -4111,6 +4111,7 @@ function buildAppFxYaml() {
         `Set(varShowNewBudgetModal, false);`,
         `Set(varShowProjMetaModal, false);`,
         `Set(varShowItemDrawer, false);`,
+        `Set(varShowSupportDocs, false);`,
         `Set(varShowSupportDocsModal, false);`,
         `Set(varShowChangePassModal, false);`,
         `Set(varOverviewTab, "RESUMO");`,

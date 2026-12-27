@@ -114,10 +114,11 @@ function buildNativeCanvasApp(options = {}) {
     // Preserve and synchronize the 12 Dataverse NativeCDSDataSourceInfo descriptors
     generateNativeDataSources({ powerPlatformDir });
 
-    // Ensure ControlTemplates.json includes timer for silent Push Notification polling
+    // Ensure ControlTemplates.json includes timer and attachments controls
     const controlTemplatesPath = path.join(nativeSrcDir, "ControlTemplates.json");
     if (fs.existsSync(controlTemplatesPath)) {
         const ctlTemplates = JSON.parse(fs.readFileSync(controlTemplatesPath, "utf8"));
+        let ctlChanged = false;
         if (!ctlTemplates.timer) {
             ctlTemplates.timer = {
                 CustomGroupControlTemplateName: "",
@@ -133,6 +134,26 @@ function buildNativeCanvasApp(options = {}) {
                 OverridableProperties: {},
                 Version: "2.1.0"
             };
+            ctlChanged = true;
+        }
+        if (!ctlTemplates.attachments) {
+            ctlTemplates.attachments = {
+                CustomGroupControlTemplateName: "",
+                FirstParty: true,
+                Id: "http://microsoft.com/appmagic/attachments",
+                IsComponentTemplate: false,
+                IsCustomGroupControlTemplate: false,
+                IsPcfControl: false,
+                IsPremiumPcfControl: false,
+                IsWidgetTemplate: false,
+                LastModifiedTimestamp: "0",
+                Name: "attachments",
+                OverridableProperties: {},
+                Version: "2.3.0"
+            };
+            ctlChanged = true;
+        }
+        if (ctlChanged) {
             fs.writeFileSync(controlTemplatesPath, JSON.stringify(ctlTemplates, null, 2) + "\n", "utf8");
         }
     }

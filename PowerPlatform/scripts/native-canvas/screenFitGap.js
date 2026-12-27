@@ -18,9 +18,11 @@
  *   - s02_cntTemplatesOverlay (0,0,1366,768) + s02_cntTemplatesModal (X=243, Y=124, Width=880, Height=520)
  */
 
-const { BLANK_GUID_FX, yamlProp, indentLines } = require("./constants");
+const { BLANK_GUID_FX, fxBridgeUrlExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
+    fxReloadProjectAttachments,
+    fxSaveAttachmentsFromControl,
     fxReloadProjectReqs,
     fxReloadProjectItemsRaw,
     fxReloadProjectEstimates,
@@ -35,6 +37,23 @@ function stripSemi(fx) {
 }
 
 function buildScrFitGap() {
+    const canEditScopeExpr = `varCanEditEstimate && !(!varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa")`;
+    const editScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.Disabled)`;
+    const viewOrEditScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.View)`;
+    const supportUploadDisplayModeFx = `If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), DisplayMode.Edit, DisplayMode.Disabled)`;
+    const openSupportDocsFx = `Set(varShowProjMetaModal, false);
+Set(varShowItemDrawer, false);
+Set(varShowTemplatesModal, false);
+${stripSemi(fxReloadProjectAttachments())};
+Set(varShowSupportDocs, true)`;
+    const downloadSupportDocFx = `Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=attachment&attachmentId=" & ThisItem.AttachGuidStr), {}, LaunchTarget.New)`;
+    const saveSupportUploadFx = `If(
+    CountRows(s02_attSupportUpload.Attachments) = 0,
+    Set(varStatus, "Selecione ao menos um arquivo antes de salvar os anexos de apoio."),
+    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s02_attSupportUpload", "Apoio PM")), 4).trimStart()};
+    Set(varStatus, "Anexo(s) de apoio salvo(s) com sucesso.")
+)`;
+
     const saveReqFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de adicionar requisitos ao escopo."),
@@ -285,6 +304,7 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
     ${indentLines(stripSemi(clearItemFormFx), 4)};
     Set(varShowProjMetaModal, false);
     Set(varShowTemplatesModal, false);
+    Set(varShowSupportDocs, false);
     Set(varShowItemDrawer, true)
 )`;
 
@@ -441,6 +461,7 @@ Reset(s02_ddComp);
 Reset(s02_txtItemDesc);
 Set(varShowProjMetaModal, false);
 Set(varShowTemplatesModal, false);
+Set(varShowSupportDocs, false);
 Set(varShowItemDrawer, true);
 Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
 
@@ -644,10 +665,10 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
-            Size: =9.5
+            Size: =8.8
             Text: =CountRows(colProjReqs) & " requisito(s)  •  " & CountRows(colProjItems) & " item(ns) Fit-Gap  •  " & Text(Coalesce(varTotalDirectAvgHours, 0), "0.0") & " h diretas médias"
-            Width: =424
-            X: =14
+            Width: =334
+            X: =12
             Y: =10
 
         s02_btnScopeTechBadge As button:
@@ -662,16 +683,37 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
             RadiusBottomRight: =15
             RadiusTopLeft: =15
             RadiusTopRight: =15
-            Size: =7.8
+            Size: =7.4
             Text: ="Tecnologia: Dynamics 365 & Power Platform"
-            Width: =264
-            X: =446
+            Width: =232
+            X: =352
             Y: =11
+
+        s02_btnOpenSupportDocs As button:
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(244, 239, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", openSupportDocsFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Anexos de Apoio (" & Text(CountRows(Filter(colProjectAttachments, Category = "Apoio PM"))) & ")"
+            Width: =174
+            X: =592
+            Y: =9
 
         s02_btnOpenTemplates As button:
             BorderColor: =RGBA(127, 53, 253, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
+            DisplayMode: =${editScopeDisplayModeFx}
             Fill: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -680,15 +722,16 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
             OnSelect: |-
                 =Set(varShowProjMetaModal, false);
                 Set(varShowItemDrawer, false);
+                Set(varShowSupportDocs, false);
                 Set(varShowTemplatesModal, true)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.3
             Text: ="+ Pacote Padrão"
-            Width: =184
-            X: =720
+            Width: =166
+            X: =774
             Y: =9
 
         s02_btnGoOverview As button:
@@ -704,21 +747,23 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
                 =Set(varShowProjMetaModal, false);
                 Set(varShowItemDrawer, false);
                 Set(varShowTemplatesModal, false);
+                Set(varShowSupportDocs, false);
                 Set(varOverviewTab, "RESUMO");
                 Navigate(ScrOverview, ScreenTransition.Fade)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.3
             Text: ="Ver Resumo Executivo →"
-            Width: =196
-            X: =914
+            Width: =190
+            X: =948
             Y: =9
 
         s02_btnOpenItemDrawer As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =${editScopeDisplayModeFx}
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -729,10 +774,10 @@ ${yamlProp("OnSelect", openNewItemDrawerFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =9.5
+            Size: =9
             Text: ="+ Novo Item"
-            Width: =192
-            X: =1120
+            Width: =168
+            X: =1146
             Y: =9
 
     s02_cntMasterReqs As groupContainer.manualLayoutContainer:
@@ -800,6 +845,7 @@ ${yamlProp("OnSelect", `Set(varSelectedReqId, ${BLANK_GUID_FX})`, 12)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: ="RQ-" & Text(CountRows(colProjReqs) + 1, "00")
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =30
                 HintText: ="RQ-01"
@@ -817,6 +863,7 @@ ${yamlProp("OnSelect", `Set(varSelectedReqId, ${BLANK_GUID_FX})`, 12)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =30
                 HintText: ="Novo requisito..."
@@ -832,6 +879,7 @@ ${yamlProp("OnSelect", `Set(varSelectedReqId, ${BLANK_GUID_FX})`, 12)}
             s02_btnSaveReq As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =30
@@ -927,7 +975,7 @@ ${yamlProp("OnSelect", selectReqRowFx, 16)}
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(90, 23, 154, 1)
-                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1 || !(${canEditScopeExpr}), DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(246, 242, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =22
@@ -952,7 +1000,7 @@ ${yamlProp("OnSelect", moveReqUpFx, 16)}
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(90, 23, 154, 1)
-                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1 || !(${canEditScopeExpr}), DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(246, 242, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =22
@@ -975,6 +1023,7 @@ ${yamlProp("OnSelect", moveReqDownFx, 16)}
 
             s02_icoTrashReq As icon.Trash:
                 Color: =RGBA(180, 35, 24, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Height: =20
                 Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteReqFx, 16)}
@@ -1005,6 +1054,7 @@ ${yamlProp("OnSelect", deleteReqFx, 16)}
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =If(CountRows(colSelectedItemIds) > 0, RGBA(18, 4, 42, 1), RGBA(255, 255, 255, 1))
+            DisplayMode: =${editScopeDisplayModeFx}
             Fill: =If(CountRows(colSelectedItemIds) > 0, RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
             FontWeight: =FontWeight.Bold
             Height: =26
@@ -1150,6 +1200,7 @@ ${yamlProp("OnSelect", clearItemFiltersFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varBatchCat
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =32
                 Items: =colCategories
@@ -1165,6 +1216,7 @@ ${yamlProp("OnSelect", clearItemFiltersFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varBatchComp
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =32
 ${yamlProp("Items", batchCompDropdownItemsFx, 16)}
@@ -1180,6 +1232,7 @@ ${yamlProp("Items", batchCompDropdownItemsFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varBatchPlatform
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =32
                 Items: =colPlatforms
@@ -1193,6 +1246,7 @@ ${yamlProp("Items", batchCompDropdownItemsFx, 16)}
             s02_btnApplyBatchItems As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -1268,6 +1322,7 @@ ${yamlProp("Visible", `${filteredItemsCountFx} = 0`, 12)}
             s02_btnEmptyAddItem As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =36
@@ -1308,6 +1363,7 @@ ${yamlProp("Visible", `${filteredItemsCountFx} > 0`, 12)}
                 BorderColor: =If(!IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(127, 53, 253, 1), RGBA(184, 168, 224, 1))
                 BorderThickness: =1
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =If(!IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(127, 53, 253, 1), RGBA(251, 250, 253, 1))
                 FontWeight: =FontWeight.Bold
                 Height: =26
@@ -1420,6 +1476,7 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
 
             s02_icoTrashItem As icon.Trash:
                 Color: =RGBA(180, 35, 24, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Height: =22
                 Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteItemFx, 16)}
@@ -1526,6 +1583,7 @@ ${yamlProp("OnSelect", deleteItemFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDraftItemReqLabel
+                DisplayMode: =${viewOrEditScopeDisplayModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =36
 ${yamlProp("Items", reqDropdownItemsFx, 16)}
@@ -1550,6 +1608,7 @@ ${yamlProp("Items", reqDropdownItemsFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDraftItemPlatform
+                DisplayMode: =${viewOrEditScopeDisplayModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =36
 ${yamlProp("Items", platformItemsFx, 16)}
@@ -1574,6 +1633,7 @@ ${yamlProp("Items", platformItemsFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDraftItemCat
+                DisplayMode: =${viewOrEditScopeDisplayModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =36
                 Items: =colCategories
@@ -1598,6 +1658,7 @@ ${yamlProp("Items", platformItemsFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDraftItemComp
+                DisplayMode: =${viewOrEditScopeDisplayModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =36
 ${yamlProp("Items", compDropdownItemsFx, 16)}
@@ -1644,6 +1705,7 @@ ${yamlProp("Text", itemHoursPreviewFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDraftItemDesc
+                DisplayMode: =${viewOrEditScopeDisplayModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =296
                 HintText: ="Descreva a regra de negócio, automação, formulário, relatório ou integração..."
@@ -1668,6 +1730,7 @@ ${yamlProp("Text", itemHoursPreviewFx, 16)}
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =38
@@ -1707,6 +1770,7 @@ ${yamlProp("OnSelect", clearItemFormFx, 16)}
             s02_btnSaveItem As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
@@ -1852,6 +1916,7 @@ ${yamlProp("OnSelect", saveItemFx, 16)}
                 s02_btnInsertPack As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =${editScopeDisplayModeFx}
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =38
@@ -1866,7 +1931,229 @@ ${yamlProp("OnSelect", insertAcceleratorPackFx, 20)}
                     Text: ="Inserir no Escopo"
                     Width: =170
                     X: =664
-                    Y: =22`;
+                    Y: =22
+
+    s02_cntSupportDocsOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.62)
+        Height: =768
+        Visible: =Coalesce(varShowSupportDocs, false)
+        Width: =1366
+        X: =0
+        Y: =0
+
+        s02_cntSupportDocsModal As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =580
+            Visible: =Coalesce(varShowSupportDocs, false)
+            Width: =880
+            X: =243
+            Y: =94
+
+            s02_rectSupportDocsHdr As rectangle:
+                Fill: =RGBA(18, 4, 42, 1)
+                Height: =52
+                Width: =880
+                X: =0
+                Y: =0
+
+            s02_lblSupportDocsTitle As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =10.8
+                Text: ="Anexos de Suporte p/ Estimativa (" & Text(CountRows(Filter(colProjectAttachments, Category = "Apoio PM"))) & ")"
+                Width: =640
+                X: =20
+                Y: =6
+
+            s02_lblSupportDocsSub As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =7.8
+                Text: ="Documentos de apoio (RFP, escopo, planilhas e referências) vinculados ao orçamento"
+                Width: =640
+                X: =20
+                Y: =28
+
+            s02_btnRefreshSupportDocs As button:
+                BorderColor: =RGBA(127, 240, 255, 1)
+                BorderThickness: =1
+                Color: =RGBA(127, 240, 255, 1)
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(90, 23, 154, 1)
+${yamlProp("OnSelect", fxReloadProjectAttachments(), 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.2
+                Text: ="Atualizar"
+                Width: =92
+                X: =672
+                Y: =10
+
+            s02_btnCloseSupportDocs As button:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Set(varShowSupportDocs, false)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Fechar"
+                Width: =92
+                X: =772
+                Y: =10
+
+            s02_lblSupportDocsEmpty As label:
+                Align: =Align.Center
+                Color: =RGBA(110, 96, 145, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =48
+                Size: =9.5
+                Text: ="Nenhum anexo de apoio cadastrado neste orçamento."
+                Visible: =CountRows(Filter(colProjectAttachments, Category = "Apoio PM")) = 0
+                Width: =840
+                X: =20
+                Y: =156
+
+            s02_galSupportDocs As gallery.galleryVertical:
+                Height: =288
+                Items: =Filter(colProjectAttachments, Category = "Apoio PM")
+                Layout: =Layout.Vertical
+                TemplateFill: =RGBA(255, 255, 255, 1)
+                TemplatePadding: =0
+                TemplateSize: =56
+                Visible: =CountRows(Filter(colProjectAttachments, Category = "Apoio PM")) > 0
+                Width: =848
+                X: =16
+                Y: =62
+
+                s02_rectSupDocSep As rectangle:
+                    Fill: =RGBA(235, 228, 248, 1)
+                    Height: =1
+                    Width: =848
+                    X: =0
+                    Y: =55
+
+                s02_lblSupDocName As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =22
+                    Size: =9.2
+                    Text: =ThisItem.FileName
+                    Width: =680
+                    X: =12
+                    Y: =6
+
+                s02_lblSupDocMeta As label:
+                    Color: =RGBA(98, 86, 132, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =20
+                    Size: =7.8
+                    Text: =Text(ThisItem.SizeKb, "0.0") & " KB  •  Enviado por: " & Coalesce(ThisItem.UploadedBy, "-") & "  •  " & Coalesce(ThisItem.UploadedAt, "-")
+                    Width: =690
+                    X: =12
+                    Y: =28
+
+                s02_btnDlSupportDoc As button:
+                    BorderThickness: =0
+                    Color: =RGBA(18, 4, 42, 1)
+                    Fill: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =32
+                    HoverColor: =RGBA(255, 255, 255, 1)
+                    HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", downloadSupportDocFx, 20)}
+                    RadiusBottomLeft: =6
+                    RadiusBottomRight: =6
+                    RadiusTopLeft: =6
+                    RadiusTopRight: =6
+                    Size: =8.5
+                    Text: ="Baixar"
+                    Width: =116
+                    X: =716
+                    Y: =12
+
+            s02_rectSupUploadSep As rectangle:
+                Fill: =RGBA(225, 216, 245, 1)
+                Height: =1
+                Width: =880
+                X: =0
+                Y: =358
+
+            s02_lblSupUploadCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =20
+                Size: =8.5
+                Text: ="Adicionar Novos Documentos de Apoio (RFP, Escopo, Planilhas)"
+                Width: =840
+                X: =20
+                Y: =368
+
+            s02_attSupportUpload As attachments:
+                AddAttachmentText: ="Anexar documento de apoio"
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${supportUploadDisplayModeFx}
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =118
+                MaxAttachments: =6
+                NoAttachmentsText: ="Nenhum arquivo de apoio anexado"
+                Size: =8.5
+                Width: =840
+                X: =20
+                Y: =392
+
+            s02_lblSupUploadHint As label:
+                Color: =RGBA(98, 86, 132, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =36
+                Size: =7.8
+                Text: =If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), "Selecione os arquivos acima e clique em 'Salvar Anexos de Apoio'.", "Envio de novos anexos habilitado para PM/Arquitetura ou para o Analista na etapa Em Estimativa.")
+                Width: =590
+                X: =20
+                Y: =524
+
+            s02_btnSaveSupportUpload As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${supportUploadDisplayModeFx}
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =38
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", saveSupportUploadFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.8
+                Text: ="Salvar Anexos de Apoio"
+                Width: =236
+                X: =624
+                Y: =524`;
 
     const extraResetFx = [
         "Reset(s02_txtReqCode);",
@@ -1881,13 +2168,14 @@ ${yamlProp("OnSelect", insertAcceleratorPackFx, 20)}
         "Reset(s02_ddPlatform);",
         "Reset(s02_ddCat);",
         "Reset(s02_ddComp);",
-        "Reset(s02_txtItemDesc);"
+        "Reset(s02_txtItemDesc);",
+        "Reset(s02_attSupportUpload);"
     ].join("\n");
 
     return renderWorkspaceShell("s02", 1, {
         screenName: "ScrFitGap",
         extraResetFx,
-        extraOnVisibleFx: "Set(varShowItemDrawer, false);\nSet(varShowTemplatesModal, false)",
+        extraOnVisibleFx: "Set(varShowItemDrawer, false);\nSet(varShowTemplatesModal, false);\nSet(varShowSupportDocs, false)",
         bodyYaml,
         overlayYaml
     });

@@ -13,6 +13,11 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
+    fxFormatElapsedMinutes,
+    fxBuildDecisionSummaryExpr,
+    fxEnqueuePushNotification,
+    fxRefreshMyPushNotifications,
+    fxSaveAttachmentsFromControl,
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxLoadProjectAndRecalc,
@@ -97,7 +102,9 @@ function buildScrPortfolio() {
         _codeIn: If(IsBlank(Trim(s00_txtNewCode.Text)), "PROP-" & Text(Now(), "yyyymmdd-hhmm"), Trim(s00_txtNewCode.Text)),
         _nameIn: If(IsBlank(Trim(s00_txtNewProjName.Text)), "Novo Orçamento Dynamics 365", Trim(s00_txtNewProjName.Text)),
         _cliIn: If(IsBlank(Trim(s00_txtNewClient.Text)), "Cliente Corporativo", Trim(s00_txtNewClient.Text)),
-        _dtIn: Coalesce(s00_dpRefDate.SelectedDate, Today())
+        _dtIn: Coalesce(s00_dpRefDate.SelectedDate, Today()),
+        _estNameIn: Coalesce(s00_ddNewEstimator.Selected.FullName, ""),
+        _estEmailIn: Coalesce(s00_ddNewEstimator.Selected.Email, "")
     },
     Set(
         varNewProjId,
@@ -109,6 +116,11 @@ function buildScrPortfolio() {
             'Margem (%)': 35,
             'Impostos (%)': 11.05,
             'Adicional (%)': 5,
+            'Criado por': Coalesce(varCurrentUserName, User().FullName),
+            'Responsável pela estimativa': Coalesce(s00_ddNewEstimator.Selected.FullName, ""),
+            'E-mail do responsável': Coalesce(s00_ddNewEstimator.Selected.Email, ""),
+            'Início do ciclo atual': Text(Now(), "yyyy-mm-ddThh:nn:ss"),
+            'Tempo de estimativa (min)': 0,
             'Etapa comercial': "Em Estimativa",
             'Código da proposta': _codeIn,
             'SDM responsável': "",
@@ -118,7 +130,12 @@ function buildScrPortfolio() {
                     Stage: "Em Estimativa",
                     ProposalCode: _codeIn,
                     ValidityDays: 30,
-                    EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd")
+                    EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
+                    CreatedByPm: Coalesce(varCurrentUserName, User().FullName),
+                    EstimatorName: _estNameIn,
+                    EstimatorEmail: Lower(Trim(_estEmailIn)),
+                    EstStartedIso: Text(Now(), "yyyy-mm-ddThh:nn:ss"),
+                    EstElapsedMin: 0
                 },
                 JSONFormat.Compact
             ),
@@ -155,13 +172,39 @@ function buildScrPortfolio() {
             )
         }).Projeto
     );
+    Set(varCurrentProjectId, varNewProjId);
+    Set(varProjGuidStr, Text(varNewProjId));
+    Refresh(Projetos);
+    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s00_attNewPmFiles", "Apoio PM")), 4)};
+    ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
+    ${indentLines(stripSemi(fxLoadProjectAndRecalc("varNewProjId")), 4)};
+    If(
+        !IsBlank(Trim(_estEmailIn)),
+        ${indentLines(
+            stripSemi(
+                fxEnqueuePushNotification({
+                    eventCodeExpr: "\"ATRIBUICAO_ESTIMATIVA\"",
+                    stageExpr: "\"Em Estimativa\"",
+                    targetRolesExpr: "\"ANALISTA\"",
+                    requiresDecisionExpr: "\"Sim\"",
+                    targetEmailsExpr: "Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
+                    targetNamesExpr: "Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")",
+                    subjectExpr: "\"[Nova Estimativa Atribuída] \" & _codeIn & \" — \" & _nameIn",
+                    summaryExpr: fxBuildDecisionSummaryExpr(),
+                    messageExpr: "\"Orçamento atribuído por \" & Coalesce(varCurrentUserName, User().FullName) & \" para elaboração da estimativa Fit-Gap em Dynamics 365 & Power Platform.\"",
+                    projGuidStrExpr: "varProjGuidStr"
+                })
+            ),
+            8
+        )};
+        ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)}
+    );
     Reset(s00_txtNewCode);
     Reset(s00_txtNewProjName);
     Reset(s00_txtNewClient);
     Reset(s00_dpRefDate);
-    Refresh(Projetos);
-    ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
-    ${indentLines(stripSemi(fxLoadProjectAndRecalc("varNewProjId")), 4)};
+    Reset(s00_ddNewEstimator);
+    Reset(s00_attNewPmFiles);
     Set(varShowNewBudgetModal, false);
     Set(varStatus, "Orçamento '" & _codeIn & " — " & _nameIn & "' criado com sucesso.");
     Navigate(ScrFitGap, ScreenTransition.Fade)
@@ -229,6 +272,8 @@ Set(varStatus, "Dados atualizados com sucesso.")`;
         Text(Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2)) & "% / " & Text(Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2)) & "%"
     )
 )`;
+
+    const rowEstimatorFormula = `Coalesce(ThisItem.EstimatorName, "Não atribuído") & " • " & ${fxFormatElapsedMinutes("ThisItem.EstElapsedMin")}`;
 
     const rowPriceFormula = `If(
     varPrivacyMode,
@@ -350,7 +395,9 @@ Set(varStatus, "Filtros da carteira limpos.")`;
     Reset(s00_txtNewCode);
     Reset(s00_txtNewProjName);
     Reset(s00_txtNewClient);
-    Reset(s00_dpRefDate),
+    Reset(s00_dpRefDate);
+    Reset(s00_ddNewEstimator);
+    Reset(s00_attNewPmFiles),
     Reset(s00_txtSearch);
     Reset(s00_ddStage);
     Set(varShowOnlySlaAlerts, false);
@@ -677,6 +724,7 @@ ${yamlProp("Visible", emptyVisibleFx, 12)}
             s00_btnEmptyAction As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(CountRows(colPortfolioLive) = 0, If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled), DisplayMode.Edit)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
@@ -736,13 +784,24 @@ ${yamlProp("Text", rowMarginFormula, 16)}
             s00_lblRowProject As label:
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =48
+                Height: =26
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =9
+                Size: =8.8
                 Text: =ThisItem.Name
                 Width: =216
                 X: =116
-                Y: =6
+                Y: =5
+
+            s00_lblRowEstimator As label:
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                FontWeight: =FontWeight.Semibold
+                Height: =22
+                Size: =7.2
+${yamlProp("Text", rowEstimatorFormula, 16)}
+                Width: =216
+                X: =116
+                Y: =32
 
             s00_lblRowClient As label:
                 Color: =RGBA(55, 45, 82, 1)
@@ -893,28 +952,29 @@ ${yamlProp("OnSelect", cascadeDeleteProjectFx, 16)}
         X: =0
         Y: =0
 
-        s00_cntNewBudgetModal As groupContainer.manualLayoutContainer:
+        s00_cntNewModal As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
             LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(127, 53, 253, 1)
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =2
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =440
+            Height: =660
             Visible: =varShowNewBudgetModal
-            Width: =580
-            X: =393
-            Y: =148
+            Width: =720
+            X: =323
+            Y: =54
 
             s00_rectModalHdr As rectangle:
                 Fill: =RGBA(18, 4, 42, 1)
                 Height: =48
-                Width: =580
+                Width: =720
                 X: =0
                 Y: =0
 
             s00_icoAdd As icon.Add:
                 Color: =RGBA(127, 240, 255, 1)
+                DisplayMode: =If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled)
                 Height: =22
                 Icon: =Icon.Add
 ${yamlProp("OnSelect", createFromFormFx, 16)}
@@ -928,7 +988,7 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Height: =32
                 Size: =11.5
                 Text: ="Novo Orçamento"
-                Width: =256
+                Width: =380
                 X: =50
                 Y: =8
 
@@ -945,8 +1005,8 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 RadiusTopRight: =12
                 Size: =7.5
                 Text: ="Dynamics 365 & Power Platform"
-                Width: =204
-                X: =318
+                Width: =212
+                X: =448
                 Y: =12
 
             s00_btnCloseModalX As button:
@@ -965,28 +1025,28 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Size: =9
                 Text: ="✕"
                 Width: =32
-                X: =532
+                X: =670
                 Y: =9
 
             s00_lblModalSub As label:
                 Color: =RGBA(110, 96, 145, 1)
                 FontWeight: =FontWeight.Normal
-                Height: =22
-                Size: =8.5
-                Text: ="Informe os dados iniciais para iniciar o mapeamento de escopo e Fit-Gap."
-                Width: =532
+                Height: =20
+                Size: =8.3
+                Text: ="Informe os dados iniciais, o analista responsável e anexe documentos de apoio para iniciar a estimativa."
+                Width: =672
                 X: =24
-                Y: =58
+                Y: =56
 
             s00_lblNewNameCap As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =20
-                Size: =8.5
-                Text: ="Nome do Projeto / Orçamento"
-                Width: =532
+                Height: =18
+                Size: =8.3
+                Text: ="Nome do Orçamento"
+                Width: =380
                 X: =24
-                Y: =88
+                Y: =82
 
             s00_txtNewProjName As text:
                 BorderColor: =RGBA(198, 182, 238, 1)
@@ -994,26 +1054,26 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =36
+                Height: =34
                 HintText: ="Ex.: Implantação Dynamics 365 Sales & Customer Service"
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =9.5
-                Width: =532
+                Size: =9
+                Width: =380
                 X: =24
-                Y: =110
+                Y: =102
 
             s00_lblNewClientCap As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =20
-                Size: =8.5
+                Height: =18
+                Size: =8.3
                 Text: ="Cliente"
-                Width: =532
-                X: =24
-                Y: =158
+                Width: =276
+                X: =420
+                Y: =82
 
             s00_txtNewClient As text:
                 BorderColor: =RGBA(198, 182, 238, 1)
@@ -1021,26 +1081,26 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =36
+                Height: =34
                 HintText: ="Nome da empresa cliente..."
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =9.5
-                Width: =532
-                X: =24
-                Y: =180
+                Size: =9
+                Width: =276
+                X: =420
+                Y: =102
 
             s00_lblNewCodeCap As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =20
-                Size: =8.5
+                Height: =18
+                Size: =8.3
                 Text: ="Código da Proposta"
-                Width: =256
+                Width: =328
                 X: =24
-                Y: =228
+                Y: =146
 
             s00_txtNewCode As text:
                 BorderColor: =RGBA(198, 182, 238, 1)
@@ -1048,26 +1108,26 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =36
+                Height: =34
                 HintText: ="Ex.: AOD-2026 (opcional)"
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =9.5
-                Width: =256
+                Size: =9
+                Width: =328
                 X: =24
-                Y: =250
+                Y: =166
 
             s00_lblRefDateCaption As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =20
-                Size: =8.5
+                Height: =18
+                Size: =8.3
                 Text: ="Data de Início Prevista"
-                Width: =256
-                X: =300
-                Y: =228
+                Width: =328
+                X: =368
+                Y: =146
 
             s00_dpRefDate As datepicker:
                 BorderColor: =RGBA(198, 182, 238, 1)
@@ -1075,35 +1135,82 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 DefaultDate: =Today()
                 Fill: =RGBA(251, 250, 253, 1)
-                Height: =36
-                Size: =9.5
-                Width: =256
-                X: =300
-                Y: =250
+                Height: =34
+                Size: =9
+                Width: =328
+                X: =368
+                Y: =166
+
+            s00_lblNewEstimatorCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =8.3
+                Text: ="Responsável pela Estimativa (Analista / Especialista)"
+                Width: =672
+                X: =24
+                Y: =210
+
+            s00_ddNewEstimator As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =34
+                Items: =colNonPmEstimators
+                Size: =9
+                Value: =FullName
+                Width: =672
+                X: =24
+                Y: =230
+
+            s00_lblNewPmFilesCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =8.3
+                Text: ="Arquivos de Suporte p/ Estimativa (RFP, Escopo, Planilhas)"
+                Width: =672
+                X: =24
+                Y: =274
+
+            s00_attNewPmFiles As attachments:
+                AddAttachmentText: ="Anexar documento de apoio"
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =132
+                MaxAttachments: =6
+                NoAttachmentsText: ="Nenhum arquivo de apoio anexado"
+                Size: =8.5
+                Width: =672
+                X: =24
+                Y: =294
 
             s00_rectModalDefaultsBg As rectangle:
                 Fill: =RGBA(246, 242, 255, 1)
-                Height: =48
-                Width: =532
+                Height: =44
+                Width: =672
                 X: =24
-                Y: =304
+                Y: =438
 
             s00_lblModalDefaultsInfo As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Normal
-                Height: =40
+                Height: =36
                 Size: =8
                 Text: ="Premissas iniciais aplicadas: Segurança 40% • Margem 35% • Impostos 11,05% • Adicional 5% • 8h/dia (editáveis em Equipe & Premissas)."
-                Width: =508
+                Width: =648
                 X: =36
-                Y: =308
+                Y: =442
 
             s00_rectModalFooterSep As rectangle:
                 Fill: =RGBA(230, 222, 248, 1)
                 Height: =1
-                Width: =580
+                Width: =720
                 X: =0
-                Y: =370
+                Y: =594
 
             s00_btnCancelNewProj As button:
                 BorderColor: =RGBA(198, 182, 238, 1)
@@ -1121,13 +1228,14 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 RadiusTopRight: =6
                 Size: =9
                 Text: ="Cancelar"
-                Width: =124
-                X: =256
-                Y: =386
+                Width: =128
+                X: =388
+                Y: =608
 
-            s00_btnCreateProj As button:
+            s00_btnConfirmNew As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
@@ -1140,9 +1248,9 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 RadiusTopRight: =6
                 Size: =9
                 Text: ="Criar Orçamento"
-                Width: =164
-                X: =392
-                Y: =386
+                Width: =168
+                X: =528
+                Y: =608
 
     s00_cntCompareOverlay As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal

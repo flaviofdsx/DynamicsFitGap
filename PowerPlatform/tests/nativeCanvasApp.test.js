@@ -719,6 +719,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s02_galAccelPacks: 1,
         s02_galReqs: 1,
         s02_galItems: 1,
+        s02_galSupportDocs: 1,
         s02_galMyPushes: 1,
         s03_galEstimates: 1,
         s03_galMyPushes: 1,
@@ -1566,6 +1567,7 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     }
     const expectedDropdownNames = [
         "s00_ddStage",
+        "s00_ddNewEstimator",
         "s00_ddCompA",
         "s00_ddCompB",
         "s02_ddReq",
@@ -3695,6 +3697,241 @@ test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, a
     );
 
     // 5. Packed .msapp must compile cleanly with ParserErrorCount === 0 and BindingErrorCount === 0 across all 11 screens
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+});
+
+test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPortfolio PM intake + non-PM estimator + support attachments + ATRIBUICAO_ESTIMATIVA push, and ScrFitGap support docs modal + analyst stage lock", async () => {
+    const vm = require("node:vm");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const bridgeHtmlPath = path.join(solutionSrcDir, "WebResources", "atos_DocxExportBridge.html");
+
+    // 1. atos_DocxExportBridge.html strict < 15,360 bytes + mode=attachment download bridge
+    const bridgeStat = fs.statSync(bridgeHtmlPath);
+    assert.ok(
+        bridgeStat.size > 500 && bridgeStat.size < 15360,
+        `atos_DocxExportBridge.html must remain strictly < 15360 bytes, got ${bridgeStat.size} bytes`
+    );
+    const bridgeHtml = fs.readFileSync(bridgeHtmlPath, "utf8");
+    assert.ok(bridgeHtml.includes("rawMode === \"attachment\"") || bridgeHtml.includes("\"attachment\""), "atos_DocxExportBridge.html must support mode=attachment");
+    assert.ok(
+        bridgeHtml.includes("/api/data/v9.2/atos_anexoorcamentos(") &&
+        bridgeHtml.includes("$select=atos_nomearquivo,atos_categoriaanexo,atos_conteudobase64") &&
+        bridgeHtml.includes("credentials: \"same-origin\"") &&
+        bridgeHtml.includes("Baixar Arquivo Novamente"),
+        "atos_DocxExportBridge.html must fetch atos_anexoorcamentos via same-origin OData v9.2 and render 'Baixar Arquivo Novamente'"
+    );
+
+    // Execute inline bridge script in VM to verify both data URL and raw Base64 attachment downloads
+    const inlineScriptMatch = bridgeHtml.match(/<script>\s*(\(function\s*\(\)\s*\{[\s\S]*?\}\(\)\);)\s*<\/script>/);
+    assert.ok(inlineScriptMatch, "Inline script IIFE must exist in atos_DocxExportBridge.html");
+
+    async function runBridgeAttachmentScenario(queryData, mockRecord) {
+        const downloads = [];
+        const fetchedUrls = [];
+        const fetchedOpts = [];
+        const elements = {
+            btnDlTech: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlComm: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlXlsx: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlAttachment: { disabled: true, style: { display: "none" }, textContent: "Baixar Arquivo Novamente", listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            projectMeta: { textContent: "" },
+            statusBox: { textContent: "", className: "" }
+        };
+        const h1Node = { textContent: "Exportador Word Oficial Semantix (.docx)" };
+        const sandbox = {
+            URLSearchParams,
+            Uint8Array,
+            atob: (b64) => Buffer.from(b64, "base64").toString("binary"),
+            Blob: class MockBlob {
+                constructor(parts, opts) {
+                    this.bytes = parts[0];
+                    this.type = opts && opts.type;
+                }
+            },
+            URL: {
+                createObjectURL: (blob) => ({ blob }),
+                revokeObjectURL: () => {}
+            },
+            setTimeout: () => 1,
+            fetch: async (url, opts) => {
+                fetchedUrls.push(url);
+                fetchedOpts.push(opts);
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => mockRecord
+                };
+            },
+            window: {
+                location: { search: `?data=${encodeURIComponent(queryData)}`, hash: "" },
+                close: () => {}
+            },
+            document: {
+                readyState: "complete",
+                title: "Exportador Word Oficial Semantix (.docx)",
+                getElementById: (id) => elements[id] || null,
+                querySelector: (sel) => (sel === "h1" ? h1Node : null),
+                createElement: () => ({
+                    href: null,
+                    download: "",
+                    parentNode: { removeChild() {} },
+                    click() {
+                        downloads.push({
+                            filename: this.download,
+                            bytes: this.href.blob.bytes,
+                            mimeType: this.href.blob.type
+                        });
+                    }
+                }),
+                body: { appendChild() {} }
+            }
+        };
+        sandbox.window.document = sandbox.document;
+        vm.runInNewContext(inlineScriptMatch[1], sandbox, { filename: "atos_DocxExportBridge.html" });
+        await new Promise((r) => setImmediate(r));
+        await new Promise((r) => setImmediate(r));
+        return { downloads, fetchedUrls, fetchedOpts, elements, h1Node, docTitle: sandbox.document.title };
+    }
+
+    const samplePdfBytes = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+    const attGuid1 = "11111111-2222-4333-8444-555555555555";
+    const resDataUrl = await runBridgeAttachmentScenario(
+        `mode=attachment&attachmentId=${attGuid1}`,
+        {
+            atos_nomearquivo: "RFP_Escopo_Cliente.pdf",
+            atos_categoriaanexo: "Apoio PM",
+            atos_conteudobase64: `data:application/pdf;base64,${samplePdfBytes.toString("base64")}`
+        }
+    );
+    assert.equal(resDataUrl.fetchedUrls[0], `/api/data/v9.2/atos_anexoorcamentos(${attGuid1})?$select=atos_nomearquivo,atos_categoriaanexo,atos_conteudobase64`);
+    assert.equal(resDataUrl.fetchedOpts[0].credentials, "same-origin");
+    assert.equal(resDataUrl.h1Node.textContent, "Download de Anexo do Orçamento");
+    assert.ok(resDataUrl.elements.projectMeta.textContent.includes("RFP_Escopo_Cliente.pdf") && resDataUrl.elements.projectMeta.textContent.includes("Apoio PM"));
+    assert.equal(resDataUrl.downloads.length, 1);
+    assert.equal(resDataUrl.downloads[0].filename, "RFP_Escopo_Cliente.pdf");
+    assert.equal(resDataUrl.downloads[0].mimeType, "application/pdf");
+    assert.deepEqual(Buffer.from(resDataUrl.downloads[0].bytes), samplePdfBytes);
+    assert.equal(resDataUrl.elements.btnDlAttachment.disabled, false);
+    resDataUrl.elements.btnDlAttachment.listeners.click();
+    assert.equal(resDataUrl.downloads.length, 2, "Clicking 'Baixar Arquivo Novamente' must re-trigger download");
+
+    const sampleXlsxBytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+    const attGuid2 = "22222222-3333-4444-8555-666666666666";
+    const resRawB64 = await runBridgeAttachmentScenario(
+        `mode=attachment&attachmentId=${attGuid2}`,
+        {
+            atos_nomearquivo: "Planilha_Premissas.xlsx",
+            atos_categoriaanexo: "Apoio PM",
+            atos_conteudobase64: sampleXlsxBytes.toString("base64")
+        }
+    );
+    assert.equal(resRawB64.downloads.length, 1);
+    assert.equal(resRawB64.downloads[0].mimeType, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    assert.deepEqual(Buffer.from(resRawB64.downloads[0].bytes), sampleXlsxBytes);
+
+    // 2. ScrPortfolio: gated + Novo Orçamento, s00_cntNewModal (s00_ddNewEstimator + s00_attNewPmFiles + s00_btnConfirmNew), ATRIBUICAO_ESTIMATIVA push, and row estimator + net elapsed time
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    assert.ok(
+        scrPortfolio.includes("DisplayMode: =If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled)"),
+        "ScrPortfolio + Novo Orçamento button must be gated by varCanCreateBudget"
+    );
+    for (const portCtrl of [
+        "s00_cntNewModal As groupContainer.manualLayoutContainer:",
+        "s00_ddNewEstimator As dropdown:",
+        "s00_attNewPmFiles As attachments:",
+        "s00_btnConfirmNew As button:"
+    ]) {
+        assert.ok(scrPortfolio.includes(portCtrl), `ScrPortfolio.fx.yaml missing '${portCtrl}'`);
+    }
+    assert.ok(
+        scrPortfolio.includes("Items: =colNonPmEstimators") &&
+        scrPortfolio.includes("Value: =FullName") &&
+        scrPortfolio.includes("\"Responsável pela Estimativa (Analista / Especialista)\""),
+        "s00_ddNewEstimator must bind colNonPmEstimators with Value: =FullName and official label"
+    );
+    assert.ok(
+        scrPortfolio.includes("MaxAttachments: =6") &&
+        scrPortfolio.includes("AddAttachmentText: =\"Anexar documento de apoio\"") &&
+        scrPortfolio.includes("NoAttachmentsText: =\"Nenhum arquivo de apoio anexado\"") &&
+        scrPortfolio.includes("\"Arquivos de Suporte p/ Estimativa (RFP, Escopo, Planilhas)\""),
+        "s00_attNewPmFiles must configure MaxAttachments=6 and official Portuguese attachment labels"
+    );
+    for (const confirmPiece of [
+        "'Criado por': Coalesce(varCurrentUserName, User().FullName)",
+        "'Responsável pela estimativa': Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")",
+        "'E-mail do responsável': Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
+        "'Início do ciclo atual': Text(Now(), \"yyyy-mm-ddThh:nn:ss\")",
+        "'Tempo de estimativa (min)': 0",
+        "'Etapa comercial': \"Em Estimativa\"",
+        "s00_attNewPmFiles.Attachments",
+        "\"ATRIBUICAO_ESTIMATIVA\"",
+        "\"ANALISTA\"",
+        "Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
+        "Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")"
+    ]) {
+        assert.ok(scrPortfolio.includes(confirmPiece), `s00_btnConfirmNew missing '${confirmPiece}'`);
+    }
+    assert.ok(
+        scrPortfolio.includes("Coalesce(ThisItem.EstimatorName, \"Não atribuído\")") &&
+        scrPortfolio.includes("ThisItem.EstElapsedMin"),
+        "s00_galPortfolio row must display Analista Responsável and Tempo Líquido"
+    );
+
+    // 3. ScrFitGap: s02_btnOpenSupportDocs, s02_cntSupportDocsModal, s02_galSupportDocs, s02_btnDlSupportDoc, s02_attSupportUpload, s02_btnSaveSupportUpload, and stage edit lock
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    for (const fgCtrl of [
+        "s02_btnOpenSupportDocs As button:",
+        "s02_cntSupportDocsModal As groupContainer.manualLayoutContainer:",
+        "s02_galSupportDocs As gallery.galleryVertical:",
+        "s02_btnDlSupportDoc As button:",
+        "s02_attSupportUpload As attachments:",
+        "s02_btnSaveSupportUpload As button:"
+    ]) {
+        assert.ok(scrFitGap.includes(fgCtrl), `ScrFitGap.fx.yaml missing '${fgCtrl}'`);
+    }
+    assert.ok(
+        scrFitGap.includes("\"Anexos de Apoio (\" & Text(CountRows(Filter(colProjectAttachments, Category = \"Apoio PM\"))) & \")\"") &&
+        scrFitGap.includes("Set(varShowSupportDocs, true)") &&
+        scrFitGap.includes("Visible: =Coalesce(varShowSupportDocs, false)") &&
+        scrFitGap.includes("Items: =Filter(colProjectAttachments, Category = \"Apoio PM\")") &&
+        scrFitGap.includes("EncodeUrl(\"mode=attachment&attachmentId=\" & ThisItem.AttachGuidStr)") &&
+        scrFitGap.includes("LaunchTarget.New") &&
+        scrFitGap.includes("\"Salvar Anexos de Apoio\"") &&
+        scrFitGap.includes("If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, \"Em Estimativa\") = \"Em Estimativa\"), DisplayMode.Edit, DisplayMode.Disabled)"),
+        "ScrFitGap support attachments modal must wire filter, download LaunchTarget.New, and upload RBAC DisplayMode"
+    );
+
+    // Verify pure ANALISTA (!varCanApproveTechVal) stage lock when varStage <> "Em Estimativa" on editing controls while keeping read/download unlocked
+    for (const lockedCtrl of [
+        "s02_btnOpenTemplates",
+        "s02_btnOpenItemDrawer",
+        "s02_btnSaveReq",
+        "s02_btnReqUp",
+        "s02_btnReqDown",
+        "s02_icoTrashReq",
+        "s02_btnToggleAllItems",
+        "s02_btnSelItem",
+        "s02_btnApplyBatchItems",
+        "s02_icoTrashItem",
+        "s02_btnSaveItem",
+        "s02_btnInsertPack"
+    ]) {
+        const blk = scrFitGap.match(new RegExp(`${lockedCtrl} As [A-Za-z0-9_.]+:([\\s\\S]*?)(?:\\n\\s+[A-Za-z0-9_]+ As |\\n$)`));
+        assert.ok(blk, `${lockedCtrl} block must exist in ScrFitGap.fx.yaml`);
+        assert.ok(
+            blk[1].includes("!varCanApproveTechVal") && blk[1].includes("Coalesce(varStage, \"Em Estimativa\") <> \"Em Estimativa\""),
+            `${lockedCtrl} must lock editing when !varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa"`
+        );
+    }
+    for (const openReadCtrl of ["s02_btnOpenSupportDocs", "s02_btnDlSupportDoc", "s02_btnGoOverview"]) {
+        const blk = scrFitGap.match(new RegExp(`${openReadCtrl} As button:([\\s\\S]*?)(?:\\n\\s+[A-Za-z0-9_]+ As |\\n$)`));
+        assert.ok(blk && !blk[1].includes("!varCanApproveTechVal"), `${openReadCtrl} must remain unlocked for 100% read & download access`);
+    }
+
+    // 4. Packed .msapp ParserErrorCount === 0 and BindingErrorCount === 0
     const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
     assert.equal(packedProps.ParserErrorCount, 0);

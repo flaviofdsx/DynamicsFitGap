@@ -355,7 +355,9 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
             "Reset(s00_txtNewCode);",
             "Reset(s00_txtNewProjName);",
             "Reset(s00_txtNewClient);",
-            "Reset(s00_dpRefDate)"
+            "Reset(s00_dpRefDate);",
+            "Reset(s00_ddNewEstimator);",
+            "Reset(s00_attNewPmFiles)"
         ].join("\n")
         : [
             "Set(varShowNewBudgetModal, true);",
@@ -533,6 +535,7 @@ ${yamlProp("OnSelect", hubRefreshFx, 12)}
         ${screenPrefix}_btnHubNewBudget As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34

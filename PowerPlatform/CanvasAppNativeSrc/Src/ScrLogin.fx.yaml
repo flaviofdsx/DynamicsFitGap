@@ -243,6 +243,18 @@ ScrLogin As screen:
         Reset(s09_txtSearchUser);
         Reset(s09_txtLoginPass)
 
+    s09_tmrActionDone As timer:
+        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
+        Duration: =1250
+        Height: =1
+        OnTimerEnd: |-
+            =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
+        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Visible: =false
+        Width: =1
+        X: =0
+        Y: =0
+
     s09_rectTopAccent As rectangle:
         Fill: =RGBA(127, 53, 253, 1)
         Height: =4
@@ -553,7 +565,11 @@ ScrLogin As screen:
             HoverColor: =RGBA(18, 4, 42, 1)
             HoverFill: =RGBA(127, 240, 255, 1)
             OnSelect: |-
-                =IfError(Refresh('Usuários FitGap'), false);
+                =Set(varActionModalTitle, "Autenticando acesso e permissões...");
+                Set(varActionModalDoneTitle, "Acesso liberado! Bem-vindo(a).");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                IfError(Refresh('Usuários FitGap'), false);
                 IfError(Refresh('Parâmetros FitGap'), false);
                 IfError(
                     CountRows(
@@ -815,8 +831,11 @@ ScrLogin As screen:
                 );
                 If(
                     varIsAuthenticated,
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true);
                     If(varMyPendingPushCount > 0, Set(varShowPushCenter, true), Set(varShowPushCenter, false));
                     Navigate(ScrPortfolio, ScreenTransition.Fade),
+                    Set(varActionModalPhase, "");
                     Set(varLoginError, "E-mail, senha inválidos ou usuário inativo.")
                 )
             RadiusBottomLeft: =8
@@ -1320,6 +1339,10 @@ ScrLogin As screen:
                             IsBlank(_cpMatch) || IsBlank(_cpMatch.UserGuidStr),
                             Set(varChangePassIsErr, true);
                             Set(varChangePassMsg, "E-mail ou senha atual não conferem para um usuário ativo."),
+                            Set(varActionModalTitle, "Atualizando sua senha de acesso...");
+                            Set(varActionModalDoneTitle, "Senha alterada com sucesso!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             Patch(
                                 'Usuários FitGap',
                                 LookUp('Usuários FitGap', 'Usuário FitGap' = GUID(_cpMatch.UserGuidStr)),
@@ -1328,7 +1351,7 @@ ScrLogin As screen:
                                 }
                             );
                             Refresh('Usuários FitGap');
-                                        IfError(Refresh('Usuários FitGap'), false);
+                            IfError(Refresh('Usuários FitGap'), false);
                             IfError(Refresh('Parâmetros FitGap'), false);
                             IfError(
                                 CountRows(
@@ -1415,7 +1438,9 @@ ScrLogin As screen:
                             Reset(s09_txtCpCurPass);
                             Reset(s09_txtCpNewPass);
                             Set(varChangePassIsErr, false);
-                            Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.")
+                            Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.");
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
                         )
                     )
                 )
@@ -1438,3 +1463,87 @@ ScrLogin As screen:
             Width: =544
             X: =28
             Y: =414
+
+    s09_cntActionOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.58)
+        Height: =768
+        Visible: =!IsBlank(varActionModalPhase)
+        Width: =1366
+        X: =0
+        Y: =0
+
+        s09_cntActionCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =If(varActionModalPhase = "DONE", RGBA(52, 211, 153, 1), RGBA(127, 240, 255, 1))
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =If(varActionModalPhase = "DONE", RGBA(18, 4, 42, 1), RGBA(37, 8, 74, 1))
+            Height: =216
+            Width: =388
+            X: =489
+            Y: =276
+
+            s09_imgActionAnim As image:
+                Height: =68
+                Image: |-
+                    =If(varActionModalPhase = "DONE", "data:image/svg+xml;utf8," & EncodeUrl("<svg width='72' height='72' viewBox='0 0 72 72' fill='none' xmlns='http://www.w3.org/2000/svg'><circle cx='36' cy='36' r='29' fill='#34D399' fill-opacity='0.18' stroke='#34D399' stroke-width='3'/><circle cx='36' cy='36' r='23' stroke='#7FF0FF' stroke-opacity='0.45' stroke-width='1.5'/><path d='M22 37 L32 47 L51 26' stroke='#7FF0FF' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'><animate attributeName='opacity' values='0.5;1' dur='0.25s' fill='freeze'/></path></svg>"), "data:image/svg+xml;utf8," & EncodeUrl("<svg width='72' height='72' viewBox='0 0 72 72' fill='none' xmlns='http://www.w3.org/2000/svg'><circle cx='36' cy='36' r='31' stroke='#5A179A' stroke-opacity='0.45' stroke-width='2.5'/><g><circle cx='36' cy='36' r='31' stroke='#7FF0FF' stroke-width='3' stroke-linecap='round' stroke-dasharray='48 148'/><animateTransform attributeName='transform' type='rotate' from='0 36 36' to='360 36 36' dur='1.3s' repeatCount='indefinite'/></g><g><circle cx='36' cy='36' r='23' stroke='#7F35FD' stroke-width='2.5' stroke-linecap='round' stroke-dasharray='32 112'/><animateTransform attributeName='transform' type='rotate' from='360 36 36' to='0 36 36' dur='2.1s' repeatCount='indefinite'/></g><g><polygon points='25,22 47,22 54,32 36,52 18,32' stroke='#7FF0FF' stroke-width='2.2' fill='#7F35FD' fill-opacity='0.28'/><line x1='18' y1='32' x2='54' y2='32' stroke='#7FF0FF' stroke-width='1.5'/><line x1='25' y1='22' x2='31' y2='32' stroke='#FFFFFF' stroke-opacity='0.8' stroke-width='1.2'/><line x1='47' y1='22' x2='41' y2='32' stroke='#FFFFFF' stroke-opacity='0.8' stroke-width='1.2'/><animate attributeName='opacity' values='0.65;1;0.65' dur='1.4s' repeatCount='indefinite'/></g></svg>"))
+                ImagePosition: =ImagePosition.Fit
+                Width: =68
+                X: =160
+                Y: =18
+
+            s09_lblActionTitle As label:
+                Align: =Align.Center
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                Size: =10.5
+                Text: =If(varActionModalPhase = "DONE", Coalesce(If(!IsBlank(Trim(varActionModalDoneTitle)), varActionModalDoneTitle, Blank()), "Operação concluída com sucesso!"), Coalesce(If(!IsBlank(Trim(varActionModalTitle)), varActionModalTitle, Blank()), "Processando alterações..."))
+                Width: =348
+                X: =20
+                Y: =94
+
+            s09_lblActionSub As label:
+                Align: =Align.Center
+                Color: =If(varActionModalPhase = "DONE", RGBA(167, 243, 208, 1), RGBA(214, 198, 245, 1))
+                FontWeight: =FontWeight.Semibold
+                Height: =22
+                Size: =8.2
+                Text: =If(varActionModalPhase = "DONE", "Sincronização concluída sem pendências.", "Aguarde um instante enquanto processamos...")
+                Width: =348
+                X: =20
+                Y: =126
+
+            s09_imgActionBar As image:
+                Height: =6
+                Image: |-
+                    ="data:image/svg+xml;utf8," & EncodeUrl("<svg width='320' height='6' viewBox='0 0 320 6' fill='none' xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='sg' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='#7F35FD' stop-opacity='0'/><stop offset='50%' stop-color='#7FF0FF' stop-opacity='1'/><stop offset='100%' stop-color='#7F35FD' stop-opacity='0'/></linearGradient></defs><rect x='0' y='0' width='320' height='6' rx='3' fill='#12042A'/><rect x='-140' y='0' width='140' height='6' rx='3' fill='url(#sg)'><animate attributeName='x' from='-140' to='320' dur='1.2s' repeatCount='indefinite'/></rect></svg>")
+                ImagePosition: =ImagePosition.Stretch
+                Visible: =varActionModalPhase = "LOADING"
+                Width: =320
+                X: =34
+                Y: =160
+
+            s09_btnActionDismiss As button:
+                BorderColor: =RGBA(52, 211, 153, 1)
+                BorderThickness: =1
+                Color: =RGBA(127, 240, 255, 1)
+                Fill: =RGBA(16, 185, 129, 0.22)
+                FontWeight: =FontWeight.Bold
+                Height: =28
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(52, 211, 153, 1)
+                OnSelect: =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
+                RadiusBottomLeft: =14
+                RadiusBottomRight: =14
+                RadiusTopLeft: =14
+                RadiusTopRight: =14
+                Size: =8
+                Text: ="✓ Concluído"
+                Visible: =varActionModalPhase = "DONE"
+                Width: =132
+                X: =128
+                Y: =172

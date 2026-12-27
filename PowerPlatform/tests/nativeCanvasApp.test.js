@@ -5051,3 +5051,149 @@ test("v3.2.2 Bugfix Wave: Native Dataverse File column (atos_arquivo) two-step b
     assert.ok(!resLegacy.elements.statusBox.textContent.includes("atob"), `Must never expose 'atob' error, got: ${resLegacy.elements.statusBox.textContent}`);
     assert.match(resLegacy.elements.statusBox.textContent, /anexe|envie novamente/i);
 });
+
+test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Dedicated 824px Project Banner Row (0..108px)", () => {
+    const constants = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const engineFormulas = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const shell = require(path.join(powerPlatformDir, "scripts", "native-canvas", "shell.js"));
+
+    // 1. constants.js exports 3 animated SMIL SVGs without internal double quotes
+    for (const svgKey of [
+        "SEMANTIX_LOADING_ORBIT_SVG",
+        "SEMANTIX_SUCCESS_CHECK_SVG",
+        "SEMANTIX_SHIMMER_BAR_SVG"
+    ]) {
+        assert.equal(typeof constants[svgKey], "string", `constants.js must export string ${svgKey}`);
+        assert.ok(constants[svgKey].includes("<svg"), `${svgKey} must be an SVG`);
+        assert.ok(!constants[svgKey].includes("\""), `${svgKey} must use single quotes only (zero internal double quotes)`);
+        assert.ok(/<animate/i.test(constants[svgKey]), `${svgKey} must include SMIL animation`);
+    }
+    assert.ok(constants.SEMANTIX_LOADING_ORBIT_SVG.includes("0 0 72 72") && constants.SEMANTIX_LOADING_ORBIT_SVG.includes("#7FF0FF") && constants.SEMANTIX_LOADING_ORBIT_SVG.includes("#7F35FD"));
+    assert.ok(constants.SEMANTIX_SUCCESS_CHECK_SVG.includes("M22 37 L32 47 L51 26") && constants.SEMANTIX_SUCCESS_CHECK_SVG.includes("#34D399"));
+    assert.ok(constants.SEMANTIX_SHIMMER_BAR_SVG.includes("0 0 320 6") && constants.SEMANTIX_SHIMMER_BAR_SVG.includes("from='-140' to='320'"));
+
+    // 2. engineFormulas.js exports fxWithActionFeedback
+    assert.equal(typeof engineFormulas.fxWithActionFeedback, "function", "engineFormulas.js must export fxWithActionFeedback");
+    const wrapped = engineFormulas.fxWithActionFeedback("\"Processando...\"", "\"Concluído!\"", "Set(varX, 1);");
+    assert.ok(wrapped.includes("Set(varActionModalTitle, \"Processando...\");"));
+    assert.ok(wrapped.includes("Set(varActionModalDoneTitle, \"Concluído!\");"));
+    assert.ok(wrapped.includes("Set(varActionDoneTick, false);"));
+    assert.ok(wrapped.includes("Set(varActionModalPhase, \"LOADING\");"));
+    assert.ok(wrapped.includes("Set(varX, 1);"));
+    assert.ok(wrapped.includes("Set(varActionModalPhase, \"DONE\");"));
+    assert.ok(wrapped.includes("Set(varActionDoneTick, true)"));
+    assert.ok(!wrapped.includes(";;"), "fxWithActionFeedback must strip trailing semicolons from innerFx");
+
+    // 3. shell.js exports renderActionDoneTimer and renderActionFeedbackOverlay
+    assert.equal(typeof shell.renderActionDoneTimer, "function", "shell.js must export renderActionDoneTimer");
+    assert.equal(typeof shell.renderActionFeedbackOverlay, "function", "shell.js must export renderActionFeedbackOverlay");
+
+    const allScreens = [
+        { name: "ScrLogin", prefix: "s09", kind: "auth" },
+        { name: "ScrPortfolio", prefix: "s00", kind: "hub" },
+        { name: "ScrOverview", prefix: "s01", kind: "workspace" },
+        { name: "ScrFitGap", prefix: "s02", kind: "workspace" },
+        { name: "ScrTeam", prefix: "s03", kind: "workspace" },
+        { name: "ScrSettings", prefix: "s04", kind: "workspace" },
+        { name: "ScrProposals", prefix: "s05", kind: "workspace" },
+        { name: "ScrSchedule", prefix: "s06", kind: "workspace" },
+        { name: "ScrLifecycle", prefix: "s07", kind: "hub" },
+        { name: "ScrNaturalSearch", prefix: "s08", kind: "hub" },
+        { name: "ScrAdminUsers", prefix: "s10", kind: "hub" }
+    ];
+
+    const srcDir = path.join(nativeSrcDir, "Src");
+    for (const s of allScreens) {
+        const fx = fs.readFileSync(path.join(srcDir, `${s.name}.fx.yaml`), "utf8");
+        const p = s.prefix;
+
+        // Timer de conclusão (1250ms)
+        assert.ok(fx.includes(`${p}_tmrActionDone As timer:`), `${s.name} must include ${p}_tmrActionDone timer`);
+        assert.ok(fx.includes("Duration: =1250"), `${s.name} ${p}_tmrActionDone must have Duration: =1250`);
+        assert.ok(
+            fx.includes("Set(varActionModalPhase, \"\"); Set(varActionDoneTick, false)"),
+            `${s.name} ${p}_tmrActionDone.OnTimerEnd must clear varActionModalPhase and varActionDoneTick`
+        );
+
+        // Overlay Cristal Semantix como último bloco
+        for (const ctrl of [
+            `${p}_cntActionOverlay As groupContainer.manualLayoutContainer:`,
+            `${p}_cntActionCard As groupContainer.manualLayoutContainer:`,
+            `${p}_imgActionAnim As image:`,
+            `${p}_lblActionTitle As label:`,
+            `${p}_lblActionSub As label:`,
+            `${p}_imgActionBar As image:`,
+            `${p}_btnActionDismiss As button:`
+        ]) {
+            assert.ok(fx.includes(ctrl), `${s.name} must include ${ctrl}`);
+        }
+        assert.ok(fx.includes("Visible: =!IsBlank(varActionModalPhase)"), `${s.name} overlay must bind Visible to !IsBlank(varActionModalPhase)`);
+        assert.ok(fx.includes("Width: =388") && fx.includes("Height: =216") && fx.includes("X: =489") && fx.includes("Y: =276"), `${s.name} action card must be 388x216 centered at (489, 276)`);
+        const overlayIdx = fx.indexOf(`${p}_cntActionOverlay As groupContainer.manualLayoutContainer:`);
+        const pushModalIdx = fx.indexOf(`${p}_cntPushCenterModal As groupContainer.manualLayoutContainer:`);
+        if (pushModalIdx >= 0) {
+            assert.ok(overlayIdx > pushModalIdx, `${s.name} action overlay must render AFTER push center modal`);
+        }
+
+        if (s.kind !== "auth") {
+            // tmrPushPoll must sit before tmrActionDone
+            const pushPollIdx = fx.indexOf(`${p}_tmrPushPoll As timer:`);
+            const doneTmrIdx = fx.indexOf(`${p}_tmrActionDone As timer:`);
+            assert.ok(pushPollIdx >= 0 && doneTmrIdx > pushPollIdx, `${s.name} must keep ${p}_tmrPushPoll before ${p}_tmrActionDone`);
+
+            // OnVisible preserves DONE and clears orphaned LOADING
+            assert.ok(
+                fx.includes(`If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`),
+                `${s.name} OnVisible must clear orphaned LOADING and re-arm DONE timer`
+            );
+
+            // Push modal approve/reject wrapped
+            assert.ok(fx.includes("Registrando aprovação da etapa..."), `${s.name} push approve must show Semantix Crystal feedback`);
+            assert.ok(fx.includes("Registrando devolução..."), `${s.name} push reject must show Semantix Crystal feedback`);
+        }
+
+        if (s.kind === "hub") {
+            assert.ok(fx.includes("Atualizando carteira de orçamentos..."), `${s.name} hub refresh must show Semantix Crystal feedback`);
+        }
+
+        if (s.kind === "workspace") {
+            // 3-band header 0..108px
+            const topbarMatch = fx.match(new RegExp(`${p}_cntTopbar As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_cntProjBanner As groupContainer\\.manualLayoutContainer:`));
+            assert.ok(topbarMatch, `${s.name} must have ${p}_cntTopbar followed by ${p}_cntProjBanner`);
+            assert.ok(topbarMatch[1].includes("Height: =42") && topbarMatch[1].includes("Y: =0"), `${s.name} topbar must be Y=0 Height=42`);
+            assert.ok(topbarMatch[1].includes(`${p}_lblTopBrand As label:`), `${s.name} topbar must show Semantix | FitGap Studio brand label`);
+            assert.ok(topbarMatch[1].includes("Atualizando dados do orçamento..."), `${s.name} top refresh must show Semantix Crystal feedback`);
+            assert.ok(topbarMatch[1].includes("Salvando alterações do orçamento..."), `${s.name} top save must show Semantix Crystal feedback`);
+
+            // Banner row dedicated to project name (824px, Size 11.2)
+            const bannerMatch = fx.match(new RegExp(`${p}_cntProjBanner As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_cntStepperBar As groupContainer\\.manualLayoutContainer:`));
+            assert.ok(bannerMatch, `${s.name} must have ${p}_cntProjBanner followed by ${p}_cntStepperBar`);
+            assert.ok(bannerMatch[1].includes("Height: =32") && bannerMatch[1].includes("Y: =42"), `${s.name} proj banner must be Y=42 Height=32`);
+            assert.ok(bannerMatch[1].includes(`${p}_btnBannerCode As button:`), `${s.name} proj banner must include ${p}_btnBannerCode`);
+            const titleMatch = bannerMatch[1].match(new RegExp(`${p}_lblTopProjTitle As label:([\\s\\S]*?)${p}_lblTopProjMeta As label:`));
+            assert.ok(titleMatch, `${s.name} proj banner must include ${p}_lblTopProjTitle`);
+            assert.ok(titleMatch[1].includes("Width: =824") && titleMatch[1].includes("Size: =11.2"), `${s.name} project title must have Width=824 and Size=11.2`);
+            assert.ok(bannerMatch[1].includes(`${p}_icoEditProjMeta As icon.Edit:`), `${s.name} proj banner must include ${p}_icoEditProjMeta`);
+
+            // Stepper bar Y=74 Height=34 (74+34=108 <= 112)
+            const stepperMatch = fx.match(new RegExp(`${p}_cntStepperBar As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_lblWorkspaceStatus As label:`));
+            assert.ok(stepperMatch, `${s.name} must have ${p}_cntStepperBar`);
+            assert.ok(stepperMatch[1].includes("Height: =34") && stepperMatch[1].includes("Y: =74"), `${s.name} stepper bar must be Y=74 Height=34`);
+
+            // Popover Y=74
+            const popMatch = fx.match(new RegExp(`${p}_cntProjMetaPopover As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_rectProjMetaHdr`));
+            assert.ok(popMatch && popMatch[1].includes("Y: =74"), `${s.name} project meta popover must open at Y=74`);
+        }
+    }
+
+    // 4. ScrLogin never leaves LOADING or shows DONE when credentials fail
+    const scrLogin = fs.readFileSync(path.join(srcDir, "ScrLogin.fx.yaml"), "utf8");
+    const loginBtnMatch = scrLogin.match(/s09_btnLogin As button:([\s\S]*?)s09_btnOpenChangePass As button:/);
+    assert.ok(loginBtnMatch, "s09_btnLogin must exist in ScrLogin.fx.yaml");
+    assert.ok(loginBtnMatch[1].includes("Autenticando acesso e permissões..."));
+    assert.ok(loginBtnMatch[1].includes("Acesso liberado! Bem-vindo(a)."));
+    assert.ok(loginBtnMatch[1].includes("Set(varActionModalPhase, \"DONE\");") && loginBtnMatch[1].includes("Set(varActionDoneTick, true);"));
+    assert.ok(loginBtnMatch[1].includes("Set(varActionModalPhase, \"\");"), "s09_btnLogin failure branch must clear varActionModalPhase to empty string");
+    const cpBtnMatch = scrLogin.match(/s09_btnConfirmChangePass As button:([\s\S]*?)s09_lblCpHint As label:/);
+    assert.ok(cpBtnMatch && cpBtnMatch[1].includes("Atualizando sua senha de acesso..."), "s09_btnConfirmChangePass must wrap valid patch branch with fxWithActionFeedback");
+});

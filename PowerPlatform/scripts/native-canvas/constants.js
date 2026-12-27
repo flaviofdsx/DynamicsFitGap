@@ -330,6 +330,40 @@ const SEMANTIX_LOGO_SVG =
     "<line x1='50' y1='8' x2='64' y2='34' stroke='#7FF0FF' stroke-width='3'/>" +
     "</svg>";
 
+const SEMANTIX_LOADING_ORBIT_SVG =
+    "<svg width='72' height='72' viewBox='0 0 72 72' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
+    "<circle cx='36' cy='36' r='31' stroke='#5A179A' stroke-opacity='0.45' stroke-width='2.5'/>" +
+    "<g><circle cx='36' cy='36' r='31' stroke='#7FF0FF' stroke-width='3' stroke-linecap='round' stroke-dasharray='48 148'/>" +
+    "<animateTransform attributeName='transform' type='rotate' from='0 36 36' to='360 36 36' dur='1.3s' repeatCount='indefinite'/></g>" +
+    "<g><circle cx='36' cy='36' r='23' stroke='#7F35FD' stroke-width='2.5' stroke-linecap='round' stroke-dasharray='32 112'/>" +
+    "<animateTransform attributeName='transform' type='rotate' from='360 36 36' to='0 36 36' dur='2.1s' repeatCount='indefinite'/></g>" +
+    "<g><polygon points='25,22 47,22 54,32 36,52 18,32' stroke='#7FF0FF' stroke-width='2.2' fill='#7F35FD' fill-opacity='0.28'/>" +
+    "<line x1='18' y1='32' x2='54' y2='32' stroke='#7FF0FF' stroke-width='1.5'/>" +
+    "<line x1='25' y1='22' x2='31' y2='32' stroke='#FFFFFF' stroke-opacity='0.8' stroke-width='1.2'/>" +
+    "<line x1='47' y1='22' x2='41' y2='32' stroke='#FFFFFF' stroke-opacity='0.8' stroke-width='1.2'/>" +
+    "<animate attributeName='opacity' values='0.65;1;0.65' dur='1.4s' repeatCount='indefinite'/></g>" +
+    "</svg>";
+
+const SEMANTIX_SUCCESS_CHECK_SVG =
+    "<svg width='72' height='72' viewBox='0 0 72 72' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
+    "<circle cx='36' cy='36' r='29' fill='#34D399' fill-opacity='0.18' stroke='#34D399' stroke-width='3'/>" +
+    "<circle cx='36' cy='36' r='23' stroke='#7FF0FF' stroke-opacity='0.45' stroke-width='1.5'/>" +
+    "<path d='M22 37 L32 47 L51 26' stroke='#7FF0FF' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'>" +
+    "<animate attributeName='opacity' values='0.5;1' dur='0.25s' fill='freeze'/></path>" +
+    "</svg>";
+
+const SEMANTIX_SHIMMER_BAR_SVG =
+    "<svg width='320' height='6' viewBox='0 0 320 6' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
+    "<defs><linearGradient id='sg' x1='0' y1='0' x2='1' y2='0'>" +
+    "<stop offset='0%' stop-color='#7F35FD' stop-opacity='0'/>" +
+    "<stop offset='50%' stop-color='#7FF0FF' stop-opacity='1'/>" +
+    "<stop offset='100%' stop-color='#7F35FD' stop-opacity='0'/>" +
+    "</linearGradient></defs>" +
+    "<rect x='0' y='0' width='320' height='6' rx='3' fill='#12042A'/>" +
+    "<rect x='-140' y='0' width='140' height='6' rx='3' fill='url(#sg)'>" +
+    "<animate attributeName='x' from='-140' to='320' dur='1.2s' repeatCount='indefinite'/></rect>" +
+    "</svg>";
+
 const DOCX_EXPORT_BRIDGE_URL = "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html";
 const STUDIO_DOCX_EXPORT_URL = DOCX_EXPORT_BRIDGE_URL;
 const BLANK_GUID_FX = 'If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())';
@@ -382,6 +416,9 @@ module.exports = {
     DEFAULT_COMPLEXITY_RATES,
     ACCELERATOR_TEMPLATES,
     SEMANTIX_LOGO_SVG,
+    SEMANTIX_LOADING_ORBIT_SVG,
+    SEMANTIX_SUCCESS_CHECK_SVG,
+    SEMANTIX_SHIMMER_BAR_SVG,
     DOCX_EXPORT_BRIDGE_URL,
     STUDIO_DOCX_EXPORT_URL,
     BLANK_GUID_FX,

@@ -38,6 +38,16 @@ function stripSemi(fx) {
     return String(fx).trim().replace(/;+\s*$/, "");
 }
 
+function fxWithActionFeedback(loadingTitleExpr, doneTitleExpr, innerFx) {
+    return `Set(varActionModalTitle, ${loadingTitleExpr});
+Set(varActionModalDoneTitle, ${doneTitleExpr});
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+${stripSemi(innerFx)};
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
+}
+
 function fxFormatElapsedMinutes(minExpr) {
     return `With(
     {
@@ -4399,6 +4409,10 @@ function buildAppFxYaml() {
         `Set(varAdditionalPct, 5);`,
         `Set(varValidityDays, 30);`,
         `Set(varWorkHoursDay, 8);`,
+        `Set(varActionModalPhase, "");`,
+        `Set(varActionModalTitle, "");`,
+        `Set(varActionModalDoneTitle, "");`,
+        `Set(varActionDoneTick, false);`,
         `Set(varObjective, "");`,
         `Set(varScope, "");`,
         `Set(varOutOfScope, "");`,
@@ -4519,6 +4533,7 @@ ${indentedOnStart}
 
 module.exports = {
     fxFormatElapsedMinutes,
+    fxWithActionFeedback,
     fxEnsureMasterDataInTenant,
     fxRefreshUsersAndParams,
     fxLoginWithCredentials,

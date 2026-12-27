@@ -12,12 +12,16 @@
 const {
     SCREEN_DEFINITIONS,
     SEMANTIX_LOGO_SVG,
+    SEMANTIX_LOADING_ORBIT_SVG,
+    SEMANTIX_SUCCESS_CHECK_SVG,
+    SEMANTIX_SHIMMER_BAR_SVG,
     fxBridgeUrlExpr,
     fxCanEditActiveProjectExpr,
     indentLines,
     yamlProp
 } = require("./constants");
 const {
+    fxWithActionFeedback,
     fxRefreshUsersAndParams,
     fxLogoutSession,
     fxRefreshMyPushNotifications,
@@ -73,6 +77,108 @@ ${yamlProp("OnTimerEnd", pollFx, 8)}
         Y: =0`;
 }
 
+function renderActionDoneTimer(prefix) {
+    return `    ${prefix}_tmrActionDone As timer:
+        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
+        Duration: =1250
+        Height: =1
+        OnTimerEnd: |-
+            =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
+        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Visible: =false
+        Width: =1
+        X: =0
+        Y: =0`;
+}
+
+function renderActionFeedbackOverlay(prefix) {
+    const animImgFx = `If(varActionModalPhase = "DONE", "data:image/svg+xml;utf8," & EncodeUrl("${SEMANTIX_SUCCESS_CHECK_SVG}"), "data:image/svg+xml;utf8," & EncodeUrl("${SEMANTIX_LOADING_ORBIT_SVG}"))`;
+    const shimmerImgFx = `"data:image/svg+xml;utf8," & EncodeUrl("${SEMANTIX_SHIMMER_BAR_SVG}")`;
+    const titleFx = `If(varActionModalPhase = "DONE", Coalesce(If(!IsBlank(Trim(varActionModalDoneTitle)), varActionModalDoneTitle, Blank()), "Operação concluída com sucesso!"), Coalesce(If(!IsBlank(Trim(varActionModalTitle)), varActionModalTitle, Blank()), "Processando alterações..."))`;
+
+    return `    ${prefix}_cntActionOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.58)
+        Height: =768
+        Visible: =!IsBlank(varActionModalPhase)
+        Width: =1366
+        X: =0
+        Y: =0
+
+        ${prefix}_cntActionCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =If(varActionModalPhase = "DONE", RGBA(52, 211, 153, 1), RGBA(127, 240, 255, 1))
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =If(varActionModalPhase = "DONE", RGBA(18, 4, 42, 1), RGBA(37, 8, 74, 1))
+            Height: =216
+            Width: =388
+            X: =489
+            Y: =276
+
+            ${prefix}_imgActionAnim As image:
+                Height: =68
+${yamlProp("Image", animImgFx, 16)}
+                ImagePosition: =ImagePosition.Fit
+                Width: =68
+                X: =160
+                Y: =18
+
+            ${prefix}_lblActionTitle As label:
+                Align: =Align.Center
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                Size: =10.5
+${yamlProp("Text", titleFx, 16)}
+                Width: =348
+                X: =20
+                Y: =94
+
+            ${prefix}_lblActionSub As label:
+                Align: =Align.Center
+                Color: =If(varActionModalPhase = "DONE", RGBA(167, 243, 208, 1), RGBA(214, 198, 245, 1))
+                FontWeight: =FontWeight.Semibold
+                Height: =22
+                Size: =8.2
+                Text: =If(varActionModalPhase = "DONE", "Sincronização concluída sem pendências.", "Aguarde um instante enquanto processamos...")
+                Width: =348
+                X: =20
+                Y: =126
+
+            ${prefix}_imgActionBar As image:
+                Height: =6
+${yamlProp("Image", shimmerImgFx, 16)}
+                ImagePosition: =ImagePosition.Stretch
+                Visible: =varActionModalPhase = "LOADING"
+                Width: =320
+                X: =34
+                Y: =160
+
+            ${prefix}_btnActionDismiss As button:
+                BorderColor: =RGBA(52, 211, 153, 1)
+                BorderThickness: =1
+                Color: =RGBA(127, 240, 255, 1)
+                Fill: =RGBA(16, 185, 129, 0.22)
+                FontWeight: =FontWeight.Bold
+                Height: =28
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(52, 211, 153, 1)
+                OnSelect: =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
+                RadiusBottomLeft: =14
+                RadiusBottomRight: =14
+                RadiusTopLeft: =14
+                RadiusTopRight: =14
+                Size: =8
+                Text: ="✓ Concluído"
+                Visible: =varActionModalPhase = "DONE"
+                Width: =132
+                X: =128
+                Y: =172`;
+}
+
 function renderPushCenterModal(prefix) {
     const refreshPushFx = stripSemi(fxRefreshMyPushNotifications());
     const openProjFx = `Set(varProjGuidStr, ThisItem.ProjGuidStr);
@@ -80,11 +186,17 @@ ${stripSemi(fxLoadProjectAndRecalc())};
 Set(varShowPushCenter, false);
 Navigate(ScrOverview, ScreenTransition.None)`;
 
-    const approveFx = `${stripSemi(fxRespondPushDecision("ThisItem", true, `${prefix}_txtPushDecisionNote.Text`))};
-Reset(${prefix}_txtPushDecisionNote)`;
+    const approveFx = fxWithActionFeedback(
+        "\"Registrando aprovação da etapa...\"",
+        "\"Aprovação registrada com sucesso!\"",
+        `${stripSemi(fxRespondPushDecision("ThisItem", true, `${prefix}_txtPushDecisionNote.Text`))};\nReset(${prefix}_txtPushDecisionNote)`
+    );
 
-    const rejectFx = `${stripSemi(fxRespondPushDecision("ThisItem", false, `${prefix}_txtPushDecisionNote.Text`))};
-Reset(${prefix}_txtPushDecisionNote)`;
+    const rejectFx = fxWithActionFeedback(
+        "\"Registrando devolução...\"",
+        "\"Devolução registrada com sucesso!\"",
+        `${stripSemi(fxRespondPushDecision("ThisItem", false, `${prefix}_txtPushDecisionNote.Text`))};\nReset(${prefix}_txtPushDecisionNote)`
+    );
 
     return `    ${prefix}_cntPushCenterModal As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -335,7 +447,9 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     const overlayYaml = options.overlayYaml || "";
     const logoSvgFormula = `"data:image/svg+xml;utf8," & EncodeUrl("${SEMANTIX_LOGO_SVG}")`;
 
-    const innerOnVisibleParts = [];
+    const innerOnVisibleParts = [
+        `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`
+    ];
     if (options.extraResetFx) innerOnVisibleParts.push(stripSemi(options.extraResetFx));
     if (options.extraOnVisibleFx) innerOnVisibleParts.push(stripSemi(options.extraOnVisibleFx));
     innerOnVisibleParts.push(stripSemi(fxRefreshMyPushNotifications()));
@@ -347,9 +461,14 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
 
     const onVisibleFx = `If(\n    !varIsAuthenticated,\n    Navigate(ScrLogin, ScreenTransition.None),\n${indentLines(adminGuardedFx, 4)}\n)`;
 
-    const hubRefreshFx = options.hubRefreshFx
+    const rawHubRefreshFx = options.hubRefreshFx
         ? stripSemi(options.hubRefreshFx)
         : stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, false));
+    const hubRefreshFx = fxWithActionFeedback(
+        "\"Atualizando carteira de orçamentos...\"",
+        "\"Carteira atualizada com sucesso!\"",
+        rawHubRefreshFx
+    );
 
     const hubNewBudgetFx = normalizedTab === "PORTFOLIO"
         ? [
@@ -392,6 +511,8 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
 ${yamlProp("OnVisible", onVisibleFx, 4)}
 
 ${renderPushPollingTimer(screenPrefix)}
+
+${renderActionDoneTimer(screenPrefix)}
 
     ${screenPrefix}_cntHubHeader As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -577,6 +698,8 @@ ${yamlProp("OnSelect", logoutActionFx, 12)}
 ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 
 ${renderPushCenterModal(screenPrefix)}
+
+${renderActionFeedbackOverlay(screenPrefix)}
 `;
 }
 
@@ -591,19 +714,19 @@ function renderStepPill(name, labelText, x, width, isActive, onSelectFx) {
             Color: =${color}
             Fill: =${fill}
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =26
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", onSelectFx, 12)}
-            RadiusBottomLeft: =16
-            RadiusBottomRight: =16
-            RadiusTopLeft: =16
-            RadiusTopRight: =16
-            Size: =8.5
+            RadiusBottomLeft: =13
+            RadiusBottomRight: =13
+            RadiusTopLeft: =13
+            RadiusTopRight: =13
+            Size: =8.2
             Text: ="${labelText}"
             Width: =${width}
             X: =${x}
-            Y: =6`;
+            Y: =4`;
 }
 
 function renderScenarioTopPill(prefix, suffix, x, width, capFormula, valFormula, isHighlight) {
@@ -620,30 +743,30 @@ function renderScenarioTopPill(prefix, suffix, x, width, capFormula, valFormula,
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =${borderThick}
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =40
+            Height: =34
             Width: =${width}
             X: =${x}
-            Y: =8
+            Y: =4
 
             ${prefix}_lblTop${suffix}Cap As label:
                 Color: =${capCol}
                 FontWeight: =FontWeight.Bold
-                Height: =15
-                Size: =6.8
+                Height: =13
+                Size: =6.6
 ${yamlProp("Text", capFormula, 16)}
                 Width: =${innerW}
                 X: =6
-                Y: =3
+                Y: =2
 
             ${prefix}_lblTop${suffix}Val As label:
                 Color: =${valCol}
                 FontWeight: =FontWeight.Bold
-                Height: =19
-                Size: =${isHighlight ? "8.5" : "8"}
+                Height: =17
+                Size: =${isHighlight ? "8.2" : "7.8"}
 ${yamlProp("Text", valFormula, 16)}
                 Width: =${innerW}
                 X: =6
-                Y: =18`;
+                Y: =15`;
 }
 
 function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
@@ -652,6 +775,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
     const overlayYaml = options.overlayYaml || "";
 
     const innerOnVisibleParts = [
+        `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`,
         "Set(varShowProjMetaModal, false)",
         `Reset(${screenPrefix}_txtHdrProject)`,
         `Reset(${screenPrefix}_txtHdrClient)`,
@@ -663,10 +787,19 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
     const onVisibleFx = `If(\n    !varIsAuthenticated,\n    Navigate(ScrLogin, ScreenTransition.None),\n${indentLines(innerOnVisibleParts.join(";\n"), 4)}\n)`;
 
     const toggleMetaModalFx = "Set(varShowProjMetaModal, !varShowProjMetaModal)";
-    const saveActionFx = options.customSaveFx
+    const rawSaveActionFx = options.customSaveFx
         ? stripSemi(options.customSaveFx)
         : stripSemi(fxSaveCurrentProjectToDataverse());
-    const refreshActionFx = stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, true));
+    const saveActionFx = fxWithActionFeedback(
+        "\"Salvando alterações do orçamento...\"",
+        "\"Orçamento salvo com sucesso!\"",
+        rawSaveActionFx
+    );
+    const refreshActionFx = fxWithActionFeedback(
+        "\"Atualizando dados do orçamento...\"",
+        "\"Dados atualizados com sucesso!\"",
+        stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, true))
+    );
     const pushBellToggleFx = `${stripSemi(fxRefreshMyPushNotifications())};\nSet(varShowPushCenter, !varShowPushCenter)`;
     const logoutActionFx = `${stripSemi(fxLogoutSession())};\nNavigate(ScrLogin, ScreenTransition.None)`;
 
@@ -681,8 +814,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Opt",
-            376,
-            118,
+            336,
+            128,
             `"OTIMISTA • " & Text(Coalesce(varOptRoundedHours, 0), "0.0") & "h"`,
             `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             false
@@ -690,8 +823,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Avg",
-            498,
-            136,
+            468,
+            144,
             `"MÉDIA • " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & "h"`,
             `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             true
@@ -699,8 +832,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Pess",
-            638,
-            118,
+            616,
+            128,
             `"PESSIMISTA • " & Text(Coalesce(varPessRoundedHours, 0), "0.0") & "h"`,
             `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             false
@@ -713,34 +846,34 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
             Align: =Align.Center
             Color: =RGBA(158, 142, 198, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =26
             Size: =11
             Text: ="›"
             Width: =16
             X: =234
-            Y: =6`,
+            Y: =4`,
         renderStepPill(`${screenPrefix}_btnStep2`, "2. Equipe & Premissas", 252, 220, activeStep === 2, "Set(varShowProjMetaModal, false);\nSet(varShowItemDrawer, false);\nNavigate(ScrTeam, ScreenTransition.Fade)"),
         `        ${screenPrefix}_lblStepSep2 As label:
             Align: =Align.Center
             Color: =RGBA(158, 142, 198, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =26
             Size: =11
             Text: ="›"
             Width: =16
             X: =474
-            Y: =6`,
+            Y: =4`,
         renderStepPill(`${screenPrefix}_btnStep3`, "3. Cronograma & Proposta", 492, 238, activeStep === 3, "Set(varShowProjMetaModal, false);\nSet(varShowItemDrawer, false);\nNavigate(ScrSchedule, ScreenTransition.Fade)"),
         `        ${screenPrefix}_lblStepSep3 As label:
             Align: =Align.Center
             Color: =RGBA(158, 142, 198, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =26
             Size: =11
             Text: ="›"
             Width: =16
             X: =732
-            Y: =6`,
+            Y: =4`,
         renderStepPill(`${screenPrefix}_btnStep4`, "4. Aprovação & Resumo Executivo", 750, 268, activeStep === 4, "Set(varShowProjMetaModal, false);\nSet(varShowItemDrawer, false);\nSet(varOverviewTab, \"RESUMO\");\nNavigate(ScrOverview, ScreenTransition.Fade)")
     ].join("\n\n");
 
@@ -755,7 +888,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         Visible: =varShowProjMetaModal
         Width: =468
         X: =146
-        Y: =58
+        Y: =74
 
         ${screenPrefix}_rectProjMetaHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -904,11 +1037,13 @@ ${yamlProp("OnVisible", onVisibleFx, 4)}
 
 ${renderPushPollingTimer(screenPrefix)}
 
+${renderActionDoneTimer(screenPrefix)}
+
     ${screenPrefix}_cntTopbar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
-        Height: =56
+        Height: =42
         Width: =1366
         X: =0
         Y: =0
@@ -919,7 +1054,7 @@ ${renderPushPollingTimer(screenPrefix)}
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =32
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
@@ -934,38 +1069,17 @@ ${renderPushPollingTimer(screenPrefix)}
             Text: ="← Orçamentos"
             Width: =104
             X: =12
-            Y: =11
+            Y: =5
 
-        ${screenPrefix}_lblTopProjTitle As label:
-            Color: =RGBA(255, 255, 255, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =22
-            OnSelect: =${toggleMetaModalFx}
-            Size: =9.5
-            Text: =Coalesce(If(IsBlank(Trim(varProjName)), Blank(), varProjName), "Novo Orçamento")
-            Width: =226
-            X: =122
-            Y: =7
-
-        ${screenPrefix}_lblTopProjMeta As label:
+        ${screenPrefix}_lblTopBrand As label:
             Color: =RGBA(127, 240, 255, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =18
-            OnSelect: =${toggleMetaModalFx}
-            Size: =7.2
-            Text: =If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & "  •  " & If(IsBlank(Trim(varClientName)), "Cliente a definir", Trim(varClientName)) & "  •  " & Coalesce(varStage, "Em Estimativa")
-            Width: =226
-            X: =122
-            Y: =29
-
-        ${screenPrefix}_icoEditProjMeta As icon.Edit:
-            Color: =RGBA(201, 169, 255, 1)
-            Height: =18
-            Icon: =Icon.Edit
-            OnSelect: =${toggleMetaModalFx}
-            Width: =18
-            X: =352
-            Y: =19
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            Size: =9.2
+            Text: ="Semantix | FitGap Studio"
+            Width: =196
+            X: =124
+            Y: =7
 
 ${scenarioPillsYaml}
 
@@ -973,12 +1087,12 @@ ${scenarioPillsYaml}
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =36
+            Height: =32
             Size: =7.0
             Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =116
-            X: =760
-            Y: =10
+            Width: =124
+            X: =750
+            Y: =5
 
         ${screenPrefix}_btnPushBell As button:
             BorderColor: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
@@ -986,7 +1100,7 @@ ${scenarioPillsYaml}
             Color: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
             Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", pushBellToggleFx, 12)}
@@ -998,7 +1112,7 @@ ${yamlProp("OnSelect", pushBellToggleFx, 12)}
             Text: =If(Coalesce(varMyPendingPushCount, 0) > 0, "Push (" & Text(varMyPendingPushCount) & ")", "Push (0)")
             Width: =80
             X: =880
-            Y: =11
+            Y: =6
 
         ${screenPrefix}_btnTopPrivacy As button:
             BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
@@ -1006,7 +1120,7 @@ ${yamlProp("OnSelect", pushBellToggleFx, 12)}
             Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
             Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -1020,7 +1134,7 @@ ${yamlProp("OnSelect", pushBellToggleFx, 12)}
             Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
             Width: =94
             X: =964
-            Y: =11
+            Y: =6
 
         ${screenPrefix}_btnTopRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -1028,7 +1142,7 @@ ${yamlProp("OnSelect", pushBellToggleFx, 12)}
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
 ${yamlProp("OnSelect", refreshActionFx, 12)}
@@ -1040,14 +1154,14 @@ ${yamlProp("OnSelect", refreshActionFx, 12)}
             Text: ="Atualizar"
             Width: =68
             X: =1062
-            Y: =11
+            Y: =6
 
         ${screenPrefix}_btnTopExportDocx As button:
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(127, 53, 253, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(18, 4, 42, 1)
             HoverFill: =RGBA(127, 240, 255, 1)
 ${yamlProp("OnSelect", exportWordFx, 12)}
@@ -1059,7 +1173,7 @@ ${yamlProp("OnSelect", exportWordFx, 12)}
             Text: ="Exportar Word"
             Width: =98
             X: =1134
-            Y: =11
+            Y: =6
 
         ${screenPrefix}_btnLogout As button:
             BorderColor: =RGBA(248, 113, 113, 1)
@@ -1067,7 +1181,7 @@ ${yamlProp("OnSelect", exportWordFx, 12)}
             Color: =RGBA(254, 202, 202, 1)
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(185, 28, 28, 1)
 ${yamlProp("OnSelect", logoutActionFx, 12)}
@@ -1079,7 +1193,7 @@ ${yamlProp("OnSelect", logoutActionFx, 12)}
             Text: ="Sair"
             Width: =48
             X: =1236
-            Y: =11
+            Y: =6
 
         ${screenPrefix}_btnTopSave As button:
             BorderThickness: =0
@@ -1087,7 +1201,7 @@ ${yamlProp("OnSelect", logoutActionFx, 12)}
             DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", saveActionFx, 12)}
@@ -1099,7 +1213,72 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
             Text: ="Salvar"
             Width: =68
             X: =1288
-            Y: =11
+            Y: =6
+
+    ${screenPrefix}_cntProjBanner As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(90, 23, 154, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(37, 8, 74, 1)
+        Height: =32
+        Width: =1366
+        X: =0
+        Y: =42
+
+        ${screenPrefix}_btnBannerCode As button:
+            BorderThickness: =0
+            Color: =RGBA(127, 240, 255, 1)
+            DisplayMode: =DisplayMode.View
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            PaddingBottom: =0
+            PaddingLeft: =6
+            PaddingRight: =6
+            PaddingTop: =0
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            Size: =7.8
+            Text: =If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode))
+            Width: =134
+            X: =14
+            Y: =4
+
+        ${screenPrefix}_lblTopProjTitle As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            OnSelect: =${toggleMetaModalFx}
+            Size: =11.2
+            Text: =Coalesce(If(IsBlank(Trim(varProjName)), Blank(), varProjName), "Novo Orçamento")
+            Width: =824
+            X: =158
+            Y: =2
+
+        ${screenPrefix}_lblTopProjMeta As label:
+            Align: =Align.Right
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =24
+            OnSelect: =${toggleMetaModalFx}
+            Size: =8.2
+            Text: =If(IsBlank(Trim(varClientName)), "Cliente a definir", Trim(varClientName)) & "  •  " & Coalesce(varStage, "Em Estimativa")
+            Width: =334
+            X: =990
+            Y: =4
+
+        ${screenPrefix}_icoEditProjMeta As icon.Edit:
+            Color: =RGBA(201, 169, 255, 1)
+            Height: =18
+            Icon: =Icon.Edit
+            OnSelect: =${toggleMetaModalFx}
+            Width: =18
+            X: =1330
+            Y: =7
 
     ${screenPrefix}_cntStepperBar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -1108,10 +1287,10 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =44
+        Height: =34
         Width: =1366
         X: =0
-        Y: =56
+        Y: =74
 
 ${stepperYaml}
 
@@ -1119,17 +1298,19 @@ ${stepperYaml}
             Align: =Align.Right
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =32
+            Height: =26
             Size: =8
             Text: =varStatus
             Width: =320
             X: =1030
-            Y: =6
+            Y: =4
 ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 
 ${projMetaPopoverYaml}
 
 ${renderPushCenterModal(screenPrefix)}
+
+${renderActionFeedbackOverlay(screenPrefix)}
 `;
 }
 
@@ -1334,6 +1515,8 @@ function renderShellPlaceholderScreen(tabIndex) {
 }
 
 module.exports = {
+    renderActionDoneTimer,
+    renderActionFeedbackOverlay,
     renderHubShell,
     renderWorkspaceShell,
     renderStep2SegmentedBar,

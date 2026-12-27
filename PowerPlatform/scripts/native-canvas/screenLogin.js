@@ -13,10 +13,15 @@
 
 const { SEMANTIX_LOGO_SVG, indentLines, yamlProp } = require("./constants");
 const {
+    fxWithActionFeedback,
     fxEnsureMasterDataInTenant,
     fxRefreshUsersAndParams,
     fxLoginWithCredentials
 } = require("./engineFormulas");
+const {
+    renderActionDoneTimer,
+    renderActionFeedbackOverlay
+} = require("./shell");
 
 function stripSemi(fx) {
     return String(fx || "").trim().replace(/;+\s*$/, "");
@@ -49,11 +54,18 @@ function buildScrLogin() {
 Set(varLoginError, "");
 Reset(s09_txtLoginEmail)`;
 
-    const loginActionFx = `${stripSemi(fxLoginWithCredentials("s09_txtLoginEmail.Text", "s09_txtLoginPass.Text"))};
+    const loginActionFx = `Set(varActionModalTitle, "Autenticando acesso e permissões...");
+Set(varActionModalDoneTitle, "Acesso liberado! Bem-vindo(a).");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+${stripSemi(fxLoginWithCredentials("s09_txtLoginEmail.Text", "s09_txtLoginPass.Text"))};
 If(
     varIsAuthenticated,
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true);
     If(varMyPendingPushCount > 0, Set(varShowPushCenter, true), Set(varShowPushCenter, false));
     Navigate(ScrPortfolio, ScreenTransition.Fade),
+    Set(varActionModalPhase, "");
     Set(varLoginError, "E-mail, senha inválidos ou usuário inativo.")
 )`;
 
@@ -67,6 +79,26 @@ Reset(s09_txtCpNewPass)`;
     const syncUsersLoginFx = `${stripSemi(fxEnsureMasterDataInTenant())};
 ${stripSemi(fxRefreshUsersAndParams())};
 Set(varLoginError, "")`;
+
+    const validChangePassFx = fxWithActionFeedback(
+        "\"Atualizando sua senha de acesso...\"",
+        "\"Senha alterada com sucesso!\"",
+        `Patch(
+    'Usuários FitGap',
+    LookUp('Usuários FitGap', 'Usuário FitGap' = GUID(_cpMatch.UserGuidStr)),
+    {
+        'Senha de acesso': _cpNewIn
+    }
+);
+Refresh('Usuários FitGap');
+${stripSemi(fxRefreshUsersAndParams())};
+Set(varLoginPickedEmail, _cpEmailIn);
+Reset(s09_txtLoginEmail);
+Reset(s09_txtCpCurPass);
+Reset(s09_txtCpNewPass);
+Set(varChangePassIsErr, false);
+Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.")`
+    );
 
     const confirmChangePassFx = `With(
     {
@@ -95,21 +127,7 @@ Set(varLoginError, "")`;
             IsBlank(_cpMatch) || IsBlank(_cpMatch.UserGuidStr),
             Set(varChangePassIsErr, true);
             Set(varChangePassMsg, "E-mail ou senha atual não conferem para um usuário ativo."),
-            Patch(
-                'Usuários FitGap',
-                LookUp('Usuários FitGap', 'Usuário FitGap' = GUID(_cpMatch.UserGuidStr)),
-                {
-                    'Senha de acesso': _cpNewIn
-                }
-            );
-            Refresh('Usuários FitGap');
-            ${indentLines(stripSemi(fxRefreshUsersAndParams()), 12)};
-            Set(varLoginPickedEmail, _cpEmailIn);
-            Reset(s09_txtLoginEmail);
-            Reset(s09_txtCpCurPass);
-            Reset(s09_txtCpNewPass);
-            Set(varChangePassIsErr, false);
-            Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.")
+${indentLines(validChangePassFx, 12)}
         )
     )
 )`;
@@ -118,6 +136,8 @@ Set(varLoginError, "")`;
     Fill: =RGBA(18, 4, 42, 1)
     LoadingSpinnerColor: =RGBA(127, 240, 255, 1)
 ${yamlProp("OnVisible", onVisibleFx, 4)}
+
+${renderActionDoneTimer("s09")}
 
     s09_rectTopAccent As rectangle:
         Fill: =RGBA(127, 53, 253, 1)
@@ -669,6 +689,8 @@ ${yamlProp("OnSelect", confirmChangePassFx, 12)}
             Width: =544
             X: =28
             Y: =414
+
+${renderActionFeedbackOverlay("s09")}
 `;
 }
 

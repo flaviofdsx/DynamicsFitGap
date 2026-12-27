@@ -138,6 +138,10 @@ App As appinfo:
         Set(varAdditionalPct, 5);
         Set(varValidityDays, 30);
         Set(varWorkHoursDay, 8);
+        Set(varActionModalPhase, "");
+        Set(varActionModalTitle, "");
+        Set(varActionModalDoneTitle, "");
+        Set(varActionDoneTick, false);
         Set(varObjective, "");
         Set(varScope, "");
         Set(varOutOfScope, "");

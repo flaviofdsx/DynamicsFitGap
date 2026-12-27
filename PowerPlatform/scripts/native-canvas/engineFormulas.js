@@ -657,32 +657,29 @@ function fxSaveAttachmentsFromControl(ctrlName, categoryLiteral) {
             ${ctrlName}.Attachments As _att,
             With(
                 {
-                    _rawB64: JSON(_att.Value, JSONFormat.IncludeBinaryData)
+                    _createdAtt: Patch(
+                        'Anexos do Orçamento',
+                        Defaults('Anexos do Orçamento'),
+                        {
+                            'Nome do arquivo': Left(Coalesce(_att.Name, "anexo.bin"), 250),
+                            'Categoria do anexo': "${categoryLiteral}",
+                            'Enviado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
+                            'Data e hora do envio': Text(Now(), "dd/mm/yyyy hh:nn"),
+                            Projeto: LookUp(Projetos, Projeto = _targetAttProjId)
+                        }
+                    )
                 },
-                With(
-                    {
-                        _cleanB64: If(
-                            StartsWith(_rawB64, "\"") && EndsWith(_rawB64, "\"") && Len(_rawB64) >= 2,
-                            Mid(_rawB64, 2, Len(_rawB64) - 2),
-                            _rawB64
-                        )
-                    },
-                    If(
-                        Len(_cleanB64) <= 10485760,
-                        Patch(
-                            'Anexos do Orçamento',
-                            Defaults('Anexos do Orçamento'),
-                            {
-                                'Nome do arquivo': Left(Coalesce(_att.Name, "anexo.bin"), 250),
-                                'Categoria do anexo': "${categoryLiteral}",
-                                'Tamanho (KB)': Round(Max(0.1, (Len(_cleanB64) * 0.75) / 1024), 1),
-                                'Enviado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
-                                'Data e hora do envio': Text(Now(), "dd/mm/yyyy hh:nn"),
-                                'Conteúdo Base64': _cleanB64,
-                                Projeto: LookUp(Projetos, Projeto = _targetAttProjId)
+                If(
+                    !IsBlank(_createdAtt),
+                    Patch(
+                        'Anexos do Orçamento',
+                        _createdAtt,
+                        {
+                            Arquivo: {
+                                FileName: Left(Coalesce(_att.Name, "anexo.bin"), 250),
+                                Value: _att.Value
                             }
-                        ),
-                        Notify("Arquivo excede o limite de 7 MB por anexo.", NotificationType.Warning)
+                        }
                     )
                 )
             )

@@ -29,13 +29,9 @@
     <div class="logo-wrap">
       <svg width="52" height="48" viewBox="0 0 100 94" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <polygon points="22,8 78,8 96,34 50,90 4,34" stroke="#7FF0FF" stroke-width="5" fill="none"/>
-        <line x1="22" y1="8" x2="36" y2="34" stroke="#ffffff" stroke-width="3.5"/>
-        <line x1="78" y1="8" x2="64" y2="34" stroke="#ffffff" stroke-width="3.5"/>
-        <line x1="4" y1="34" x2="96" y2="34" stroke="#7FF0FF" stroke-width="3.5"/>
-        <line x1="36" y1="34" x2="50" y2="90" stroke="#ffffff" stroke-width="3.5"/>
-        <line x1="64" y1="34" x2="50" y2="90" stroke="#ffffff" stroke-width="3.5"/>
-        <line x1="50" y1="8" x2="36" y2="34" stroke="#7FF0FF" stroke-width="3"/>
-        <line x1="50" y1="8" x2="64" y2="34" stroke="#7FF0FF" stroke-width="3"/>
+        <line x1="22" y1="8" x2="36" y2="34" stroke="#ffffff" stroke-width="3.5"/><line x1="78" y1="8" x2="64" y2="34" stroke="#ffffff" stroke-width="3.5"/>
+        <line x1="4" y1="34" x2="96" y2="34" stroke="#7FF0FF" stroke-width="3.5"/><line x1="36" y1="34" x2="50" y2="90" stroke="#ffffff" stroke-width="3.5"/>
+        <line x1="64" y1="34" x2="50" y2="90" stroke="#ffffff" stroke-width="3.5"/><line x1="50" y1="8" x2="36" y2="34" stroke="#7FF0FF" stroke-width="3"/><line x1="50" y1="8" x2="64" y2="34" stroke="#7FF0FF" stroke-width="3"/>
       </svg>
     </div>
     <div><span class="badge">SEMANTIX AI • DYNAMICS 365 &amp; POWER PLATFORM</span></div>
@@ -50,63 +46,47 @@
     </div>
     <div class="hint">Caso o navegador solicite confirmação para múltiplos downloads, utilize os botões acima.</div>
   </main>
-
-  <script src="atos_TechTemplate.js"></script>
-  <script src="atos_CommTemplate.js"></script>
-  <script src="atos_ScheduleAutomation.js"></script>
-  <script src="atos_FitGapEngine.js"></script>
-  <script src="atos_SemantixDocxExporter.js"></script>
+  <script src="atos_TechTemplate.js"></script><script src="atos_CommTemplate.js"></script><script src="atos_ScheduleAutomation.js"></script><script src="atos_FitGapEngine.js"></script><script src="atos_SemantixDocxExporter.js"></script>
   <script>
 (function () {
   "use strict";
-
   var DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   var XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   var cachedTechBytes = null, cachedCommBytes = null, cachedXlsxBytes = null, cachedAttBytes = null;
   var cachedAttName = "anexo.bin", cachedAttMime = "application/octet-stream", cachedPrefix = "Semantix";
-
-  function cleanGuid(val) {
-    var cleaned = String(val || "").replace(/[{}]/g, "").trim().toLowerCase();
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(cleaned) ? cleaned : "";
+  function cleanGuid(v) {
+    var c = String(v || "").replace(/[{}]/g, "").trim().toLowerCase();
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(c) ? c : "";
   }
-
   function makeSafeFileName(raw) {
-    var cleaned = String(raw || "Semantix").replace(/[<>:"/\\|?*\u0000-\u001F]/g, " ").replace(/\s+/g, " ").trim();
-    return cleaned || "Semantix";
+    return String(raw || "Semantix").replace(/[<>:"/\\|?*\u0000-\u001F]/g, " ").replace(/\s+/g, " ").trim() || "Semantix";
   }
-
   function parseRequestParams() {
-    var searchParams = new URLSearchParams(window.location.search || "");
-    var dataParams = new URLSearchParams(searchParams.get("data") || "");
-    var hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
-    function pick(k) { return dataParams.get(k) || searchParams.get(k) || hashParams.get(k) || ""; }
-    var rawMode = (pick("mode") || pick("export") || "both").trim().toLowerCase();
-    var mode = (rawMode === "tech" || rawMode === "comm" || rawMode === "xlsx" || rawMode === "attachment" || rawMode === "both") ? rawMode : "both";
+    var sp = new URLSearchParams(window.location.search || ""), dp = new URLSearchParams(sp.get("data") || ""), hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    function pick(k) { return dp.get(k) || sp.get(k) || hp.get(k) || ""; }
+    var rm = (pick("mode") || pick("export") || "both").trim().toLowerCase();
     return {
       projectId: cleanGuid(pick("projectId") || pick("id")),
       attachmentId: cleanGuid(pick("attachmentId")),
       proposalCode: pick("proposalCode").trim(),
       projectName: pick("projectName").trim(),
-      mode: mode
+      mode: (rm === "tech" || rm === "comm" || rm === "xlsx" || rm === "attachment" || rm === "both") ? rm : "both"
     };
   }
-
   function inferMimeFromName(name) {
-    var m = /\.([a-z0-9]+)$/i.exec(String(name || "").trim());
-    var ext = m ? m[1].toLowerCase() : "";
+    var m = /\.([a-z0-9]+)$/i.exec(String(name || "").trim()), ext = m ? m[1].toLowerCase() : "";
     if (ext === "pdf") return "application/pdf";
     if (ext === "xlsx") return XLSX_MIME;
     if (ext === "docx") return DOCX_MIME;
+    if (ext === "txt" || ext === "csv") return "text/plain;charset=utf-8";
     if (ext === "eml") return "message/rfc822";
     if (ext === "msg") return "application/vnd.ms-outlook";
     if (ext === "png") return "image/png";
     if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
     return "application/octet-stream";
   }
-
   function decodeAttachmentBase64(rawVal, fileName) {
-    var cleaned = String(rawVal || "").replace(/^"+|"+$/g, "").trim();
-    var mime = "", b64 = cleaned;
+    var cleaned = String(rawVal || "").replace(/^"+|"+$/g, "").trim(), mime = "", b64 = cleaned;
     var dm = /^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]*)$/i.exec(cleaned);
     if (dm) { mime = (dm[1] || "").trim(); b64 = dm[2] || ""; }
     b64 = b64.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
@@ -115,128 +95,96 @@
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return { bytes: bytes, mimeType: mime || inferMimeFromName(fileName) };
   }
-
-  function setStatus(msg, stateKind) {
+  function setStatus(msg, k) {
     var box = document.getElementById("statusBox");
     box.textContent = msg;
-    box.className = "status-box" + (stateKind ? " " + stateKind : "");
+    box.className = "status-box" + (k ? " " + k : "");
   }
-
   function triggerBrowserDownload(bytes, filename, mimeType) {
-    var blob = new Blob([bytes], { type: mimeType || DOCX_MIME });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () {
-      if (a.parentNode) a.parentNode.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 4000);
+    var url = URL.createObjectURL(new Blob([bytes], { type: mimeType || DOCX_MIME })), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 4000);
   }
-
   function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-
   async function resolveTargetProjectId(xrm, req) {
     if (req.projectId) return req.projectId;
-    var res = await xrm.WebApi.retrieveMultipleRecords(
-      "atos_projeto",
-      "?$select=atos_projetoid,atos_nomedoprojeto,atos_detalhesproposta&$filter=statecode eq 0&$orderby=modifiedon desc&$top=50"
-    );
+    var res = await xrm.WebApi.retrieveMultipleRecords("atos_projeto", "?$select=atos_projetoid,atos_nomedoprojeto,atos_detalhesproposta&$filter=statecode eq 0&$orderby=modifiedon desc&$top=50");
     var list = (res && res.entities) || [];
     if (!list.length) throw new Error("Nenhum orçamento ativo encontrado na carteira.");
     if (req.proposalCode) {
-      var targetCode = req.proposalCode.toLowerCase();
+      var tc = req.proposalCode.toLowerCase();
       for (var i = 0; i < list.length; i++) {
         try {
-          var cfg = JSON.parse(list[i].atos_detalhesproposta || "{}");
-          var c = String(cfg.ProposalCode || cfg.code || "").trim().toLowerCase();
-          if (c && c === targetCode) return cleanGuid(list[i].atos_projetoid);
+          var cfg = JSON.parse(list[i].atos_detalhesproposta || "{}"), c = String(cfg.ProposalCode || cfg.code || "").trim().toLowerCase();
+          if (c && c === tc) return cleanGuid(list[i].atos_projetoid);
         } catch (_e) {}
       }
     }
     if (req.projectName) {
-      var targetName = req.projectName.toLowerCase();
+      var tn = req.projectName.toLowerCase();
       for (var j = 0; j < list.length; j++) {
-        if (String(list[j].atos_nomedoprojeto || "").trim().toLowerCase() === targetName) return cleanGuid(list[j].atos_projetoid);
+        if (String(list[j].atos_nomedoprojeto || "").trim().toLowerCase() === tn) return cleanGuid(list[j].atos_projetoid);
       }
     }
     return cleanGuid(list[0].atos_projetoid);
   }
-
   async function runExportBridge() {
-    var btnTech = document.getElementById("btnDlTech");
-    var btnComm = document.getElementById("btnDlComm");
-    var btnXlsx = document.getElementById("btnDlXlsx");
-    var btnAtt = document.getElementById("btnDlAttachment");
-    var metaEl = document.getElementById("projectMeta");
-    var req = parseRequestParams();
-
+    var btnTech = document.getElementById("btnDlTech"), btnComm = document.getElementById("btnDlComm"), btnXlsx = document.getElementById("btnDlXlsx"), btnAtt = document.getElementById("btnDlAttachment"), metaEl = document.getElementById("projectMeta"), req = parseRequestParams();
     btnTech.addEventListener("click", function () { if (cachedTechBytes) triggerBrowserDownload(cachedTechBytes, cachedPrefix + " - Proposta Técnica.docx", DOCX_MIME); });
     btnComm.addEventListener("click", function () { if (cachedCommBytes) triggerBrowserDownload(cachedCommBytes, cachedPrefix + " - Proposta Comercial.docx", DOCX_MIME); });
     btnXlsx.addEventListener("click", function () { if (cachedXlsxBytes) triggerBrowserDownload(cachedXlsxBytes, cachedPrefix + " - Memória de Cálculo Fit-Gap.xlsx", XLSX_MIME); });
     if (btnAtt) btnAtt.addEventListener("click", function () { if (cachedAttBytes) triggerBrowserDownload(cachedAttBytes, cachedAttName, cachedAttMime); });
-
     try {
       if (req.mode === "attachment") {
         document.title = "Download de Anexo do Orçamento";
         var h1El = document.querySelector("h1");
         if (h1El) h1El.textContent = "Download de Anexo do Orçamento";
-        btnTech.style.display = "none";
-        btnComm.style.display = "none";
-        btnXlsx.style.display = "none";
+        btnTech.style.display = btnComm.style.display = btnXlsx.style.display = "none";
         if (btnAtt) btnAtt.style.display = "";
         if (!req.attachmentId) throw new Error("Identificador do anexo inválido ou ausente.");
         setStatus("Baixando anexo do orçamento...", "");
-        var resp = await fetch(
-          "/api/data/v9.2/atos_anexoorcamentos(" + req.attachmentId + ")?$select=atos_nomearquivo,atos_categoriaanexo,atos_conteudobase64",
-          { method: "GET", credentials: "same-origin", headers: { "Accept": "application/json" } }
-        );
+        var resp = await fetch("/api/data/v9.2/atos_anexoorcamentos(" + req.attachmentId + ")?$select=atos_nomearquivo,atos_categoriaanexo,atos_conteudobase64", { method: "GET", credentials: "same-origin", headers: { "Accept": "application/json" } });
         if (!resp.ok) throw new Error("Falha ao carregar o anexo (HTTP " + resp.status + ").");
         var rec = await resp.json();
-        if (!rec || !rec.atos_conteudobase64) throw new Error("Conteúdo do anexo indisponível.");
+        if (!rec) throw new Error("Registro do anexo não encontrado.");
         cachedAttName = makeSafeFileName(rec.atos_nomearquivo || "anexo.bin");
         var attCat = String(rec.atos_categoriaanexo || "Apoio PM").trim();
-        var dec = decodeAttachmentBase64(rec.atos_conteudobase64, cachedAttName);
-        cachedAttBytes = dec.bytes;
-        cachedAttMime = dec.mimeType;
-        if (btnAtt) btnAtt.disabled = false;
         metaEl.textContent = cachedAttName + (attCat ? " • " + attCat : "");
+        var rawB64 = String(rec.atos_conteudobase64 || "").replace(/^"+|"+$/g, "").trim(), isAppres = /^appres:\/\//i.test(rawB64);
+        if (rawB64 && !isAppres) {
+          var dec = decodeAttachmentBase64(rawB64, cachedAttName);
+          cachedAttBytes = dec.bytes; cachedAttMime = dec.mimeType;
+        } else {
+          var binResp = await fetch("/api/data/v9.2/atos_anexoorcamentos(" + req.attachmentId + ")/atos_arquivo/$value", { method: "GET", credentials: "same-origin" });
+          var ab = (binResp && binResp.ok && typeof binResp.arrayBuffer === "function") ? await binResp.arrayBuffer() : null;
+          if (!ab || !ab.byteLength) throw new Error(isAppres ? "Este arquivo foi registrado antes da ativação do armazenamento binário. Por favor, anexe o arquivo novamente no orçamento para baixá-lo." : "Conteúdo do anexo indisponível no servidor.");
+          cachedAttBytes = new Uint8Array(ab); cachedAttMime = inferMimeFromName(cachedAttName);
+        }
+        if (btnAtt) btnAtt.disabled = false;
         triggerBrowserDownload(cachedAttBytes, cachedAttName, cachedAttMime);
         setStatus("Download concluído! Utilize 'Baixar Arquivo Novamente' caso necessário.", "done");
         return;
       }
-
       var xrm = DynamicsFitGap.getXrm();
       setStatus("Carregando dados do orçamento...", "");
-      var targetId = await resolveTargetProjectId(xrm, req);
-      var rawDoc = await DynamicsFitGap.Engine.exportProjectToDesktopJson(xrm, targetId);
-      var doc = DynamicsFitGap.Engine.ensureProjectDefaults(rawDoc);
-
+      var targetId = await resolveTargetProjectId(xrm, req), rawDoc = await DynamicsFitGap.Engine.exportProjectToDesktopJson(xrm, targetId), doc = DynamicsFitGap.Engine.ensureProjectDefaults(rawDoc);
       cachedPrefix = makeSafeFileName(doc.ProposalCode || doc.Name || "Semantix");
       metaEl.textContent = (doc.ProposalCode ? doc.ProposalCode + " • " : "") + (doc.Name || "Orçamento") + (doc.Client ? " (" + doc.Client + ")" : "");
-
       setStatus("Gerando entregáveis oficiais Semantix (.docx / .xlsx)...", "");
       cachedXlsxBytes = await DynamicsFitGap.SemantixDocx.createEstimationXlsxBytes(doc);
       btnXlsx.disabled = false;
-
       if (req.mode === "xlsx") {
         triggerBrowserDownload(cachedXlsxBytes, cachedPrefix + " - Memória de Cálculo Fit-Gap.xlsx", XLSX_MIME);
         cachedTechBytes = await DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(doc);
         cachedCommBytes = await DynamicsFitGap.SemantixDocx.createCommercialDocxBytes(doc);
-        btnTech.disabled = false;
-        btnComm.disabled = false;
+        btnTech.disabled = btnComm.disabled = false;
         setStatus("Planilha Excel (.xlsx) baixada! Você pode fechar esta guia.", "done");
         setTimeout(function () { try { window.close(); } catch (_e) {} }, 1800);
         return;
       }
-
       cachedTechBytes = await DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(doc);
       cachedCommBytes = await DynamicsFitGap.SemantixDocx.createCommercialDocxBytes(doc);
-      btnTech.disabled = false;
-      btnComm.disabled = false;
-
+      btnTech.disabled = btnComm.disabled = false;
       if (req.mode === "tech") {
         triggerBrowserDownload(cachedTechBytes, cachedPrefix + " - Proposta Técnica.docx");
         setStatus("Download concluído! Você pode fechar esta guia.", "done");
@@ -256,12 +204,7 @@
       setStatus((req.mode === "attachment" ? "Erro ao baixar anexo: " : "Erro ao gerar proposta Word (.docx): ") + (err && err.message ? err.message : String(err)), "error");
     }
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", runExportBridge);
-  } else {
-    runExportBridge();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", runExportBridge); else runExportBridge();
 }());
   </script>
 </body>

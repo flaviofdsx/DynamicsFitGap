@@ -2068,13 +2068,14 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         for (const attr of entityMeta.Attributes) {
             if (attr.IsValidODataAttribute) {
                 const isLookupOrOwner = attr.AttributeType === "Lookup" || attr.AttributeType === "Owner";
-                const expectedRetrievable = !isLookupOrOwner && !attr.IsLogical;
+                const isFileAttr = Boolean(attr.AttributeTypeName && attr.AttributeTypeName.Value === "FileType");
+                const expectedRetrievable = !isLookupOrOwner && !isFileAttr && !attr.IsLogical;
                 assert.equal(
                     attr.IsRetrievable,
                     expectedRetrievable,
                     `${tbl.logicalName}.${attr.LogicalName} (${attr.AttributeType}, IsLogical=${attr.IsLogical}) must have IsRetrievable === ${expectedRetrievable}`
                 );
-                if (attr.AttributeType === "Memo" || attr.IsLogical) {
+                if (attr.AttributeType === "Memo" || isFileAttr || attr.IsLogical) {
                     assert.equal(
                         attr.IsFilterable,
                         false,
@@ -2127,9 +2128,10 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         const emInner = JSON.parse(tdInner.EntityMetadata);
         for (const attr of emInner.Attributes.filter((a) => a.IsValidODataAttribute)) {
             const isLkOrOwn = attr.AttributeType === "Lookup" || attr.AttributeType === "Owner";
+            const isFileCol = Boolean(attr.AttributeTypeName && attr.AttributeTypeName.Value === "FileType");
             assert.equal(
                 attr.IsRetrievable,
-                !isLkOrOwn && !attr.IsLogical,
+                !isLkOrOwn && !isFileCol && !attr.IsLogical,
                 `Packed .msapp ${emInner.LogicalName}.${attr.LogicalName} IsRetrievable mismatch`
             );
         }
@@ -3404,10 +3406,11 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
 
     assert.ok(reloadAttFx.includes("colProjectAttachments") && reloadAttFx.includes("'Anexos do Orçamento'"));
     assert.ok(
-        saveAttFx.includes("JSONFormat.IncludeBinaryData") &&
+        saveAttFx.includes("Arquivo:") &&
+        saveAttFx.includes("Value: _att.Value") &&
         saveAttFx.includes("Reset(tmp_attCtrl)") &&
         saveAttFx.includes("'Categoria do anexo': \"Apoio PM\""),
-        "fxSaveAttachmentsFromControl must encode Base64 via JSONFormat.IncludeBinaryData, patch Anexos do Orçamento, and Reset control"
+        "fxSaveAttachmentsFromControl must upload binary file into Arquivo column via two-step Patch, patch Anexos do Orçamento, and Reset control"
     );
     assert.match(
         transTechFx,
@@ -4828,9 +4831,11 @@ test("Final Review Fix Wave v3.2.0: PUSH_HOMOLOGACAO/FILA_APENAS sync, ScrPortfo
 
     const saveAttFx = engineFx.fxSaveAttachmentsFromControl("s00_attNewPmFiles", "Apoio PM");
     assert.ok(
-        saveAttFx.includes("Len(_cleanB64) <= 10485760") &&
-        saveAttFx.includes("Notify(\"Arquivo excede o limite de 7 MB por anexo.\", NotificationType.Warning)"),
-        "fxSaveAttachmentsFromControl must guard Len(_cleanB64) <= 10485760 and warn in Portuguese when exceeded"
+        !saveAttFx.includes("JSON(_att.Value, JSONFormat.IncludeBinaryData)") &&
+        saveAttFx.includes("Arquivo:") &&
+        saveAttFx.includes("FileName:") &&
+        saveAttFx.includes("Value: _att.Value"),
+        "fxSaveAttachmentsFromControl must use native Dataverse File column two-step Patch instead of JSON(_att.Value) appres:// pointer"
     );
 
     const metaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
@@ -4908,4 +4913,141 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         reloadSchedFx.includes("CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0"),
         "fxReloadProjectSchedule must include deterministic client-side working-day schedule synthesis fallback when server plugin rows are absent"
     );
+});
+
+test("v3.2.2 Bugfix Wave: Native Dataverse File column (atos_arquivo) two-step binary upload, /atos_arquivo/$value OData stream download, and friendly PT-BR message for legacy appres:// pointers", async () => {
+    const vm = require("node:vm");
+    const entityXmlPath = path.join(solutionSrcDir, "Entities", "atos_AnexoOrcamento", "Entity.xml");
+    const bridgeHtmlPath = path.join(solutionSrcDir, "WebResources", "atos_DocxExportBridge.html");
+    const dsAnexoPath = path.join(nativeSrcDir, "DataSources", "Anexos do Orçamento.json");
+    const tdAnexoPath = path.join(nativeSrcDir, "pkgs", "TableDefinitions", "Anexos do Orçamento.json");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+
+    // 1. Entity.xml + DataSources + TableDefinitions declare atos_arquivo (FileType, 32768 KB)
+    const entityXml = fs.readFileSync(entityXmlPath, "utf8");
+    assert.match(entityXml, /<attribute\s+PhysicalName="atos_Arquivo">[\s\S]*?<Type>file<\/Type>[\s\S]*?<MaxSizeInKB>32768<\/MaxSizeInKB>/i);
+
+    const dsEntries = JSON.parse(fs.readFileSync(dsAnexoPath, "utf8"));
+    const nativeEntry = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+    assert.equal(nativeEntry.NativeCDSDataSourceInfoNameMapping.atos_arquivo, "Arquivo");
+
+    const tdJson = JSON.parse(fs.readFileSync(tdAnexoPath, "utf8"));
+    const em = JSON.parse(tdJson.TableDefinition.EntityMetadata);
+    const fileAttr = em.Attributes.find((a) => a.LogicalName === "atos_arquivo");
+    assert.ok(fileAttr, "TableDefinitions/Anexos do Orçamento.json must contain atos_arquivo attribute");
+    assert.equal(fileAttr["@odata.type"], "#Microsoft.Dynamics.CRM.FileAttributeMetadata");
+    assert.equal(fileAttr.AttributeType, "Virtual");
+    assert.equal(fileAttr.AttributeTypeName && fileAttr.AttributeTypeName.Value, "FileType");
+    assert.equal(fileAttr.MaxSizeInKB, 32768);
+    assert.equal(fileAttr.IsRetrievable, false);
+    assert.equal(fileAttr.IsFilterable, false);
+
+    // 2. fxSaveAttachmentsFromControl uses two-step Patch (Defaults -> _createdAtt -> Patch Arquivo { FileName, Value })
+    const saveFx = engineFx.fxSaveAttachmentsFromControl("s02_attSupportUpload", "Apoio PM");
+    assert.ok(!saveFx.includes("JSONFormat.IncludeBinaryData"), "Must not serialize Text _att.Value via JSONFormat.IncludeBinaryData");
+    assert.ok(
+        saveFx.includes("_createdAtt: Patch(") &&
+        saveFx.includes("Defaults('Anexos do Orçamento')") &&
+        saveFx.includes("Patch(\n                        'Anexos do Orçamento',\n                        _createdAtt,") &&
+        saveFx.includes("Arquivo: {") &&
+        saveFx.includes("FileName: Left(Coalesce(_att.Name, \"anexo.bin\"), 250)") &&
+        saveFx.includes("Value: _att.Value"),
+        "fxSaveAttachmentsFromControl must execute two-step Patch uploading binary blob into Arquivo column"
+    );
+
+    // 3. atos_DocxExportBridge.html streams /atos_arquivo/$value for binary files & gives PT-BR guidance on legacy appres:// without binary
+    const bridgeStat = fs.statSync(bridgeHtmlPath);
+    assert.ok(bridgeStat.size < 15360, `atos_DocxExportBridge.html must stay < 15360 bytes (got ${bridgeStat.size})`);
+    const bridgeHtml = fs.readFileSync(bridgeHtmlPath, "utf8");
+    const inlineScriptMatch = bridgeHtml.match(/<script>\s*(\(function\s*\(\)\s*\{[\s\S]*?\}\(\)\);)\s*<\/script>/);
+    assert.ok(inlineScriptMatch, "Inline script IIFE must exist in atos_DocxExportBridge.html");
+
+    async function runBridgeBinaryScenario(attId, metaRec, fileStreamResp) {
+        const downloads = [];
+        const fetchedUrls = [];
+        const elements = {
+            btnDlTech: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlComm: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlXlsx: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlAttachment: { disabled: true, style: { display: "none" }, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            projectMeta: { textContent: "" },
+            statusBox: { textContent: "", className: "" }
+        };
+        const sandbox = {
+            URLSearchParams,
+            Uint8Array,
+            atob: (b64) => {
+                if (/[^A-Za-z0-9+/=]/.test(b64)) throw new Error("Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded.");
+                return Buffer.from(b64, "base64").toString("binary");
+            },
+            Blob: class MockBlob {
+                constructor(parts, opts) {
+                    this.bytes = parts[0];
+                    this.type = opts && opts.type;
+                }
+            },
+            URL: { createObjectURL: (blob) => ({ blob }), revokeObjectURL: () => {} },
+            setTimeout: () => 1,
+            fetch: async (url) => {
+                fetchedUrls.push(url);
+                if (url.endsWith("/atos_arquivo/$value")) return fileStreamResp;
+                return { ok: true, status: 200, json: async () => metaRec };
+            },
+            window: { location: { search: `?data=${encodeURIComponent("mode=attachment&attachmentId=" + attId)}`, hash: "" }, close: () => {} },
+            document: {
+                readyState: "complete",
+                title: "",
+                getElementById: (id) => elements[id] || null,
+                querySelector: () => ({ textContent: "" }),
+                createElement: () => ({
+                    href: null,
+                    download: "",
+                    parentNode: { removeChild() {} },
+                    click() {
+                        downloads.push({ filename: this.download, bytes: this.href.blob.bytes, mimeType: this.href.blob.type });
+                    }
+                }),
+                body: { appendChild() {} }
+            }
+        };
+        sandbox.window.document = sandbox.document;
+        vm.runInNewContext(inlineScriptMatch[1], sandbox);
+        await new Promise((r) => setImmediate(r));
+        await new Promise((r) => setImmediate(r));
+        await new Promise((r) => setImmediate(r));
+        return { downloads, fetchedUrls, elements };
+    }
+
+    // Scenario 3A: Binary .docx stored in Dataverse File column (atos_conteudobase64 empty)
+    const docxSample = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00]);
+    const guidA = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    const resBin = await runBridgeBinaryScenario(
+        guidA,
+        { atos_nomearquivo: "AODXXXX.26 - Proposta Técnica.docx", atos_categoriaanexo: "Apoio PM", atos_conteudobase64: "" },
+        {
+            ok: true,
+            status: 200,
+            arrayBuffer: async () => docxSample.buffer.slice(docxSample.byteOffset, docxSample.byteOffset + docxSample.byteLength)
+        }
+    );
+    assert.ok(resBin.fetchedUrls.some((u) => u === `/api/data/v9.2/atos_anexoorcamentos(${guidA})/atos_arquivo/$value`));
+    assert.equal(resBin.downloads.length, 1);
+    assert.equal(resBin.downloads[0].filename, "AODXXXX.26 - Proposta Técnica.docx");
+    assert.equal(resBin.downloads[0].mimeType, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    assert.deepEqual(Buffer.from(resBin.downloads[0].bytes), docxSample);
+
+    // Scenario 3B: Legacy row containing '"appres://blobmanager/..."' with no server binary -> clear PT-BR guidance (zero 'atob' error!)
+    const guidB = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
+    const resLegacy = await runBridgeBinaryScenario(
+        guidB,
+        {
+            atos_nomearquivo: "passone.txt",
+            atos_categoriaanexo: "Apoio PM",
+            atos_conteudobase64: "\"appres://blobmanager/e622313bd8594fc6bad2f312d7ca4f9c/1\""
+        },
+        { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }
+    );
+    assert.equal(resLegacy.downloads.length, 0);
+    assert.ok(!resLegacy.elements.statusBox.textContent.includes("atob"), `Must never expose 'atob' error, got: ${resLegacy.elements.statusBox.textContent}`);
+    assert.match(resLegacy.elements.statusBox.textContent, /anexe|envie novamente/i);
 });

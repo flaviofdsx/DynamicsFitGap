@@ -856,6 +856,7 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
         const isCustomAttribute = getXmlTag(attrWithoutOptionSet, "IsCustomField") === "1";
         const isLogicalAttr = getXmlTag(attrWithoutOptionSet, "IsLogical") === "1";
         const isLookupOrOwner = xmlType === "lookup" || xmlType === "owner";
+        const isFileAttr = xmlType === "file";
         const isValidForCreate = getXmlTag(attrWithoutOptionSet, "ValidForCreateApi") !== "0";
         const isValidForRead = getXmlTag(attrWithoutOptionSet, "ValidForReadApi") !== "0";
         const isValidForUpdate = getXmlTag(attrWithoutOptionSet, "ValidForUpdateApi") !== "0";
@@ -896,9 +897,9 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
             CanBeSecuredForCreate: isCustomAttribute,
             CanBeSecuredForUpdate: isCustomAttribute,
             IsSecured: isSecured,
-            IsRetrievable: isValidForRead && !isLookupOrOwner && !isLogicalAttr,
-            IsFilterable: isValidForRead && xmlType !== "ntext" && !isLogicalAttr,
-            IsSearchable: isSearchable || isPrimaryName || (isValidForRead && xmlType === "nvarchar"),
+            IsRetrievable: isValidForRead && !isLookupOrOwner && !isFileAttr && !isLogicalAttr,
+            IsFilterable: isValidForRead && xmlType !== "ntext" && !isFileAttr && !isLogicalAttr,
+            IsSearchable: (isSearchable || isPrimaryName || (isValidForRead && xmlType === "nvarchar")) && !isFileAttr,
             IsManaged: false,
             LinkedAttributeId: null,
             LogicalName: logicalAttr,
@@ -929,8 +930,8 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
                 ManagedPropertyLogicalName: "canmodifyglobalfiltersettings"
             },
             IsSortableEnabled: {
-                Value: isValidForRead && xmlType !== "ntext" && !isLookupOrOwner && !isLogicalAttr,
-                CanBeChanged: true,
+                Value: isValidForRead && xmlType !== "ntext" && !isLookupOrOwner && !isFileAttr && !isLogicalAttr,
+                CanBeChanged: !isFileAttr,
                 ManagedPropertyLogicalName: "canmodifyissortablesettings"
             },
             IsCustomizable: {
@@ -1000,6 +1001,17 @@ function parseEntityFullMetadata(entityXmlPath, spec, manyToOneRels) {
                 ImeMode: imeMode,
                 MaxLength: maxLen,
                 IsLocalizable: false
+            };
+        } else if (xmlType === "file") {
+            const maxSizeKb = Number(getXmlTag(attrWithoutOptionSet, "MaxSizeInKB") || "32768");
+            typedAttr = {
+                "@odata.type": "#Microsoft.Dynamics.CRM.FileAttributeMetadata",
+                ...baseAttr,
+                SourceType: null,
+                IsValidForUpdate: true,
+                AttributeType: "Virtual",
+                AttributeTypeName: { Value: "FileType" },
+                MaxSizeInKB: maxSizeKb
             };
         } else if (xmlType === "decimal") {
             const minVal = Number(getXmlTag(attrWithoutOptionSet, "MinValue") || "-100000000000");

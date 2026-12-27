@@ -55,6 +55,45 @@
             <Description description="Unique identifier for Anexo do Orçamento instances" languagecode="1033" />
           </Descriptions>
         </attribute>
+        <attribute PhysicalName="atos_Arquivo">
+          <Type>file</Type>
+          <Name>atos_arquivo</Name>
+          <LogicalName>atos_arquivo</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <DisplayMask>ValidForForm|ValidForGrid</DisplayMask>
+          <ValidForUpdateApi>0</ValidForUpdateApi>
+          <ValidForReadApi>1</ValidForReadApi>
+          <ValidForCreateApi>0</ValidForCreateApi>
+          <IsCustomField>1</IsCustomField>
+          <IsAuditEnabled>1</IsAuditEnabled>
+          <IsSecured>0</IsSecured>
+          <IntroducedVersion>3.2.0</IntroducedVersion>
+          <IsCustomizable>1</IsCustomizable>
+          <IsRenameable>1</IsRenameable>
+          <CanModifySearchSettings>0</CanModifySearchSettings>
+          <CanModifyRequirementLevelSettings>1</CanModifyRequirementLevelSettings>
+          <CanModifyAdditionalSettings>1</CanModifyAdditionalSettings>
+          <SourceType>0</SourceType>
+          <IsGlobalFilterEnabled>0</IsGlobalFilterEnabled>
+          <IsSortableEnabled>0</IsSortableEnabled>
+          <CanModifyGlobalFilterSettings>1</CanModifyGlobalFilterSettings>
+          <CanModifyIsSortableSettings>0</CanModifyIsSortableSettings>
+          <IsDataSourceSecret>0</IsDataSourceSecret>
+          <AutoNumberFormat></AutoNumberFormat>
+          <IsSearchable>0</IsSearchable>
+          <IsFilterable>0</IsFilterable>
+          <IsRetrievable>0</IsRetrievable>
+          <IsLocalizable>0</IsLocalizable>
+          <MaxSizeInKB>32768</MaxSizeInKB>
+          <displaynames>
+            <displayname description="Arquivo" languagecode="1046" />
+            <displayname description="File" languagecode="1033" />
+          </displaynames>
+          <Descriptions>
+            <Description description="Conteúdo binário do arquivo anexado ao orçamento." languagecode="1046" />
+            <Description description="Binary content of the file attached to the budget." languagecode="1033" />
+          </Descriptions>
+        </attribute>
         <attribute PhysicalName="atos_CategoriaAnexo">
           <Type>nvarchar</Type>
           <Name>atos_categoriaanexo</Name>

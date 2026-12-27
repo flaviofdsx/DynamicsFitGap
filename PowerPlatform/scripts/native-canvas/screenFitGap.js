@@ -2070,7 +2070,7 @@ ${yamlProp("OnSelect", fxReloadProjectAttachments(), 16)}
                     FontWeight: =FontWeight.Semibold
                     Height: =20
                     Size: =7.8
-                    Text: =Text(ThisItem.SizeKb, "0.0") & " KB  •  Enviado por: " & Coalesce(ThisItem.UploadedBy, "-") & "  •  " & Coalesce(ThisItem.UploadedAt, "-")
+                    Text: =If(ThisItem.SizeKb > 0, Text(ThisItem.SizeKb, "0.0") & " KB  •  ", "") & "Enviado por: " & Coalesce(ThisItem.UploadedBy, "-") & "  •  " & Coalesce(ThisItem.UploadedAt, "-")
                     Width: =690
                     X: =12
                     Y: =28

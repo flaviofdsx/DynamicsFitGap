@@ -1,0 +1,1367 @@
+ScrLogin As screen:
+    Fill: =RGBA(18, 4, 42, 1)
+    LoadingSpinnerColor: =RGBA(127, 240, 255, 1)
+    OnVisible: |-
+        =IfError(
+            If(
+                IsEmpty(Filter('Taxas de Complexidade', !IsBlank('Taxa de Complexidade'))),
+                CountRows(
+                    ForAll(
+                        colDefaultComplexityRates As _drSeed,
+                        Patch(
+                            'Taxas de Complexidade',
+                            Defaults('Taxas de Complexidade'),
+                            {
+                                Name: _drSeed.Category & " - " & _drSeed.Complexity,
+                                Categoria: _drSeed.Category,
+                                Complexidade: _drSeed.Complexity,
+                                'Horas Otimistas': _drSeed.Opt,
+                                'Horas Pessimistas': _drSeed.Pess
+                            }
+                        )
+                    )
+                ) >= 0 && Refresh('Taxas de Complexidade'),
+                true
+            ),
+            false
+        );
+        IfError(
+            If(
+                IsEmpty(Filter('Perfis Profissionais', !IsBlank('Perfil Profissional'))),
+                CountRows(
+                    ForAll(
+                        colOfficialProfiles As _opSeed,
+                        Patch(
+                            'Perfis Profissionais',
+                            Defaults('Perfis Profissionais'),
+                            {
+                                'Nome do perfil': _opSeed.Name,
+                                Especialidade: _opSeed.Code,
+                                'Custo por hora': _opSeed.Rate,
+                                'Valor de venda por hora': _opSeed.Rate,
+                                'Horas produtivas por dia': 8,
+                                'Capacidade paralela': 1
+                            }
+                        )
+                    )
+                ) >= 0 && Refresh('Perfis Profissionais'),
+                true
+            ),
+            false
+        );
+        IfError(
+            If(
+                IsEmpty(Filter(Feriados, !IsBlank(Feriado))),
+                CountRows(
+                    ForAll(
+                        colNationalHolidaysSeed As _holSeed,
+                        Patch(
+                            Feriados,
+                            Defaults(Feriados),
+                            {
+                                'Nome do feriado': _holSeed.Name,
+                                'Data do feriado': DateValue(_holSeed.DateIso, "en-US")
+                            }
+                        )
+                    )
+                ) >= 0 && Refresh(Feriados),
+                true
+            ),
+            false
+        );
+        IfError(
+            If(
+                IsEmpty(Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap'))),
+                !IsBlank(
+                    Patch(
+                        'Parâmetros FitGap',
+                        Defaults('Parâmetros FitGap'),
+                        {
+                            'Chave de configuração': "GLOBAL",
+                            'Modo de disparo de e-mail': "PUSH_ATIVO",
+                            'Caixa de correio SDM padrão': "fernando.guilhem@semantix.ai",
+                            'Nome SDM padrão': "Fernando Guilhem",
+                            'Domínio de e-mail padrão': "@semantix.ai",
+                            'Caixa de correio remetente': "",
+                            'Caixa de correio de homologação': "",
+                            'Caixa adicional Validação Técnica': "",
+                            'URL base do ambiente': "",
+                            'Webhook Google Chat (Fase 2)': ""
+                        }
+                    ).'Parâmetro FitGap'
+                ) && Refresh('Parâmetros FitGap'),
+                true
+            ),
+            false
+        );
+        IfError(
+            If(
+                IsEmpty(Filter('Usuários FitGap', !IsBlank('Usuário FitGap'))),
+                !IsBlank(
+                    Patch(
+                        'Usuários FitGap',
+                        Defaults('Usuários FitGap'),
+                        {
+                            'Nome completo': "Flavio Dantas",
+                            'E-mail': "flavio.dantas@semantix.ai",
+                            'Nível / Cargo': "ARC06",
+                            'Perfis de acesso': "ADMIN;ARQUITETO",
+                            'Senha de acesso': "Semantix@2026",
+                            'Ativo': "Sim",
+                            'Identificador Google Chat': ""
+                        }
+                    ).'Usuário FitGap'
+                ) &&
+                !IsBlank(
+                    Patch(
+                        'Usuários FitGap',
+                        Defaults('Usuários FitGap'),
+                        {
+                            'Nome completo': "Fernando Guilhem",
+                            'E-mail': "fernando.guilhem@semantix.ai",
+                            'Nível / Cargo': "SDM",
+                            'Perfis de acesso': "SDM",
+                            'Senha de acesso': "Semantix@2026",
+                            'Ativo': "Sim",
+                            'Identificador Google Chat': ""
+                        }
+                    ).'Usuário FitGap'
+                ) && Refresh('Usuários FitGap'),
+                true
+            ),
+            false
+        );
+        IfError(Refresh('Usuários FitGap'), false);
+        IfError(Refresh('Parâmetros FitGap'), false);
+        IfError(
+            CountRows(
+                ClearCollect(
+                    colFitGapUsers,
+                    Sort(
+                        ForAll(
+                            Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                            {
+                                UserGuidStr: Text(_u.'Usuário FitGap'),
+                                FullName: Coalesce(_u.'Nome completo', ""),
+                                Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                            }
+                        ),
+                        FullName,
+                        SortOrder.Ascending
+                    )
+                )
+            ) >= 0,
+            false
+        );
+        ClearCollect(
+            colNonPmEstimators,
+            Filter(
+                colFitGapUsers,
+                ActiveFlag = "Sim" &&
+                (
+                    ("ANALISTA" in Roles) ||
+                    ("ARQUITETO" in Roles) ||
+                    ("ADMIN" in Roles) ||
+                    (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                )
+            )
+        );
+        IfError(
+            With(
+                {
+                    _paramRows: ForAll(
+                        Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                        {
+                            ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                            CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                            PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                            SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                            TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                            SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                            SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                            ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                            DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                            EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                            ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                        }
+                    )
+                },
+                With(
+                    {
+                        _globPrm: Coalesce(
+                            LookUp(_paramRows, CfgKey = "GLOBAL"),
+                            First(_paramRows)
+                        )
+                    },
+                    Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                    Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                    Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                    Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                    Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                    Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                    Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                    Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                    Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                    Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                )
+            ),
+            false
+        );
+        Set(varLoginError, "");
+        Set(varShowChangePass, false);
+        Set(varChangePassMsg, "");
+        Set(varChangePassIsErr, false);
+        Reset(s09_txtSearchUser);
+        Reset(s09_txtLoginPass)
+
+    s09_rectTopAccent As rectangle:
+        Fill: =RGBA(127, 53, 253, 1)
+        Height: =4
+        Width: =1366
+        X: =0
+        Y: =0
+
+    s09_cntLeftPanel As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(90, 23, 154, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(37, 8, 74, 1)
+        Height: =632
+        Width: =620
+        X: =48
+        Y: =72
+
+        s09_imgLogo As image:
+            Height: =44
+            Image: |-
+                ="data:image/svg+xml;utf8," & EncodeUrl("<svg width='100' height='94' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'><polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#7FF0FF' stroke-width='5' fill='none'/><line x1='22' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3.5'/><line x1='78' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3.5'/><line x1='4' y1='34' x2='96' y2='34' stroke='#7FF0FF' stroke-width='3.5'/><line x1='36' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/><line x1='64' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/><line x1='50' y1='8' x2='36' y2='34' stroke='#7FF0FF' stroke-width='3'/><line x1='50' y1='8' x2='64' y2='34' stroke='#7FF0FF' stroke-width='3'/></svg>")
+            ImagePosition: =ImagePosition.Fit
+            Width: =46
+            X: =24
+            Y: =22
+
+        s09_lblTitle As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            Size: =16
+            Text: ="Semantix | FitGap Studio"
+            Width: =514
+            X: =82
+            Y: =18
+
+        s09_lblSubtitle As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =36
+            Size: =8.4
+            Text: ="Governança de Estimativas, Validação Técnica e Aprovações Push em Dynamics 365 & Power Platform"
+            Width: =514
+            X: =82
+            Y: =46
+
+        s09_rectLeftDiv As rectangle:
+            Fill: =RGBA(90, 23, 154, 1)
+            Height: =1
+            Width: =572
+            X: =24
+            Y: =92
+
+        s09_lblQuickHeader As label:
+            Color: =RGBA(218, 206, 248, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =22
+            Size: =8.2
+            Text: ="USUÁRIOS ATIVOS HABILITADOS NO ESTÚDIO"
+            Width: =572
+            X: =24
+            Y: =104
+
+        s09_txtSearchUser As text:
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Default: =""
+            Fill: =RGBA(18, 4, 42, 1)
+            Height: =36
+            HintText: ="Buscar usuário por nome, e-mail ou cargo..."
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =9.2
+            Width: =572
+            X: =24
+            Y: =130
+
+        s09_galQuickUsers As gallery.galleryVertical:
+            Height: =436
+            Items: |-
+                =Filter(
+                    colFitGapUsers,
+                    ActiveFlag = "Sim" &&
+                    (
+                        IsBlank(Trim(s09_txtSearchUser.Text)) ||
+                        (Lower(Trim(s09_txtSearchUser.Text)) in Lower(FullName & " " & Email & " " & Tier & " " & Roles))
+                    )
+                )
+            Layout: =Layout.Vertical
+            ShowScrollbar: =true
+            TemplatePadding: =4
+            TemplateSize: =74
+            Width: =572
+            X: =24
+            Y: =176
+
+            s09_rectUserRowBg As rectangle:
+                BorderColor: =If(Lower(Trim(varLoginPickedEmail)) = Lower(Trim(ThisItem.Email)), RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+                BorderThickness: =1
+                Fill: =If(Lower(Trim(varLoginPickedEmail)) = Lower(Trim(ThisItem.Email)), RGBA(90, 23, 154, 0.55), RGBA(18, 4, 42, 0.85))
+                Height: =68
+                Width: =564
+                X: =0
+                Y: =0
+
+            s09_lblQuickName As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =9.5
+                Text: =ThisItem.FullName
+                Width: =256
+                X: =12
+                Y: =8
+
+            s09_btnQuickTier As button:
+                BorderThickness: =0
+                Color: =RGBA(127, 240, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =20
+                RadiusBottomLeft: =10
+                RadiusBottomRight: =10
+                RadiusTopLeft: =10
+                RadiusTopRight: =10
+                Size: =7.2
+                Text: =Coalesce(ThisItem.Tier, "PERFIL")
+                Width: =68
+                X: =274
+                Y: =9
+
+            s09_btnQuickRoles As button:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(218, 206, 248, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =20
+                RadiusBottomLeft: =10
+                RadiusBottomRight: =10
+                RadiusTopLeft: =10
+                RadiusTopRight: =10
+                Size: =6.8
+                Text: =ThisItem.Roles
+                Width: =114
+                X: =348
+                Y: =9
+
+            s09_lblQuickEmail As label:
+                Color: =RGBA(186, 170, 228, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =22
+                Size: =8.2
+                Text: =ThisItem.Email
+                Width: =448
+                X: =12
+                Y: =34
+
+            s09_btnPickUser As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(127, 53, 253, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(127, 240, 255, 1)
+                OnSelect: |-
+                    =Set(varLoginPickedEmail, ThisItem.Email);
+                    Set(varLoginError, "");
+                    Reset(s09_txtLoginEmail)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8
+                Text: ="Selecionar"
+                Width: =84
+                X: =470
+                Y: =17
+
+    s09_cntRightCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(127, 53, 253, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =2
+        Fill: =RGBA(251, 250, 253, 1)
+        Height: =632
+        Width: =618
+        X: =700
+        Y: =72
+
+        s09_rectRightHdr As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =68
+            Width: =618
+            X: =0
+            Y: =0
+
+        s09_lblRightHdrTitle As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            Size: =13
+            Text: ="Acesso Individual ao Estúdio"
+            Width: =562
+            X: =28
+            Y: =12
+
+        s09_lblRightHdrSub As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =20
+            Size: =8.4
+            Text: ="Identifique-se com seu e-mail corporativo e senha para acessar sua carteira e pendências"
+            Width: =562
+            X: =28
+            Y: =36
+
+        s09_lblEmailCap As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =20
+            Size: =9
+            Text: ="E-mail Corporativo"
+            Width: =546
+            X: =36
+            Y: =96
+
+        s09_txtLoginEmail As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =Coalesce(varLoginPickedEmail, "")
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =42
+            HintText: ="nome.sobrenome@semantix.ai"
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =10.2
+            Width: =546
+            X: =36
+            Y: =120
+
+        s09_lblPassCap As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =20
+            Size: =9
+            Text: ="Senha de Acesso"
+            Width: =546
+            X: =36
+            Y: =180
+
+        s09_txtLoginPass As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =""
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =42
+            HintText: ="Digite sua senha de acesso"
+            Mode: =TextMode.Password
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =10.2
+            Width: =546
+            X: =36
+            Y: =204
+
+        s09_lblLoginError As label:
+            Color: =RGBA(185, 28, 28, 1)
+            Fill: =RGBA(254, 226, 226, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =44
+            Size: =8.8
+            Text: =varLoginError
+            Visible: =!IsBlank(varLoginError)
+            Width: =546
+            X: =36
+            Y: =262
+
+        s09_btnLogin As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =46
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =IfError(Refresh('Usuários FitGap'), false);
+                IfError(Refresh('Parâmetros FitGap'), false);
+                IfError(
+                    CountRows(
+                        ClearCollect(
+                            colFitGapUsers,
+                            Sort(
+                                ForAll(
+                                    Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                                    {
+                                        UserGuidStr: Text(_u.'Usuário FitGap'),
+                                        FullName: Coalesce(_u.'Nome completo', ""),
+                                        Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                        Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                        Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                        ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                        GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                        DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                                    }
+                                ),
+                                FullName,
+                                SortOrder.Ascending
+                            )
+                        )
+                    ) >= 0,
+                    false
+                );
+                ClearCollect(
+                    colNonPmEstimators,
+                    Filter(
+                        colFitGapUsers,
+                        ActiveFlag = "Sim" &&
+                        (
+                            ("ANALISTA" in Roles) ||
+                            ("ARQUITETO" in Roles) ||
+                            ("ADMIN" in Roles) ||
+                            (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                        )
+                    )
+                );
+                IfError(
+                    With(
+                        {
+                            _paramRows: ForAll(
+                                Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                                {
+                                    ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                                    CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                                    PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                                    SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                                    TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                                    SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                                    SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                                    ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                                    DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                                    EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                    ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                                }
+                            )
+                        },
+                        With(
+                            {
+                                _globPrm: Coalesce(
+                                    LookUp(_paramRows, CfgKey = "GLOBAL"),
+                                    First(_paramRows)
+                                )
+                            },
+                            Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                            Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                            Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                            Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                            Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                            Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                            Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                            Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                            Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                            Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                        )
+                    ),
+                    false
+                );
+                With(
+                    {
+                        _loginMatch: LookUp(
+                            colFitGapUsers,
+                            ActiveFlag = "Sim" &&
+                            !IsBlank(Trim(s09_txtLoginEmail.Text)) &&
+                            !IsBlank(s09_txtLoginPass.Text) &&
+                            Lower(Trim(Email)) = Lower(Trim(s09_txtLoginEmail.Text)) &&
+                            AccessPass = s09_txtLoginPass.Text
+                        )
+                    },
+                    If(
+                        !IsBlank(_loginMatch) && !IsBlank(_loginMatch.UserGuidStr),
+                        Set(varLoginError, "");
+                        Set(varIsAuthenticated, true);
+                        Set(varCurrentUserGuidStr, _loginMatch.UserGuidStr);
+                        Set(varCurrentUserName, _loginMatch.FullName);
+                        Set(varCurrentUserEmail, _loginMatch.Email);
+                        Set(varCurrentUserTier, _loginMatch.Tier);
+                        Set(varCurrentUserRoles, _loginMatch.Roles);
+                        Set(varAuthIsAdmin, ("ADMIN" in varCurrentUserRoles));
+                        Set(varAuthIsPm, ("PM" in varCurrentUserRoles) || varAuthIsAdmin);
+                        Set(varAuthIsAnalyst, ("ANALISTA" in varCurrentUserRoles) || varAuthIsAdmin);
+                        Set(varAuthIsArchitect, ("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]) || varAuthIsAdmin);
+                        Set(varAuthIsSdm, ("SDM" in varCurrentUserRoles) || varAuthIsAdmin);
+                        Set(varCanCreateBudget, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
+                        Set(varCanEditEstimate, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
+                        Set(varCanSendToTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
+                        Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
+                        Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
+                        Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
+                                IfError(Refresh('Notificações FitGap'), false);
+                        IfError(Refresh(Projetos), false);
+                        IfError(
+                            With(
+                                {
+                                    _projStageMap: ForAll(
+                                        Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                                        {
+                                            ProjIdStr: Text(_pmp.Projeto),
+                                            ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                                            ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                                            CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                                        }
+                                    ),
+                                    _rawPushRows: ForAll(
+                                        Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                                        {
+                                            NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                                            ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                                            Subject: Coalesce(_nf.Assunto, ""),
+                                            EventCode: Coalesce(_nf.Evento, ""),
+                                            EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                                            PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                                            RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                                            DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                                            SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                                            TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                                            OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                                            TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                                            MessageBody: Coalesce(_nf.Mensagem, ""),
+                                            Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                                            ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                                            SentBy: Coalesce(_nf.'Disparado por', ""),
+                                            SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                                            RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                                            RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                                            DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                                            CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                                        }
+                                    )
+                                },
+                                CountRows(
+                                    ClearCollect(
+                                        colAllPushAudit,
+                                        Sort(
+                                            ForAll(
+                                                _rawPushRows As _rn,
+                                                With(
+                                                    {
+                                                        _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                                                    },
+                                                    {
+                                                        NotifGuidStr: _rn.NotifGuidStr,
+                                                        ProjGuidStr: _rn.ProjGuidStr,
+                                                        ProjectExists: !IsBlank(_pmMatch),
+                                                        ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                                        ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                                        CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                                        StageName: _rn.EtapaCorrespondente,
+                                                        EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                                        EventCode: _rn.EventCode,
+                                                        PerfisAlvo: _rn.PerfisAlvo,
+                                                        RequerDecisao: _rn.RequerDecisao,
+                                                        DecisionSummary: _rn.DecisionSummary,
+                                                        Subject: _rn.Subject,
+                                                        MessageBody: _rn.MessageBody,
+                                                        SenderMailbox: _rn.SenderMailbox,
+                                                        TargetEmails: _rn.TargetEmails,
+                                                        OriginalEmails: _rn.OriginalEmails,
+                                                        TargetNames: _rn.TargetNames,
+                                                        Status: _rn.Status,
+                                                        ChatStatus: _rn.ChatStatus,
+                                                        SentBy: _rn.SentBy,
+                                                        SentAt: _rn.SentAt,
+                                                        RespondedBy: _rn.RespondedBy,
+                                                        RespondedAt: _rn.RespondedAt,
+                                                        DecisionComment: _rn.DecisionComment,
+                                                        CreatedOnSort: _rn.CreatedOnSort
+                                                    }
+                                                )
+                                            ),
+                                            CreatedOnSort,
+                                            SortOrder.Descending
+                                        )
+                                    )
+                                ) >= 0
+                            ),
+                            false
+                        );
+                        ClearCollect(
+                            colMyPendingPushes,
+                            Filter(
+                                colAllPushAudit,
+                                varIsAuthenticated &&
+                                Status = "Pendente" &&
+                                RequerDecisao = "Sim" &&
+                                ProjectExists &&
+                                !IsBlank(EtapaCorrespondente) &&
+                                CurrentProjectStage = EtapaCorrespondente &&
+                                (
+                                    (
+                                        !IsBlank(Trim(varCurrentUserEmail)) &&
+                                        (
+                                            (Lower(Trim(varCurrentUserEmail)) in Lower(TargetEmails)) ||
+                                            (Lower(Trim(varCurrentUserEmail)) in Lower(OriginalEmails))
+                                        )
+                                    ) ||
+                                    (
+                                        EtapaCorrespondente = "Em Validação Técnica" &&
+                                        ("ARQUITETO" in PerfisAlvo) &&
+                                        (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                    ) ||
+                                    (
+                                        EtapaCorrespondente = "Em Revisão SDM" &&
+                                        ("SDM" in PerfisAlvo) &&
+                                        ("SDM" in varCurrentUserRoles)
+                                    )
+                                )
+                            )
+                        );
+                        Set(varMyPendingPushCount, CountRows(colMyPendingPushes));
+                        Set(varShowPushCenter, CountRows(colMyPendingPushes) > 0);
+                        Set(varStatus, "Bem-vindo(a), " & varCurrentUserName & " (" & varCurrentUserRoles & ")."),
+                        Set(varIsAuthenticated, false);
+                        Set(varLoginError, "E-mail ou senha inválidos, ou usuário inativo.");
+                        Set(varStatus, "Falha de autenticação: verifique seu e-mail e senha.")
+                    )
+                );
+                If(
+                    varIsAuthenticated,
+                    If(varMyPendingPushCount > 0, Set(varShowPushCenter, true), Set(varShowPushCenter, false));
+                    Navigate(ScrPortfolio, ScreenTransition.Fade),
+                    Set(varLoginError, "E-mail, senha inválidos ou usuário inativo.")
+                )
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            Size: =11
+            Text: ="Entrar no Estúdio"
+            Width: =546
+            X: =36
+            Y: =322
+
+        s09_btnOpenChangePass As button:
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(244, 239, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varShowChangePass, !varShowChangePass);
+                Set(varChangePassMsg, "");
+                Set(varChangePassIsErr, false);
+                Reset(s09_txtCpEmail);
+                Reset(s09_txtCpCurPass);
+                Reset(s09_txtCpNewPass)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =9
+            Text: ="Alterar Minha Senha"
+            Width: =264
+            X: =36
+            Y: =382
+
+        s09_btnSyncUsersLogin As button:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(244, 239, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =38
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(90, 23, 154, 1)
+            OnSelect: |-
+                =IfError(
+                    If(
+                        IsEmpty(Filter('Taxas de Complexidade', !IsBlank('Taxa de Complexidade'))),
+                        CountRows(
+                            ForAll(
+                                colDefaultComplexityRates As _drSeed,
+                                Patch(
+                                    'Taxas de Complexidade',
+                                    Defaults('Taxas de Complexidade'),
+                                    {
+                                        Name: _drSeed.Category & " - " & _drSeed.Complexity,
+                                        Categoria: _drSeed.Category,
+                                        Complexidade: _drSeed.Complexity,
+                                        'Horas Otimistas': _drSeed.Opt,
+                                        'Horas Pessimistas': _drSeed.Pess
+                                    }
+                                )
+                            )
+                        ) >= 0 && Refresh('Taxas de Complexidade'),
+                        true
+                    ),
+                    false
+                );
+                IfError(
+                    If(
+                        IsEmpty(Filter('Perfis Profissionais', !IsBlank('Perfil Profissional'))),
+                        CountRows(
+                            ForAll(
+                                colOfficialProfiles As _opSeed,
+                                Patch(
+                                    'Perfis Profissionais',
+                                    Defaults('Perfis Profissionais'),
+                                    {
+                                        'Nome do perfil': _opSeed.Name,
+                                        Especialidade: _opSeed.Code,
+                                        'Custo por hora': _opSeed.Rate,
+                                        'Valor de venda por hora': _opSeed.Rate,
+                                        'Horas produtivas por dia': 8,
+                                        'Capacidade paralela': 1
+                                    }
+                                )
+                            )
+                        ) >= 0 && Refresh('Perfis Profissionais'),
+                        true
+                    ),
+                    false
+                );
+                IfError(
+                    If(
+                        IsEmpty(Filter(Feriados, !IsBlank(Feriado))),
+                        CountRows(
+                            ForAll(
+                                colNationalHolidaysSeed As _holSeed,
+                                Patch(
+                                    Feriados,
+                                    Defaults(Feriados),
+                                    {
+                                        'Nome do feriado': _holSeed.Name,
+                                        'Data do feriado': DateValue(_holSeed.DateIso, "en-US")
+                                    }
+                                )
+                            )
+                        ) >= 0 && Refresh(Feriados),
+                        true
+                    ),
+                    false
+                );
+                IfError(
+                    If(
+                        IsEmpty(Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap'))),
+                        !IsBlank(
+                            Patch(
+                                'Parâmetros FitGap',
+                                Defaults('Parâmetros FitGap'),
+                                {
+                                    'Chave de configuração': "GLOBAL",
+                                    'Modo de disparo de e-mail': "PUSH_ATIVO",
+                                    'Caixa de correio SDM padrão': "fernando.guilhem@semantix.ai",
+                                    'Nome SDM padrão': "Fernando Guilhem",
+                                    'Domínio de e-mail padrão': "@semantix.ai",
+                                    'Caixa de correio remetente': "",
+                                    'Caixa de correio de homologação': "",
+                                    'Caixa adicional Validação Técnica': "",
+                                    'URL base do ambiente': "",
+                                    'Webhook Google Chat (Fase 2)': ""
+                                }
+                            ).'Parâmetro FitGap'
+                        ) && Refresh('Parâmetros FitGap'),
+                        true
+                    ),
+                    false
+                );
+                IfError(
+                    If(
+                        IsEmpty(Filter('Usuários FitGap', !IsBlank('Usuário FitGap'))),
+                        !IsBlank(
+                            Patch(
+                                'Usuários FitGap',
+                                Defaults('Usuários FitGap'),
+                                {
+                                    'Nome completo': "Flavio Dantas",
+                                    'E-mail': "flavio.dantas@semantix.ai",
+                                    'Nível / Cargo': "ARC06",
+                                    'Perfis de acesso': "ADMIN;ARQUITETO",
+                                    'Senha de acesso': "Semantix@2026",
+                                    'Ativo': "Sim",
+                                    'Identificador Google Chat': ""
+                                }
+                            ).'Usuário FitGap'
+                        ) &&
+                        !IsBlank(
+                            Patch(
+                                'Usuários FitGap',
+                                Defaults('Usuários FitGap'),
+                                {
+                                    'Nome completo': "Fernando Guilhem",
+                                    'E-mail': "fernando.guilhem@semantix.ai",
+                                    'Nível / Cargo': "SDM",
+                                    'Perfis de acesso': "SDM",
+                                    'Senha de acesso': "Semantix@2026",
+                                    'Ativo': "Sim",
+                                    'Identificador Google Chat': ""
+                                }
+                            ).'Usuário FitGap'
+                        ) && Refresh('Usuários FitGap'),
+                        true
+                    ),
+                    false
+                );
+                IfError(Refresh('Usuários FitGap'), false);
+                IfError(Refresh('Parâmetros FitGap'), false);
+                IfError(
+                    CountRows(
+                        ClearCollect(
+                            colFitGapUsers,
+                            Sort(
+                                ForAll(
+                                    Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                                    {
+                                        UserGuidStr: Text(_u.'Usuário FitGap'),
+                                        FullName: Coalesce(_u.'Nome completo', ""),
+                                        Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                        Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                        Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                        ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                        GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                        DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                                    }
+                                ),
+                                FullName,
+                                SortOrder.Ascending
+                            )
+                        )
+                    ) >= 0,
+                    false
+                );
+                ClearCollect(
+                    colNonPmEstimators,
+                    Filter(
+                        colFitGapUsers,
+                        ActiveFlag = "Sim" &&
+                        (
+                            ("ANALISTA" in Roles) ||
+                            ("ARQUITETO" in Roles) ||
+                            ("ADMIN" in Roles) ||
+                            (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                        )
+                    )
+                );
+                IfError(
+                    With(
+                        {
+                            _paramRows: ForAll(
+                                Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                                {
+                                    ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                                    CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                                    PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                                    SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                                    TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                                    SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                                    SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                                    ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                                    DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                                    EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                    ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                                }
+                            )
+                        },
+                        With(
+                            {
+                                _globPrm: Coalesce(
+                                    LookUp(_paramRows, CfgKey = "GLOBAL"),
+                                    First(_paramRows)
+                                )
+                            },
+                            Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                            Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                            Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                            Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                            Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                            Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                            Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                            Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                            Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                            Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                        )
+                    ),
+                    false
+                );
+                Set(varLoginError, "")
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =9
+            Text: ="Sincronizar Usuários"
+            Width: =264
+            X: =318
+            Y: =382
+
+        s09_cntRbacInfo As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(218, 206, 248, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(244, 239, 255, 1)
+            Height: =164
+            Width: =546
+            X: =36
+            Y: =440
+
+            s09_lblRbacInfoTitle As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =8.6
+                Text: ="GOVERNANÇA MULTIPERFIL & DECISÕES RÁPIDAS"
+                Width: =514
+                X: =16
+                Y: =12
+
+            s09_lblRbacInfoBody As label:
+                Color: =RGBA(48, 34, 82, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =114
+                Size: =8.2
+                Text: ="• Perfis cumulativos: Administrador, Project Manager, Analista de Estimativa, Validador Técnico e SDM." & Char(10) & "• Ao autenticar, notificações push pendentes da sua etapa abrem automaticamente com resumo executivo e botões de aprovação ou devolução." & Char(10) & "• Ambientes novos inicializam catálogos, tarifas, feriados e parâmetros automaticamente no primeiro acesso."
+                Width: =514
+                X: =16
+                Y: =38
+
+    s09_cntChangePassModal As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(127, 240, 255, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =2
+        Fill: =RGBA(251, 250, 253, 1)
+        Height: =496
+        Visible: =Coalesce(varShowChangePass, false)
+        Width: =600
+        X: =383
+        Y: =134
+
+        s09_rectCpHdr As rectangle:
+            Fill: =RGBA(18, 4, 42, 1)
+            Height: =46
+            Width: =600
+            X: =0
+            Y: =0
+
+        s09_lblCpHdrTitle As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            Size: =10.5
+            Text: ="Alterar Minha Senha de Acesso"
+            Width: =450
+            X: =20
+            Y: =8
+
+        s09_btnCloseChangePass As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: =Set(varShowChangePass, false)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Fechar"
+            Width: =88
+            X: =496
+            Y: =8
+
+        s09_lblCpEmailCap As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8.5
+            Text: ="Seu E-mail Corporativo"
+            Width: =544
+            X: =28
+            Y: =64
+
+        s09_txtCpEmail As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =Coalesce(If(!IsBlank(Trim(s09_txtLoginEmail.Text)), Trim(s09_txtLoginEmail.Text), Blank()), varLoginPickedEmail, "")
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =38
+            HintText: ="nome.sobrenome@semantix.ai"
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =9.5
+            Width: =544
+            X: =28
+            Y: =86
+
+        s09_lblCpCurPassCap As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8.5
+            Text: ="Senha Atual"
+            Width: =544
+            X: =28
+            Y: =138
+
+        s09_txtCpCurPass As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =""
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =38
+            HintText: ="Digite sua senha atual..."
+            Mode: =TextMode.Password
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =9.5
+            Width: =544
+            X: =28
+            Y: =160
+
+        s09_lblCpNewPassCap As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =18
+            Size: =8.5
+            Text: ="Nova Senha (mínimo de 6 caracteres)"
+            Width: =544
+            X: =28
+            Y: =212
+
+        s09_txtCpNewPass As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =""
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =38
+            HintText: ="Digite a nova senha..."
+            Mode: =TextMode.Password
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =9.5
+            Width: =544
+            X: =28
+            Y: =234
+
+        s09_lblCpFeedback As label:
+            Color: =If(varChangePassIsErr, RGBA(185, 28, 28, 1), RGBA(16, 124, 65, 1))
+            Fill: =If(varChangePassIsErr, RGBA(254, 226, 226, 1), RGBA(220, 252, 231, 1))
+            FontWeight: =FontWeight.Semibold
+            Height: =52
+            Size: =8.5
+            Text: =varChangePassMsg
+            Visible: =!IsBlank(varChangePassMsg)
+            Width: =544
+            X: =28
+            Y: =286
+
+        s09_btnConfirmChangePass As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =44
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =With(
+                    {
+                        _cpEmailIn: Lower(Trim(s09_txtCpEmail.Text)),
+                        _cpCurIn: s09_txtCpCurPass.Text,
+                        _cpNewIn: Trim(s09_txtCpNewPass.Text)
+                    },
+                    With(
+                        {
+                            _cpMatch: LookUp(
+                                colFitGapUsers,
+                                ActiveFlag = "Sim" &&
+                                !IsBlank(_cpEmailIn) &&
+                                !IsBlank(_cpCurIn) &&
+                                Lower(Trim(Email)) = _cpEmailIn &&
+                                AccessPass = _cpCurIn
+                            )
+                        },
+                        If(
+                            IsBlank(_cpEmailIn) || IsBlank(_cpCurIn) || IsBlank(_cpNewIn),
+                            Set(varChangePassIsErr, true);
+                            Set(varChangePassMsg, "Preencha o e-mail corporativo, a senha atual e a nova senha."),
+                            Len(_cpNewIn) < 6,
+                            Set(varChangePassIsErr, true);
+                            Set(varChangePassMsg, "A nova senha deve possuir pelo menos 6 caracteres."),
+                            IsBlank(_cpMatch) || IsBlank(_cpMatch.UserGuidStr),
+                            Set(varChangePassIsErr, true);
+                            Set(varChangePassMsg, "E-mail ou senha atual não conferem para um usuário ativo."),
+                            Patch(
+                                'Usuários FitGap',
+                                LookUp('Usuários FitGap', 'Usuário FitGap' = GUID(_cpMatch.UserGuidStr)),
+                                {
+                                    'Senha de acesso': _cpNewIn
+                                }
+                            );
+                            Refresh('Usuários FitGap');
+                                        IfError(Refresh('Usuários FitGap'), false);
+                            IfError(Refresh('Parâmetros FitGap'), false);
+                            IfError(
+                                CountRows(
+                                    ClearCollect(
+                                        colFitGapUsers,
+                                        Sort(
+                                            ForAll(
+                                                Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                                                {
+                                                    UserGuidStr: Text(_u.'Usuário FitGap'),
+                                                    FullName: Coalesce(_u.'Nome completo', ""),
+                                                    Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                                    Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                                    Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                                    AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                                    ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                                    GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                                    DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                                                }
+                                            ),
+                                            FullName,
+                                            SortOrder.Ascending
+                                        )
+                                    )
+                                ) >= 0,
+                                false
+                            );
+                            ClearCollect(
+                                colNonPmEstimators,
+                                Filter(
+                                    colFitGapUsers,
+                                    ActiveFlag = "Sim" &&
+                                    (
+                                        ("ANALISTA" in Roles) ||
+                                        ("ARQUITETO" in Roles) ||
+                                        ("ADMIN" in Roles) ||
+                                        (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                                    )
+                                )
+                            );
+                            IfError(
+                                With(
+                                    {
+                                        _paramRows: ForAll(
+                                            Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                                            {
+                                                ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                                                CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                                                PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                                                SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                                                TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                                                SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                                                SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                                                ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                                                DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                                                EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                                ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                                            }
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _globPrm: Coalesce(
+                                                LookUp(_paramRows, CfgKey = "GLOBAL"),
+                                                First(_paramRows)
+                                            )
+                                        },
+                                        Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                                        Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                                        Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                                        Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                                        Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                                        Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                                        Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                                        Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                                        Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                                        Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                                    )
+                                ),
+                                false
+                            );
+                            Set(varLoginPickedEmail, _cpEmailIn);
+                            Reset(s09_txtLoginEmail);
+                            Reset(s09_txtCpCurPass);
+                            Reset(s09_txtCpNewPass);
+                            Set(varChangePassIsErr, false);
+                            Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.")
+                        )
+                    )
+                )
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =10
+            Text: ="Confirmar Nova Senha"
+            Width: =544
+            X: =28
+            Y: =356
+
+        s09_lblCpHint As label:
+            Color: =RGBA(110, 96, 145, 1)
+            FontWeight: =FontWeight.Normal
+            Height: =56
+            Size: =8
+            Text: ="A alteração entra em vigor imediatamente para todos os acessos futuros da sua conta."
+            Width: =544
+            X: =28
+            Y: =414

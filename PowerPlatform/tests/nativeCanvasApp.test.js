@@ -299,29 +299,31 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
     assert.equal(typeof builder.renderHubShell, "function");
     assert.equal(typeof builder.renderWorkspaceShell, "function");
     assert.equal(typeof builder.renderShell, "function");
-    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 9);
+    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 11);
 
-    const expectedScreens = [
-        "ScrPortfolio",
-        "ScrOverview",
-        "ScrFitGap",
-        "ScrTeam",
-        "ScrSettings",
-        "ScrProposals",
-        "ScrSchedule",
-        "ScrLifecycle",
-        "ScrNaturalSearch"
+    const expectedScreenSpecs = [
+        { name: "ScrLogin", prefix: "s09_", kind: "auth" },
+        { name: "ScrPortfolio", prefix: "s00_", kind: "hub" },
+        { name: "ScrOverview", prefix: "s01_", kind: "workspace" },
+        { name: "ScrFitGap", prefix: "s02_", kind: "workspace" },
+        { name: "ScrTeam", prefix: "s03_", kind: "workspace" },
+        { name: "ScrSettings", prefix: "s04_", kind: "workspace" },
+        { name: "ScrProposals", prefix: "s05_", kind: "workspace" },
+        { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
+        { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
+        { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
     ];
-    const hubScreens = new Set(["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]);
+    const expectedScreens = expectedScreenSpecs.map((s) => s.name);
 
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
     assert.deepEqual(manifest.ScreenOrder, expectedScreens);
 
     const srcDir = path.join(nativeSrcDir, "Src");
     const editorStateDir = path.join(srcDir, "EditorState");
-    for (let i = 0; i < expectedScreens.length; i++) {
-        const scr = expectedScreens[i];
-        const prefix = `s0${i}_`;
+    for (const spec of expectedScreenSpecs) {
+        const scr = spec.name;
+        const prefix = spec.prefix;
         const fxPath = path.join(srcDir, `${scr}.fx.yaml`);
         const esPath = path.join(editorStateDir, `${scr}.editorstate.json`);
         assert.ok(fs.existsSync(fxPath), `Missing ${scr}.fx.yaml`);
@@ -334,12 +336,17 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
             `${scr}.fx.yaml must NOT include legacy sidebar ${prefix}cntSidebar in Approach A`
         );
 
-        if (hubScreens.has(scr)) {
+        if (spec.kind === "auth") {
+            assert.ok(fxContent.includes("s09_galQuickUsers As gallery.galleryVertical:"));
+            assert.ok(fxContent.includes("s09_btnLogin As button:"));
+            assert.ok(!fxContent.includes(`${prefix}txtHdrProject`));
+        } else if (spec.kind === "hub") {
             assert.ok(fxContent.includes(`${prefix}cntHubHeader As groupContainer.manualLayoutContainer:`));
             assert.ok(fxContent.includes(`${prefix}cntHubNav As groupContainer.manualLayoutContainer:`));
             assert.ok(fxContent.includes(`${prefix}btnHubPort As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubFunnel As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubSearch As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubAdmin As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubRefresh As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubNewBudget As button:`));
             assert.ok(fxContent.includes("\"Semantix | FitGap Studio\""));
@@ -354,6 +361,10 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
                     `${scr}.fx.yaml must include Hub navigation target ${hubTarget}`
                 );
             }
+            assert.ok(
+                fxContent.includes("Navigate(ScrAdminUsers, ScreenTransition.None)"),
+                `${scr}.fx.yaml must include Hub admin navigation target ScrAdminUsers`
+            );
         } else {
             assert.ok(fxContent.includes(`${prefix}cntTopbar As groupContainer.manualLayoutContainer:`));
             assert.ok(fxContent.includes(`${prefix}cntStepperBar As groupContainer.manualLayoutContainer:`));
@@ -366,9 +377,10 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
             assert.ok(fxContent.includes(`${prefix}btnTopSave As button:`) && fxContent.includes("\"Salvar\""));
             assert.ok(fxContent.includes("\"Dynamics 365 & Power Platform\""));
             assert.ok(
-                fxContent.includes("Launch(\"https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=\"") &&
+                fxContent.includes("varParamEnvBaseUrl") &&
+                fxContent.includes("/WebResources/atos_DocxExportBridge.html") &&
                 !fxContent.includes("atos_FitGapStudio.html"),
-                `${scr}.fx.yaml topbar export button must launch dedicated atos_DocxExportBridge.html?data=... without redirecting to atos_FitGapStudio.html`
+                `${scr}.fx.yaml topbar export button must launch dynamic fxBridgeUrlExpr() atos_DocxExportBridge.html?data=... without redirecting to atos_FitGapStudio.html`
             );
             for (const stepTarget of ["ScrPortfolio", "ScrFitGap", "ScrTeam", "ScrSchedule", "ScrOverview"]) {
                 assert.ok(
@@ -656,7 +668,7 @@ function readZipEntries(zipPath) {
 test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 8 Dataverse tables and single galleryTemplate per gallery", () => {
     const srcDir = path.join(nativeSrcDir, "Src");
     const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
-    assert.equal(yamlFiles.length, 10, "Expected App.fx.yaml + 9 screen .fx.yaml files");
+    assert.equal(yamlFiles.length, 12, "Expected App.fx.yaml + 11 screen .fx.yaml files");
 
     let checkedFormulas = 0;
     for (const yml of yamlFiles) {
@@ -680,7 +692,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 12);
 
     const controlFiles = Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"));
-    assert.equal(controlFiles.length, 10, "Expected 10 top-level control JSON files (App + 9 screens) inside .msapp");
+    assert.equal(controlFiles.length, 12, "Expected 12 top-level control JSON files (App + 11 screens) inside .msapp");
 
     const foundGalleries = {};
     function walkControlNode(node) {
@@ -700,23 +712,36 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
 
     assert.deepEqual(foundGalleries, {
         s00_galPortfolio: 1,
+        s00_galMyPushes: 1,
         s01_galActivities: 1,
         s01_galReqDirect: 1,
+        s01_galMyPushes: 1,
         s02_galAccelPacks: 1,
         s02_galReqs: 1,
         s02_galItems: 1,
+        s02_galMyPushes: 1,
         s03_galEstimates: 1,
+        s03_galMyPushes: 1,
         s04_galActCoeffs: 1,
         s04_galTaxes: 1,
         s04_galProfiles: 1,
         s04_galRates: 1,
         s04_galHolidays: 1,
+        s04_galMyPushes: 1,
         s05_galCommercialSummary: 1,
+        s05_galMyPushes: 1,
         s06_galBottlenecks: 1,
         s06_galSchedule: 1,
+        s06_galMyPushes: 1,
         s07_galFunnel: 1,
         s07_galStageDeals: 1,
-        s08_galNlqResults: 1
+        s07_galMyPushes: 1,
+        s08_galNlqResults: 1,
+        s08_galMyPushes: 1,
+        s09_galQuickUsers: 1,
+        s10_galUsers: 1,
+        s10_galPushAudit: 1,
+        s10_galMyPushes: 1
     });
 });
 
@@ -782,21 +807,29 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
         "colCalcMatrix must keep exact unrounded _rawO/_rawP/_rawM and OptHours/AvgHours/PessHours"
     );
 
-    // 4. Workspace screens reset shared header popover inputs on OnVisible; Hub screens have zero project-header inputs
-    const expectedScreens = [
-        "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
-        "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch"
+    // 4. Workspace screens reset shared header popover inputs on OnVisible; Hub/Auth screens have zero project-header inputs
+    const expectedScreenSpecs = [
+        { name: "ScrLogin", prefix: "s09_", kind: "auth" },
+        { name: "ScrPortfolio", prefix: "s00_", kind: "hub" },
+        { name: "ScrOverview", prefix: "s01_", kind: "workspace" },
+        { name: "ScrFitGap", prefix: "s02_", kind: "workspace" },
+        { name: "ScrTeam", prefix: "s03_", kind: "workspace" },
+        { name: "ScrSettings", prefix: "s04_", kind: "workspace" },
+        { name: "ScrProposals", prefix: "s05_", kind: "workspace" },
+        { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
+        { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
+        { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
     ];
-    const hubScreens = new Set(["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]);
-    for (let i = 0; i < expectedScreens.length; i++) {
-        const scrName = expectedScreens[i];
+    for (const spec of expectedScreenSpecs) {
+        const scrName = spec.name;
         const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
-        const p = `s0${i}_`;
+        const p = spec.prefix;
         assert.ok(fx.includes("OnVisible:"), `${scrName}.fx.yaml must define OnVisible`);
-        if (hubScreens.has(scrName)) {
+        if (spec.kind !== "workspace") {
             assert.ok(
                 !fx.includes(`${p}txtHdrProject`),
-                `Hub screen ${scrName}.fx.yaml must not contain ${p}txtHdrProject`
+                `Non-workspace screen ${scrName}.fx.yaml must not contain ${p}txtHdrProject`
             );
         } else {
             assert.ok(
@@ -1201,6 +1234,7 @@ test("Task 4: All 9 screens in ScreenOrder are full native implementations (zero
 
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
     const expectedScreens = [
+        "ScrLogin",
         "ScrPortfolio",
         "ScrOverview",
         "ScrFitGap",
@@ -1209,7 +1243,8 @@ test("Task 4: All 9 screens in ScreenOrder are full native implementations (zero
         "ScrProposals",
         "ScrSchedule",
         "ScrLifecycle",
-        "ScrNaturalSearch"
+        "ScrNaturalSearch",
+        "ScrAdminUsers"
     ];
     assert.deepEqual(manifest.ScreenOrder, expectedScreens);
 
@@ -1547,12 +1582,15 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s03_ddBatchProfile",
         "s04_ddCompCat",
         "s06_ddReqFilter",
-        "s06_ddProfFilter"
+        "s06_ddProfFilter",
+        "s10_ddUserTier",
+        "s10_ddUserActive",
+        "s10_ddPushMode"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 18 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 21 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -1570,8 +1608,8 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     ];
     assert.equal(
         fitGapProjectPatches.length,
-        9,
-        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + all RQ/Item CRUD, reorder, template insert, and batch update handlers"
+        11,
+        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + Push Approve/Reject + all RQ/Item CRUD, reorder, template insert, and batch update handlers"
     );
 
     // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProjectId) and varScheduleStartDate (without copying Patch return record)
@@ -1625,7 +1663,7 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
             /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
         )
     ];
-    assert.equal(ovPatches.length, 8, "ScrOverview must persist Projetos in topbar + Salvar Governança + Simulador E-Se + all 5 stage buttons");
+    assert.equal(ovPatches.length, 10, "ScrOverview must persist Projetos in topbar + Push Approve/Reject + Salvar Governança + Simulador E-Se + all 5 stage buttons");
 
     for (const ovLegacyCtrl of ["lblOvFlowBg", "lblOvFlowAccent", "lblOvFlowTitle", "btnOvStageEst", "btnOvStageSdm", "btnOvStageClient", "btnOvStageGo", "btnOvStageNoGo", "btnOvOpenFunnel", "lblOvFlowMeta"]) {
         assert.ok(legacyScreen1.includes(`${ovLegacyCtrl} As `), `CanvasAppSrc Screen1.fx.yaml missing ${ovLegacyCtrl}`);
@@ -1634,19 +1672,28 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
     assert.ok(studioJs.includes("getElementById(\"overviewFlowMeta\")") && studioJs.includes("getElementById(\"btnOverviewGoLifecycle\")"), "Studio Web JS must wire overviewFlowMeta and btnOverviewGoLifecycle");
 
     // Sugestão #2: Live Commercial Stage & Scenario Pills on Workspace Topbar + Hub Navigation on Hub Screens
-    const expectedScreens = [
-        "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
-        "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch"
+    const expectedScreenSpecs = [
+        { name: "ScrLogin", prefix: "s09_", kind: "auth" },
+        { name: "ScrPortfolio", prefix: "s00_", kind: "hub" },
+        { name: "ScrOverview", prefix: "s01_", kind: "workspace" },
+        { name: "ScrFitGap", prefix: "s02_", kind: "workspace" },
+        { name: "ScrTeam", prefix: "s03_", kind: "workspace" },
+        { name: "ScrSettings", prefix: "s04_", kind: "workspace" },
+        { name: "ScrProposals", prefix: "s05_", kind: "workspace" },
+        { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
+        { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
+        { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
     ];
-    const hubScreensSet = new Set(["ScrPortfolio", "ScrLifecycle", "ScrNaturalSearch"]);
-    for (let i = 0; i < expectedScreens.length; i++) {
-        const scrName = expectedScreens[i];
+    const expectedScreens = expectedScreenSpecs.map((s) => s.name);
+    for (const spec of expectedScreenSpecs) {
+        const scrName = spec.name;
         const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
-        if (hubScreensSet.has(scrName)) {
-            assert.ok(fx.includes(`s0${i}_btnHubFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
-        } else {
-            assert.ok(fx.includes(`s0${i}_lblTopProjMeta As label:`) && fx.includes("Coalesce(varStage, \"Em Estimativa\")"), `${scrName} topbar must display live commercial stage`);
-            assert.ok(fx.includes(`s0${i}_cntTopAvg As groupContainer.manualLayoutContainer:`), `${scrName} topbar must display live scenario pills`);
+        if (spec.kind === "hub") {
+            assert.ok(fx.includes(`${spec.prefix}btnHubFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
+        } else if (spec.kind === "workspace") {
+            assert.ok(fx.includes(`${spec.prefix}lblTopProjMeta As label:`) && fx.includes("Coalesce(varStage, \"Em Estimativa\")"), `${scrName} topbar must display live commercial stage`);
+            assert.ok(fx.includes(`${spec.prefix}cntTopAvg As groupContainer.manualLayoutContainer:`), `${scrName} topbar must display live scenario pills`);
         }
     }
     assert.match(studioHtml, /<button[^>]*id="activeStagePill"/, "Studio Web activeStagePill must be a clickable <button>");
@@ -1707,6 +1754,12 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
                 while (nodeStack.length > 0 && nodeStack[nodeStack.length - 1].indent >= indent) {
                     const finished = nodeStack.pop();
                     const parent = nodeStack[nodeStack.length - 1];
+                    if (parent && finished.x !== null) {
+                        assert.ok(finished.x >= 0, `${scr}: ${finished.name} X (${finished.x}) must be >= 0`);
+                    }
+                    if (parent && finished.y !== null) {
+                        assert.ok(finished.y >= 0, `${scr}: ${finished.name} Y (${finished.y}) must be >= 0`);
+                    }
                     if (parent && finished.x !== null && finished.w !== null && parent.maxW !== null) {
                         assert.ok(finished.x + finished.w <= parent.maxW, `${scr}: ${finished.name} X+Width (${finished.x + finished.w}) exceeds ${parent.name} (${parent.maxW})`);
                     }
@@ -2861,10 +2914,10 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
     const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
 
-    // 1. Pre-flight ruling: 9 screens preserved in Task 1; 12 Dataverse tables in generator
+    // 1. 11 screens in SCREEN_DEFINITIONS (Task 3) & 12 Dataverse tables in generator
     const genResult = dsMod.generateNativeDataSources();
     assert.equal(genResult.tables.length, 12, "generateNativeDataSources() must return 12 Dataverse tables");
-    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 9, "Task 1 must preserve 9 screens in SCREEN_DEFINITIONS");
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 11, "SCREEN_DEFINITIONS must define 11 screens with ScrLogin first");
 
     // 2. Solution.xml version 3.2.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
@@ -3103,9 +3156,9 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
         assert.equal(typeof engineFx[fnName], "function", `engineFormulas.js must export ${fnName}()`);
     }
 
-    // 2. Pre-flight ruling: App.fx.yaml keeps StartScreen: =ScrPortfolio in Task 2 and stays 100% static across all 12 tables
+    // 2. App.fx.yaml sets StartScreen: =ScrLogin (Task 3) and stays 100% static across all 12 tables
     const appFx = engineFx.buildAppFxYaml();
-    assert.match(appFx, /StartScreen:\s*=ScrPortfolio/, "Task 2 must keep StartScreen: =ScrPortfolio until ScrLogin is created in Task 3");
+    assert.match(appFx, /StartScreen:\s*=ScrLogin/, "App.fx.yaml must set StartScreen: =ScrLogin");
     const appFxNoStrings = appFx.replace(/"(?:""|[^"])*"/g, "\"\"");
     for (const tblPat of [
         /\bProjetos\b/,
@@ -3493,4 +3546,157 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     } finally {
         fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+});
+
+test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, and Shell Actionable Push Notification Center", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
+    const shellSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "shell.js"), "utf8");
+
+    // 1. 11 screens in ScreenOrder (ScrLogin first, ScrAdminUsers 11th), StartScreen: =ScrLogin, and deterministic GUIDs in identity.json
+    assert.match(appFx, /StartScreen:\s*=ScrLogin/, "App.fx.yaml must set StartScreen: =ScrLogin");
+    const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
+    assert.equal(manifest.ScreenOrder.length, 11);
+    assert.equal(manifest.ScreenOrder[0], "ScrLogin");
+    assert.equal(manifest.ScreenOrder[10], "ScrAdminUsers");
+
+    const identity = JSON.parse(fs.readFileSync(identityPath, "utf8"));
+    assert.match(String(identity.ScrLogin || ""), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    assert.match(String(identity.ScrAdminUsers || ""), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+
+    // 2. ScrLogin (s09_): quick-pick user gallery, email/password login, auto-open push center when varMyPendingPushCount > 0, and password change modal
+    const scrLoginPath = path.join(srcDir, "ScrLogin.fx.yaml");
+    assert.ok(fs.existsSync(scrLoginPath), "ScrLogin.fx.yaml must exist");
+    const scrLogin = fs.readFileSync(scrLoginPath, "utf8");
+    for (const loginCtrl of [
+        "s09_txtSearchUser As text:",
+        "s09_galQuickUsers As gallery.galleryVertical:",
+        "s09_btnPickUser As button:",
+        "s09_txtLoginEmail As text:",
+        "s09_txtLoginPass As text:",
+        "s09_lblLoginError As label:",
+        "s09_btnLogin As button:",
+        "s09_btnOpenChangePass As button:",
+        "s09_cntChangePassModal As groupContainer.manualLayoutContainer:"
+    ]) {
+        assert.ok(scrLogin.includes(loginCtrl), `ScrLogin.fx.yaml missing '${loginCtrl}'`);
+    }
+    assert.ok(scrLogin.includes("TextMode.Password"), "ScrLogin password inputs must use TextMode.Password");
+    assert.ok(scrLogin.includes("\"Entrar no Estúdio\""), "ScrLogin must display 'Entrar no Estúdio'");
+    assert.ok(scrLogin.includes("\"Alterar Minha Senha\""), "ScrLogin must display 'Alterar Minha Senha'");
+    assert.ok(
+        scrLogin.includes("varLoginPickedEmail") &&
+        scrLogin.includes("Reset(s09_txtLoginEmail)") &&
+        scrLogin.includes("Set(varShowChangePass, false)") &&
+        scrLogin.includes("varMyPendingPushCount > 0") &&
+        scrLogin.includes("Set(varShowPushCenter, true)") &&
+        scrLogin.includes("Navigate(ScrPortfolio"),
+        "ScrLogin must wire quick-pick email reset, change-password modal reset, and auto-open Push Center on login"
+    );
+
+    // 3. Review Focus #5 (Dynamic Bridge URL) + Auth Guard + Push Polling Timer + Actionable Push Notification Center across all 10 non-login screens
+    assert.ok(
+        !shellSrc.includes("Launch(\"${DOCX_EXPORT_BRIDGE_URL}") &&
+        shellSrc.includes("fxBridgeUrlExpr()"),
+        "shell.js must replace hardcoded DOCX_EXPORT_BRIDGE_URL in Launch(...) with fxBridgeUrlExpr()"
+    );
+    const nonLoginPrefixes = ["s00", "s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s10"];
+    const nonLoginScreens = [
+        "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
+        "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch", "ScrAdminUsers"
+    ];
+    for (let idx = 0; idx < nonLoginScreens.length; idx++) {
+        const scrName = nonLoginScreens[idx];
+        const p = nonLoginPrefixes[idx];
+        const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
+        assert.ok(
+            fx.includes("!varIsAuthenticated") && fx.includes("Navigate(ScrLogin, ScreenTransition.None)"),
+            `${scrName} must guard unauthenticated access and redirect to ScrLogin`
+        );
+        for (const shellCtrl of [
+            `${p}_lblUserPill As label:`,
+            `${p}_btnLogout As button:`,
+            `${p}_tmrPushPoll As timer:`,
+            `${p}_btnPushBell As button:`,
+            `${p}_cntPushCenterModal As groupContainer.manualLayoutContainer:`,
+            `${p}_btnRefreshPush As button:`,
+            `${p}_btnClosePush As button:`,
+            `${p}_txtPushDecisionNote As text:`,
+            `${p}_galMyPushes As gallery.galleryVertical:`,
+            `${p}_btnPushOpenProj As button:`,
+            `${p}_btnPushApprove As button:`,
+            `${p}_btnPushReject As button:`
+        ]) {
+            assert.ok(fx.includes(shellCtrl), `${scrName}.fx.yaml missing shell control '${shellCtrl}'`);
+        }
+        assert.ok(
+            fx.includes("\"✓ Aprovar\"") &&
+            fx.includes("\"✕ Rejeitar\"") &&
+            fx.includes("\"Abrir Orçamento\"") &&
+            fx.includes("ThisItem.DecisionSummary") &&
+            fx.includes("\"Nenhuma decisão pendente para você neste momento.\""),
+            `${scrName}.fx.yaml Push Center drawer must render Approve, Reject, Open Budget, DecisionSummary, and empty-state message`
+        );
+    }
+
+    // 4. ScrAdminUsers (s10_): admin guard, 3 subtabs (USUARIOS, PARAMETROS, AUDITORIA), 5 multi-role toggles, portable params + s10_btnRestoreMasterData, and push audit gallery
+    const scrAdminPath = path.join(srcDir, "ScrAdminUsers.fx.yaml");
+    assert.ok(fs.existsSync(scrAdminPath), "ScrAdminUsers.fx.yaml must exist");
+    const scrAdmin = fs.readFileSync(scrAdminPath, "utf8");
+    assert.ok(
+        scrAdmin.includes("!varAuthIsAdmin") && scrAdmin.includes("Navigate(ScrPortfolio, ScreenTransition.None)"),
+        "ScrAdminUsers must redirect non-admin users to ScrPortfolio"
+    );
+    for (const tabCode of ["\"USUARIOS\"", "\"PARAMETROS\"", "\"AUDITORIA\""]) {
+        assert.ok(scrAdmin.includes(`Set(varAdminTab, ${tabCode})`), `ScrAdminUsers missing subtab switcher for ${tabCode}`);
+    }
+    for (const adminCtrl of [
+        "s10_galUsers As gallery.galleryVertical:",
+        "s10_txtUserFilter As text:",
+        "s10_btnNewUser As button:",
+        "s10_txtUserName As text:",
+        "s10_txtUserEmail As text:",
+        "s10_ddUserTier As dropdown:",
+        "s10_txtUserPass As text:",
+        "s10_ddUserActive As dropdown:",
+        "s10_txtUserChatId As text:",
+        "s10_btnRoleAdmin As button:",
+        "s10_btnRolePm As button:",
+        "s10_btnRoleAnalyst As button:",
+        "s10_btnRoleArch As button:",
+        "s10_btnRoleSdm As button:",
+        "s10_btnSaveUser As button:",
+        "s10_ddPushMode As dropdown:",
+        "s10_txtSdmDefaultName As text:",
+        "s10_txtSdmDefaultEmail As text:",
+        "s10_txtArchExtraEmail As text:",
+        "s10_txtSenderMailbox As text:",
+        "s10_txtTestMailbox As text:",
+        "s10_txtDefaultDomain As text:",
+        "s10_txtEnvBaseUrl As text:",
+        "s10_txtChatWebhook As text:",
+        "s10_btnSaveParams As button:",
+        "s10_btnRestoreMasterData As button:",
+        "s10_galPushAudit As gallery.galleryVertical:"
+    ]) {
+        assert.ok(scrAdmin.includes(adminCtrl), `ScrAdminUsers.fx.yaml missing '${adminCtrl}'`);
+    }
+    assert.ok(
+        scrAdmin.includes("varEditUserRolesStr") &&
+        scrAdmin.includes("\"PUSH_ATIVO\"") &&
+        scrAdmin.includes("\"PUSH_HOMOLOGACAO\"") &&
+        scrAdmin.includes("\"FILA_APENAS\"") &&
+        scrAdmin.includes("\"Salvar Parâmetros do Ambiente\"") &&
+        scrAdmin.includes("\"Inicializar / Restaurar Master Data Padrão\"") &&
+        scrAdmin.includes("Master Data básicos verificados e provisionados com sucesso.") &&
+        scrAdmin.includes("colAllPushAudit"),
+        "ScrAdminUsers must support multi-profile role toggles, portable environment parameters, master data restore, and push audit history"
+    );
+
+    // 5. Packed .msapp must compile cleanly with ParserErrorCount === 0 and BindingErrorCount === 0 across all 11 screens
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
 });

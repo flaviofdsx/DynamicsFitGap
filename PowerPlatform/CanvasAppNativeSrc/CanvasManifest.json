@@ -134,6 +134,7 @@
     "UserLocale": "pt-BR"
   },
   "ScreenOrder": [
+    "ScrLogin",
     "ScrPortfolio",
     "ScrOverview",
     "ScrFitGap",
@@ -142,6 +143,7 @@
     "ScrProposals",
     "ScrSchedule",
     "ScrLifecycle",
-    "ScrNaturalSearch"
+    "ScrNaturalSearch",
+    "ScrAdminUsers"
   ]
 }

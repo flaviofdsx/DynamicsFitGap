@@ -161,6 +161,7 @@ const FORM_SUBFOLDER_TYPES = [
 ];
 
 const ALL_SCREEN_NAMES = [
+    "ScrLogin",
     "ScrPortfolio",
     "ScrOverview",
     "ScrFitGap",
@@ -169,8 +170,37 @@ const ALL_SCREEN_NAMES = [
     "ScrProposals",
     "ScrSchedule",
     "ScrLifecycle",
-    "ScrNaturalSearch"
+    "ScrNaturalSearch",
+    "ScrAdminUsers"
 ];
+
+const FIXED_SCREEN_CONTROL_IDS = {
+    ScrPortfolio: 4,
+    ScrOverview: 5,
+    ScrFitGap: 6,
+    ScrTeam: 7,
+    ScrSettings: 8,
+    ScrProposals: 9,
+    ScrSchedule: 10,
+    ScrLifecycle: 11,
+    ScrNaturalSearch: 12,
+    ScrLogin: 13,
+    ScrAdminUsers: 14
+};
+
+const SCREEN_IDENTITY_GUIDS = {
+    ScrLogin: "1f52c39d-86e8-47cd-a4bf-189355d6a72c",
+    ScrPortfolio: "e6c93a04-9d5f-4e34-9b27-8f0a6c4d1e93",
+    ScrOverview: "f7da4b15-0e60-4f45-ac38-901b7d5e2fa4",
+    ScrFitGap: "a8eb5c26-1f71-4056-bd49-a12c8e6f30b5",
+    ScrTeam: "b9fc6d37-2082-4167-8e5a-b23d9f7041c6",
+    ScrSettings: "ca0d7e48-3193-4278-9f6b-c34e008152d7",
+    ScrProposals: "db1e8f59-42a4-4389-a07c-d45f119263e8",
+    ScrSchedule: "ec2f906a-53b5-449a-b18d-e56022a374f9",
+    ScrLifecycle: "fd30a17b-64c6-45ab-829e-f67133b4850a",
+    ScrNaturalSearch: "0e41b28c-75d7-46bc-93af-078244c5961b",
+    ScrAdminUsers: "2063d4ae-97f9-48de-b5c0-29a466e7b83d"
+};
 
 function deterministicGuid(seed) {
     const hex = crypto.createHash("sha1").update(`DynamicsFitGapStudio:${seed}`, "utf8").digest("hex");
@@ -1644,7 +1674,7 @@ function generateNativeDataSources(options = {}) {
     const overridablePropertiesEntry = { App: {}, Host: {} };
     const publishOrderIndices = { App: 0, Host: 0 };
     ALL_SCREEN_NAMES.forEach((scrName, idx) => {
-        controlUniqueIds[scrName] = 4 + idx;
+        controlUniqueIds[scrName] = FIXED_SCREEN_CONTROL_IDS[scrName] || (4 + idx);
         overridablePropertiesEntry[scrName] = {};
         publishOrderIndices[scrName] = idx;
     });
@@ -1725,7 +1755,25 @@ function generateNativeDataSources(options = {}) {
         manifest.Properties.AppPreviewFlagsMap.formuladataprefetch = true;
         manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
         manifest.Properties.LocalDatabaseReferences = databaseReferencesJson;
+        manifest.ScreenOrder = [...ALL_SCREEN_NAMES];
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+    }
+
+    const identityPath = path.join(
+        path.dirname(metaXmlPath),
+        "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json"
+    );
+    if (fs.existsSync(identityPath)) {
+        const existingIdentity = JSON.parse(fs.readFileSync(identityPath, "utf8"));
+        const nextIdentity = {
+            __Version: existingIdentity.__Version || "0.1",
+            App: existingIdentity.App || "c4a91e82-7b3d-4c12-9f05-6d8e4a2b9c71",
+            Host: existingIdentity.Host || "d5b82f93-8c4e-4d23-8a16-7e9f5b3c0d82"
+        };
+        for (const scrName of ALL_SCREEN_NAMES) {
+            nextIdentity[scrName] = existingIdentity[scrName] || SCREEN_IDENTITY_GUIDS[scrName] || deterministicGuid(`screen:${scrName}`);
+        }
+        fs.writeFileSync(identityPath, JSON.stringify(nextIdentity), "utf8");
     }
 
     fs.mkdirSync(path.dirname(metaXmlPath), { recursive: true });

@@ -8,84 +8,128 @@
 const SCREEN_DEFINITIONS = [
     {
         index: 0,
+        name: "ScrLogin",
+        prefix: "s09",
+        kind: "auth",
+        title: "Acesso Individual",
+        tabLabel: "Acesso Individual",
+        shortTitle: "Acesso Individual",
+        subtitle: "Autenticação individual, seleção rápida e governança multiperfil em Dynamics 365 & Power Platform",
+        identityGuid: "1f52c39d-86e8-47cd-a4bf-189355d6a72c"
+    },
+    {
+        index: 1,
         name: "ScrPortfolio",
         prefix: "s00",
+        kind: "hub",
+        hubKey: "portfolio",
+        title: "Meus Orçamentos",
         tabLabel: "Meus Orçamentos",
         shortTitle: "Meus Orçamentos",
         subtitle: "Carteira executiva de orçamentos em Dynamics 365 & Power Platform",
         identityGuid: "e6c93a04-9d5f-4e34-9b27-8f0a6c4d1e93"
     },
     {
-        index: 1,
+        index: 2,
         name: "ScrOverview",
         prefix: "s01",
+        kind: "workspace",
+        title: "Aprovação & Resumo Executivo",
         tabLabel: "Aprovação & Resumo Executivo",
         shortTitle: "4. Aprovação & Resumo Executivo",
         subtitle: "Cenários Otimista, Média e Pessimista, governança comercial e decisão Go/No-Go",
         identityGuid: "f7da4b15-0e60-4f45-ac38-901b7d5e2fa4"
     },
     {
-        index: 2,
+        index: 3,
         name: "ScrFitGap",
         prefix: "s02",
+        kind: "workspace",
+        title: "Escopo & Fit-Gap",
         tabLabel: "Escopo & Fit-Gap",
         shortTitle: "1. Escopo & Fit-Gap",
         subtitle: "Mapeamento mestre-detalhe de Requisitos (RQs) e Itens Fit-Gap em Dynamics 365 & Power Platform",
         identityGuid: "a8eb5c26-1f71-4056-bd49-a12c8e6f30b5"
     },
     {
-        index: 3,
+        index: 4,
         name: "ScrTeam",
         prefix: "s03",
+        kind: "workspace",
+        title: "Equipe & Premissas",
         tabLabel: "Equipe & Premissas",
         shortTitle: "2. Equipe & Premissas",
         subtitle: "Alocação de perfis profissionais ARC/AD/PM e horas ajustadas por requisito",
         identityGuid: "b9fc6d37-2082-4167-8e5a-b23d9f7041c6"
     },
     {
-        index: 4,
+        index: 5,
         name: "ScrSettings",
         prefix: "s04",
+        kind: "workspace",
+        title: "Premissas & Catálogos",
         tabLabel: "Premissas & Catálogos",
         shortTitle: "2. Equipe & Premissas",
         subtitle: "Premissas financeiras, atividades derivadas, perfis ARC/AD/PM, matriz de complexidade e feriados",
         identityGuid: "ca0d7e48-3193-4278-9f6b-c34e008152d7"
     },
     {
-        index: 5,
+        index: 6,
         name: "ScrProposals",
         prefix: "s05",
+        kind: "workspace",
+        title: "Textos da Proposta",
         tabLabel: "Textos da Proposta",
         shortTitle: "3. Cronograma & Proposta",
         subtitle: "Seções executivas da proposta comercial e técnica com exportação Word (.docx)",
         identityGuid: "db1e8f59-42a4-4389-a07c-d45f119263e8"
     },
     {
-        index: 6,
+        index: 7,
         name: "ScrSchedule",
         prefix: "s06",
+        kind: "workspace",
+        title: "Cronograma Gantt",
         tabLabel: "Cronograma Gantt",
         shortTitle: "3. Cronograma & Proposta",
         subtitle: "Cronograma executivo e gráfico de Gantt por requisito e perfil profissional",
         identityGuid: "ec2f906a-53b5-449a-b18d-e56022a374f9"
     },
     {
-        index: 7,
+        index: 8,
         name: "ScrLifecycle",
         prefix: "s07",
+        kind: "hub",
+        hubKey: "funnel",
+        title: "Funil Executivo",
         tabLabel: "Funil Executivo",
         shortTitle: "Funil Executivo",
         subtitle: "Visão consolidada de conversão comercial, pipeline SDM/Cliente e propostas por etapa",
         identityGuid: "fd30a17b-64c6-45ab-829e-f67133b4850a"
     },
     {
-        index: 8,
+        index: 9,
         name: "ScrNaturalSearch",
         prefix: "s08",
+        kind: "hub",
+        hubKey: "search",
+        title: "Assistente IA / Busca",
         tabLabel: "Assistente IA / Busca",
         shortTitle: "Assistente IA / Busca",
         subtitle: "Consultas em linguagem natural sobre a carteira, destinatários, custos ARC/AD/PM e requisitos",
         identityGuid: "0e41b28c-75d7-46bc-93af-078244c5961b"
+    },
+    {
+        index: 10,
+        name: "ScrAdminUsers",
+        prefix: "s10",
+        kind: "hub",
+        hubKey: "admin",
+        title: "Administração & Parâmetros",
+        tabLabel: "Administração & Parâmetros",
+        shortTitle: "Administração & Parâmetros",
+        subtitle: "Gestão de usuários multiperfil, parâmetros portáveis de ambiente e auditoria push",
+        identityGuid: "2063d4ae-97f9-48de-b5c0-29a466e7b83d"
     }
 ];
 

@@ -4083,8 +4083,20 @@ function buildAppFxYaml() {
         `Set(varParamGoogleChatWebhook, "");`,
         `Set(varShowPushCenter, false);`,
         `Set(varMyPendingPushCount, 0);`,
+        `Set(varLoginPickedEmail, "");`,
+        `Set(varShowChangePass, false);`,
+        `Set(varChangePassMsg, "");`,
+        `Set(varChangePassIsErr, false);`,
         `Set(varAdminTab, "USUARIOS");`,
         `Set(varEditingUserGuidStr, "");`,
+        `Set(varEditUserRolesStr, "ANALISTA");`,
+        `Set(varEditUserName, "");`,
+        `Set(varEditUserEmail, "");`,
+        `Set(varEditUserTier, "AD04");`,
+        `Set(varEditUserPass, "Semantix@2026");`,
+        `Set(varEditUserActive, "Sim");`,
+        `Set(varEditUserChatId, "");`,
+        `Set(varAdminFeedback, "");`,
         `Set(varProjectStartDate, Today());`,
         `Set(varScheduleStartDate, Today());`,
         `Set(varSchedMinDate, Today());`,
@@ -4277,7 +4289,7 @@ function buildAppFxYaml() {
     BackEnabled: =true
     OnStart: |-
 ${indentedOnStart}
-    StartScreen: =ScrPortfolio
+    StartScreen: =ScrLogin
     Theme: =PowerAppsTheme
 
     Host As hostControl.DefaultHostControlVariant:

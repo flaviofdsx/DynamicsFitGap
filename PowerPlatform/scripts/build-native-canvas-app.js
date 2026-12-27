@@ -42,6 +42,8 @@ const { buildScrProposals } = require("./native-canvas/screenProposals");
 const { buildScrSchedule } = require("./native-canvas/screenSchedule");
 const { buildScrLifecycle } = require("./native-canvas/screenLifecycle");
 const { buildScrNaturalSearch } = require("./native-canvas/screenNaturalSearch");
+const { buildScrLogin } = require("./native-canvas/screenLogin");
+const { buildScrAdminUsers } = require("./native-canvas/screenAdminUsers");
 
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 
@@ -109,13 +111,37 @@ function buildNativeCanvasApp(options = {}) {
     fs.mkdirSync(srcDir, { recursive: true });
     fs.mkdirSync(editorStateDir, { recursive: true });
 
-    // Preserve and synchronize the 8 Dataverse NativeCDSDataSourceInfo descriptors
+    // Preserve and synchronize the 12 Dataverse NativeCDSDataSourceInfo descriptors
     generateNativeDataSources({ powerPlatformDir });
+
+    // Ensure ControlTemplates.json includes timer for silent Push Notification polling
+    const controlTemplatesPath = path.join(nativeSrcDir, "ControlTemplates.json");
+    if (fs.existsSync(controlTemplatesPath)) {
+        const ctlTemplates = JSON.parse(fs.readFileSync(controlTemplatesPath, "utf8"));
+        if (!ctlTemplates.timer) {
+            ctlTemplates.timer = {
+                CustomGroupControlTemplateName: "",
+                FirstParty: true,
+                Id: "http://microsoft.com/appmagic/timer",
+                IsComponentTemplate: false,
+                IsCustomGroupControlTemplate: false,
+                IsPcfControl: false,
+                IsPremiumPcfControl: false,
+                IsWidgetTemplate: false,
+                LastModifiedTimestamp: "0",
+                Name: "timer",
+                OverridableProperties: {},
+                Version: "2.1.0"
+            };
+            fs.writeFileSync(controlTemplatesPath, JSON.stringify(ctlTemplates, null, 2) + "\n", "utf8");
+        }
+    }
 
     // Write App.fx.yaml
     fs.writeFileSync(path.join(srcDir, "App.fx.yaml"), buildAppFxYaml(), "utf8");
 
     const defaultBuilders = {
+        ScrLogin: buildScrLogin,
         ScrPortfolio: buildScrPortfolio,
         ScrOverview: buildScrOverview,
         ScrFitGap: buildScrFitGap,
@@ -125,6 +151,7 @@ function buildNativeCanvasApp(options = {}) {
         ScrSchedule: buildScrSchedule,
         ScrLifecycle: buildScrLifecycle,
         ScrNaturalSearch: buildScrNaturalSearch,
+        ScrAdminUsers: buildScrAdminUsers,
         ...(options.screenBuilders || {})
     };
 

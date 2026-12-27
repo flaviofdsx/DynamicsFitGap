@@ -2119,6 +2119,7 @@ ${yamlProp("OnSelect", downloadSupportDocFx, 20)}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =118
                 MaxAttachments: =6
+                MaxAttachmentSize: =7
                 NoAttachmentsText: ="Nenhum arquivo de apoio anexado"
                 Size: =8.5
                 Width: =840

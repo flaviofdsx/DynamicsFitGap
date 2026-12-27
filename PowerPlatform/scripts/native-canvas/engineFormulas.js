@@ -313,7 +313,7 @@ function fxEnqueuePushNotification(opts = {}) {
         _enqOrigEmails: Trim(Coalesce(${targetEmailsExpr}, ""))
     },
     If(
-        Upper(Trim(varParamPushMode)) <> "DESATIVADO" && !IsBlank(_enqProjId),
+        !IsBlank(_enqProjId),
         With(
             {
                 _staleNotifs: ForAll(
@@ -326,7 +326,7 @@ function fxEnqueuePushNotification(opts = {}) {
                     }
                 ),
                 _enqEffEmails: If(
-                    Upper(Trim(varParamPushMode)) = "HOMOLOGACAO" && !IsBlank(Trim(varParamTestMailbox)),
+                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
                     Lower(Trim(varParamTestMailbox)),
                     Lower(_enqOrigEmails)
                 )
@@ -359,7 +359,13 @@ function fxEnqueuePushNotification(opts = {}) {
                     'Destinatários originais': Left(_enqOrigEmails, 990),
                     'Destinatários (Nomes)': Left(Coalesce(${targetNamesExpr}, ""), 990),
                     Mensagem: Left(Coalesce(${messageExpr}, ""), 95000),
-                    'Status E-mail': If(_enqReqDec = "Sim", "Pendente", "Informativa"),
+                    'Status E-mail': If(
+                        Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                        "Registrado na Fila (Push Silencioso)",
+                        _enqReqDec = "Sim",
+                        "Pendente",
+                        "Informativa"
+                    ),
                     'Status Google Chat': "Fase 2 - Pendente",
                     'Disparado por': If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), "Sistema"),
                     'Data e hora do disparo': Text(Now(), "dd/mm/yyyy hh:nn"),
@@ -462,38 +468,46 @@ IfError(
     ),
     false
 );
-ClearCollect(
-    colMyPendingPushes,
-    Filter(
-        colAllPushAudit,
-        varIsAuthenticated &&
-        Status = "Pendente" &&
-        RequerDecisao = "Sim" &&
-        ProjectExists &&
-        !IsBlank(EtapaCorrespondente) &&
-        CurrentProjectStage = EtapaCorrespondente &&
-        (
-            (
+If(
+    Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+    Clear(colMyPendingPushes);
+    Set(varMyPendingPushCount, 0),
+    ClearCollect(
+        colMyPendingPushes,
+        Filter(
+            colAllPushAudit,
+            varIsAuthenticated &&
+            Status = "Pendente" &&
+            RequerDecisao = "Sim" &&
+            ProjectExists &&
+            !IsBlank(EtapaCorrespondente) &&
+            CurrentProjectStage = EtapaCorrespondente &&
+            If(
+                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
                 !IsBlank(Trim(varCurrentUserEmail)) &&
+                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
                 (
-                    (Lower(Trim(varCurrentUserEmail)) in Lower(TargetEmails)) ||
-                    (Lower(Trim(varCurrentUserEmail)) in Lower(OriginalEmails))
+                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                    (
+                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                    )
+                ) ||
+                (
+                    EtapaCorrespondente = "Em Validação Técnica" &&
+                    ("ARQUITETO" in PerfisAlvo) &&
+                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                ) ||
+                (
+                    EtapaCorrespondente = "Em Revisão SDM" &&
+                    ("SDM" in PerfisAlvo) &&
+                    ("SDM" in varCurrentUserRoles)
                 )
-            ) ||
-            (
-                EtapaCorrespondente = "Em Validação Técnica" &&
-                ("ARQUITETO" in PerfisAlvo) &&
-                (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
-            ) ||
-            (
-                EtapaCorrespondente = "Em Revisão SDM" &&
-                ("SDM" in PerfisAlvo) &&
-                ("SDM" in varCurrentUserRoles)
             )
         )
-    )
-);
-Set(varMyPendingPushCount, CountRows(colMyPendingPushes));`;
+    );
+    Set(varMyPendingPushCount, CountRows(colMyPendingPushes))
+);`;
 }
 
 function fxLoginWithCredentials(emailExpr, passwordExpr) {
@@ -619,18 +633,22 @@ function fxSaveAttachmentsFromControl(ctrlName, categoryLiteral) {
                             _rawB64
                         )
                     },
-                    Patch(
-                        'Anexos do Orçamento',
-                        Defaults('Anexos do Orçamento'),
-                        {
-                            'Nome do arquivo': Left(Coalesce(_att.Name, "anexo.bin"), 250),
-                            'Categoria do anexo': "${categoryLiteral}",
-                            'Tamanho (KB)': Round(Max(0.1, (Len(_cleanB64) * 0.75) / 1024), 1),
-                            'Enviado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
-                            'Data e hora do envio': Text(Now(), "dd/mm/yyyy hh:nn"),
-                            'Conteúdo Base64': _cleanB64,
-                            Projeto: LookUp(Projetos, Projeto = _targetAttProjId)
-                        }
+                    If(
+                        Len(_cleanB64) <= 10485760,
+                        Patch(
+                            'Anexos do Orçamento',
+                            Defaults('Anexos do Orçamento'),
+                            {
+                                'Nome do arquivo': Left(Coalesce(_att.Name, "anexo.bin"), 250),
+                                'Categoria do anexo': "${categoryLiteral}",
+                                'Tamanho (KB)': Round(Max(0.1, (Len(_cleanB64) * 0.75) / 1024), 1),
+                                'Enviado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
+                                'Data e hora do envio': Text(Now(), "dd/mm/yyyy hh:nn"),
+                                'Conteúdo Base64': _cleanB64,
+                                Projeto: LookUp(Projetos, Projeto = _targetAttProjId)
+                            }
+                        ),
+                        Notify("Arquivo excede o limite de 7 MB por anexo.", NotificationType.Warning)
                     )
                 )
             )
@@ -3569,89 +3587,106 @@ function fxRespondPushDecision(pushItemExpr, isApproveBoolLiteral, commentExpr =
         _pdComment: Trim(Coalesce(${commentExpr}, ""))
     },
     If(
-        !IsBlank(_pdNotifGuidStr),
-        Patch(
-            'Notificações FitGap',
-            LookUp('Notificações FitGap', 'Notificação FitGap' = GUID(_pdNotifGuidStr)),
-            {
-                'Status E-mail': "${isApprove ? "Aprovada" : "Rejeitada"}",
-                'Respondido por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Usuário"),
-                'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn"),
-                'Parecer da decisão': Left(_pdComment, 990)
-            }
-        )
-    );
-    If(
         !IsBlank(_pdProjGuidStr),
         Set(varProjGuidStr, _pdProjGuidStr);
+        IfError(Refresh(Projetos), false);
         ${indentLines(stripSemi(fxLoadProjectAndRecalc("GUID(_pdProjGuidStr)")), 8)};
-        ${transitionLogicFx};
-        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
-        With(
-            {
-                _pdArchUsers: Filter(
-                    colFitGapUsers,
-                    ActiveFlag = "Sim" &&
-                    !IsBlank(Trim(Email)) &&
-                    (("ARQUITETO" in Roles) || (Tier in ["ARC06", "ARC05", "AD05"]))
-                ),
-                _pdPmUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varCreatedByPm))),
-                _pdEstUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varEstimatorName))),
-                _pdSdmUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varSdmName)))
-            },
+        If(
+            Coalesce(varStage, "Em Estimativa") = _pdStage &&
+            If(
+                _pdStage = "Em Estimativa", Coalesce(varCanSendToTechVal, false),
+                _pdStage = "Em Validação Técnica", Coalesce(varCanApproveTechVal, false),
+                _pdStage = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false),
+                _pdStage = "Enviada ao Cliente", Coalesce(varCanDecideGoNoGo, false),
+                false
+            ),
+            If(
+                !IsBlank(_pdNotifGuidStr),
+                Patch(
+                    'Notificações FitGap',
+                    LookUp('Notificações FitGap', 'Notificação FitGap' = GUID(_pdNotifGuidStr)),
+                    {
+                        'Status E-mail': "${isApprove ? "Aprovada" : "Rejeitada"}",
+                        'Respondido por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Usuário"),
+                        'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn"),
+                        'Parecer da decisão': Left(_pdComment, 990)
+                    }
+                )
+            );
+            ${indentLines(transitionLogicFx, 4)};
+            ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 12)};
             With(
                 {
-                    _pdArchEmails: Concat(_pdArchUsers, Email, ";") & If(!IsBlank(Trim(varParamArchExtraEmail)), If(CountRows(_pdArchUsers) > 0, ";", "") & Lower(Trim(varParamArchExtraEmail)), ""),
-                    _pdArchNames: If(CountRows(_pdArchUsers) > 0, Concat(_pdArchUsers, FullName, "; "), "Validação Técnica"),
-                    _pdPmEmail: If(!IsBlank(_pdPmUser), _pdPmUser.Email, ""),
-                    _pdPmName: Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "PM"),
-                    _pdEstEmail: Coalesce(If(!IsBlank(Trim(varEstimatorEmail)), Lower(Trim(varEstimatorEmail)), Blank()), If(!IsBlank(_pdEstUser), _pdEstUser.Email, Blank()), ""),
-                    _pdEstName: Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "Analista"),
-                    _pdSdmEmail: Coalesce(
-                        If(!IsBlank(Trim(varSdmOwnerEmail)), Lower(Trim(varSdmOwnerEmail)), Blank()),
-                        If(!IsBlank(_pdSdmUser) && !IsBlank(_pdSdmUser.Email), _pdSdmUser.Email, Blank()),
-                        If(!IsBlank(Trim(varParamSdmDefaultEmail)), Lower(Trim(varParamSdmDefaultEmail)), Blank()),
-                        "fernando.guilhem@semantix.ai"
+                    _pdArchUsers: Filter(
+                        colFitGapUsers,
+                        ActiveFlag = "Sim" &&
+                        !IsBlank(Trim(Email)) &&
+                        (("ARQUITETO" in Roles) || (Tier in ["ARC06", "ARC05", "AD05"]))
                     ),
-                    _pdSdmName: Coalesce(
-                        If(!IsBlank(Trim(varSdmName)), Trim(varSdmName), Blank()),
-                        If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()),
-                        "Fernando Guilhem"
-                    )
+                    _pdPmUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varCreatedByPm))),
+                    _pdEstUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varEstimatorName))),
+                    _pdSdmUser: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varSdmName)))
                 },
                 With(
                     {
-                        _nxPush: ${nextPushMetadataFx}
-                    },
-                    ${indentLines(
-                        stripSemi(
-                            fxEnqueuePushNotification({
-                                eventCodeExpr: "_nxPush.Evt",
-                                stageExpr: "_nxPush.Stg",
-                                targetRolesExpr: "_nxPush.Rls",
-                                requiresDecisionExpr: "_nxPush.ReqD",
-                                targetEmailsExpr: "_nxPush.Emls",
-                                targetNamesExpr: "_nxPush.Nms",
-                                subjectExpr: "_nxPush.Subj",
-                                summaryExpr: fxBuildDecisionSummaryExpr(),
-                                messageExpr: "_nxPush.Msg",
-                                projGuidStrExpr: "varProjGuidStr"
-                            })
+                        _pdArchEmails: Concat(_pdArchUsers, Email, ";") & If(!IsBlank(Trim(varParamArchExtraEmail)), If(CountRows(_pdArchUsers) > 0, ";", "") & Lower(Trim(varParamArchExtraEmail)), ""),
+                        _pdArchNames: If(CountRows(_pdArchUsers) > 0, Concat(_pdArchUsers, FullName, "; "), "Validação Técnica"),
+                        _pdPmEmail: If(!IsBlank(_pdPmUser), _pdPmUser.Email, ""),
+                        _pdPmName: Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "PM"),
+                        _pdEstEmail: Coalesce(If(!IsBlank(Trim(varEstimatorEmail)), Lower(Trim(varEstimatorEmail)), Blank()), If(!IsBlank(_pdEstUser), _pdEstUser.Email, Blank()), ""),
+                        _pdEstName: Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "Analista"),
+                        _pdSdmEmail: Coalesce(
+                            If(!IsBlank(Trim(varSdmOwnerEmail)), Lower(Trim(varSdmOwnerEmail)), Blank()),
+                            If(!IsBlank(_pdSdmUser) && !IsBlank(_pdSdmUser.Email), _pdSdmUser.Email, Blank()),
+                            If(!IsBlank(Trim(varParamSdmDefaultEmail)), Lower(Trim(varParamSdmDefaultEmail)), Blank()),
+                            "fernando.guilhem@semantix.ai"
                         ),
-                        20
-                    )}
+                        _pdSdmName: Coalesce(
+                            If(!IsBlank(Trim(varSdmName)), Trim(varSdmName), Blank()),
+                            If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()),
+                            "Fernando Guilhem"
+                        )
+                    },
+                    With(
+                        {
+                            _nxPush: ${nextPushMetadataFx}
+                        },
+                        ${indentLines(
+                            stripSemi(
+                                fxEnqueuePushNotification({
+                                    eventCodeExpr: "_nxPush.Evt",
+                                    stageExpr: "_nxPush.Stg",
+                                    targetRolesExpr: "_nxPush.Rls",
+                                    requiresDecisionExpr: "_nxPush.ReqD",
+                                    targetEmailsExpr: "_nxPush.Emls",
+                                    targetNamesExpr: "_nxPush.Nms",
+                                    subjectExpr: "_nxPush.Subj",
+                                    summaryExpr: fxBuildDecisionSummaryExpr(),
+                                    messageExpr: "_nxPush.Msg",
+                                    projGuidStrExpr: "varProjGuidStr"
+                                })
+                            ),
+                            24
+                        )}
+                    )
                 )
-            )
-        );
+            );
+            ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 12)};
+            If(
+                _pdStage = "Enviada ao Cliente",
+                Set(varOverviewTab, "APROVACAO");
+                Set(varShowPushCenter, false);
+                Set(varStatus, "Decisão '${isApprove ? "Go" : "No-Go"}' registrada. Anexe agora o documento comprobatório (${isApprove ? "PO" : "E-mail"}).");
+                Navigate(ScrOverview, ScreenTransition.Fade),
+                Set(varStatus, "Decisão '${isApprove ? "Aprovada" : "Rejeitada"}' registrada com sucesso.")
+            ),
+            ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 12)};
+            Set(varStatus, "Esta etapa já foi decidida por outro aprovador ou seu perfil não possui alçada para esta transição.");
+            Notify("Esta etapa já foi decidida por outro aprovador ou seu perfil não possui alçada para esta transição.", NotificationType.Warning)
+        ),
         ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)};
-        If(
-            _pdStage = "Enviada ao Cliente",
-            Set(varOverviewTab, "APROVACAO");
-            Set(varShowPushCenter, false);
-            Set(varStatus, "Decisão '${isApprove ? "Go" : "No-Go"}' registrada. Anexe agora o documento comprobatório (${isApprove ? "PO" : "E-mail"}).");
-            Navigate(ScrOverview, ScreenTransition.Fade),
-            Set(varStatus, "Decisão '${isApprove ? "Aprovada" : "Rejeitada"}' registrada com sucesso.")
-        )
+        Set(varStatus, "Esta etapa já foi decidida por outro aprovador ou seu perfil não possui alçada para esta transição.");
+        Notify("Esta etapa já foi decidida por outro aprovador ou seu perfil não possui alçada para esta transição.", NotificationType.Warning)
     )
 );`;
 }

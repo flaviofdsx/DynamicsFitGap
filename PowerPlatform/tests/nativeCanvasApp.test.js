@@ -4633,3 +4633,181 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         "canvas-nativo-rbac-login-v320.png must have valid PNG header"
     );
 });
+
+test("Final Review Fix Wave v3.2.0: PUSH_HOMOLOGACAO/FILA_APENAS sync, ScrPortfolio Clone/Delete RBAC gates & Refresh tables, fxRespondPushDecision concurrency + RBAC + semicolon email match, and 10MB Base64 / 7MB MaxAttachmentSize guard", () => {
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+
+    function getCtrlBlock(yamlText, ctrlName) {
+        const lines = yamlText.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+            const m = lines[i].match(new RegExp(`^([ ]*)${ctrlName} As [A-Za-z0-9_.]+:$`));
+            if (!m) continue;
+            const baseIndent = m[1].length;
+            const out = [];
+            for (let j = i + 1; j < lines.length; j++) {
+                const ln = lines[j];
+                if (!ln.trim()) {
+                    out.push("");
+                    continue;
+                }
+                const ind = ln.match(/^([ ]*)/)[1].length;
+                if (ind <= baseIndent && /^[ ]*[A-Za-z0-9_']+ As [A-Za-z0-9_.]+:$/.test(ln)) {
+                    break;
+                }
+                if (ind < baseIndent) break;
+                out.push(ln);
+            }
+            return out.join("\n");
+        }
+        return null;
+    }
+
+    // 1. Finding #1: varParamPushMode Value Mismatch (PUSH_HOMOLOGACAO & FILA_APENAS)
+    const enqueueFx = engineFx.fxEnqueuePushNotification({
+        eventCodeExpr: "\"VALIDACAO_TECNICA\"",
+        stageExpr: "\"Em Validação Técnica\"",
+        targetRolesExpr: "\"ARQUITETO\"",
+        requiresDecisionExpr: "\"Sim\"",
+        targetEmailsExpr: "\"flavio.dantas@semantix.ai\"",
+        targetNamesExpr: "\"Flavio Dantas\"",
+        subjectExpr: "\"Assunto\"",
+        summaryExpr: engineFx.fxBuildDecisionSummaryExpr(),
+        messageExpr: "\"Mensagem\"",
+        projGuidStrExpr: "varProjGuidStr"
+    });
+    assert.ok(
+        enqueueFx.includes("Upper(Trim(varParamPushMode)) in [\"PUSH_HOMOLOGACAO\", \"HOMOLOGACAO\"]"),
+        "fxEnqueuePushNotification must recognize both PUSH_HOMOLOGACAO and HOMOLOGACAO when redirecting to varParamTestMailbox"
+    );
+    assert.ok(
+        enqueueFx.includes("Upper(Trim(varParamPushMode)) in [\"FILA_APENAS\", \"DESATIVADO\"]") &&
+        enqueueFx.includes("\"Registrado na Fila (Push Silencioso)\""),
+        "fxEnqueuePushNotification must record 'Registrado na Fila (Push Silencioso)' when varParamPushMode is FILA_APENAS or DESATIVADO"
+    );
+
+    const refreshPushFx = engineFx.fxRefreshMyPushNotifications();
+    assert.ok(
+        refreshPushFx.includes("Upper(Trim(varParamPushMode)) in [\"FILA_APENAS\", \"DESATIVADO\"]") &&
+        refreshPushFx.includes("Clear(colMyPendingPushes)"),
+        "fxRefreshMyPushNotifications must clear colMyPendingPushes when varParamPushMode is FILA_APENAS or DESATIVADO"
+    );
+    assert.ok(
+        refreshPushFx.includes("Upper(Trim(varParamPushMode)) in [\"PUSH_HOMOLOGACAO\", \"HOMOLOGACAO\"]") &&
+        refreshPushFx.includes("!IsBlank(Trim(varParamTestMailbox))"),
+        "fxRefreshMyPushNotifications must isolate homologation mailbox matching when PUSH_HOMOLOGACAO and varParamTestMailbox is set"
+    );
+
+    // 2. Finding #2: Ungated Row Duplication (s00_btnCloneRow) & Permanent Deletion (s00_icoDeleteProj) on ScrPortfolio
+    const cloneRowBlk = getCtrlBlock(scrPortfolio, "s00_btnCloneRow");
+    assert.ok(cloneRowBlk, "ScrPortfolio must declare s00_btnCloneRow");
+    assert.ok(
+        cloneRowBlk.includes("DisplayMode: =If(Coalesce(varCanCreateBudget, false), DisplayMode.Edit, DisplayMode.Disabled)") &&
+        cloneRowBlk.includes("!Coalesce(varCanCreateBudget, false)"),
+        "s00_btnCloneRow must gate both DisplayMode and OnSelect with Coalesce(varCanCreateBudget, false)"
+    );
+
+    const deleteProjBlk = getCtrlBlock(scrPortfolio, "s00_icoDeleteProj");
+    assert.ok(deleteProjBlk, "ScrPortfolio must declare s00_icoDeleteProj");
+    assert.ok(
+        deleteProjBlk.includes("DisplayMode: =If(Coalesce(varCanCreateBudget, false), DisplayMode.Edit, DisplayMode.Disabled)") &&
+        deleteProjBlk.includes("!Coalesce(varCanCreateBudget, false)") &&
+        deleteProjBlk.includes("colMyPendingPushes") &&
+        deleteProjBlk.includes("varMyPendingPushCount"),
+        "s00_icoDeleteProj must gate both DisplayMode and OnSelect with Coalesce(varCanCreateBudget, false) and refresh push notifications after delete"
+    );
+
+    // 3. Finding #3: Semicolon-Delimited Exact Email Match + Concurrency & RBAC Gate in fxRespondPushDecision
+    assert.ok(
+        refreshPushFx.includes("(\";\" & Lower(Trim(varCurrentUserEmail)) & \";\") in (\";\" & Substitute(Substitute(Lower(TargetEmails), \",\", \";\"), \" \", \"\") & \";\")") &&
+        refreshPushFx.includes("(\";\" & Lower(Trim(varCurrentUserEmail)) & \";\") in (\";\" & Substitute(Substitute(Lower(OriginalEmails), \",\", \";\"), \" \", \"\") & \";\")"),
+        "colMyPendingPushes must use semicolon-delimited exact email matching on TargetEmails and OriginalEmails"
+    );
+
+    for (const [label, decisionFx] of [
+        ["approve", engineFx.fxRespondPushDecision("ThisItem", true, "\"OK\"")],
+        ["reject", engineFx.fxRespondPushDecision("ThisItem", false, "\"Ajustar\"")]
+    ]) {
+        const idxRefreshProj = decisionFx.indexOf("IfError(Refresh(Projetos), false)");
+        const idxLoadProj = decisionFx.indexOf("Set(varCurrentProjectId, GUID(_pdProjGuidStr))");
+        const idxStageGate = decisionFx.indexOf("Coalesce(varStage, \"Em Estimativa\") = _pdStage");
+        const idxRbacTechVal = decisionFx.indexOf("Coalesce(varCanApproveTechVal, false)");
+        const idxPatchNotif = decisionFx.indexOf("LookUp('Notificações FitGap', 'Notificação FitGap' = GUID(_pdNotifGuidStr))");
+        assert.ok(idxRefreshProj > 0, `fxRespondPushDecision(${label}) must call IfError(Refresh(Projetos), false)`);
+        assert.ok(idxLoadProj > idxRefreshProj, `fxRespondPushDecision(${label}) must Refresh(Projetos) BEFORE fxLoadProjectAndRecalc`);
+        assert.ok(idxStageGate > idxLoadProj, `fxRespondPushDecision(${label}) must check Coalesce(varStage, 'Em Estimativa') = _pdStage after loading fresh project`);
+        assert.ok(idxRbacTechVal > idxLoadProj, `fxRespondPushDecision(${label}) must enforce stage RBAC gates`);
+        assert.ok(
+            idxPatchNotif > idxStageGate && idxPatchNotif > idxRbacTechVal,
+            `fxRespondPushDecision(${label}) must verify stage concurrency and RBAC BEFORE patching 'Notificações FitGap'`
+        );
+        assert.ok(
+            decisionFx.includes("Coalesce(varCanSendToTechVal, false)") &&
+            decisionFx.includes("Coalesce(varCanApproveTechVal, false)") &&
+            decisionFx.includes("Coalesce(varCanAdvanceSdm, false)") &&
+            decisionFx.includes("Coalesce(varCanDecideGoNoGo, false)") &&
+            decisionFx.includes("\"Esta etapa já foi decidida por outro aprovador ou seu perfil não possui alçada para esta transição.\""),
+            `fxRespondPushDecision(${label}) must verify all 4 stage RBAC flags and notify clear Portuguese message when stale or unauthorized`
+        );
+    }
+
+    // 4. Finding #4: ScrPortfolio Header "Atualizar" (s00_btnHubRefresh / refreshListFx)
+    const hubRefreshBlk = getCtrlBlock(scrPortfolio, "s00_btnHubRefresh");
+    assert.ok(hubRefreshBlk, "ScrPortfolio must declare s00_btnHubRefresh");
+    assert.ok(
+        hubRefreshBlk.includes("IfError(Refresh('Anexos do Orçamento'), false)") &&
+        hubRefreshBlk.includes("Refresh('Usuários FitGap')") &&
+        hubRefreshBlk.includes("Refresh('Parâmetros FitGap')") &&
+        hubRefreshBlk.includes("Refresh('Notificações FitGap')") &&
+        hubRefreshBlk.includes("colMyPendingPushes"),
+        "s00_btnHubRefresh on ScrPortfolio must refresh Anexos do Orçamento, Usuários/Parâmetros FitGap, and Push Notifications"
+    );
+
+    // 5. Finding #5: Attachment MaxLength (10 MB Base64), MaxAttachmentSize: =7, and Size Guard
+    const anexoEntityXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_AnexoOrcamento", "Entity.xml"),
+        "utf8"
+    );
+    const b64AttrMatch = anexoEntityXml.match(/<attribute PhysicalName="atos_ConteudoBase64">([\s\S]*?)<\/attribute>/);
+    assert.ok(b64AttrMatch, "atos_ConteudoBase64 attribute must exist in atos_AnexoOrcamento/Entity.xml");
+    assert.match(
+        b64AttrMatch[1],
+        /<MaxLength>10485760<\/MaxLength>/,
+        "atos_ConteudoBase64 MaxLength in Entity.xml must be 10485760 (10 MB Base64)"
+    );
+
+    const anexoTableDef = JSON.parse(
+        fs.readFileSync(path.join(nativeSrcDir, "pkgs", "TableDefinitions", "Anexos do Orçamento.json"), "utf8")
+    );
+    const entityMeta = JSON.parse(anexoTableDef.TableDefinition.EntityMetadata);
+    const b64MetaAttr = entityMeta.Attributes.find((a) => a.LogicalName === "atos_conteudobase64");
+    assert.ok(b64MetaAttr && b64MetaAttr.MaxLength === 10485760, "TableDefinitions/Anexos do Orçamento.json must set atos_conteudobase64 MaxLength = 10485760");
+
+    for (const [scrLabel, scrYaml, attCtrlName] of [
+        ["ScrPortfolio", scrPortfolio, "s00_attNewPmFiles"],
+        ["ScrFitGap", scrFitGap, "s02_attSupportUpload"],
+        ["ScrOverview", scrOverview, "s01_attGoPo"],
+        ["ScrOverview", scrOverview, "s01_attNoGoEmail"]
+    ]) {
+        const attBlk = getCtrlBlock(scrYaml, attCtrlName);
+        assert.ok(attBlk, `${scrLabel} missing ${attCtrlName}`);
+        assert.ok(
+            attBlk.includes("MaxAttachmentSize: =7"),
+            `${scrLabel}.${attCtrlName} must declare MaxAttachmentSize: =7`
+        );
+    }
+
+    const saveAttFx = engineFx.fxSaveAttachmentsFromControl("s00_attNewPmFiles", "Apoio PM");
+    assert.ok(
+        saveAttFx.includes("Len(_cleanB64) <= 10485760") &&
+        saveAttFx.includes("Notify(\"Arquivo excede o limite de 7 MB por anexo.\", NotificationType.Warning)"),
+        "fxSaveAttachmentsFromControl must guard Len(_cleanB64) <= 10485760 and warn in Portuguese when exceeded"
+    );
+
+    const metaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
+    const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(appVerMatch && appVerMatch[1] >= "2026-12-27T08:30:00Z", `Expected <AppVersion> >= 2026-12-27T08:30:00Z, got ${appVerMatch && appVerMatch[1]}`);
+});

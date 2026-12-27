@@ -1958,6 +1958,7 @@ ${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =88
                 MaxAttachments: =6
+                MaxAttachmentSize: =7
                 NoAttachmentsText: ="Nenhuma PO selecionada"
                 Size: =8
                 Width: =412
@@ -2032,6 +2033,7 @@ ${yamlProp("OnSelect", saveGoPoFx, 16)}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =88
                 MaxAttachments: =6
+                MaxAttachmentSize: =7
                 NoAttachmentsText: ="Nenhum e-mail selecionado"
                 Size: =8
                 Width: =412

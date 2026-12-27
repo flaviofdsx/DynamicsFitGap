@@ -128,7 +128,7 @@
           <IsRetrievable>0</IsRetrievable>
           <IsLocalizable>0</IsLocalizable>
           <Format>textarea</Format>
-          <MaxLength>1048576</MaxLength>
+          <MaxLength>10485760</MaxLength>
           <displaynames>
             <displayname description="Conteúdo Base64" languagecode="1046" />
             <displayname description="Conteúdo Base64" languagecode="1033" />

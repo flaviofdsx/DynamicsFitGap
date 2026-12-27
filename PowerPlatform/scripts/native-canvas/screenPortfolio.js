@@ -15,6 +15,7 @@ const { renderHubShell } = require("./shell");
 const {
     fxFormatElapsedMinutes,
     fxBuildDecisionSummaryExpr,
+    fxRefreshUsersAndParams,
     fxEnqueuePushNotification,
     fxRefreshMyPushNotifications,
     fxSaveAttachmentsFromControl,
@@ -218,8 +219,11 @@ Refresh('Perfis Profissionais');
 Refresh('Taxas de Complexidade');
 Refresh(Feriados);
 Refresh('Item de Cronogramas');
+IfError(Refresh('Anexos do Orçamento'), false);
+${stripSemi(fxRefreshUsersAndParams())};
 ${stripSemi(fxRefreshMasterCatalogs())};
 ${stripSemi(fxBuildPortfolioLive())};
+${stripSemi(fxRefreshMyPushNotifications())};
 If(
     !IsBlank(varCurrentProjectId),
     ${indentLines(stripSemi(fxLoadProjectAndRecalc("varCurrentProjectId")), 4)}
@@ -287,42 +291,52 @@ Set(varShowCompareModal, false);
 Set(varStatus, "Orçamento carregado: " & ThisItem.Name);
 Navigate(ScrFitGap, ScreenTransition.Fade)`;
 
-    const cloneProjectFx = `${stripSemi(fxCloneBudget("ThisItem.ProjectId"))};
-Set(varShowNewBudgetModal, false);
-Set(varShowCompareModal, false);
-Navigate(ScrFitGap, ScreenTransition.Fade)`;
+    const cloneProjectFx = `If(
+    !Coalesce(varCanCreateBudget, false),
+    Notify("Seu perfil não possui alçada para duplicar orçamentos.", NotificationType.Warning),
+    ${indentLines(stripSemi(fxCloneBudget("ThisItem.ProjectId")), 4)};
+    Set(varShowNewBudgetModal, false);
+    Set(varShowCompareModal, false);
+    Navigate(ScrFitGap, ScreenTransition.Fade)
+)`;
 
-    const cascadeDeleteProjectFx = `With(
-    {
-        _delId: ThisItem.ProjectId,
-        _delName: ThisItem.Name,
-        _delReqIds: ForAll(
-            Filter(Requisitos, Projeto.Projeto = ThisItem.ProjectId) As _dr0,
-            { ReqId: _dr0.Requisito }
-        )
-    },
-    ForAll(
-        _delReqIds As _dr,
+    const cascadeDeleteProjectFx = `If(
+    !Coalesce(varCanCreateBudget, false),
+    Notify("Seu perfil não possui alçada para excluir orçamentos.", NotificationType.Warning),
+    With(
+        {
+            _delId: ThisItem.ProjectId,
+            _delName: ThisItem.Name,
+            _delReqIds: ForAll(
+                Filter(Requisitos, Projeto.Projeto = ThisItem.ProjectId) As _dr0,
+                { ReqId: _dr0.Requisito }
+            )
+        },
         ForAll(
+            _delReqIds As _dr,
             ForAll(
-                Filter('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId) As _de0,
-                { EstId: _de0.'Estimativa de Atividade' }
-            ) As _de,
-            RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _de.EstId)
+                ForAll(
+                    Filter('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId) As _de0,
+                    { EstId: _de0.'Estimativa de Atividade' }
+                ) As _de,
+                RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _de.EstId)
+            );
+            RemoveIf('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId);
+            RemoveIf('FitGap Items', Requisito.Requisito = _dr.ReqId)
         );
-        RemoveIf('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId);
-        RemoveIf('FitGap Items', Requisito.Requisito = _dr.ReqId)
-    );
-    RemoveIf(Feriados, 'Projeto (vazio = global)'.Projeto = _delId);
-    RemoveIf(Requisitos, Projeto.Projeto = _delId);
-    Remove(Projetos, LookUp(Projetos, Projeto = _delId));
-    Refresh(Projetos);
-    ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
-    If(
-        !IsBlank(varCurrentProjectId) && varCurrentProjectId = _delId,
-        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos).Projeto")), 8)}
-    );
-    Set(varStatus, "Orçamento '" & _delName & "' excluído com sucesso.")
+        IfError(RemoveIf('Anexos do Orçamento', Projeto.Projeto = _delId), false);
+        RemoveIf(Feriados, 'Projeto (vazio = global)'.Projeto = _delId);
+        RemoveIf(Requisitos, Projeto.Projeto = _delId);
+        Remove(Projetos, LookUp(Projetos, Projeto = _delId));
+        Refresh(Projetos);
+        ${indentLines(stripSemi(fxBuildPortfolioLive()), 8)};
+        If(
+            !IsBlank(varCurrentProjectId) && varCurrentProjectId = _delId,
+            ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(Projetos).Projeto")), 12)}
+        );
+        ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)};
+        Set(varStatus, "Orçamento '" & _delName & "' excluído com sucesso.")
+    )
 )`;
 
     const toggleSlaFilterFx = `Set(varShowOnlySlaAlerts, !varShowOnlySlaAlerts);
@@ -917,6 +931,7 @@ ${yamlProp("OnSelect", openProjectFx, 16)}
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =If(Coalesce(varCanCreateBudget, false), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(243, 235, 255, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =32
@@ -935,6 +950,7 @@ ${yamlProp("OnSelect", cloneProjectFx, 16)}
 
             s00_icoDeleteProj As icon.Trash:
                 Color: =RGBA(180, 35, 24, 1)
+                DisplayMode: =If(Coalesce(varCanCreateBudget, false), DisplayMode.Edit, DisplayMode.Disabled)
                 Height: =24
                 Icon: =Icon.Trash
 ${yamlProp("OnSelect", cascadeDeleteProjectFx, 16)}
@@ -1182,6 +1198,7 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =132
                 MaxAttachments: =6
+                MaxAttachmentSize: =7
                 NoAttachmentsText: ="Nenhum arquivo de apoio anexado"
                 Size: =8.5
                 Width: =672

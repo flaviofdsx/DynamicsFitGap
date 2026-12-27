@@ -13,6 +13,7 @@ const {
     SCREEN_DEFINITIONS,
     SEMANTIX_LOGO_SVG,
     fxBridgeUrlExpr,
+    fxCanEditActiveProjectExpr,
     indentLines,
     yamlProp
 } = require("./constants");
@@ -803,6 +804,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProjName
+            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome do projeto..."
@@ -831,6 +833,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProposalCode
+            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Ex.: PROP-2026"
@@ -859,6 +862,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientName
+            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome da empresa cliente..."
@@ -1078,6 +1082,7 @@ ${yamlProp("OnSelect", logoutActionFx, 12)}
         ${screenPrefix}_btnTopSave As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34

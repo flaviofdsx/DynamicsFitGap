@@ -5,19 +5,35 @@
  *
  * Sub-visões integradas no renderWorkspaceShell("s01", 4):
  *   - Barra superior s01_cntApprovalBar: alternância "Resumo & Cenários" / "Governança & Go/No-Go" / "Simulador E-Se"
- *     + Stepper comercial ao vivo de 5 etapas com preenchimento automático de datas em branco.
+ *     + Stepper comercial ao vivo de 6 etapas com alçada RBAC, cronômetro líquido, validação técnica (ARC06/ARC05/AD05)
+ *     e carimbo imediato não bloqueante de Go / No-Go.
  *   - Sub-visão RESUMO: 3 cards executivos (Otimista, Média em destaque, Pessimista),
  *     faixa resumo de governança (s01_cntFlowSummary com exportação direta Planilha .xlsx) e matrizes consolidadas
  *     por atividade (s01_galActivities) e por requisito (s01_galReqDirect), com suporte integral ao Modo Reunião.
- *   - Sub-visão APROVACAO: formulário completo de governança comercial (s01_cntGovCard)
- *     com SDM, destinatário no cliente, datas com limpeza tipada e parecer Go/No-Go.
+ *   - Sub-visão APROVACAO (s01_cntApprovalTab): faixa de rastreabilidade (PM criador, reatribuição de analista,
+ *     tempo líquido, validador técnico, data/autor da decisão), botão "Devolver para Estimativa" (s01_btnReturnToEst),
+ *     campos SDM/Cliente/Datas, subpainéis de PO ("Pedido de Compra" — Go) e E-mail (No-Go), e galeria unificada de
+ *     anexos (s01_galDecisionAttachments) com download 1-clique portável.
  *   - Sub-visão SIMULADOR: Simulador Executivo "E-Se" (s01_cntSimCard) comparando em tempo real
  *     Orçamento Atual Salvo vs. Cenário Simulado vs. Impacto / Variação (Δ).
  */
 
-const { BLANK_DATE_FX, DOCX_EXPORT_BRIDGE_URL, yamlProp, indentLines } = require("./constants");
+const {
+    BLANK_DATE_FX,
+    fxBridgeUrlExpr,
+    fxCanEditActiveProjectExpr,
+    yamlProp,
+    indentLines
+} = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
+    fxFormatElapsedMinutes,
+    fxBuildDecisionSummaryExpr,
+    fxEnqueuePushNotification,
+    fxRefreshMyPushNotifications,
+    fxReloadProjectAttachments,
+    fxSaveAttachmentsFromControl,
+    fxTransitionStageWithGovernance,
     fxRecalculateMemory,
     fxSaveCurrentProjectToDataverse,
     fxRefreshFunnelSummary
@@ -175,20 +191,25 @@ ${yamlProp("Text", activeCaptionFx, 16)}
                 Y: =100`;
 }
 
-function renderStageButton(name, x, width, stageName, displayLabel, activeFillRgba, inactiveFillRgba, inactiveTextRgba, autoDateFx) {
-    const onSelectFx = [
-        `Set(varStage, "${stageName}");`,
-        `Set(varLcStage, "${stageName}");`,
-        autoDateFx ? `${stripSemi(autoDateFx)};` : "",
-        `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
-        `${stripSemi(fxRefreshFunnelSummary())};`,
-        `Set(varStatus, "Etapa comercial atualizada para '${stageName}'.")`
-    ].filter(Boolean).join("\n");
+function renderStageButton(cfg) {
+    const {
+        name,
+        x,
+        width,
+        stageName,
+        displayLabel,
+        activeFillRgba,
+        inactiveFillRgba,
+        inactiveTextRgba,
+        displayModeFx,
+        onSelectFx
+    } = cfg;
 
     return `        ${name} As button:
             BorderColor: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
             BorderThickness: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", 2, 1)
             Color: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", RGBA(255, 255, 255, 1), ${inactiveTextRgba})
+${yamlProp("DisplayMode", displayModeFx, 12)}
             Fill: =If(Coalesce(varStage, "Em Estimativa") = "${stageName}", ${activeFillRgba}, ${inactiveFillRgba})
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -199,7 +220,7 @@ ${yamlProp("OnSelect", onSelectFx, 12)}
             RadiusBottomRight: =16
             RadiusTopLeft: =16
             RadiusTopRight: =16
-            Size: =8
+            Size: =7.4
             Text: ="${displayLabel}"
             Width: =${width}
             X: =${x}
@@ -207,6 +228,10 @@ ${yamlProp("OnSelect", onSelectFx, 12)}
 }
 
 function buildScrOverview() {
+    const canEditProjFx = fxCanEditActiveProjectExpr();
+    const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
+    const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
+
     const optPriceFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"))`;
     const optCostFx = `If(varPrivacyMode, "Custo ajustado: [Oculto]", "Custo ajustado: R$ " & Text(Coalesce(varOptAdjustedCost, 0), "#,##0.00", "pt-BR"))`;
     const avgPriceFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))`;
@@ -222,7 +247,7 @@ function buildScrOverview() {
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Planilha (.xlsx)."),
     Set(varStatus, "Gerando Planilha de Estimativa (.xlsx)...");
-    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
     const openSimulatorTabFx = [
@@ -312,13 +337,14 @@ function buildScrOverview() {
         })
     ].join("\n\n");
 
-    const flowMetaSummaryFx = `"SDM: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
+    const flowMetaSummaryFx = `"Analista: " & If(IsBlank(Trim(varEstimatorName)), "A definir", Trim(varEstimatorName)) &
+"   •   Tempo Líquido: " & ${fxFormatElapsedMinutes("varEstElapsedMin")} &
+"   •   SDM: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
 "   •   Destinatário: " & If(
     IsBlank(Trim(varClientRecipientName)) || Trim(varClientRecipientName) = "-",
     "A definir",
-    Trim(varClientRecipientName) & If(IsBlank(Trim(varClientRecipientRole)), "", " (" & Trim(varClientRecipientRole) & ")")
+    Trim(varClientRecipientName)
 ) &
-"   •   Envio Cliente: " & If(IsBlank(Trim(varSentClientDate)), "Pendente", varSentClientDate) &
 If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Decisão: " & varDecisionDate)`;
 
     const stageBadgeFillFx = `Switch(
@@ -327,11 +353,13 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     "No-Go", RGBA(180, 35, 24, 1),
     "Enviada ao Cliente", RGBA(0, 118, 168, 1),
     "Em Revisão SDM", RGBA(127, 53, 253, 1),
+    "Em Validação Técnica", RGBA(109, 40, 217, 1),
     RGBA(90, 23, 154, 1)
 )`;
 
     const syncGovInputsFx = [
         `If(!IsBlank(s01_dpEstStart.SelectedDate), Set(varEstStartDate, Text(s01_dpEstStart.SelectedDate, "yyyy-mm-dd")));`,
+        `If(Coalesce(varCanApproveTechVal, false) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));`,
         `Set(varSdmName, Trim(s01_txtSdmName.Text));`,
         `Set(varClientRecipientName, Trim(s01_txtClientRecName.Text));`,
         `Set(varClientRecipientRole, Trim(s01_txtClientRecRole.Text));`,
@@ -359,72 +387,245 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         `${stripSemi(fxRefreshFunnelSummary())}`
     ].join("\n");
 
+    const activeNoteExpr = `If(varOverviewTab = "APROVACAO", s01_txtDecisionNotes.Text, varDecisionNotes)`;
+
+    const stage1Fx = `If(
+    !(If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varCanApproveTechVal, false))),
+    Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode retornar o orçamento para 'Em Estimativa'."),
+    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Estimativa", activeNoteExpr)), 4).trimStart()}
+)`;
+
+    const stage2Fx = `If(
+    !(Coalesce(varCanSendToTechVal, false) && (Coalesce(varCanApproveTechVal, false) || Coalesce(varStage, "Em Estimativa") = "Em Estimativa" || Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica")),
+    Set(varStatus, "Acesso restrito: não é permitido alterar para 'Em Validação Técnica' sem alçada adequada."),
+    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Validação Técnica", activeNoteExpr)), 4).trimStart()}
+)`;
+
+    const stage3Fx = `If(
+    !Coalesce(varCanApproveTechVal, false),
+    Set(varStatus, "Acesso restrito: apenas Validação Técnica (ARC06/ARC05/AD05), PM ou Administrador pode aprovar para 'Em Revisão SDM'."),
+    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Revisão SDM", activeNoteExpr)), 4).trimStart()};
+    Reset(s01_dpSentSdm);
+    Reset(s01_txtSdmName)
+)`;
+
+    const stage4Fx = `If(
+    !Coalesce(varCanAdvanceSdm, false),
+    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para avançar para 'Enviada ao Cliente'."),
+    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
+    If(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, varSentSdmDate); Reset(s01_dpSentSdm));
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Enviada ao Cliente", activeNoteExpr)), 4).trimStart()};
+    Reset(s01_dpSentClient)
+)`;
+
+    const stage5Fx = `If(
+    !Coalesce(varCanDecideGoNoGo, false),
+    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão Go."),
+    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Go", activeNoteExpr)), 4).trimStart()};
+    Reset(s01_dpDecision);
+    Set(varOverviewTab, "APROVACAO");
+    Set(varStatus, "Decisão 'Go' registrada em " & varDecisionTimestamp & " por " & varDecisionAuthor & ". Anexe a PO (Pedido de Compra) no painel abaixo.")
+)`;
+
+    const stage6Fx = `If(
+    !Coalesce(varCanDecideGoNoGo, false),
+    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão No-Go."),
+    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("No-Go", activeNoteExpr)), 4).trimStart()};
+    Reset(s01_dpDecision);
+    Set(varOverviewTab, "APROVACAO");
+    Set(varStatus, "Decisão 'No-Go' registrada em " & varDecisionTimestamp & " por " & varDecisionAuthor & ". Anexe o E-mail comprobatório no painel abaixo.")
+)`;
+
+    const returnToEstFx = `If(
+    !Coalesce(varCanApproveTechVal, false),
+    Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode devolver o orçamento para estimativa."),
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Estimativa", "s01_txtDecisionNotes.Text")), 4).trimStart()};
+    Set(varStatus, "Orçamento devolvido para 'Em Estimativa' mantendo o tempo acumulado (" & ${fxFormatElapsedMinutes("varEstElapsedMin")} & ").")
+)`;
+
     const stageButtonsYaml = [
-        renderStageButton(
-            "s01_btnStage1",
-            550,
-            148,
-            "Em Estimativa",
-            "1. Em Estimativa",
-            "RGBA(90, 23, 154, 1)",
-            "RGBA(244, 239, 255, 1)",
-            "RGBA(90, 23, 154, 1)",
-            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart))`
-        ),
-        renderStageButton(
-            "s01_btnStage2",
-            704,
-            158,
-            "Em Revisão SDM",
-            "2. Em Revisão SDM",
-            "RGBA(127, 53, 253, 1)",
-            "RGBA(244, 239, 255, 1)",
-            "RGBA(90, 23, 154, 1)",
-            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\nIf(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpSentSdm))`
-        ),
-        renderStageButton(
-            "s01_btnStage3",
-            868,
-            168,
-            "Enviada ao Cliente",
-            "3. Enviada ao Cliente",
-            "RGBA(0, 118, 168, 1)",
-            "RGBA(240, 249, 255, 1)",
-            "RGBA(0, 118, 168, 1)",
-            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\nIf(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpSentSdm));\nIf(IsBlank(Trim(varSentClientDate)), Set(varSentClientDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentClientAt, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpSentClient))`
-        ),
-        renderStageButton(
-            "s01_btnStage4",
-            1042,
-            130,
-            "Go",
-            "4. Go",
-            "RGBA(16, 124, 65, 1)",
-            "RGBA(236, 253, 243, 1)",
-            "RGBA(16, 124, 65, 1)",
-            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\nIf(IsBlank(Trim(varDecisionDate)), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")); Set(varLcDecisionAt, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpDecision))`
-        ),
-        renderStageButton(
-            "s01_btnStage5",
-            1178,
-            140,
-            "No-Go",
-            "5. No-Go",
-            "RGBA(180, 35, 24, 1)",
-            "RGBA(254, 243, 242, 1)",
-            "RGBA(180, 35, 24, 1)",
-            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\nIf(IsBlank(Trim(varDecisionDate)), Set(varDecisionDate, Text(Today(), "yyyy-mm-dd")); Set(varLcDecisionAt, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpDecision))`
-        )
+        renderStageButton({
+            name: "s01_btnStage1",
+            x: 476,
+            width: 130,
+            stageName: "Em Estimativa",
+            displayLabel: "1. Em Estimativa",
+            activeFillRgba: "RGBA(90, 23, 154, 1)",
+            inactiveFillRgba: "RGBA(244, 239, 255, 1)",
+            inactiveTextRgba: "RGBA(90, 23, 154, 1)",
+            displayModeFx: `If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", If(Coalesce(varCanSendToTechVal, false), DisplayMode.Edit, DisplayMode.Disabled), If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled))`,
+            onSelectFx: stage1Fx
+        }),
+        renderStageButton({
+            name: "s01_btnStage2",
+            x: 610,
+            width: 168,
+            stageName: "Em Validação Técnica",
+            displayLabel: "2. Em Validação Técnica",
+            activeFillRgba: "RGBA(109, 40, 217, 1)",
+            inactiveFillRgba: "RGBA(244, 239, 255, 1)",
+            inactiveTextRgba: "RGBA(90, 23, 154, 1)",
+            displayModeFx: `If(Coalesce(varCanSendToTechVal, false) && (Coalesce(varCanApproveTechVal, false) || Coalesce(varStage, "Em Estimativa") = "Em Estimativa" || Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica"), DisplayMode.Edit, DisplayMode.Disabled)`,
+            onSelectFx: stage2Fx
+        }),
+        renderStageButton({
+            name: "s01_btnStage3",
+            x: 782,
+            width: 144,
+            stageName: "Em Revisão SDM",
+            displayLabel: "3. Em Revisão SDM",
+            activeFillRgba: "RGBA(127, 53, 253, 1)",
+            inactiveFillRgba: "RGBA(244, 239, 255, 1)",
+            inactiveTextRgba: "RGBA(90, 23, 154, 1)",
+            displayModeFx: `If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)`,
+            onSelectFx: stage3Fx
+        }),
+        renderStageButton({
+            name: "s01_btnStage4",
+            x: 930,
+            width: 152,
+            stageName: "Enviada ao Cliente",
+            displayLabel: "4. Enviada ao Cliente",
+            activeFillRgba: "RGBA(0, 118, 168, 1)",
+            inactiveFillRgba: "RGBA(240, 249, 255, 1)",
+            inactiveTextRgba: "RGBA(0, 118, 168, 1)",
+            displayModeFx: `If(Coalesce(varCanAdvanceSdm, false), DisplayMode.Edit, DisplayMode.Disabled)`,
+            onSelectFx: stage4Fx
+        }),
+        renderStageButton({
+            name: "s01_btnStage5",
+            x: 1086,
+            width: 108,
+            stageName: "Go",
+            displayLabel: "5. Go",
+            activeFillRgba: "RGBA(16, 124, 65, 1)",
+            inactiveFillRgba: "RGBA(236, 253, 243, 1)",
+            inactiveTextRgba: "RGBA(16, 124, 65, 1)",
+            displayModeFx: `If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)`,
+            onSelectFx: stage5Fx
+        }),
+        renderStageButton({
+            name: "s01_btnStage6",
+            x: 1198,
+            width: 120,
+            stageName: "No-Go",
+            displayLabel: "6. No-Go",
+            activeFillRgba: "RGBA(180, 35, 24, 1)",
+            inactiveFillRgba: "RGBA(254, 243, 242, 1)",
+            inactiveTextRgba: "RGBA(180, 35, 24, 1)",
+            displayModeFx: `If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)`,
+            onSelectFx: stage6Fx
+        })
     ].join("\n\n");
+
+    const estimatorItemsFx = `Ungroup(
+    Table(
+        {
+            Items: Table({ FullName: "Não atribuído", Email: "", DisplayLabel: "Não atribuído" })
+        },
+        {
+            Items: If(
+                !IsBlank(Trim(varEstimatorName)) &&
+                Trim(varEstimatorName) <> "Não atribuído" &&
+                IsBlank(LookUp(colNonPmEstimators, Lower(Trim(FullName)) = Lower(Trim(varEstimatorName)))),
+                Table({
+                    FullName: Trim(varEstimatorName),
+                    Email: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                    DisplayLabel: Trim(varEstimatorName)
+                }),
+                Filter(
+                    Table({ FullName: "", Email: "", DisplayLabel: "" }),
+                    false
+                )
+            )
+        },
+        {
+            Items: ForAll(
+                colNonPmEstimators As _npe,
+                {
+                    FullName: _npe.FullName,
+                    Email: _npe.Email,
+                    DisplayLabel: _npe.DisplayLabel
+                }
+            )
+        }
+    ),
+    Items
+)`;
+
+    const assignEstimatorFx = `If(
+    !Coalesce(varCanApproveTechVal, false),
+    Set(varStatus, "Acesso restrito: apenas PM, Validação Técnica ou Administrador pode reatribuir o responsável."),
+    !IsBlank(varCurrentProjectId),
+    With(
+        {
+            _selEstFull: If(
+                IsBlank(s01_ddEstimator.Selected.FullName) || s01_ddEstimator.Selected.FullName = "Não atribuído",
+                "",
+                Trim(s01_ddEstimator.Selected.FullName)
+            ),
+            _selEstMail: If(
+                IsBlank(s01_ddEstimator.Selected.FullName) || s01_ddEstimator.Selected.FullName = "Não atribuído",
+                "",
+                Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, "")))
+            )
+        },
+        Set(varEstimatorName, _selEstFull);
+        Set(varEstimatorEmail, _selEstMail);
+        If(
+            Coalesce(varStage, "Em Estimativa") = "Em Estimativa" && IsBlank(Trim(varEstStartedIso)),
+            Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"))
+        );
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        If(
+            !IsBlank(_selEstMail),
+            ${indentLines(
+                stripSemi(
+                    fxEnqueuePushNotification({
+                        eventCodeExpr: "\"ATRIBUICAO_ESTIMATIVA\"",
+                        stageExpr: "Coalesce(varStage, \"Em Estimativa\")",
+                        targetRolesExpr: "\"ANALISTA\"",
+                        requiresDecisionExpr: "\"Sim\"",
+                        targetEmailsExpr: "_selEstMail",
+                        targetNamesExpr: "_selEstFull",
+                        subjectExpr: "\"[Atribuição de Estimativa] \" & If(IsBlank(Trim(varProposalCode)), \"S/C\", Trim(varProposalCode)) & \" — \" & Coalesce(varProjName, \"\")",
+                        summaryExpr: fxBuildDecisionSummaryExpr(),
+                        messageExpr: "\"Você foi designado(a) como responsável pela estimativa por \" & Coalesce(varCurrentUserName, \"Gestão\") & \".\"",
+                        projGuidStrExpr: "varProjGuidStr"
+                    })
+                ),
+                12
+            )};
+            ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 12)}
+        );
+        Set(varStatus, If(IsBlank(_selEstFull), "Responsável pela estimativa limpo.", "Responsável reatribuído para '" & _selEstFull & "'."))
+    )
+)`;
+
+    const saveGoPoFx = `If(
+    CountRows(s01_attGoPo.Attachments) = 0,
+    Set(varStatus, "Selecione ao menos um arquivo de PO antes de clicar em 'Salvar PO (Pedido de Compra)'."),
+    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s01_attGoPo", "PO (Go)")), 4).trimStart()};
+    Set(varStatus, "PO (Pedido de Compra) anexada com sucesso ao orçamento.")
+)`;
+
+    const saveNoGoEmailFx = `If(
+    CountRows(s01_attNoGoEmail.Attachments) = 0,
+    Set(varStatus, "Selecione ao menos um e-mail ou comprovante antes de clicar em 'Salvar E-mail (No-Go)'."),
+    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s01_attNoGoEmail", "E-mail (No-Go)")), 4).trimStart()};
+    Set(varStatus, "E-mail / comprovante de No-Go anexado com sucesso ao orçamento.")
+)`;
+
+    const downloadDecAttFx = `Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=attachment&attachmentId=" & ThisItem.AttachGuidStr), {}, LaunchTarget.New)`;
 
     const sentSdmDefaultDateFx = `If(!IsBlank(Trim(varSentSdmDate)), IfError(DateValue(varSentSdmDate), ${BLANK_DATE_FX}), ${BLANK_DATE_FX})`;
     const sentClientDefaultDateFx = `If(!IsBlank(Trim(varSentClientDate)), IfError(DateValue(varSentClientDate), ${BLANK_DATE_FX}), ${BLANK_DATE_FX})`;
     const decisionDefaultDateFx = `If(!IsBlank(Trim(varDecisionDate)), IfError(DateValue(varDecisionDate), ${BLANK_DATE_FX}), ${BLANK_DATE_FX})`;
-
-    const recapSummaryFx = `"Proposta: " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) &
-Char(10) & "Cliente: " & If(IsBlank(Trim(varClientName)), "A definir", Trim(varClientName)) &
-Char(10) & "Cenário Média: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h  •  " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")) &
-Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
 
     const bodyYaml = `    s01_cntApprovalBar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -452,10 +653,10 @@ Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
             RadiusBottomRight: =8
             RadiusTopLeft: =8
             RadiusTopRight: =8
-            Size: =8
+            Size: =7.6
             Text: ="Resumo & Cenários"
-            Width: =152
-            X: =8
+            Width: =134
+            X: =6
             Y: =10
 
         s01_btnTabAprovacao As button:
@@ -472,10 +673,10 @@ Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
             RadiusBottomRight: =8
             RadiusTopLeft: =8
             RadiusTopRight: =8
-            Size: =8
+            Size: =7.6
             Text: ="Governança & Go/No-Go"
-            Width: =174
-            X: =166
+            Width: =156
+            X: =144
             Y: =10
 
         s01_btnTabSim As button:
@@ -492,17 +693,17 @@ ${yamlProp("OnSelect", openSimulatorTabFx, 12)}
             RadiusBottomRight: =8
             RadiusTopLeft: =8
             RadiusTopRight: =8
-            Size: =8
+            Size: =7.6
             Text: ="Simulador E-Se"
-            Width: =132
-            X: =346
+            Width: =114
+            X: =304
             Y: =10
 
         s01_rectBarDivider As rectangle:
             Fill: =RGBA(232, 224, 248, 1)
             Height: =28
             Width: =1
-            X: =486
+            X: =424
             Y: =12
 
         s01_lblStagePrompt As label:
@@ -510,10 +711,10 @@ ${yamlProp("OnSelect", openSimulatorTabFx, 12)}
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
-            Size: =7.5
+            Size: =7.2
             Text: ="ETAPA:"
-            Width: =52
-            X: =492
+            Width: =44
+            X: =428
             Y: =10
 
 ${stageButtonsYaml}
@@ -725,7 +926,7 @@ ${yamlProp("Text", pessCostFx, 12)}
             Color: =RGBA(55, 45, 82, 1)
             FontWeight: =FontWeight.Semibold
             Height: =36
-            Size: =8.5
+            Size: =8.2
 ${yamlProp("Text", flowMetaSummaryFx, 12)}
             Width: =912
             X: =16
@@ -1157,7 +1358,7 @@ ${yamlProp("Text", rqEstPriceFx, 16)}
                 X: =510
                 Y: =3
 
-    s01_cntGovCard As groupContainer.manualLayoutContainer:
+    s01_cntApprovalTab As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         BorderColor: =RGBA(225, 216, 245, 1)
@@ -1172,7 +1373,7 @@ ${yamlProp("Text", rqEstPriceFx, 16)}
 
         s01_rectGovHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =44
+            Height: =42
             Width: =1326
             X: =0
             Y: =0
@@ -1180,12 +1381,34 @@ ${yamlProp("Text", rqEstPriceFx, 16)}
         s01_lblGovTitle As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =44
-            Size: =10
-            Text: ="Governança Comercial, Revisão SDM & Decisão Go / No-Go"
-            Width: =780
-            X: =20
+            Height: =42
+            Size: =9.5
+            Text: ="Governança Comercial, Validação Técnica & Decisão Go / No-Go"
+            Width: =616
+            X: =16
             Y: =0
+
+        s01_btnReturnToEst As button:
+            BorderColor: =RGBA(248, 113, 113, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            DisplayMode: =If(Coalesce(varCanApproveTechVal, false) && (Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica" || Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM"), DisplayMode.Edit, DisplayMode.Disabled)
+            Fill: =RGBA(180, 35, 24, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(153, 27, 27, 1)
+${yamlProp("OnSelect", returnToEstFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: ="Devolver para Estimativa"
+            Visible: =Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica" || Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM"
+            Width: =216
+            X: =640
+            Y: =5
 
         s01_btnGovStageBadge As button:
             BorderThickness: =0
@@ -1198,15 +1421,16 @@ ${yamlProp("Fill", stageBadgeFillFx, 12)}
             RadiusBottomRight: =14
             RadiusTopLeft: =14
             RadiusTopRight: =14
-            Size: =8
+            Size: =7.8
             Text: ="Etapa: " & Coalesce(varStage, "Em Estimativa")
-            Width: =204
-            X: =876
-            Y: =8
+            Width: =226
+            X: =864
+            Y: =7
 
         s01_btnSaveGov As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -1217,111 +1441,233 @@ ${yamlProp("OnSelect", saveGovFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =9
+            Size: =8.6
             Text: ="Salvar Governança"
-            Width: =210
-            X: =1094
-            Y: =6
+            Width: =212
+            X: =1098
+            Y: =5
 
-        s01_lblSecInternal As label:
+        s01_rectTrackBg As rectangle:
+            BorderColor: =RGBA(218, 206, 248, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(246, 242, 255, 1)
+            Height: =56
+            Width: =1294
+            X: =16
+            Y: =48
+
+        s01_lblTrackPmCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
-            Height: =22
-            Size: =9
-            Text: ="1. Ciclo Interno & Revisão Técnica (SDM)"
-            Width: =600
-            X: =24
-            Y: =58
+            Height: =16
+            Size: =7.2
+            Text: ="CRIADO POR (PM)"
+            Width: =190
+            X: =26
+            Y: =52
 
-        s01_rectSecIntLine As rectangle:
-            Fill: =RGBA(232, 224, 248, 1)
-            Height: =1
-            Width: =1278
-            X: =24
-            Y: =82
+        s01_lblTrackPmVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =8.2
+            Text: =If(IsBlank(Trim(varCreatedByPm)), "-", Trim(varCreatedByPm))
+            Width: =190
+            X: =26
+            Y: =70
+
+        s01_lblTrackEstCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =16
+            Size: =7.2
+            Text: ="RESPONSÁVEL PELA ESTIMATIVA"
+            Width: =382
+            X: =224
+            Y: =52
+
+        s01_ddEstimator As dropdown:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =If(IsBlank(Trim(varEstimatorName)), "Não atribuído", Trim(varEstimatorName))
+            DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =29
+${yamlProp("Items", estimatorItemsFx, 12)}
+            Size: =8
+            Value: =FullName
+            Width: =278
+            X: =224
+            Y: =69
+
+        s01_btnAssignEstimator As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =29
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", assignEstimatorFx, 12)}
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =7.8
+            Text: ="Reatribuir"
+            Width: =98
+            X: =508
+            Y: =69
+
+        s01_lblTrackTimeCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =16
+            Size: =7.2
+            Text: ="TEMPO LÍQUIDO ELABORAÇÃO"
+            Width: =184
+            X: =620
+            Y: =52
+
+        s01_lblTrackTimeVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            Size: =9
+${yamlProp("Text", fxFormatElapsedMinutes("varEstElapsedMin"), 12)}
+            Width: =184
+            X: =620
+            Y: =70
+
+        s01_lblTrackTechCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =16
+            Size: =7.2
+            Text: ="VALIDADO TECNICAMENTE POR"
+            Width: =218
+            X: =814
+            Y: =52
+
+        s01_lblTrackTechVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =8.2
+            Text: =If(IsBlank(Trim(varTechValidatedBy)), "Pendente", Trim(varTechValidatedBy))
+            Width: =218
+            X: =814
+            Y: =70
+
+        s01_lblTrackDecCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =16
+            Size: =7.2
+            Text: ="DECISÃO GO/NO-GO REGISTRADA EM"
+            Width: =258
+            X: =1042
+            Y: =52
+
+        s01_lblTrackDecVal As label:
+            Color: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =8
+            Text: =Coalesce(If(!IsBlank(Trim(varDecisionTimestamp)), Trim(varDecisionTimestamp), Blank()), "-") & " • " & Coalesce(If(!IsBlank(Trim(varDecisionAuthor)), Trim(varDecisionAuthor), Blank()), "-")
+            Width: =258
+            X: =1042
+            Y: =70
 
         s01_lblEstStartCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
+            Height: =16
+            Size: =7.8
             Text: ="Início da Estimativa"
-            Width: =240
-            X: =24
-            Y: =94
+            Width: =196
+            X: =16
+            Y: =112
 
         s01_dpEstStart As datepicker:
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =If(!IsBlank(Trim(varEstStartDate)), IfError(DateValue(varEstStartDate), Today()), Today())
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
+            Height: =30
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varEstStartDate, Text(Self.SelectedDate, "yyyy-mm-dd")))
-            Size: =9
-            Width: =240
-            X: =24
-            Y: =114
+            Size: =8.5
+            Width: =196
+            X: =16
+            Y: =130
 
         s01_lblSdmNameCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
+            Height: =16
+            Size: =7.8
             Text: ="Service Delivery Manager — SDM"
-            Width: =580
-            X: =288
-            Y: =94
+            Width: =340
+            X: =226
+            Y: =112
 
         s01_txtSdmName As text:
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varSdmName
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
+            Height: =30
             HintText: ="Nome do Service Delivery Manager responsável..."
             OnChange: =Set(varSdmName, Self.Text)
             RadiusBottomLeft: =4
             RadiusBottomRight: =4
             RadiusTopLeft: =4
             RadiusTopRight: =4
-            Size: =9
-            Width: =580
-            X: =288
-            Y: =114
+            Size: =8.5
+            Width: =340
+            X: =226
+            Y: =130
 
         s01_lblSentSdmCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
+            Height: =16
+            Size: =7.8
             Text: =If(IsBlank(Trim(varSentSdmDate)), "Envio para SDM (pendente)", "Envio para SDM (" & varSentSdmDate & ")")
-            Width: =410
-            X: =892
-            Y: =94
+            Width: =304
+            X: =580
+            Y: =112
 
         s01_dpSentSdm As datepicker:
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("DefaultDate", sentSdmDefaultDateFx, 12)}
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
+            Height: =30
             InputTextPlaceholder: ="Pendente"
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varSentSdmDate, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varLcSentSdmAt, Text(Self.SelectedDate, "yyyy-mm-dd")))
-            Size: =9
-            Width: =332
-            X: =892
-            Y: =114
+            Size: =8.5
+            Width: =232
+            X: =580
+            Y: =130
 
         s01_btnClearSentSdm As button:
             BorderColor: =RGBA(214, 198, 245, 1)
             BorderThickness: =1
             Color: =RGBA(90, 23, 154, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: =Set(varSentSdmDate, ""); Set(varLcSentSdmAt, ""); Reset(s01_dpSentSdm)
@@ -1329,205 +1675,45 @@ ${yamlProp("DefaultDate", sentSdmDefaultDateFx, 12)}
             RadiusBottomRight: =4
             RadiusTopLeft: =4
             RadiusTopRight: =4
-            Size: =8
+            Size: =7.8
             Text: ="Limpar"
-            Width: =70
-            X: =1232
-            Y: =114
-
-        s01_lblSecClient As label:
-            Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =22
-            Size: =9
-            Text: ="2. Destinatário Comercial & Envio ao Cliente"
-            Width: =600
-            X: =24
-            Y: =168
-
-        s01_rectSecCliLine As rectangle:
-            Fill: =RGBA(232, 224, 248, 1)
-            Height: =1
-            Width: =1278
-            X: =24
-            Y: =192
-
-        s01_lblClientRecNameCap As label:
-            Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
-            Text: ="Quem recebe no Cliente"
-            Width: =340
-            X: =24
-            Y: =204
-
-        s01_txtClientRecName As text:
-            BorderColor: =RGBA(198, 182, 238, 1)
-            BorderThickness: =1
-            Color: =RGBA(18, 4, 42, 1)
-            Default: =varClientRecipientName
-            Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
-            HintText: ="Nome do executivo ou ponto focal..."
-            OnChange: =Set(varClientRecipientName, Self.Text)
-            RadiusBottomLeft: =4
-            RadiusBottomRight: =4
-            RadiusTopLeft: =4
-            RadiusTopRight: =4
-            Size: =9
-            Width: =340
-            X: =24
-            Y: =224
-
-        s01_lblClientRecRoleCap As label:
-            Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
-            Text: ="Cargo / Área"
-            Width: =256
-            X: =384
-            Y: =204
-
-        s01_txtClientRecRole As text:
-            BorderColor: =RGBA(198, 182, 238, 1)
-            BorderThickness: =1
-            Color: =RGBA(18, 4, 42, 1)
-            Default: =varClientRecipientRole
-            Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
-            HintText: ="Ex.: Diretor de TI / Gerente CRM"
-            OnChange: =Set(varClientRecipientRole, Self.Text)
-            RadiusBottomLeft: =4
-            RadiusBottomRight: =4
-            RadiusTopLeft: =4
-            RadiusTopRight: =4
-            Size: =9
-            Width: =256
-            X: =384
-            Y: =224
-
-        s01_lblClientRecEmailCap As label:
-            Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
-            Text: ="E-mail Corporativo"
-            Width: =292
-            X: =660
-            Y: =204
-
-        s01_txtClientRecEmail As text:
-            BorderColor: =RGBA(198, 182, 238, 1)
-            BorderThickness: =1
-            Color: =RGBA(18, 4, 42, 1)
-            Default: =varClientRecipientEmail
-            Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
-            HintText: ="contato@empresa.com.br"
-            OnChange: =Set(varClientRecipientEmail, Self.Text)
-            RadiusBottomLeft: =4
-            RadiusBottomRight: =4
-            RadiusTopLeft: =4
-            RadiusTopRight: =4
-            Size: =9
-            Width: =292
-            X: =660
-            Y: =224
-
-        s01_lblSentClientCap As label:
-            Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
-            Text: =If(IsBlank(Trim(varSentClientDate)), "Envio ao Cliente (pendente)", "Enviada ao Cliente (" & varSentClientDate & ")")
-            Width: =330
-            X: =972
-            Y: =204
-
-        s01_dpSentClient As datepicker:
-            BorderColor: =RGBA(198, 182, 238, 1)
-            BorderThickness: =1
-            Color: =RGBA(18, 4, 42, 1)
-${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
-            Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
-            InputTextPlaceholder: ="Pendente"
-            OnChange: =If(!IsBlank(Self.SelectedDate), Set(varSentClientDate, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varLcSentClientAt, Text(Self.SelectedDate, "yyyy-mm-dd")))
-            Size: =9
-            Width: =252
-            X: =972
-            Y: =224
-
-        s01_btnClearSentClient As button:
-            BorderColor: =RGBA(214, 198, 245, 1)
-            BorderThickness: =1
-            Color: =RGBA(90, 23, 154, 1)
-            Fill: =RGBA(246, 242, 255, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =34
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-            OnSelect: =Set(varSentClientDate, ""); Set(varLcSentClientAt, ""); Reset(s01_dpSentClient)
-            RadiusBottomLeft: =4
-            RadiusBottomRight: =4
-            RadiusTopLeft: =4
-            RadiusTopRight: =4
-            Size: =8
-            Text: ="Limpar"
-            Width: =70
-            X: =1232
-            Y: =224
-
-        s01_lblSecDecision As label:
-            Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =22
-            Size: =9
-            Text: ="3. Decisão Executiva Go / No-Go & Condições Comerciais"
-            Width: =680
-            X: =24
-            Y: =278
-
-        s01_rectSecDecLine As rectangle:
-            Fill: =RGBA(232, 224, 248, 1)
-            Height: =1
-            Width: =1278
-            X: =24
-            Y: =302
+            Width: =66
+            X: =818
+            Y: =130
 
         s01_lblDecisionCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =18
-            Size: =8
+            Height: =16
+            Size: =7.8
             Text: =If(IsBlank(Trim(varDecisionDate)), "Data da Decisão (pendente)", "Decisão registrada (" & varDecisionDate & ")")
-            Width: =340
-            X: =24
-            Y: =314
+            Width: =412
+            X: =898
+            Y: =112
 
         s01_dpDecision As datepicker:
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("DefaultDate", decisionDefaultDateFx, 12)}
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =34
+            Height: =30
             InputTextPlaceholder: ="Pendente"
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varDecisionDate, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varLcDecisionAt, Text(Self.SelectedDate, "yyyy-mm-dd")))
-            Size: =9
-            Width: =262
-            X: =24
-            Y: =334
+            Size: =8.5
+            Width: =338
+            X: =898
+            Y: =130
 
         s01_btnClearDecision As button:
             BorderColor: =RGBA(214, 198, 245, 1)
             BorderThickness: =1
             Color: =RGBA(90, 23, 154, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: =Set(varDecisionDate, ""); Set(varLcDecisionAt, ""); Reset(s01_dpDecision)
@@ -1535,89 +1721,174 @@ ${yamlProp("DefaultDate", decisionDefaultDateFx, 12)}
             RadiusBottomRight: =4
             RadiusTopLeft: =4
             RadiusTopRight: =4
-            Size: =8
+            Size: =7.8
             Text: ="Limpar"
-            Width: =70
-            X: =294
-            Y: =334
+            Width: =68
+            X: =1242
+            Y: =130
 
-        s01_cntGovQuickRecap As groupContainer.manualLayoutContainer:
-            LayoutDirection: =LayoutDirection.Horizontal
-            LayoutMode: =LayoutMode.Manual
-            BorderColor: =RGBA(225, 216, 245, 1)
-            BorderStyle: =BorderStyle.Solid
+        s01_lblClientRecNameCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.8
+            Text: ="Quem recebe no Cliente"
+            Width: =300
+            X: =16
+            Y: =168
+
+        s01_txtClientRecName As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =varClientRecipientName
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =124
-            Width: =340
-            X: =24
-            Y: =384
+            Height: =30
+            HintText: ="Nome do executivo ou ponto focal..."
+            OnChange: =Set(varClientRecipientName, Self.Text)
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.5
+            Width: =300
+            X: =16
+            Y: =186
 
-            s01_rectRecapStrip As rectangle:
-                Fill: =RGBA(90, 23, 154, 1)
-                Height: =124
-                Width: =4
-                X: =0
-                Y: =0
+        s01_lblClientRecRoleCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.8
+            Text: ="Cargo / Área"
+            Width: =236
+            X: =330
+            Y: =168
 
-            s01_lblRecapTitle As label:
-                Color: =RGBA(90, 23, 154, 1)
-                FontWeight: =FontWeight.Bold
-                Height: =22
-                Size: =8
-                Text: ="SÍNTESE DO ORÇAMENTO ATIVO"
-                Width: =312
-                X: =14
-                Y: =8
+        s01_txtClientRecRole As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =varClientRecipientRole
+            DisplayMode: =${editInputModeFx}
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =30
+            HintText: ="Ex.: Diretor de TI / Gerente CRM"
+            OnChange: =Set(varClientRecipientRole, Self.Text)
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.5
+            Width: =236
+            X: =330
+            Y: =186
 
-            s01_lblRecapBody As label:
-                Color: =RGBA(55, 45, 82, 1)
-                FontWeight: =FontWeight.Semibold
-                Height: =84
-                Size: =8
-${yamlProp("Text", recapSummaryFx, 16)}
-                Width: =312
-                X: =14
-                Y: =30
+        s01_lblClientRecEmailCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.8
+            Text: ="E-mail Corporativo"
+            Width: =304
+            X: =580
+            Y: =168
+
+        s01_txtClientRecEmail As text:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Default: =varClientRecipientEmail
+            DisplayMode: =${editInputModeFx}
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =30
+            HintText: ="contato@empresa.com.br"
+            OnChange: =Set(varClientRecipientEmail, Self.Text)
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.5
+            Width: =304
+            X: =580
+            Y: =186
+
+        s01_lblSentClientCap As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =7.8
+            Text: =If(IsBlank(Trim(varSentClientDate)), "Envio ao Cliente (pendente)", "Enviada ao Cliente (" & varSentClientDate & ")")
+            Width: =412
+            X: =898
+            Y: =168
+
+        s01_dpSentClient As datepicker:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
+            DisplayMode: =${editInputModeFx}
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =30
+            InputTextPlaceholder: ="Pendente"
+            OnChange: =If(!IsBlank(Self.SelectedDate), Set(varSentClientDate, Text(Self.SelectedDate, "yyyy-mm-dd")); Set(varLcSentClientAt, Text(Self.SelectedDate, "yyyy-mm-dd")))
+            Size: =8.5
+            Width: =338
+            X: =898
+            Y: =186
+
+        s01_btnClearSentClient As button:
+            BorderColor: =RGBA(214, 198, 245, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            DisplayMode: =${editBtnModeFx}
+            Fill: =RGBA(246, 242, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =30
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: =Set(varSentClientDate, ""); Set(varLcSentClientAt, ""); Reset(s01_dpSentClient)
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =7.8
+            Text: ="Limpar"
+            Width: =68
+            X: =1242
+            Y: =186
 
         s01_lblDecisionNotesCap As label:
             Color: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Semibold
+            FontWeight: =FontWeight.Bold
             Height: =18
             Size: =8
-            Text: ="Parecer / Condições do Go ou Motivo do No-Go"
-            Width: =918
-            X: =384
-            Y: =314
+            Text: ="Parecer Técnico / Condições do Go ou Motivo do No-Go"
+            Width: =390
+            X: =16
+            Y: =226
 
         s01_txtDecisionNotes As text:
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varDecisionNotes
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =174
-            HintText: ="Registre condições comerciais aprovadas, ressalvas técnicas, próximos passos ou motivo do No-Go..."
+            Height: =278
+            HintText: ="Registre observações de validação técnica, condições comerciais do Go ou motivo do No-Go..."
             Mode: =TextMode.MultiLine
             OnChange: =Set(varDecisionNotes, Self.Text)
             RadiusBottomLeft: =4
             RadiusBottomRight: =4
             RadiusTopLeft: =4
             RadiusTopRight: =4
-            Size: =9
-            Width: =918
-            X: =384
-            Y: =334
-
-        s01_lblGovFooterHint As label:
-            Color: =RGBA(110, 96, 145, 1)
-            FontWeight: =FontWeight.Normal
-            Height: =28
-            Size: =8
-            Text: ="Use os botões de etapa comercial no topo para registrar transições rápidas ou clique em Salvar Governança para gravar todos os dados."
-            Width: =980
-            X: =24
-            Y: =530
+            Size: =8.6
+            Width: =390
+            X: =16
+            Y: =246
 
         s01_btnBackToResumo As button:
             BorderColor: =RGBA(127, 53, 253, 1)
@@ -1625,7 +1896,7 @@ ${yamlProp("Text", recapSummaryFx, 16)}
             Color: =RGBA(90, 23, 154, 1)
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =34
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: =Set(varOverviewTab, "RESUMO")
@@ -1633,11 +1904,295 @@ ${yamlProp("Text", recapSummaryFx, 16)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.4
             Text: ="← Voltar para Resumo & Cenários"
-            Width: =282
-            X: =1020
-            Y: =528
+            Width: =390
+            X: =16
+            Y: =534
+
+        s01_cntGoPoPanel As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =If(Coalesce(varStage, "Em Estimativa") = "Go", RGBA(16, 124, 65, 1), RGBA(218, 206, 248, 1))
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =If(Coalesce(varStage, "Em Estimativa") = "Go", 2, 1)
+            Fill: =If(Coalesce(varStage, "Em Estimativa") = "Go", RGBA(242, 253, 247, 1), RGBA(251, 250, 253, 1))
+            Height: =164
+            Width: =436
+            X: =420
+            Y: =228
+
+            s01_lblGoPoTitle As label:
+                Color: =RGBA(16, 124, 65, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =8.2
+                Text: ="Comprovante Go — Pedido de Compra (PO)"
+                Width: =254
+                X: =12
+                Y: =6
+
+            s01_btnGoPoBadge As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =If(CountRows(Filter(colProjectAttachments, Category = "PO (Go)")) > 0, RGBA(16, 124, 65, 1), RGBA(180, 83, 9, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                RadiusBottomLeft: =11
+                RadiusBottomRight: =11
+                RadiusTopLeft: =11
+                RadiusTopRight: =11
+                Size: =7.2
+                Text: =If(CountRows(Filter(colProjectAttachments, Category = "PO (Go)")) > 0, "PO Anexada (" & Text(CountRows(Filter(colProjectAttachments, Category = "PO (Go)"))) & ")", "PO Pendente")
+                Width: =154
+                X: =270
+                Y: =6
+
+            s01_attGoPo As attachments:
+                AddAttachmentText: ="Anexar PO (Pedido de Compra)"
+                BorderColor: =RGBA(183, 228, 199, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =88
+                MaxAttachments: =6
+                NoAttachmentsText: ="Nenhuma PO selecionada"
+                Size: =8
+                Width: =412
+                X: =12
+                Y: =33
+
+            s01_btnSaveGoPo As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(16, 124, 65, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(13, 102, 53, 1)
+${yamlProp("OnSelect", saveGoPoFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.2
+                Text: ="Salvar PO (Pedido de Compra)"
+                Width: =412
+                X: =12
+                Y: =126
+
+        s01_cntNoGoPanel As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =If(Coalesce(varStage, "Em Estimativa") = "No-Go", RGBA(180, 35, 24, 1), RGBA(218, 206, 248, 1))
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =If(Coalesce(varStage, "Em Estimativa") = "No-Go", 2, 1)
+            Fill: =If(Coalesce(varStage, "Em Estimativa") = "No-Go", RGBA(254, 243, 242, 1), RGBA(251, 250, 253, 1))
+            Height: =164
+            Width: =436
+            X: =420
+            Y: =404
+
+            s01_lblNoGoTitle As label:
+                Color: =RGBA(180, 35, 24, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =8.2
+                Text: ="Evidência No-Go — E-mail / Comprovante"
+                Width: =254
+                X: =12
+                Y: =6
+
+            s01_btnNoGoBadge As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =If(CountRows(Filter(colProjectAttachments, Category = "E-mail (No-Go)")) > 0, RGBA(180, 35, 24, 1), RGBA(110, 96, 145, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                RadiusBottomLeft: =11
+                RadiusBottomRight: =11
+                RadiusTopLeft: =11
+                RadiusTopRight: =11
+                Size: =7.2
+                Text: =If(CountRows(Filter(colProjectAttachments, Category = "E-mail (No-Go)")) > 0, "E-mail Anexado (" & Text(CountRows(Filter(colProjectAttachments, Category = "E-mail (No-Go)"))) & ")", "E-mail Pendente")
+                Width: =154
+                X: =270
+                Y: =6
+
+            s01_attNoGoEmail As attachments:
+                AddAttachmentText: ="Anexar E-mail / Evidência"
+                BorderColor: =RGBA(254, 205, 202, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =88
+                MaxAttachments: =6
+                NoAttachmentsText: ="Nenhum e-mail selecionado"
+                Size: =8
+                Width: =412
+                X: =12
+                Y: =33
+
+            s01_btnSaveNoGoEmail As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(180, 35, 24, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(153, 27, 27, 1)
+${yamlProp("OnSelect", saveNoGoEmailFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.2
+                Text: ="Salvar E-mail (No-Go)"
+                Width: =412
+                X: =12
+                Y: =126
+
+        s01_cntDecisionAttsCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(225, 216, 245, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =340
+            Width: =440
+            X: =870
+            Y: =228
+
+            s01_rectDecAttHdr As rectangle:
+                Fill: =RGBA(37, 8, 74, 1)
+                Height: =34
+                Width: =440
+                X: =0
+                Y: =0
+
+            s01_lblDecAttTitle As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                Size: =8.4
+                Text: ="Anexos do Orçamento (" & Text(CountRows(colProjectAttachments)) & ")"
+                Width: =326
+                X: =12
+                Y: =0
+
+            s01_btnRefreshDecAtts As button:
+                BorderColor: =RGBA(127, 240, 255, 1)
+                BorderThickness: =1
+                Color: =RGBA(127, 240, 255, 1)
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(90, 23, 154, 1)
+${yamlProp("OnSelect", stripSemi(fxReloadProjectAttachments()), 16)}
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =7.6
+                Text: ="Atualizar"
+                Width: =86
+                X: =344
+                Y: =5
+
+            s01_lblDecAttEmpty As label:
+                Align: =Align.Center
+                Color: =RGBA(110, 96, 145, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =48
+                Size: =8.4
+                Text: ="Nenhum anexo registrado neste orçamento (Apoio PM, PO ou E-mail No-Go)."
+                Visible: =CountRows(colProjectAttachments) = 0
+                Width: =408
+                X: =16
+                Y: =140
+
+            s01_galDecisionAttachments As gallery.galleryVertical:
+                Height: =306
+                Items: =colProjectAttachments
+                Layout: =Layout.Vertical
+                TemplateFill: =RGBA(255, 255, 255, 1)
+                TemplatePadding: =0
+                TemplateSize: =58
+                Visible: =CountRows(colProjectAttachments) > 0
+                Width: =440
+                X: =0
+                Y: =34
+
+                s01_rectDecAttSep As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =440
+                    X: =0
+                    Y: =57
+
+                s01_btnDecAttCatBadge As button:
+                    BorderThickness: =0
+                    Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =Switch(ThisItem.Category, "PO (Go)", RGBA(16, 124, 65, 1), "E-mail (No-Go)", RGBA(180, 35, 24, 1), RGBA(90, 23, 154, 1))
+                    FontWeight: =FontWeight.Bold
+                    Height: =20
+                    RadiusBottomLeft: =10
+                    RadiusBottomRight: =10
+                    RadiusTopLeft: =10
+                    RadiusTopRight: =10
+                    Size: =6.8
+                    Text: =ThisItem.Category
+                    Width: =106
+                    X: =10
+                    Y: =6
+
+                s01_lblDecAttFileName As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =22
+                    Size: =8.2
+                    Text: =ThisItem.FileName
+                    Width: =226
+                    X: =122
+                    Y: =5
+
+                s01_lblDecAttMeta As label:
+                    Color: =RGBA(98, 86, 132, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =22
+                    Size: =7.3
+                    Text: =Text(ThisItem.SizeKb, "0.0") & " KB • " & Coalesce(ThisItem.UploadedBy, "-") & " • " & Coalesce(ThisItem.UploadedAt, "-")
+                    Width: =338
+                    X: =10
+                    Y: =30
+
+                s01_btnDlDecisionAtt As button:
+                    BorderThickness: =0
+                    Color: =RGBA(18, 4, 42, 1)
+                    Fill: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    HoverColor: =RGBA(255, 255, 255, 1)
+                    HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", downloadDecAttFx, 20)}
+                    RadiusBottomLeft: =5
+                    RadiusBottomRight: =5
+                    RadiusTopLeft: =5
+                    RadiusTopRight: =5
+                    Size: =7.8
+                    Text: ="Baixar"
+                    Width: =76
+                    X: =354
+                    Y: =14
 
     s01_cntSimCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -2063,6 +2618,7 @@ ${yamlProp("OnSelect", simResetFx, 12)}
         s01_btnSimApply As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =40
@@ -2084,6 +2640,7 @@ ${yamlProp("OnSelect", simApplyFx, 12)}
         `Set(varLcSentSdmAt, Coalesce(varSentSdmDate, ""));`,
         `Set(varLcSentClientAt, Coalesce(varSentClientDate, ""));`,
         `Set(varLcDecisionAt, Coalesce(varDecisionDate, ""));`,
+        `Reset(s01_ddEstimator);`,
         `Reset(s01_dpEstStart);`,
         `Reset(s01_txtSdmName);`,
         `Reset(s01_dpSentSdm);`,
@@ -2093,13 +2650,18 @@ ${yamlProp("OnSelect", simApplyFx, 12)}
         `Reset(s01_dpSentClient);`,
         `Reset(s01_dpDecision);`,
         `Reset(s01_txtDecisionNotes);`,
+        `Reset(s01_attGoPo);`,
+        `Reset(s01_attNoGoEmail);`,
         `Reset(s01_txtSimScope);`,
         `Reset(s01_txtSimSafety);`,
         `Reset(s01_txtSimMargin);`,
         `Reset(s01_txtSimDiscount);`
     ].join("\n");
 
-    const extraOnVisibleFx = `If(IsBlank(varOverviewTab), Set(varOverviewTab, "RESUMO"))`;
+    const extraOnVisibleFx = [
+        `If(IsBlank(varOverviewTab), Set(varOverviewTab, "RESUMO"))`,
+        stripSemi(fxReloadProjectAttachments())
+    ].join(";\n");
 
     return renderWorkspaceShell("s01", 4, {
         screenName: "ScrOverview",

@@ -715,6 +715,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s00_galMyPushes: 1,
         s01_galActivities: 1,
         s01_galReqDirect: 1,
+        s01_galDecisionAttachments: 1,
         s01_galMyPushes: 1,
         s02_galAccelPacks: 1,
         s02_galReqs: 1,
@@ -1570,6 +1571,7 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s00_ddNewEstimator",
         "s00_ddCompA",
         "s00_ddCompB",
+        "s01_ddEstimator",
         "s02_ddReq",
         "s02_ddPlatform",
         "s02_ddCat",
@@ -1592,7 +1594,7 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 21 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 23 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -1650,7 +1652,7 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
     assert.ok(scrOverview.includes("s01_cntApprovalBar As groupContainer.manualLayoutContainer:"), "ScrOverview must contain s01_cntApprovalBar");
     assert.ok(scrOverview.includes("s01_cntFlowSummary As groupContainer.manualLayoutContainer:"), "ScrOverview must contain s01_cntFlowSummary");
     assert.ok(scrOverview.includes("s01_lblStagePrompt As label:") && scrOverview.includes("\"ETAPA:\""), "ScrOverview must contain ETAPA: label");
-    for (const btnName of ["s01_btnStage1", "s01_btnStage2", "s01_btnStage3", "s01_btnStage4", "s01_btnStage5"]) {
+    for (const btnName of ["s01_btnStage1", "s01_btnStage2", "s01_btnStage3", "s01_btnStage4", "s01_btnStage5", "s01_btnStage6"]) {
         assert.ok(scrOverview.includes(`${btnName} As button:`), `ScrOverview missing ${btnName}`);
     }
     assert.ok(
@@ -1665,7 +1667,7 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
             /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
         )
     ];
-    assert.equal(ovPatches.length, 10, "ScrOverview must persist Projetos in topbar + Push Approve/Reject + Salvar Governança + Simulador E-Se + all 5 stage buttons");
+    assert.equal(ovPatches.length, 13, "ScrOverview must persist Projetos in topbar + Push Approve/Reject + Salvar Governança + Reatribuir + Simulador E-Se + Devolver + all 6 stage buttons");
 
     for (const ovLegacyCtrl of ["lblOvFlowBg", "lblOvFlowAccent", "lblOvFlowTitle", "btnOvStageEst", "btnOvStageSdm", "btnOvStageClient", "btnOvStageGo", "btnOvStageNoGo", "btnOvOpenFunnel", "lblOvFlowMeta"]) {
         assert.ok(legacyScreen1.includes(`${ovLegacyCtrl} As `), `CanvasAppSrc Screen1.fx.yaml missing ${ovLegacyCtrl}`);
@@ -3932,6 +3934,315 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
     }
 
     // 4. Packed .msapp ParserErrorCount === 0 and BindingErrorCount === 0
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+});
+
+test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05), RBAC gates (Review Focus #3), Return to Estimation preserving timer (Review Focus #4), non-blocking Go (PO) / No-Go (E-mail) attachments, 6-stage Funnel, NLQ queries, Analyst edit lock, and portable Bridge URL (Review Focus #5)", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrLifecycle = fs.readFileSync(path.join(srcDir, "ScrLifecycle.fx.yaml"), "utf8");
+    const scrNaturalSearch = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(srcDir, "ScrSettings.fx.yaml"), "utf8");
+    const scrProposals = fs.readFileSync(path.join(srcDir, "ScrProposals.fx.yaml"), "utf8");
+    const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+
+    const screenOverviewSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "screenOverview.js"), "utf8");
+    const screenProposalsSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "screenProposals.js"), "utf8");
+    const screenScheduleSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "screenSchedule.js"), "utf8");
+
+    function getCtrlBlock(yamlText, ctrlName) {
+        const lines = yamlText.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+            const m = lines[i].match(new RegExp(`^([ ]*)${ctrlName} As [A-Za-z0-9_.]+:$`));
+            if (!m) continue;
+            const baseIndent = m[1].length;
+            const out = [];
+            for (let j = i + 1; j < lines.length; j++) {
+                const ln = lines[j];
+                if (!ln.trim()) {
+                    out.push("");
+                    continue;
+                }
+                const ind = ln.match(/^([ ]*)/)[1].length;
+                if (ind <= baseIndent && /^[ ]*[A-Za-z0-9_']+ As [A-Za-z0-9_.]+:$/.test(ln)) {
+                    break;
+                }
+                if (ind < baseIndent) break;
+                out.push(ln);
+            }
+            return out.join("\n");
+        }
+        return null;
+    }
+
+    // 1. 6-Stage Stepper & Review Focus #3 (Pure ANALISTA blocked on Em Revisão SDM, Go, No-Go)
+    const expectedStepperButtons = [
+        ["s01_btnStage1", "\"1. Em Estimativa\""],
+        ["s01_btnStage2", "\"2. Em Validação Técnica\""],
+        ["s01_btnStage3", "\"3. Em Revisão SDM\""],
+        ["s01_btnStage4", "\"4. Enviada ao Cliente\""],
+        ["s01_btnStage5", "\"5. Go\""],
+        ["s01_btnStage6", "\"6. No-Go\""]
+    ];
+    for (const [btnName, btnLabel] of expectedStepperButtons) {
+        const blk = getCtrlBlock(scrOverview, btnName);
+        assert.ok(blk, `ScrOverview missing ${btnName}`);
+        assert.ok(blk.includes(`Text: =${btnLabel}`), `${btnName} must display ${btnLabel}`);
+    }
+
+    const stage2Blk = getCtrlBlock(scrOverview, "s01_btnStage2");
+    assert.ok(
+        stage2Blk.includes("varCanSendToTechVal") &&
+        stage2Blk.includes("\"VALIDACAO_TECNICA\"") &&
+        stage2Blk.includes("\"ARC06\"") &&
+        stage2Blk.includes("\"ARC05\"") &&
+        stage2Blk.includes("\"AD05\"") &&
+        stage2Blk.includes("varEstElapsedMin") &&
+        stage2Blk.includes("varEstFinishedIso"),
+        "s01_btnStage2 (Em Validação Técnica) must be gated by varCanSendToTechVal, accumulate net elapsed minutes, stamp varEstFinishedIso, and push VALIDACAO_TECNICA to ARC06/ARC05/AD05"
+    );
+
+    const stage3Blk = getCtrlBlock(scrOverview, "s01_btnStage3");
+    assert.ok(
+        stage3Blk.includes("DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)") &&
+        stage3Blk.includes("!(varCanApproveTechVal)") &&
+        stage3Blk.includes("varTechValidatedBy") &&
+        stage3Blk.includes("\"REVISAO_SDM\"") &&
+        stage3Blk.includes("\"fernando.guilhem@semantix.ai\""),
+        "Review Focus #3: s01_btnStage3 (Em Revisão SDM) must enforce DisplayMode and OnSelect guard via varCanApproveTechVal, stamp varTechValidatedBy, and push REVISAO_SDM to SDM"
+    );
+
+    const stage4Blk = getCtrlBlock(scrOverview, "s01_btnStage4");
+    assert.ok(
+        stage4Blk.includes("varCanAdvanceSdm") &&
+        stage4Blk.includes("\"AGUARDANDO_DECISAO_CLIENTE\""),
+        "s01_btnStage4 (Enviada ao Cliente) must be gated by varCanAdvanceSdm and push AGUARDANDO_DECISAO_CLIENTE"
+    );
+
+    const stage5Blk = getCtrlBlock(scrOverview, "s01_btnStage5");
+    const stage6Blk = getCtrlBlock(scrOverview, "s01_btnStage6");
+    assert.ok(
+        stage5Blk.includes("varCanDecideGoNoGo") &&
+        stage5Blk.includes("\"DECISAO_GO\"") &&
+        stage5Blk.includes("varDecisionTimestamp") &&
+        stage5Blk.includes("varDecisionAuthor") &&
+        stage5Blk.includes("Set(varOverviewTab, \"APROVACAO\")") &&
+        !stage5Blk.includes("s01_attGoPo.Attachments"),
+        "s01_btnStage5 (Go) must be gated by varCanDecideGoNoGo, non-blocking on PO upload, stamp timestamp/author, push DECISAO_GO, and switch to APROVACAO"
+    );
+    assert.ok(
+        stage6Blk.includes("varCanDecideGoNoGo") &&
+        stage6Blk.includes("\"DECISAO_NOGO\"") &&
+        stage6Blk.includes("varDecisionTimestamp") &&
+        stage6Blk.includes("varDecisionAuthor") &&
+        stage6Blk.includes("Set(varOverviewTab, \"APROVACAO\")") &&
+        !stage6Blk.includes("s01_attNoGoEmail.Attachments"),
+        "s01_btnStage6 (No-Go) must be gated by varCanDecideGoNoGo, non-blocking on E-mail upload, stamp timestamp/author, push DECISAO_NOGO, and switch to APROVACAO"
+    );
+
+    // 2. Review Focus #4: s01_btnReturnToEst ("Devolver para Estimativa") preserves varEstElapsedMin
+    const returnBtnBlk = getCtrlBlock(scrOverview, "s01_btnReturnToEst");
+    assert.ok(returnBtnBlk, "ScrOverview must declare s01_btnReturnToEst As button:");
+    assert.ok(
+        returnBtnBlk.includes("\"Devolver para Estimativa\"") &&
+        returnBtnBlk.includes("varCanApproveTechVal") &&
+        returnBtnBlk.includes("\"Em Validação Técnica\"") &&
+        returnBtnBlk.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
+        returnBtnBlk.includes("\"DEVOLUCAO_ESTIMATIVA\"") &&
+        !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(returnBtnBlk),
+        "Review Focus #4: s01_btnReturnToEst must be gated by varCanApproveTechVal, restart varEstStartedIso without zeroing varEstElapsedMin, and push DEVOLUCAO_ESTIMATIVA"
+    );
+
+    // 3. Tracking Summary Strip + PO (Go) & E-mail (No-Go) Attachment Panels + s01_galDecisionAttachments
+    assert.ok(scrOverview.includes("s01_cntApprovalTab As groupContainer.manualLayoutContainer:"), "ScrOverview must declare s01_cntApprovalTab");
+    for (const approvalCtrl of [
+        "s01_ddEstimator As dropdown:",
+        "s01_btnAssignEstimator As button:",
+        "s01_attGoPo As attachments:",
+        "s01_btnSaveGoPo As button:",
+        "s01_btnGoPoBadge As button:",
+        "s01_attNoGoEmail As attachments:",
+        "s01_btnSaveNoGoEmail As button:",
+        "s01_btnNoGoBadge As button:",
+        "s01_galDecisionAttachments As gallery.galleryVertical:",
+        "s01_btnDlDecisionAtt As button:"
+    ]) {
+        assert.ok(scrOverview.includes(approvalCtrl), `ScrOverview APROVACAO tab missing '${approvalCtrl}'`);
+    }
+    assert.ok(
+        scrOverview.includes("colNonPmEstimators") &&
+        scrOverview.includes("varCreatedByPm") &&
+        scrOverview.includes("varTechValidatedBy") &&
+        scrOverview.includes("\"Salvar PO (Pedido de Compra)\"") &&
+        scrOverview.includes("'Categoria do anexo': \"PO (Go)\"") &&
+        scrOverview.includes("\"PO Pendente\"") &&
+        scrOverview.includes("\"PO Anexada (\"") &&
+        scrOverview.includes("\"Salvar E-mail (No-Go)\"") &&
+        scrOverview.includes("'Categoria do anexo': \"E-mail (No-Go)\"") &&
+        scrOverview.includes("EncodeUrl(\"mode=attachment&attachmentId=\" & ThisItem.AttachGuidStr)"),
+        "s01_cntApprovalTab must wire tracking strip, PO (Go) & E-mail (No-Go) uploads, status badges, and 1-click attachment download"
+    );
+
+    // 4. ScrLifecycle (6 stages cleanly in 1366x768 + RBAC quick stage-advance) & ScrNaturalSearch (new intents)
+    assert.ok(
+        scrLifecycle.includes("\"Em Validação Técnica\"") &&
+        scrLifecycle.includes("s07_btnQuickAdvance As button:") &&
+        scrLifecycle.includes("varCanApproveTechVal") &&
+        scrLifecycle.includes("varCanDecideGoNoGo"),
+        "ScrLifecycle must style 'Em Validação Técnica' and gate quick stage-advance button by varCanApproveTechVal and varCanDecideGoNoGo"
+    );
+    const funnelGalMatch = scrLifecycle.match(/s07_galFunnel As gallery\.galleryVertical:([\s\S]*?)s07_rectFunSelStrip/);
+    assert.ok(funnelGalMatch, "s07_galFunnel must exist in ScrLifecycle.fx.yaml");
+    const funnelH = Number(funnelGalMatch[1].match(/Height:\s*=(\d+)/)[1]);
+    const funnelTpl = Number(funnelGalMatch[1].match(/TemplateSize:\s*=(\d+)/)[1]);
+    assert.ok(funnelTpl * 6 <= funnelH, `All 6 funnel stages must fit vertically inside s07_galFunnel without overflow (${funnelTpl} * 6 <= ${funnelH})`);
+
+    assert.ok(
+        scrNaturalSearch.includes("\"validacao tecnica\" in _q") &&
+        scrNaturalSearch.includes("\"Em Validação Técnica\"") &&
+        scrNaturalSearch.includes("\"quem estimou\" in _q") &&
+        scrNaturalSearch.includes("\"responsavel\" in _q") &&
+        scrNaturalSearch.includes("\"tempo de estimativa\" in _q") &&
+        scrNaturalSearch.includes("_isSdmStagePhrase"),
+        "ScrNaturalSearch must support 'Em Validação Técnica', 'quem estimou'/'responsável', and 'tempo de estimativa' while preserving _isSdmStagePhrase"
+    );
+
+    // 5. Analyst Edit Lock Outside 'Em Estimativa' & Review Focus #5 (100% Portable Bridge URL)
+    const editLockClause = "(Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, \"Em Estimativa\") = \"Em Estimativa\")";
+    for (const [scrLabel, scrText, mutControls] of [
+        ["ScrTeam", scrTeam, ["s03_btnTopSave", "s03_btnRegenerate", "s03_btnApplyBatchProfile", "s03_btnSaveRow"]],
+        ["ScrSettings", scrSettings, ["s04_btnTopSave", "s04_btnSaveFin", "s04_btnSyncOfficialProfs", "s04_btnSaveProfRow", "s04_btnSaveRateRow", "s04_btnAddHoliday"]],
+        ["ScrProposals", scrProposals, ["s05_btnTopSave", "s05_btnAutoDraft", "s05_btnSaveProposal"]],
+        ["ScrSchedule", scrSchedule, ["s06_btnTopSave", "s06_btnRecalcSchedule", "s06_btnBoostBottleneck"]],
+        ["ScrOverview", scrOverview, ["s01_btnTopSave", "s01_btnSaveGov", "s01_btnSimApply"]]
+    ]) {
+        for (const ctrl of mutControls) {
+            const blk = getCtrlBlock(scrText, ctrl);
+            assert.ok(blk, `${scrLabel} missing ${ctrl}`);
+            assert.ok(
+                blk.includes(editLockClause),
+                `${scrLabel}.${ctrl} must enforce varCanEditActiveProject lock outside 'Em Estimativa'`
+            );
+        }
+    }
+    // Export and download buttons remain unlocked for pure ANALISTA in any stage
+    for (const [scrLabel, scrText, expCtrl] of [
+        ["ScrOverview", scrOverview, "s01_btnExportXlsx"],
+        ["ScrOverview", scrOverview, "s01_btnDlDecisionAtt"],
+        ["ScrProposals", scrProposals, "s05_btnExportXlsx"],
+        ["ScrProposals", scrProposals, "s05_btnExportTechDocx"],
+        ["ScrProposals", scrProposals, "s05_btnExportCommDocx"],
+        ["ScrSchedule", scrSchedule, "s06_btnExportXlsx"],
+        ["ScrSchedule", scrSchedule, "s06_btnExportTechDocx"],
+        ["ScrSchedule", scrSchedule, "s06_btnExportCommDocx"]
+    ]) {
+        const blk = getCtrlBlock(scrText, expCtrl);
+        assert.ok(blk, `${scrLabel} missing export control ${expCtrl}`);
+        assert.ok(!blk.includes("DisplayMode:"), `${scrLabel}.${expCtrl} must remain enabled so pure ANALISTA can export/download in any stage`);
+    }
+
+    for (const [fileLabel, fileSrc] of [
+        ["screenOverview.js", screenOverviewSrc],
+        ["screenProposals.js", screenProposalsSrc],
+        ["screenSchedule.js", screenScheduleSrc]
+    ]) {
+        assert.ok(
+            !fileSrc.includes("DOCX_EXPORT_BRIDGE_URL") && fileSrc.includes("fxBridgeUrlExpr()"),
+            `Review Focus #5: ${fileLabel} must use fxBridgeUrlExpr() instead of screen-local DOCX_EXPORT_BRIDGE_URL`
+        );
+    }
+
+    // Every Launch(...) across all 11 screens must use dynamic varParamEnvBaseUrl via fxBridgeUrlExpr()
+    const all11Screens = [
+        "ScrLogin", "ScrPortfolio", "ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings",
+        "ScrProposals", "ScrSchedule", "ScrLifecycle", "ScrNaturalSearch", "ScrAdminUsers"
+    ];
+    for (const scr of all11Screens) {
+        const ymlText = fs.readFileSync(path.join(srcDir, `${scr}.fx.yaml`), "utf8");
+        const formulas = extractFormulasFromFxYaml(ymlText);
+        for (const f of formulas) {
+            if (f.expr.includes("Launch(")) {
+                assert.ok(
+                    f.expr.includes("varParamEnvBaseUrl"),
+                    `Review Focus #5: Launch(...) in ${scr}.fx.yaml:${f.line} must resolve URL dynamically via varParamEnvBaseUrl / fxBridgeUrlExpr()`
+                );
+            }
+        }
+    }
+
+    // 6. Strict 1366x768 bounds across ALL 11 screens + ParserErrorCount=0 & BindingErrorCount=0
+    for (const scr of all11Screens) {
+        const content = fs.readFileSync(path.join(srcDir, `${scr}.fx.yaml`), "utf8");
+        const lines = content.split(/\r?\n/);
+        const nodeStack = [];
+        let blockIndent = -1;
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (!line.trim()) continue;
+            const indent = line.match(/^(\s*)/)[1].length;
+            if (blockIndent >= 0 && indent > blockIndent) continue;
+            blockIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(line)) {
+                blockIndent = indent;
+                continue;
+            }
+            const ctrlMatch = line.match(/^(\s*)([A-Za-z0-9_']+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (ctrlMatch) {
+                while (nodeStack.length > 0 && nodeStack[nodeStack.length - 1].indent >= indent) {
+                    const finished = nodeStack.pop();
+                    const parent = nodeStack[nodeStack.length - 1];
+                    if (parent && finished.x !== null) assert.ok(finished.x >= 0, `${scr}: ${finished.name} X (${finished.x}) < 0`);
+                    if (parent && finished.y !== null) assert.ok(finished.y >= 0, `${scr}: ${finished.name} Y (${finished.y}) < 0`);
+                    if (parent && finished.x !== null && finished.w !== null && parent.maxW !== null) {
+                        assert.ok(finished.x + finished.w <= parent.maxW, `${scr}: ${finished.name} X+Width (${finished.x + finished.w}) > ${parent.name} (${parent.maxW})`);
+                    }
+                    if (parent && finished.y !== null && finished.h !== null && parent.maxH !== null) {
+                        assert.ok(finished.y + finished.h <= parent.maxH, `${scr}: ${finished.name} Y+Height (${finished.y + finished.h}) > ${parent.name} (${parent.maxH})`);
+                    }
+                }
+                const isScreen = ctrlMatch[3] === "screen";
+                nodeStack.push({
+                    indent,
+                    name: ctrlMatch[2],
+                    type: ctrlMatch[3],
+                    x: null,
+                    y: null,
+                    w: null,
+                    h: null,
+                    maxW: isScreen ? 1366 : null,
+                    maxH: isScreen ? 768 : null
+                });
+                continue;
+            }
+            if (nodeStack.length > 0) {
+                const top = nodeStack[nodeStack.length - 1];
+                const numProp = line.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+                if (numProp) {
+                    const val = Number(numProp[2]);
+                    if (numProp[1] === "X") top.x = val;
+                    if (numProp[1] === "Y") top.y = val;
+                    if (numProp[1] === "Width") { top.w = val; top.maxW = val; }
+                    if (numProp[1] === "Height") { top.h = val; if (!top.type.startsWith("gallery.")) top.maxH = val; }
+                    if (numProp[1] === "TemplateSize" && top.type.startsWith("gallery.")) top.maxH = val;
+                }
+            }
+        }
+        while (nodeStack.length > 0) {
+            const finished = nodeStack.pop();
+            const parent = nodeStack[nodeStack.length - 1];
+            if (parent && finished.x !== null && finished.w !== null && parent.maxW !== null) {
+                assert.ok(finished.x + finished.w <= parent.maxW, `${scr}: ${finished.name} X+Width (${finished.x + finished.w}) > ${parent.name} (${parent.maxW})`);
+            }
+            if (parent && finished.y !== null && finished.h !== null && parent.maxH !== null) {
+                assert.ok(finished.y + finished.h <= parent.maxH, `${scr}: ${finished.name} Y+Height (${finished.y + finished.h}) > ${parent.name} (${parent.maxH})`);
+            }
+        }
+    }
+
     const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
     assert.equal(packedProps.ParserErrorCount, 0);

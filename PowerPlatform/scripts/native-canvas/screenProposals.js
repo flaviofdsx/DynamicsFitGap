@@ -13,7 +13,7 @@
  *   - s05_cntCommercialCard (X=958, Y=220, Width=388, Height=536 com s05_galCommercialSummary).
  */
 
-const { DOCX_EXPORT_BRIDGE_URL, yamlProp, indentLines } = require("./constants");
+const { fxBridgeUrlExpr, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep3SegmentedBar } = require("./shell");
 const { fxSaveCurrentProjectToDataverse } = require("./engineFormulas");
 
@@ -49,6 +49,7 @@ function renderMultilineEditor(ctrlName, varName, hintText, x, y, width, height)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =${varName}
+            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =${height}
             HintText: ="${hintText}"
@@ -65,6 +66,9 @@ function renderMultilineEditor(ctrlName, varName, hintText, x, y, width, height)
 }
 
 function buildScrProposals() {
+    const canEditProjFx = fxCanEditActiveProjectExpr();
+    const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
+    const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
     const saveProposalFx = `If(!IsBlank(Trim(s05_txtValidityDays.Text)), Set(varValidityDays, Value(Trim(s05_txtValidityDays.Text))));
 Set(varEstimatedDuration, s05_txtEstimatedDuration.Text);
 Set(varObjective, s05_txtObjective.Text);
@@ -86,17 +90,23 @@ If(
     const saveAndExportTechFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
-    ${indentLines(stripSemi(saveProposalFx), 4)};
+    If(
+        ${canEditProjFx},
+        ${indentLines(stripSemi(saveProposalFx), 8).trimStart()}
+    );
     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
-    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
     const saveAndExportCommFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
-    ${indentLines(stripSemi(saveProposalFx), 4)};
+    If(
+        ${canEditProjFx},
+        ${indentLines(stripSemi(saveProposalFx), 8).trimStart()}
+    );
     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
-    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
     const autoDraftFx = `Set(
@@ -243,6 +253,7 @@ ${subtabButtons}
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =Text(Coalesce(varValidityDays, 30))
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
             Format: =TextFormat.Number
             Height: =32
@@ -271,6 +282,7 @@ ${subtabButtons}
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varEstimatedDuration
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Ex.: 12 semanas / 3 meses"
@@ -288,6 +300,7 @@ ${subtabButtons}
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(127, 53, 253, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -307,6 +320,7 @@ ${yamlProp("OnSelect", autoDraftFx, 12)}
         s05_btnSaveProposal As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34

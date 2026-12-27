@@ -3273,6 +3273,7 @@ ScrSettings As screen:
         s04_btnTopSave As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -5456,6 +5457,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varSafetyPct, 40))
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -5949,6 +5951,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varMarginPct, 35))
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -6462,6 +6465,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varAdditionalPct, 5))
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -6975,6 +6979,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varWorkHoursDay, 8))
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -7011,6 +7016,7 @@ ScrSettings As screen:
             s04_btnSaveFin As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
@@ -9002,7 +9008,7 @@ ScrSettings As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Text(Round(ThisItem.Coeff * 100, 1))
-                    DisplayMode: =If(ThisItem.Kind = "DERIVED", DisplayMode.Edit, DisplayMode.View)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && ThisItem.Kind = "DERIVED", DisplayMode.Edit, DisplayMode.View)
                     Fill: =If(ThisItem.Kind = "DERIVED", RGBA(251, 250, 253, 1), RGBA(242, 240, 248, 1))
                     Format: =TextFormat.Number
                     Height: =30
@@ -9021,6 +9027,7 @@ ScrSettings As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Text(Round(ThisItem.DefaultRate, 2))
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
@@ -9056,6 +9063,7 @@ ScrSettings As screen:
                 s04_btnApplyActCoeff As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(90, 23, 154, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -9586,7 +9594,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
                 HintText: ="Novo tributo (ISS, PIS, COFINS...)"
@@ -9641,7 +9649,7 @@ ScrSettings As screen:
             s04_btnAddTax As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -10207,7 +10215,7 @@ ScrSettings As screen:
                 s04_btnApplyTaxRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
-                    DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -10705,6 +10713,7 @@ ScrSettings As screen:
 
                 s04_icoDelTax As icon.Trash:
                     Color: =RGBA(180, 35, 24, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                     Height: =20
                     Icon: =Icon.Trash
                     OnSelect: |-
@@ -11215,6 +11224,7 @@ ScrSettings As screen:
             s04_btnSyncOfficialProfs As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -13762,7 +13772,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =34
                 HintText: ="Novo perfil profissional (ex.: Consultor Especialista)..."
@@ -13859,7 +13869,7 @@ ScrSettings As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: ="1"
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -13876,7 +13886,7 @@ ScrSettings As screen:
             s04_btnAddProfile As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -16618,6 +16628,7 @@ ScrSettings As screen:
                 s04_btnSaveProfRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -19222,6 +19233,7 @@ ScrSettings As screen:
             s04_btnSyncDefaultRates As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -20025,6 +20037,7 @@ ScrSettings As screen:
                 s04_btnSaveRateRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -20725,6 +20738,7 @@ ScrSettings As screen:
             s04_btnAddHoliday As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -20784,6 +20798,7 @@ ScrSettings As screen:
             s04_btnGenNationalHolidays As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -20982,6 +20997,7 @@ ScrSettings As screen:
 
                 s04_icoDelHoliday As icon.Trash:
                     Color: =RGBA(180, 35, 24, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
                     Height: =22
                     Icon: =Icon.Trash
                     OnSelect: |-
@@ -21075,6 +21091,7 @@ ScrSettings As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProjName
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome do projeto..."
@@ -21103,6 +21120,7 @@ ScrSettings As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProposalCode
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Ex.: PROP-2026"
@@ -21131,6 +21149,7 @@ ScrSettings As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientName
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome da empresa cliente..."

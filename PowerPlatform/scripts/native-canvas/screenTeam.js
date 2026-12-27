@@ -14,7 +14,7 @@
  *     s03_btnSaveRow ("Salvar Linha") e s03_btnClearRow ("Limpar").
  */
 
-const { BLANK_NUMBER_FX, yamlProp, indentLines } = require("./constants");
+const { BLANK_NUMBER_FX, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep2SegmentedBar } = require("./shell");
 const {
     fxReloadProjectEstimates,
@@ -29,6 +29,9 @@ function stripSemi(fx) {
 }
 
 function buildScrTeam() {
+    const canEditProjFx = fxCanEditActiveProjectExpr();
+    const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
+    const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
     const reqFilterItemsFx = `Ungroup(
     Table(
         { Items: Table({ Value: "Todos os requisitos", ReqCode: "TODOS" }) },
@@ -421,6 +424,7 @@ ${yamlProp("Items", reqFilterItemsFx, 12)}
             BorderColor: =RGBA(127, 53, 253, 1)
             BorderThickness: =1
             Color: =If(CountRows(colSelectedEstIds) > 0, RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+            DisplayMode: =${editBtnModeFx}
             Fill: =If(CountRows(colSelectedEstIds) > 0, RGBA(127, 53, 253, 1), RGBA(244, 239, 255, 1))
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -450,6 +454,7 @@ ${yamlProp("Text", kpiSummaryFx, 12)}
         s03_btnRegenerate As button:
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -630,6 +635,7 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varBatchTeamProfile
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =32
                 Items: =Sort(colEffectiveProfiles, Order, SortOrder.Ascending)
@@ -643,6 +649,7 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             s03_btnApplyBatchProfile As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -716,6 +723,7 @@ ${yamlProp("Items", galleryItemsFx, 12)}
                 BorderColor: =If(!IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)), RGBA(127, 53, 253, 1), RGBA(184, 168, 224, 1))
                 BorderThickness: =1
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =If(!IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)), RGBA(127, 53, 253, 1), RGBA(251, 250, 253, 1))
                 FontWeight: =FontWeight.Bold
                 Height: =26
@@ -768,6 +776,7 @@ ${yamlProp("OnSelect", toggleRowEstFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("Default", rowProfileDefaultFx, 16)}
+                DisplayMode: =${editInputModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
 ${yamlProp("Items", rowProfileItemsFx, 16)}
@@ -816,6 +825,7 @@ ${yamlProp("Text", rowPessHoursFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =If(ThisItem.HasAdjustedHours, Text(ThisItem.'Horas ajustadas'), "")
+                DisplayMode: =${editInputModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =32
@@ -854,6 +864,7 @@ ${yamlProp("Text", rowCostPreviewFx, 16)}
             s03_btnSaveRow As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -874,7 +885,7 @@ ${yamlProp("OnSelect", saveRowFx, 16)}
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(90, 23, 154, 1)
-                DisplayMode: =If(ThisItem.HasAdjustedHours || !IsBlank(Trim(s03_txtAdjHours.Text)), DisplayMode.Edit, DisplayMode.Disabled)
+                DisplayMode: =If(${canEditProjFx} && (ThisItem.HasAdjustedHours || !IsBlank(Trim(s03_txtAdjHours.Text))), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(246, 242, 255, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =32

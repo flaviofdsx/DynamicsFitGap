@@ -16,7 +16,7 @@
  *     "Carregar Feriados Nacionais" + s04_galHolidays (Width=1326).
  */
 
-const { yamlProp, indentLines } = require("./constants");
+const { fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep2SegmentedBar } = require("./shell");
 const {
     fxRefreshMasterCatalogs,
@@ -31,6 +31,10 @@ function stripSemi(fx) {
 }
 
 function buildScrSettings() {
+    const canEditProjFx = fxCanEditActiveProjectExpr();
+    const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
+    const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
+    const editNoPrivBtnModeFx = `If(${canEditProjFx} && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)`;
     const saveFinParamsFx = `If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
 If(!varPrivacyMode && !IsBlank(Trim(s04_txtMargin.Text)), Set(varMarginPct, Value(Trim(s04_txtMargin.Text))));
 If(!varPrivacyMode && !IsBlank(Trim(s04_txtAdditional.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditional.Text))));
@@ -385,6 +389,7 @@ Set(varStatus, "Feriado removido do calendário útil.")`;
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varSafetyPct, 40))
+                DisplayMode: =${editInputModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -413,6 +418,7 @@ ${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varSafetyPct, Value(Tr
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varMarginPct, 35))
+                DisplayMode: =${editInputModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -461,6 +467,7 @@ ${yamlProp("OnChange", `If(!varPrivacyMode && !IsBlank(Trim(Self.Text)), Set(var
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varAdditionalPct, 5))
+                DisplayMode: =${editInputModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -509,6 +516,7 @@ ${yamlProp("OnChange", `If(!varPrivacyMode && !IsBlank(Trim(Self.Text)), Set(var
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Text(Coalesce(varWorkHoursDay, 8))
+                DisplayMode: =${editInputModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -545,6 +553,7 @@ ${yamlProp("OnChange", `If(!varPrivacyMode && !IsBlank(Trim(Self.Text)), Set(var
             s04_btnSaveFin As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =38
@@ -667,7 +676,7 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Text(Round(ThisItem.Coeff * 100, 1))
-                    DisplayMode: =If(ThisItem.Kind = "DERIVED", DisplayMode.Edit, DisplayMode.View)
+                    DisplayMode: =If(${canEditProjFx} && ThisItem.Kind = "DERIVED", DisplayMode.Edit, DisplayMode.View)
                     Fill: =If(ThisItem.Kind = "DERIVED", RGBA(251, 250, 253, 1), RGBA(242, 240, 248, 1))
                     Format: =TextFormat.Number
                     Height: =30
@@ -686,6 +695,7 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Text(Round(ThisItem.DefaultRate, 2))
+                    DisplayMode: =${editInputModeFx}
                     Fill: =RGBA(251, 250, 253, 1)
                     Format: =TextFormat.Number
                     Height: =30
@@ -721,6 +731,7 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                 s04_btnApplyActCoeff As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =${editBtnModeFx}
                     Fill: =RGBA(90, 23, 154, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -770,7 +781,7 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =${editNoPrivBtnModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
                 HintText: ="Novo tributo (ISS, PIS, COFINS...)"
@@ -825,7 +836,7 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
             s04_btnAddTax As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =${editNoPrivBtnModeFx}
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -910,7 +921,7 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                 s04_btnApplyTaxRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
-                    DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                    DisplayMode: =${editNoPrivBtnModeFx}
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -929,6 +940,7 @@ ${yamlProp("OnSelect", applyTaxRowFx, 20)}
 
                 s04_icoDelTax As icon.Trash:
                     Color: =RGBA(180, 35, 24, 1)
+                    DisplayMode: =${editNoPrivBtnModeFx}
                     Height: =20
                     Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
@@ -972,6 +984,7 @@ ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
             s04_btnSyncOfficialProfs As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -993,7 +1006,7 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =${editNoPrivBtnModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =34
                 HintText: ="Novo perfil profissional (ex.: Consultor Especialista)..."
@@ -1090,7 +1103,7 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: ="1"
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =${editNoPrivBtnModeFx}
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -1107,7 +1120,7 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
             s04_btnAddProfile As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
-                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
+                DisplayMode: =${editNoPrivBtnModeFx}
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -1327,6 +1340,7 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                 s04_btnSaveProfRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =${editBtnModeFx}
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -1403,6 +1417,7 @@ ${yamlProp("Items", compFilterItemsFx, 16)}
             s04_btnSyncDefaultRates As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -1603,6 +1618,7 @@ ${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
                 s04_btnSaveRateRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =${editBtnModeFx}
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -1693,6 +1709,7 @@ ${yamlProp("OnSelect", saveRateRowFx, 20)}
             s04_btnAddHoliday As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -1712,6 +1729,7 @@ ${yamlProp("OnSelect", addHolidayFx, 16)}
             s04_btnGenNationalHolidays As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -1857,6 +1875,7 @@ ${yamlProp("OnSelect", genNationalHolidaysFx, 16)}
 
                 s04_icoDelHoliday As icon.Trash:
                     Color: =RGBA(180, 35, 24, 1)
+                    DisplayMode: =${editBtnModeFx}
                     Height: =22
                     Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteHolidayFx, 20)}

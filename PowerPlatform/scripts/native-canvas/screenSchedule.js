@@ -14,7 +14,7 @@
  *     com trilha visual Gantt de 540px protegida por Max(1, varSchedSpanDays).
  */
 
-const { DOCX_EXPORT_BRIDGE_URL, yamlProp, indentLines } = require("./constants");
+const { fxBridgeUrlExpr, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep3SegmentedBar } = require("./shell");
 const {
     fxSyncRequirementEstimatesUpsertOnly,
@@ -81,18 +81,21 @@ ${yamlProp("Text", subFx, 12)}
 }
 
 function buildScrSchedule() {
+    const canEditProjFx = fxCanEditActiveProjectExpr();
+    const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
+    const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
     const exportTechFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
-    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
     const exportCommFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
-    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
     const reqFilterItemsFx = `Ungroup(
@@ -322,6 +325,7 @@ Reset(s06_ddProfFilter)`;
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =Coalesce(varScheduleStartDate, Today())
+            DisplayMode: =${editInputModeFx}
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varScheduleStartDate, Self.SelectedDate))
@@ -403,6 +407,7 @@ ${yamlProp("OnSelect", clearFiltersFx, 12)}
         s06_btnRecalcSchedule As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -525,6 +530,7 @@ ${kpiRowYaml}
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(127, 240, 255, 1)
+            DisplayMode: =${editBtnModeFx}
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Bold
             Height: =42

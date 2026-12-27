@@ -832,10 +832,33 @@ ScrNaturalSearch As screen:
                             "com o sdm" in _q ||
                             "no sdm" in _q ||
                             "etapa sdm" in _q
+                        ),
+                        _isTechValStagePhrase: (
+                            "validacao tecnica" in _q ||
+                            "em validacao" in _q ||
+                            "revisao tecnica" in _q ||
+                            "aguardando arquiteto" in _q ||
+                            "validacao arq" in _q
                         )
                     },
                     With(
                         {
+                            _isTrackingIntent: (
+                                "quem estimou" in _q ||
+                                "quem elaborou" in _q ||
+                                "quem criou" in _q ||
+                                "quem validou" in _q ||
+                                "analista responsavel" in _q ||
+                                "responsavel pela estimativa" in _q ||
+                                "responsavel do orcamento" in _q ||
+                                (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                "tempo de estimativa" in _q ||
+                                "tempo liquido" in _q ||
+                                "tempo de elaboracao" in _q ||
+                                "quanto tempo" in _q ||
+                                "cronometro" in _q ||
+                                "duracao da estimativa" in _q
+                            ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                             _isCostIntent: (
                                 "custo" in _q ||
                                 "custos" in _q ||
@@ -858,12 +881,17 @@ ScrNaturalSearch As screen:
                                 "padrao" in _q
                             ) && !(
                                 "quem receb" in _q ||
+                                "quem estimou" in _q ||
+                                "quem validou" in _q ||
+                                "tempo de estimativa" in _q ||
+                                "responsavel" in _q ||
                                 "enviad" in _q ||
                                 "funil" in _q ||
                                 "no-go" in _q ||
                                 "nogo" in _q ||
                                 " go " in _qPad ||
-                                _isSdmStagePhrase
+                                _isSdmStagePhrase ||
+                                _isTechValStagePhrase
                             ),
                             _isRecipientIntent: (
                                 "quem receb" in _q ||
@@ -914,6 +942,8 @@ ScrNaturalSearch As screen:
                                 "Enviada ao Cliente",
                                 _isSdmStagePhrase,
                                 "Em Revisão SDM",
+                                _isTechValStagePhrase,
+                                "Em Validação Técnica",
                                 "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                 "Em Estimativa",
                                 ""
@@ -1053,6 +1083,194 @@ ScrNaturalSearch As screen:
                                                     Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                     Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                 }
+                                            )
+                                        )
+                                    )
+                                )
+                            ),
+                            _isTrackingIntent,
+                            With(
+                                {
+                                    _matchedTrkPort: Filter(
+                                        colPortfolioLive,
+                                        (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                        (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                    "à", "a"
+                                                                                ),
+                                                                                "ã", "a"
+                                                                            ),
+                                                                            "â", "a"
+                                                                        ),
+                                                                        "é", "e"
+                                                                    ),
+                                                                    "ê", "e"
+                                                                ),
+                                                                "í", "i"
+                                                            ),
+                                                            "ó", "o"
+                                                        ),
+                                                        "ô", "o"
+                                                    ),
+                                                    "õ", "o"
+                                                ),
+                                                "ú", "u"
+                                            ),
+                                            "ç", "c"
+                                        ) in _q) ||
+                                        (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                    "à", "a"
+                                                                                ),
+                                                                                "ã", "a"
+                                                                            ),
+                                                                            "â", "a"
+                                                                        ),
+                                                                        "é", "e"
+                                                                    ),
+                                                                    "ê", "e"
+                                                                ),
+                                                                "í", "i"
+                                                            ),
+                                                            "ó", "o"
+                                                        ),
+                                                        "ô", "o"
+                                                    ),
+                                                    "õ", "o"
+                                                ),
+                                                "ú", "u"
+                                            ),
+                                            "ç", "c"
+                                        ) in _q)
+                                    )
+                                },
+                                With(
+                                    {
+                                        _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                    },
+                                    Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                    Set(varNlqHdrBadge, "PROPOSTA");
+                                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                    Set(varNlqHdr2, "CRIADO POR (PM)");
+                                    Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                    Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                    Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                    If(
+                                        CountRows(_trkPort) = 0,
+                                        Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                        Clear(colNlqRows),
+                                        CountRows(_trkPort) = 1,
+                                        With(
+                                            { _oneTrk: First(_trkPort) },
+                                            Set(
+                                                varNlqAnswer,
+                                                "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                " • Tempo líquido de estimativa: " & With(
+                                                    {
+                                                        _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                    },
+                                                    If(
+                                                        _m <= 0,
+                                                        "Em andamento",
+                                                        _m < 60,
+                                                        Text(Round(_m, 0)) & " min",
+                                                        _m < 1440,
+                                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                    )
+                                                ) &
+                                                " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                " (" & _oneTrk.Stage & ")."
+                                            )
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_trkPort)) As _idxT1,
+                                                With(
+                                                    { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                    {
+                                                        RowOrder: _idxT1.Value,
+                                                        Badge: _tp1.ProposalCode,
+                                                        Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                        Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                        Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                        Col4: With(
+                                                            {
+                                                                _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                            },
+                                                            If(
+                                                                _m <= 0,
+                                                                "Em andamento",
+                                                                _m < 60,
+                                                                Text(Round(_m, 0)) & " min",
+                                                                _m < 1440,
+                                                                Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                            )
+                                                        ),
+                                                        Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                        Highlight: true
+                                                    }
+                                                )
+                                            )
+                                        ),
+                                        Set(
+                                            varNlqAnswer,
+                                            "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_trkPort)) As _idxT,
+                                                With(
+                                                    { _tp: Index(_trkPort, _idxT.Value) },
+                                                    {
+                                                        RowOrder: _idxT.Value,
+                                                        Badge: _tp.ProposalCode,
+                                                        Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                        Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                        Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                        Col4: With(
+                                                            {
+                                                                _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                            },
+                                                            If(
+                                                                _m <= 0,
+                                                                "Em andamento",
+                                                                _m < 60,
+                                                                Text(Round(_m, 0)) & " min",
+                                                                _m < 1440,
+                                                                Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                            )
+                                                        ),
+                                                        Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                        Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                    }
+                                                )
                                             )
                                         )
                                     )
@@ -4660,10 +4878,33 @@ ScrNaturalSearch As screen:
                                 "com o sdm" in _q ||
                                 "no sdm" in _q ||
                                 "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
                             )
                         },
                         With(
                             {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                                 _isCostIntent: (
                                     "custo" in _q ||
                                     "custos" in _q ||
@@ -4686,12 +4927,17 @@ ScrNaturalSearch As screen:
                                     "padrao" in _q
                                 ) && !(
                                     "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
                                     "enviad" in _q ||
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
                                     " go " in _qPad ||
-                                    _isSdmStagePhrase
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -4742,6 +4988,8 @@ ScrNaturalSearch As screen:
                                     "Enviada ao Cliente",
                                     _isSdmStagePhrase,
                                     "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
                                     ""
@@ -4881,6 +5129,194 @@ ScrNaturalSearch As screen:
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                     }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -5247,10 +5683,33 @@ ScrNaturalSearch As screen:
                                 "com o sdm" in _q ||
                                 "no sdm" in _q ||
                                 "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
                             )
                         },
                         With(
                             {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                                 _isCostIntent: (
                                     "custo" in _q ||
                                     "custos" in _q ||
@@ -5273,12 +5732,17 @@ ScrNaturalSearch As screen:
                                     "padrao" in _q
                                 ) && !(
                                     "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
                                     "enviad" in _q ||
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
                                     " go " in _qPad ||
-                                    _isSdmStagePhrase
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -5329,6 +5793,8 @@ ScrNaturalSearch As screen:
                                     "Enviada ao Cliente",
                                     _isSdmStagePhrase,
                                     "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
                                     ""
@@ -5468,6 +5934,194 @@ ScrNaturalSearch As screen:
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                     }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -5771,7 +6425,7 @@ ScrNaturalSearch As screen:
             RadiusTopRight: =14
             Size: =8
             Text: ="Resumo do funil"
-            Width: =196
+            Width: =152
             X: =18
             Y: =72
 
@@ -5834,10 +6488,33 @@ ScrNaturalSearch As screen:
                                 "com o sdm" in _q ||
                                 "no sdm" in _q ||
                                 "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
                             )
                         },
                         With(
                             {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                                 _isCostIntent: (
                                     "custo" in _q ||
                                     "custos" in _q ||
@@ -5860,12 +6537,17 @@ ScrNaturalSearch As screen:
                                     "padrao" in _q
                                 ) && !(
                                     "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
                                     "enviad" in _q ||
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
                                     " go " in _qPad ||
-                                    _isSdmStagePhrase
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -5916,6 +6598,8 @@ ScrNaturalSearch As screen:
                                     "Enviada ao Cliente",
                                     _isSdmStagePhrase,
                                     "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
                                     ""
@@ -6055,6 +6739,194 @@ ScrNaturalSearch As screen:
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                     }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -6358,8 +7230,8 @@ ScrNaturalSearch As screen:
             RadiusTopRight: =14
             Size: =8
             Text: ="Enviados ao cliente"
-            Width: =216
-            X: =226
+            Width: =174
+            X: =178
             Y: =72
 
         s08_chip3 As button:
@@ -6421,10 +7293,33 @@ ScrNaturalSearch As screen:
                                 "com o sdm" in _q ||
                                 "no sdm" in _q ||
                                 "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
                             )
                         },
                         With(
                             {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                                 _isCostIntent: (
                                     "custo" in _q ||
                                     "custos" in _q ||
@@ -6447,12 +7342,17 @@ ScrNaturalSearch As screen:
                                     "padrao" in _q
                                 ) && !(
                                     "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
                                     "enviad" in _q ||
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
                                     " go " in _qPad ||
-                                    _isSdmStagePhrase
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -6503,6 +7403,8 @@ ScrNaturalSearch As screen:
                                     "Enviada ao Cliente",
                                     _isSdmStagePhrase,
                                     "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
                                     ""
@@ -6642,6 +7544,194 @@ ScrNaturalSearch As screen:
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                     }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -6945,8 +8035,8 @@ ScrNaturalSearch As screen:
             RadiusTopRight: =14
             Size: =8
             Text: ="Quem recebeu cada proposta?"
-            Width: =264
-            X: =454
+            Width: =224
+            X: =360
             Y: =72
 
         s08_chip4 As button:
@@ -7008,10 +8098,33 @@ ScrNaturalSearch As screen:
                                 "com o sdm" in _q ||
                                 "no sdm" in _q ||
                                 "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
                             )
                         },
                         With(
                             {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                                 _isCostIntent: (
                                     "custo" in _q ||
                                     "custos" in _q ||
@@ -7034,12 +8147,17 @@ ScrNaturalSearch As screen:
                                     "padrao" in _q
                                 ) && !(
                                     "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
                                     "enviad" in _q ||
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
                                     " go " in _qPad ||
-                                    _isSdmStagePhrase
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -7090,6 +8208,8 @@ ScrNaturalSearch As screen:
                                     "Enviada ao Cliente",
                                     _isSdmStagePhrase,
                                     "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
                                     ""
@@ -7229,6 +8349,194 @@ ScrNaturalSearch As screen:
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                     }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -7532,8 +8840,8 @@ ScrNaturalSearch As screen:
             RadiusTopRight: =14
             Size: =8
             Text: ="Tabela oficial de custos ARC/AD/PM"
-            Width: =304
-            X: =730
+            Width: =260
+            X: =592
             Y: =72
 
         s08_chip5 As button:
@@ -7595,10 +8903,33 @@ ScrNaturalSearch As screen:
                                 "com o sdm" in _q ||
                                 "no sdm" in _q ||
                                 "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
                             )
                         },
                         With(
                             {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                                 _isCostIntent: (
                                     "custo" in _q ||
                                     "custos" in _q ||
@@ -7621,12 +8952,17 @@ ScrNaturalSearch As screen:
                                     "padrao" in _q
                                 ) && !(
                                     "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
                                     "enviad" in _q ||
                                     "funil" in _q ||
                                     "no-go" in _q ||
                                     "nogo" in _q ||
                                     " go " in _qPad ||
-                                    _isSdmStagePhrase
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
                                 ),
                                 _isRecipientIntent: (
                                     "quem receb" in _q ||
@@ -7677,6 +9013,8 @@ ScrNaturalSearch As screen:
                                     "Enviada ao Cliente",
                                     _isSdmStagePhrase,
                                     "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
                                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                                     "Em Estimativa",
                                     ""
@@ -7816,6 +9154,194 @@ ScrNaturalSearch As screen:
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                                     }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
                                                 )
                                             )
                                         )
@@ -8119,8 +9645,813 @@ ScrNaturalSearch As screen:
             RadiusTopRight: =14
             Size: =8
             Text: ="Requisitos do orçamento ativo"
-            Width: =262
-            X: =1046
+            Width: =224
+            X: =860
+            Y: =72
+
+        s08_chip6 As button:
+            BorderColor: =If(varNlqQuery = "Em Validação Técnica", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+            BorderThickness: =1
+            Color: =If(varNlqQuery = "Em Validação Técnica", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+            Fill: =If(varNlqQuery = "Em Validação Técnica", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varNlqQuery, "Em Validação Técnica");
+                Reset(s08_txtQuery);
+                With(
+                    {
+                        _q: Substitute(
+                            Substitute(
+                                Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(Lower(Trim(Coalesce("Em Validação Técnica", ""))), "á", "a"),
+                                                                    "à", "a"
+                                                                ),
+                                                                "ã", "a"
+                                                            ),
+                                                            "â", "a"
+                                                        ),
+                                                        "é", "e"
+                                                    ),
+                                                    "ê", "e"
+                                                ),
+                                                "í", "i"
+                                            ),
+                                            "ó", "o"
+                                        ),
+                                        "ô", "o"
+                                    ),
+                                    "õ", "o"
+                                ),
+                                "ú", "u"
+                            ),
+                            "ç", "c"
+                        )
+                    },
+                    With(
+                        {
+                            _qPad: " " & Substitute(Substitute(Substitute(Substitute(_q, "?", " "), "!", " "), ".", " "), ",", " ") & " ",
+                            _isSdmStagePhrase: (
+                                "revisao sdm" in _q ||
+                                "em revisao" in _q ||
+                                "com sdm" in _q ||
+                                "com o sdm" in _q ||
+                                "no sdm" in _q ||
+                                "etapa sdm" in _q
+                            ),
+                            _isTechValStagePhrase: (
+                                "validacao tecnica" in _q ||
+                                "em validacao" in _q ||
+                                "revisao tecnica" in _q ||
+                                "aguardando arquiteto" in _q ||
+                                "validacao arq" in _q
+                            )
+                        },
+                        With(
+                            {
+                                _isTrackingIntent: (
+                                    "quem estimou" in _q ||
+                                    "quem elaborou" in _q ||
+                                    "quem criou" in _q ||
+                                    "quem validou" in _q ||
+                                    "analista responsavel" in _q ||
+                                    "responsavel pela estimativa" in _q ||
+                                    "responsavel do orcamento" in _q ||
+                                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                                    "tempo de estimativa" in _q ||
+                                    "tempo liquido" in _q ||
+                                    "tempo de elaboracao" in _q ||
+                                    "quanto tempo" in _q ||
+                                    "cronometro" in _q ||
+                                    "duracao da estimativa" in _q
+                                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
+                                _isCostIntent: (
+                                    "custo" in _q ||
+                                    "custos" in _q ||
+                                    "tarifa" in _q ||
+                                    "tarifas" in _q ||
+                                    "valor hora" in _q ||
+                                    "perfil" in _q ||
+                                    "perfis" in _q ||
+                                    "profissiona" in _q ||
+                                    "arquiteto" in _q ||
+                                    "arc/ad/pm" in _q ||
+                                    "arc0" in _q ||
+                                    "ad0" in _q ||
+                                    "pm0" in _q ||
+                                    "junior" in _q ||
+                                    "pleno" in _q ||
+                                    "senior" in _q ||
+                                    "especialista" in _q ||
+                                    "gerente" in _q ||
+                                    "padrao" in _q
+                                ) && !(
+                                    "quem receb" in _q ||
+                                    "quem estimou" in _q ||
+                                    "quem validou" in _q ||
+                                    "tempo de estimativa" in _q ||
+                                    "responsavel" in _q ||
+                                    "enviad" in _q ||
+                                    "funil" in _q ||
+                                    "no-go" in _q ||
+                                    "nogo" in _q ||
+                                    " go " in _qPad ||
+                                    _isSdmStagePhrase ||
+                                    _isTechValStagePhrase
+                                ),
+                                _isRecipientIntent: (
+                                    "quem receb" in _q ||
+                                    "destinatario" in _q ||
+                                    "contato no cliente" in _q ||
+                                    "pessoa no cliente" in _q ||
+                                    "recebeu" in _q ||
+                                    "quem e o sdm" in _q ||
+                                    "qual o sdm" in _q ||
+                                    "qual sdm" in _q ||
+                                    "sdm responsavel" in _q ||
+                                    "responsavel sdm" in _q ||
+                                    (("sdm" in _q || "service delivery" in _q) && !_isSdmStagePhrase) ||
+                                    "quando envi" in _q ||
+                                    "quando inici" in _q ||
+                                    "data de envio" in _q ||
+                                    "data da decisao" in _q ||
+                                    "data da resposta" in _q
+                                ),
+                                _isReqIntent: (
+                                    "requisito" in _q ||
+                                    "requisitos" in _q ||
+                                    " rq " in _qPad ||
+                                    "rq-" in _q ||
+                                    "maior esforco" in _q ||
+                                    "mais horas" in _q ||
+                                    "complex" in _q ||
+                                    "item" in _q ||
+                                    "itens" in _q ||
+                                    "homologacao" in _q ||
+                                    "orcamento ativo" in _q
+                                ),
+                                _isSlaIntent: (
+                                    "sla" in _q ||
+                                    "vencim" in _q ||
+                                    "expir" in _q ||
+                                    "atrasad" in _q ||
+                                    "parada" in _q ||
+                                    "follow" in _q ||
+                                    "alerta" in _q
+                                ),
+                                _targetStage: If(
+                                    "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
+                                    "No-Go",
+                                    " go " in _qPad || "aprovad" in _q || "fechad" in _q || "ganh" in _q,
+                                    "Go",
+                                    "enviad" in _q || "aguardando cliente" in _q || "com o cliente" in _q || "no cliente" in _q,
+                                    "Enviada ao Cliente",
+                                    _isSdmStagePhrase,
+                                    "Em Revisão SDM",
+                                    _isTechValStagePhrase,
+                                    "Em Validação Técnica",
+                                    "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
+                                    "Em Estimativa",
+                                    ""
+                                )
+                            },
+                            If(
+                                _isSlaIntent,
+                                With(
+                                    {
+                                        _slaPort: Filter(colPortfolioLive, SlaStatus = "CRITICO" || SlaStatus = "ATENCAO")
+                                    },
+                                    Set(varNlqIntentTitle, "Monitoramento de SLA Comercial e Validade das Propostas");
+                                    Set(varNlqHdrBadge, "STATUS SLA");
+                                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                    Set(varNlqHdr2, "ETAPA ATUAL");
+                                    Set(varNlqHdr3, "TEMPO NA ETAPA");
+                                    Set(varNlqHdr4, "HORAS MÉDIAS");
+                                    Set(varNlqHdr5, "INVESTIMENTO");
+                                    If(
+                                        CountRows(_slaPort) = 0,
+                                        Set(varNlqAnswer, "Nenhuma proposta encontra-se em alerta ou atraso de SLA comercial no momento.");
+                                        Clear(colNlqRows),
+                                        Set(
+                                            varNlqAnswer,
+                                            "Identifiquei " & CountRows(_slaPort) & " proposta(s) exigindo atenção de SLA ou proximidade de vencimento na carteira ativa."
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_slaPort)) As _idxSla,
+                                                With(
+                                                    { _spSla: Index(_slaPort, _idxSla.Value) },
+                                                    {
+                                                        RowOrder: _idxSla.Value,
+                                                        Badge: _spSla.SlaLabel,
+                                                        Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
+                                                        Col2: _spSla.Stage,
+                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col4: Text(_spSla.AverageHours, "0.0") & " h",
+                                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
+                                                        Highlight: _spSla.SlaStatus = "CRITICO"
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isCostIntent,
+                                With(
+                                    {
+                                        _matchedProfs: Filter(
+                                            Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                                            With(
+                                                {
+                                                    _normProfName: Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(
+                                                                                            Substitute(
+                                                                                                Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                                "à", "a"
+                                                                                            ),
+                                                                                            "ã", "a"
+                                                                                        ),
+                                                                                        "â", "a"
+                                                                                    ),
+                                                                                    "é", "e"
+                                                                                ),
+                                                                                "ê", "e"
+                                                                            ),
+                                                                            "í", "i"
+                                                                        ),
+                                                                        "ó", "o"
+                                                                    ),
+                                                                    "ô", "o"
+                                                                ),
+                                                                "õ", "o"
+                                                            ),
+                                                            "ú", "u"
+                                                        ),
+                                                        "ç", "c"
+                                                    )
+                                                },
+                                                (Lower(Code) in _q) ||
+                                                ("arquiteto" in _q && "arquiteto" in _normProfName) ||
+                                                ("gerente" in _q && "gerente" in _normProfName) ||
+                                                ("junior" in _q && "junior" in _normProfName) ||
+                                                ("pleno" in _q && "pleno" in _normProfName) ||
+                                                ("senior" in _q && "senior" in _normProfName) ||
+                                                ("especialista" in _q && "especialista" in _normProfName) ||
+                                                ("padrao" in _q && "padrao" in _normProfName)
+                                            )
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                                        },
+                                        With(
+                                            {
+                                                _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                            },
+                                            Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                                            Set(varNlqHdrBadge, "CÓDIGO");
+                                            Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                                            Set(varNlqHdr2, "TARIFA / HORA");
+                                            Set(varNlqHdr3, "JORNADA");
+                                            Set(varNlqHdr4, "CAPACIDADE");
+                                            Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                                            Set(
+                                                varNlqAnswer,
+                                                If(
+                                                    varPrivacyMode,
+                                                    "Modo Reunião ativo: tarifas horárias e custos dos " & CountRows(_finalProfs) & " perfis estão ocultos para apresentação.",
+                                                    _useAllProfs,
+                                                    "Catálogo vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06).",
+                                                    "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    _finalProfs As _gp,
+                                                    {
+                                                        RowOrder: _gp.Order,
+                                                        Badge: _gp.Code,
+                                                        Col1: _gp.Name,
+                                                        Col2: If(varPrivacyMode, "R$ ••••/h", "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h"),
+                                                        Col3: Text(_gp.DailyHours) & "h / dia",
+                                                        Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
+                                                        Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isTrackingIntent,
+                                With(
+                                    {
+                                        _matchedTrkPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                                        If(
+                                            CountRows(_trkPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_trkPort) = 1,
+                                            With(
+                                                { _oneTrk: First(_trkPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                                    " • Tempo líquido de estimativa: " & With(
+                                                        {
+                                                            _m: Coalesce(_oneTrk.EstElapsedMin, 0)
+                                                        },
+                                                        If(
+                                                            _m <= 0,
+                                                            "Em andamento",
+                                                            _m < 60,
+                                                            Text(Round(_m, 0)) & " min",
+                                                            _m < 1440,
+                                                            Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                            Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                        )
+                                                    ) &
+                                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                                    " (" & _oneTrk.Stage & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                                    With(
+                                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                                        {
+                                                            RowOrder: _idxT1.Value,
+                                                            Badge: _tp1.ProposalCode,
+                                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp1.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                                    With(
+                                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                                        {
+                                                            RowOrder: _idxT.Value,
+                                                            Badge: _tp.ProposalCode,
+                                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                                            Col4: With(
+                                                                {
+                                                                    _m: Coalesce(_tp.EstElapsedMin, 0)
+                                                                },
+                                                                If(
+                                                                    _m <= 0,
+                                                                    "Em andamento",
+                                                                    _m < 60,
+                                                                    Text(Round(_m, 0)) & " min",
+                                                                    _m < 1440,
+                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                )
+                                                            ),
+                                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isRecipientIntent,
+                                With(
+                                    {
+                                        _matchedPort: Filter(
+                                            colPortfolioLive,
+                                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Client, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q) ||
+                                            (!IsBlank(Name) && Len(Name) >= 5 && Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            Substitute(
+                                                                Substitute(
+                                                                    Substitute(
+                                                                        Substitute(
+                                                                            Substitute(
+                                                                                Substitute(
+                                                                                    Substitute(
+                                                                                        Substitute(Lower(Trim(Coalesce(Name, ""))), "á", "a"),
+                                                                                        "à", "a"
+                                                                                    ),
+                                                                                    "ã", "a"
+                                                                                ),
+                                                                                "â", "a"
+                                                                            ),
+                                                                            "é", "e"
+                                                                        ),
+                                                                        "ê", "e"
+                                                                    ),
+                                                                    "í", "i"
+                                                                ),
+                                                                "ó", "o"
+                                                            ),
+                                                            "ô", "o"
+                                                        ),
+                                                        "õ", "o"
+                                                    ),
+                                                    "ú", "u"
+                                                ),
+                                                "ç", "c"
+                                            ) in _q)
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _recPort: If(CountRows(_matchedPort) > 0, _matchedPort, colPortfolioLive)
+                                        },
+                                        Set(varNlqIntentTitle, "Governança de Envio: SDM, Destinatário no Cliente e Datas");
+                                        Set(varNlqHdrBadge, "PROPOSTA");
+                                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                                        Set(varNlqHdr2, "ETAPA ATUAL");
+                                        Set(varNlqHdr3, "SDM RESPONSÁVEL");
+                                        Set(varNlqHdr4, "QUEM RECEBEU NO CLIENTE");
+                                        Set(varNlqHdr5, "DATAS DE MARCO");
+                                        If(
+                                            CountRows(_recPort) = 0,
+                                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                                            Clear(colNlqRows),
+                                            CountRows(_recPort) = 1,
+                                            With(
+                                                { _oneP: First(_recPort) },
+                                                Set(
+                                                    varNlqAnswer,
+                                                    "Proposta " & _oneP.ProposalCode & " (" & _oneP.Name & " — " & _oneP.Client & "): destinatário no cliente é " &
+                                                    If(IsBlank(Trim(_oneP.ClientRecipientName)) || _oneP.ClientRecipientName = "-", "Não informado", _oneP.ClientRecipientName) &
+                                                    If(!IsBlank(Trim(_oneP.ClientRecipientRole)), " (" & _oneP.ClientRecipientRole & ")", "") &
+                                                    If(!IsBlank(Trim(_oneP.ClientRecipientEmail)), " <" & _oneP.ClientRecipientEmail & ">", "") &
+                                                    " • SDM: " & If(IsBlank(Trim(_oneP.SdmName)) || _oneP.SdmName = "-", "Não informado", _oneP.SdmName) &
+                                                    " • Etapa: " & _oneP.Stage &
+                                                    " (Início: " & If(!IsBlank(Trim(_oneP.EstimationStartedAt)), _oneP.EstimationStartedAt, "—") &
+                                                    ", Envio Cliente: " & If(!IsBlank(Trim(_oneP.SentToClientAt)), _oneP.SentToClientAt, "pendente") & ")."
+                                                )
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_recPort)) As _idxR1,
+                                                    With(
+                                                        { _rp1: Index(_recPort, _idxR1.Value) },
+                                                        {
+                                                            RowOrder: _idxR1.Value,
+                                                            Badge: _rp1.ProposalCode,
+                                                            Col1: _rp1.Name & " (" & _rp1.Client & ")",
+                                                            Col2: _rp1.Stage,
+                                                            Col3: If(IsBlank(Trim(_rp1.SdmName)) || _rp1.SdmName = "-", "Não informado", _rp1.SdmName),
+                                                            Col4: If(IsBlank(Trim(_rp1.ClientRecipientName)) || _rp1.ClientRecipientName = "-", "Não informado", _rp1.ClientRecipientName & If(!IsBlank(Trim(_rp1.ClientRecipientRole)), " • " & _rp1.ClientRecipientRole, "")),
+                                                            Col5: If(!IsBlank(Trim(_rp1.SentToClientAt)), "Envio: " & _rp1.SentToClientAt, "Envio pendente"),
+                                                            Highlight: true
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            Set(
+                                                varNlqAnswer,
+                                                "Relação completa de responsáveis SDM, destinatários no cliente e datas de envio dos " & CountRows(_recPort) & " orçamento(s) na carteira corporativa."
+                                            );
+                                            ClearCollect(
+                                                colNlqRows,
+                                                ForAll(
+                                                    Sequence(CountRows(_recPort)) As _idxR,
+                                                    With(
+                                                        { _rp: Index(_recPort, _idxR.Value) },
+                                                        {
+                                                            RowOrder: _idxR.Value,
+                                                            Badge: _rp.ProposalCode,
+                                                            Col1: _rp.Name & " (" & _rp.Client & ")",
+                                                            Col2: _rp.Stage,
+                                                            Col3: If(IsBlank(Trim(_rp.SdmName)) || _rp.SdmName = "-", "Não informado", _rp.SdmName),
+                                                            Col4: If(IsBlank(Trim(_rp.ClientRecipientName)) || _rp.ClientRecipientName = "-", "Não informado", _rp.ClientRecipientName & If(!IsBlank(Trim(_rp.ClientRecipientRole)), " • " & _rp.ClientRecipientRole, "")),
+                                                            Col5: If(!IsBlank(Trim(_rp.SentToClientAt)), "Envio: " & _rp.SentToClientAt, "Envio pendente"),
+                                                            Highlight: _rp.Stage = "Enviada ao Cliente" || _rp.Stage = "Go"
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                _isReqIntent,
+                                Set(varNlqIntentTitle, "Análise de Requisitos (RQs) e Itens Fit-Gap do Orçamento Ativo");
+                                Set(varNlqHdrBadge, "CÓD. RQ");
+                                Set(varNlqHdr1, "REQUISITO FUNCIONAL");
+                                Set(varNlqHdr2, "ITENS FIT-GAP");
+                                Set(varNlqHdr3, "ESFORÇO DIRETO (MÉDIA)");
+                                Set(varNlqHdr4, "PARTICIPAÇÃO %");
+                                Set(varNlqHdr5, "PREÇO PROPORCIONAL");
+                                If(
+                                    CountRows(colProjReqs) = 0,
+                                    Set(
+                                        varNlqAnswer,
+                                        "O orçamento ativo '" & Coalesce(varProjName, "Sem nome") & "' ainda não possui requisitos funcionais cadastrados."
+                                    );
+                                    Clear(colNlqRows),
+                                    With(
+                                        {
+                                            _sortedReqs: Sort(colReqDirectSummary, Avg, SortOrder.Descending),
+                                            _topRq: First(Sort(colReqDirectSummary, Avg, SortOrder.Descending))
+                                        },
+                                        Set(
+                                            varNlqAnswer,
+                                            "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
+                                            _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
+                                            Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (" & If(varPrivacyMode, "valores ocultos", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")) & ")."
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_sortedReqs)) As _idxRq,
+                                                With(
+                                                    { _rRow: Index(_sortedReqs, _idxRq.Value) },
+                                                    {
+                                                        RowOrder: _idxRq.Value,
+                                                        Badge: _rRow.Code,
+                                                        Col1: _rRow.Title,
+                                                        Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
+                                                        Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
+                                                        Col4: Text(_rRow.SharePct, "0.0") & "%",
+                                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")),
+                                                        Highlight: _idxRq.Value = 1
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                !IsBlank(_targetStage),
+                                With(
+                                    {
+                                        _stFiltered: Filter(colPortfolioLive, Stage = _targetStage)
+                                    },
+                                    Set(varNlqIntentTitle, "Filtro Semântico por Etapa Comercial: " & _targetStage);
+                                    Set(varNlqHdrBadge, "PROPOSTA");
+                                    Set(varNlqHdr1, "PROJETO / ORÇAMENTO");
+                                    Set(varNlqHdr2, "CLIENTE");
+                                    Set(varNlqHdr3, "DESTINATÁRIO NO CLIENTE");
+                                    Set(varNlqHdr4, "HORAS MÉDIAS");
+                                    Set(varNlqHdr5, "VALOR ESTIMADO");
+                                    If(
+                                        CountRows(_stFiltered) = 0,
+                                        Set(
+                                            varNlqAnswer,
+                                            "Nenhum orçamento encontrado atualmente na etapa '" & _targetStage & "' na carteira corporativa."
+                                        );
+                                        Clear(colNlqRows),
+                                        Set(
+                                            varNlqAnswer,
+                                            "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
+                                            Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias" &
+                                            If(varPrivacyMode, ".", " e R$ " & Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "#,##0.00", "pt-BR") & ".")
+                                        );
+                                        ClearCollect(
+                                            colNlqRows,
+                                            ForAll(
+                                                Sequence(CountRows(_stFiltered)) As _idxSt,
+                                                With(
+                                                    { _sp: Index(_stFiltered, _idxSt.Value) },
+                                                    {
+                                                        RowOrder: _idxSt.Value,
+                                                        Badge: _sp.ProposalCode,
+                                                        Col1: _sp.Name,
+                                                        Col2: _sp.Client,
+                                                        Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
+                                                        Col4: Text(_sp.AverageHours, "0.0") & " h",
+                                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_sp.EstimatedPrice, "#,##0.00", "pt-BR")),
+                                                        Highlight: _targetStage = "Go"
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                ),
+                                With(
+                                    {
+                                        _totC: CountRows(colPortfolioLive),
+                                        _totH: Coalesce(Sum(colPortfolioLive, AverageHours), 0),
+                                        _totV: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0),
+                                        _waitC: CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")),
+                                        _waitV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0),
+                                        _goC: CountRows(Filter(colPortfolioLive, Stage = "Go")),
+                                        _goV: Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0),
+                                        _noC: CountRows(Filter(colPortfolioLive, Stage = "No-Go"))
+                                    },
+                                    Set(varNlqIntentTitle, "Funil Executivo da Carteira");
+                                    Set(varNlqHdrBadge, "ETAPA");
+                                    Set(varNlqHdr1, "ETAPA COMERCIAL");
+                                    Set(varNlqHdr2, "ORÇAMENTOS");
+                                    Set(varNlqHdr3, "HORAS MÉDIAS");
+                                    Set(varNlqHdr4, "VALOR TOTAL (R$)");
+                                    Set(varNlqHdr5, "% CARTEIRA");
+                                    Set(
+                                        varNlqAnswer,
+                                        "Resumo da carteira corporativa: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h" &
+                                        If(varPrivacyMode, "", " e R$ " & Text(_totV, "#,##0.00", "pt-BR")) &
+                                        " • Aguardando cliente: " & _waitC &
+                                        If(varPrivacyMode, "", " (R$ " & Text(_waitV, "#,##0.00", "pt-BR") & ")") &
+                                        " • Aprovados em Go: " & _goC &
+                                        " (conversão " & If(_goC + _noC > 0, Text(Round((_goC / (_goC + _noC)) * 100, 1), "0.0") & "%", "0,0%") & ")."
+                                    );
+                                    ClearCollect(
+                                        colNlqRows,
+                                        ForAll(
+                                            colFunnelStages As _fsNlq,
+                                            {
+                                                RowOrder: _fsNlq.StageOrder,
+                                                Badge: Text(_fsNlq.StageOrder) & "ª Etapa",
+                                                Col1: _fsNlq.Stage,
+                                                Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
+                                                Col3: Text(_fsNlq.StageHours, "0.0") & " h",
+                                                Col4: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_fsNlq.StageValue, "#,##0.00", "pt-BR")),
+                                                Col5: Text(_fsNlq.SharePct, "0.0") & "%",
+                                                Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
+                                            }
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Size: =8
+            Text: ="Em Validação Técnica"
+            Width: =216
+            X: =1092
             Y: =72
 
     s08_cntAnswerBanner As groupContainer.manualLayoutContainer:

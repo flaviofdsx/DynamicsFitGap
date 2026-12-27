@@ -3422,6 +3422,7 @@ ScrSchedule As screen:
         s06_btnTopSave As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -5537,7 +5538,7 @@ ScrSchedule As screen:
                     IsBlank(varCurrentProjectId),
                     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
                     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
-                    Launch("https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+                    Launch(If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html") & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
                 )
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
@@ -5562,7 +5563,7 @@ ScrSchedule As screen:
                     IsBlank(varCurrentProjectId),
                     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
                     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
-                    Launch("https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+                    Launch(If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html") & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
                 )
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
@@ -5601,6 +5602,7 @@ ScrSchedule As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =Coalesce(varScheduleStartDate, Today())
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varScheduleStartDate, Self.SelectedDate))
@@ -5715,6 +5717,7 @@ ScrSchedule As screen:
         s06_btnRecalcSchedule As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =34
@@ -6862,6 +6865,7 @@ ScrSchedule As screen:
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(127, 240, 255, 1)
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Bold
             Height: =42
@@ -10067,6 +10071,7 @@ ScrSchedule As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProjName
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome do projeto..."
@@ -10095,6 +10100,7 @@ ScrSchedule As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProposalCode
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Ex.: PROP-2026"
@@ -10123,6 +10129,7 @@ ScrSchedule As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientName
+            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome da empresa cliente..."

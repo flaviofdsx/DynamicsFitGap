@@ -340,6 +340,10 @@ function fxBridgeUrlExpr() {
     return `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "${DOCX_EXPORT_BRIDGE_URL}")`;
 }
 
+function fxCanEditActiveProjectExpr() {
+    return `(Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))`;
+}
+
 /**
  * Formata uma propriedade Power Fx em YAML (.fx.yaml v0.30).
  * Sempre que a fórmula tiver múltiplas linhas ou contiver '#', emite bloco escalar '|-'
@@ -384,6 +388,7 @@ module.exports = {
     BLANK_NUMBER_FX,
     BLANK_DATE_FX,
     fxBridgeUrlExpr,
+    fxCanEditActiveProjectExpr,
     yamlProp,
     indentLines
 };

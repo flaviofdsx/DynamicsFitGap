@@ -15,7 +15,8 @@ const {
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxRefreshFunnelSummary,
-    fxLoadProjectAndRecalc
+    fxLoadProjectAndRecalc,
+    fxTransitionStageWithGovernance
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -143,6 +144,7 @@ function buildScrLifecycle() {
     "No-Go", RGBA(180, 35, 24, 1),
     "Enviada ao Cliente", RGBA(0, 118, 168, 1),
     "Em Revisão SDM", RGBA(127, 53, 253, 1),
+    "Em Validação Técnica", RGBA(109, 40, 217, 1),
     RGBA(90, 23, 154, 1)
 )`;
 
@@ -162,6 +164,32 @@ function buildScrLifecycle() {
 Set(varOverviewTab, "APROVACAO");
 Set(varStatus, "Orçamento carregado: " & ThisItem.Name);
 Navigate(ScrOverview, ScreenTransition.Fade)`;
+
+    const quickAdvanceModeFx = `If(
+    Switch(
+        ThisItem.Stage,
+        "Em Estimativa", Coalesce(varCanSendToTechVal, false),
+        "Em Validação Técnica", Coalesce(varCanApproveTechVal, false),
+        "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false),
+        "Enviada ao Cliente", Coalesce(varCanDecideGoNoGo, false),
+        false
+    ),
+    DisplayMode.Edit,
+    DisplayMode.Disabled
+)`;
+
+    const quickAdvanceFx = `${stripSemi(fxLoadProjectAndRecalc("ThisItem.ProjectId"))};
+If(
+    varStage = "Em Estimativa",
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Validação Técnica", "\"\"")), 4).trimStart()},
+    varStage = "Em Validação Técnica",
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Revisão SDM", "\"\"")), 4).trimStart()},
+    varStage = "Em Revisão SDM",
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Enviada ao Cliente", "\"\"")), 4).trimStart()},
+    varStage = "Enviada ao Cliente",
+    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Go", "\"\"")), 4).trimStart()};
+    Navigate(ScrOverview, ScreenTransition.Fade)
+)`;
 
     const bodyYaml = `${kpiCardsYaml}
 
@@ -221,14 +249,14 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
             OnSelect: =Set(varFunnelDrillStage, ThisItem.Stage)
             TemplateFill: =If(ThisItem.Stage = varFunnelDrillStage, RGBA(243, 236, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
-            TemplateSize: =96
+            TemplateSize: =90
             Width: =654
             X: =0
             Y: =40
 
             s07_rectFunSelStrip As rectangle:
                 Fill: =If(ThisItem.Stage = varFunnelDrillStage, RGBA(127, 53, 253, 1), RGBA(0, 0, 0, 0))
-                Height: =95
+                Height: =89
                 OnSelect: =Select(Parent)
                 Width: =4
                 X: =0
@@ -240,7 +268,7 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
                 OnSelect: =Select(Parent)
                 Width: =654
                 X: =0
-                Y: =95
+                Y: =89
 
             s07_btnFunStageBadge As button:
                 BorderThickness: =0
@@ -257,7 +285,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 Text: =ThisItem.Stage
                 Width: =178
                 X: =16
-                Y: =12
+                Y: =10
 
             s07_lblFunRowMeta As label:
                 Color: =RGBA(90, 23, 154, 1)
@@ -268,7 +296,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 Text: =ThisItem.StageCount & If(ThisItem.StageCount = 1, " orçamento", " orçamentos") & "  •  " & Text(ThisItem.StageHours, "0.0") & " h"
                 Width: =222
                 X: =204
-                Y: =12
+                Y: =10
 
             s07_lblFunRowVal As label:
                 Align: =Align.Right
@@ -280,7 +308,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
 ${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR"))', 16)}
                 Width: =206
                 X: =432
-                Y: =12
+                Y: =10
 
             s07_cntFunnelTrack As groupContainer.manualLayoutContainer:
                 LayoutDirection: =LayoutDirection.Horizontal
@@ -292,7 +320,7 @@ ${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Thi
                 Height: =22
                 Width: =364
                 X: =16
-                Y: =54
+                Y: =48
 
                 s07_btnFunnelBar As button:
                     BorderThickness: =0
@@ -320,7 +348,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Text: =Text(ThisItem.SharePct, "0.0") & "% da carteira  •  Filtrar etapa"
                 Width: =246
                 X: =392
-                Y: =54
+                Y: =48
 
     s07_cntStageDealsCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -424,7 +452,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.ProjectId = varCurrentProjectId, RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
-            TemplateSize: =74
+            TemplateSize: =82
             Visible: =CountRows(${filteredDealsExpr}) > 0
             Width: =656
             X: =0
@@ -435,7 +463,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Height: =1
                 Width: =656
                 X: =0
-                Y: =73
+                Y: =81
 
             s07_lblDealProj As label:
                 Color: =RGBA(18, 4, 42, 1)
@@ -443,19 +471,19 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Height: =22
                 Size: =8.8
                 Text: =Coalesce(ThisItem.ProposalCode, "S/C") & "  •  " & Coalesce(ThisItem.Name, "(Sem nome)")
-                Width: =296
+                Width: =294
                 X: =14
-                Y: =8
+                Y: =6
 
             s07_lblDealParties As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =34
-                Size: =7.5
-                Text: ="Cliente: " & Coalesce(ThisItem.Client, "-") & "  •  SDM: " & If(IsBlank(Trim(ThisItem.SdmName)) || ThisItem.SdmName = "-", "Não inf.", ThisItem.SdmName) & "  •  Dest.: " & If(IsBlank(Trim(ThisItem.ClientRecipientName)) || ThisItem.ClientRecipientName = "-", "Não inf.", ThisItem.ClientRecipientName)
-                Width: =296
+                Height: =46
+                Size: =7.3
+                Text: ="Cliente: " & Coalesce(ThisItem.Client, "-") & " • Analista: " & If(IsBlank(Trim(ThisItem.EstimatorName)), "Não atrib.", ThisItem.EstimatorName) & Char(10) & "SDM: " & If(IsBlank(Trim(ThisItem.SdmName)) || ThisItem.SdmName = "-", "Não inf.", ThisItem.SdmName) & " • Dest.: " & If(IsBlank(Trim(ThisItem.ClientRecipientName)) || ThisItem.ClientRecipientName = "-", "Não inf.", ThisItem.ClientRecipientName)
+                Width: =294
                 X: =14
-                Y: =32
+                Y: =28
 
             s07_btnDealStage As button:
                 BorderThickness: =0
@@ -468,11 +496,11 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 RadiusBottomRight: =11
                 RadiusTopLeft: =11
                 RadiusTopRight: =11
-                Size: =7
+                Size: =6.8
                 Text: =ThisItem.Stage
-                Width: =118
-                X: =318
-                Y: =9
+                Width: =132
+                X: =316
+                Y: =8
 
             s07_btnDealSla As button:
                 BorderThickness: =0
@@ -485,11 +513,11 @@ ${yamlProp("Fill", dealSlaFillFx, 16)}
                 RadiusBottomRight: =11
                 RadiusTopLeft: =11
                 RadiusTopRight: =11
-                Size: =7
+                Size: =6.8
                 Text: =Coalesce(ThisItem.SlaLabel, "No Prazo")
-                Width: =126
-                X: =442
-                Y: =9
+                Width: =118
+                X: =452
+                Y: =8
 
             s07_lblDealHours As label:
                 Align: =Align.Left
@@ -499,7 +527,7 @@ ${yamlProp("Fill", dealSlaFillFx, 16)}
                 Size: =8
                 Text: =Text(Coalesce(ThisItem.AverageHours, 0), "0.0") & " h méd."
                 Width: =92
-                X: =318
+                X: =316
                 Y: =38
 
             s07_lblDealPrice As label:
@@ -509,8 +537,8 @@ ${yamlProp("Fill", dealSlaFillFx, 16)}
                 Height: =24
                 Size: =8.8
 ${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR"))', 16)}
-                Width: =152
-                X: =416
+                Width: =158
+                X: =412
                 Y: =38
 
             s07_btnOpenDeal As button:
@@ -518,7 +546,7 @@ ${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coa
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =34
+                Height: =28
                 HoverColor: =RGBA(18, 4, 42, 1)
                 HoverFill: =RGBA(127, 240, 255, 1)
 ${yamlProp("OnSelect", openDealFx, 16)}
@@ -526,11 +554,33 @@ ${yamlProp("OnSelect", openDealFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8
+                Size: =7.8
                 Text: ="Abrir"
-                Width: =64
+                Width: =66
                 X: =578
-                Y: =20`;
+                Y: =8
+
+            s07_btnQuickAdvance As button:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+${yamlProp("DisplayMode", quickAdvanceModeFx, 16)}
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =28
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", quickAdvanceFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =7.4
+                Text: ="Avançar"
+                Visible: =!(ThisItem.Stage in ["Go", "No-Go"])
+                Width: =66
+                X: =578
+                Y: =44`;
 
     const extraOnVisibleFx = `If(
     IsBlank(varFunnelDrillStage),

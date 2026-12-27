@@ -12,6 +12,7 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
+    fxFormatElapsedMinutes,
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxRefreshFunnelSummary
@@ -73,10 +74,33 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                 "com o sdm" in _q ||
                 "no sdm" in _q ||
                 "etapa sdm" in _q
+            ),
+            _isTechValStagePhrase: (
+                "validacao tecnica" in _q ||
+                "em validacao" in _q ||
+                "revisao tecnica" in _q ||
+                "aguardando arquiteto" in _q ||
+                "validacao arq" in _q
             )
         },
         With(
             {
+                _isTrackingIntent: (
+                    "quem estimou" in _q ||
+                    "quem elaborou" in _q ||
+                    "quem criou" in _q ||
+                    "quem validou" in _q ||
+                    "analista responsavel" in _q ||
+                    "responsavel pela estimativa" in _q ||
+                    "responsavel do orcamento" in _q ||
+                    (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
+                    "tempo de estimativa" in _q ||
+                    "tempo liquido" in _q ||
+                    "tempo de elaboracao" in _q ||
+                    "quanto tempo" in _q ||
+                    "cronometro" in _q ||
+                    "duracao da estimativa" in _q
+                ) && !_isSdmStagePhrase && !_isTechValStagePhrase,
                 _isCostIntent: (
                     "custo" in _q ||
                     "custos" in _q ||
@@ -99,12 +123,17 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "padrao" in _q
                 ) && !(
                     "quem receb" in _q ||
+                    "quem estimou" in _q ||
+                    "quem validou" in _q ||
+                    "tempo de estimativa" in _q ||
+                    "responsavel" in _q ||
                     "enviad" in _q ||
                     "funil" in _q ||
                     "no-go" in _q ||
                     "nogo" in _q ||
                     " go " in _qPad ||
-                    _isSdmStagePhrase
+                    _isSdmStagePhrase ||
+                    _isTechValStagePhrase
                 ),
                 _isRecipientIntent: (
                     "quem receb" in _q ||
@@ -155,6 +184,8 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "Enviada ao Cliente",
                     _isSdmStagePhrase,
                     "Em Revisão SDM",
+                    _isTechValStagePhrase,
+                    "Em Validação Técnica",
                     "em estimativa" in _q || "elaboracao" in _q || "estimando" in _q,
                     "Em Estimativa",
                     ""
@@ -261,6 +292,89 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                     }
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isTrackingIntent,
+                With(
+                    {
+                        _matchedTrkPort: Filter(
+                            colPortfolioLive,
+                            (!IsBlank(ProposalCode) && ProposalCode <> "S/C" && Lower(ProposalCode) in _q) ||
+                            (!IsBlank(Client) && Client <> "-" && Len(Client) >= 3 && ${indentLines(stripAccentsFx("Client"), 28).trim()} in _q) ||
+                            (!IsBlank(Name) && Len(Name) >= 5 && ${indentLines(stripAccentsFx("Name"), 28).trim()} in _q)
+                        )
+                    },
+                    With(
+                        {
+                            _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
+                        },
+                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                        Set(varNlqHdrBadge, "PROPOSTA");
+                        Set(varNlqHdr1, "PROJETO • CLIENTE");
+                        Set(varNlqHdr2, "CRIADO POR (PM)");
+                        Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
+                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                        Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
+                        If(
+                            CountRows(_trkPort) = 0,
+                            Set(varNlqAnswer, "Nenhum orçamento cadastrado atualmente na carteira corporativa.");
+                            Clear(colNlqRows),
+                            CountRows(_trkPort) = 1,
+                            With(
+                                { _oneTrk: First(_trkPort) },
+                                Set(
+                                    varNlqAnswer,
+                                    "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
+                                    If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
+                                    " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
+                                    " • Tempo líquido de estimativa: " & ${indentLines(fxFormatElapsedMinutes("_oneTrk.EstElapsedMin"), 36).trim()} &
+                                    " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
+                                    " (" & _oneTrk.Stage & ")."
+                                )
+                            );
+                            ClearCollect(
+                                colNlqRows,
+                                ForAll(
+                                    Sequence(CountRows(_trkPort)) As _idxT1,
+                                    With(
+                                        { _tp1: Index(_trkPort, _idxT1.Value) },
+                                        {
+                                            RowOrder: _idxT1.Value,
+                                            Badge: _tp1.ProposalCode,
+                                            Col1: _tp1.Name & " (" & _tp1.Client & ")",
+                                            Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
+                                            Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
+                                            Col4: ${indentLines(fxFormatElapsedMinutes("_tp1.EstElapsedMin"), 44).trim()},
+                                            Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
+                                            Highlight: true
+                                        }
+                                    )
+                                )
+                            ),
+                            Set(
+                                varNlqAnswer,
+                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                            );
+                            ClearCollect(
+                                colNlqRows,
+                                ForAll(
+                                    Sequence(CountRows(_trkPort)) As _idxT,
+                                    With(
+                                        { _tp: Index(_trkPort, _idxT.Value) },
+                                        {
+                                            RowOrder: _idxT.Value,
+                                            Badge: _tp.ProposalCode,
+                                            Col1: _tp.Name & " (" & _tp.Client & ")",
+                                            Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
+                                            Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
+                                            Col4: ${indentLines(fxFormatElapsedMinutes("_tp.EstElapsedMin"), 44).trim()},
+                                            Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
+                                            Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
+                                        }
+                                    )
                                 )
                             )
                         )
@@ -525,11 +639,12 @@ function buildScrNaturalSearch() {
 ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
 
     const chipsYaml = [
-        renderQuickChip("s08_chip1", 18, 196, "Resumo do funil"),
-        renderQuickChip("s08_chip2", 226, 216, "Enviados ao cliente"),
-        renderQuickChip("s08_chip3", 454, 264, "Quem recebeu cada proposta?"),
-        renderQuickChip("s08_chip4", 730, 304, "Tabela oficial de custos ARC/AD/PM"),
-        renderQuickChip("s08_chip5", 1046, 262, "Requisitos do orçamento ativo")
+        renderQuickChip("s08_chip1", 18, 152, "Resumo do funil"),
+        renderQuickChip("s08_chip2", 178, 174, "Enviados ao cliente"),
+        renderQuickChip("s08_chip3", 360, 224, "Quem recebeu cada proposta?"),
+        renderQuickChip("s08_chip4", 592, 260, "Tabela oficial de custos ARC/AD/PM"),
+        renderQuickChip("s08_chip5", 860, 224, "Requisitos do orçamento ativo"),
+        renderQuickChip("s08_chip6", 1092, 216, "Em Validação Técnica")
     ].join("\n\n");
 
     const bodyYaml = `    s08_cntQueryCard As groupContainer.manualLayoutContainer:

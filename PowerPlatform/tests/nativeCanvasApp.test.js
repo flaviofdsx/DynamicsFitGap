@@ -4248,3 +4248,388 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
     assert.equal(packedProps.ParserErrorCount, 0);
     assert.equal(packedProps.BindingErrorCount, 0);
 });
+
+const CONFIDENTIAL_FORBIDDEN_PATTERNS = [
+    /175[.,]57/,
+    /320[.,]49/,
+    /190[.,]11/,
+    /115[.,]68/,
+    /65[.,]32/,
+    /44[.,]15/,
+    /127[.,]79/,
+    /271[.,]08/,
+    /\b1011\d{2,}\b/,
+    /\b102\d{3,}\b/,
+    /\b103\d{3,}\b/,
+    /\bVolkswagen\b/i,
+    /\bVWCO\b/i,
+    /\bVWBR\b/i
+];
+
+test("Task 6 v3.2.0: seed-rbac-users.js filters human Dataverse profiles, excludes generic tiers and legacy personas, preserves existing passwords, upserts Fernando Guilhem and GLOBAL params, and passes confidentiality gate", async () => {
+    const seedScriptPath = path.join(powerPlatformDir, "scripts", "seed-rbac-users.js");
+    assert.ok(fs.existsSync(seedScriptPath), "PowerPlatform/scripts/seed-rbac-users.js must exist");
+
+    const seedSrc = fs.readFileSync(seedScriptPath, "utf8");
+    for (const pat of CONFIDENTIAL_FORBIDDEN_PATTERNS) {
+        assert.ok(!pat.test(seedSrc), `Confidential pattern ${pat} must NOT appear in seed-rbac-users.js`);
+    }
+
+    const seedMod = require(seedScriptPath);
+    assert.equal(typeof seedMod.parseHumanProfileRecord, "function");
+    assert.equal(typeof seedMod.buildSeedUserPayloads, "function");
+    assert.equal(typeof seedMod.seedRbacUsersAndParams, "function");
+
+    const genericAndPersonaRows = [
+        "Arquiteto ARC05",
+        "Arquiteto ARC06",
+        "Especialista AD05",
+        "Senior AD04",
+        "Pleno AD03",
+        "Junior AD02",
+        "Gerente de Projetos Senior PM04",
+        "Gerente de Projetos Especialista PM05",
+        "Gerente de Projetos Padrao PM06",
+        "Analista",
+        "Consultor funcional",
+        "Desenvolvedor",
+        "Gerente de projeto",
+        "Arquiteto",
+        "Especialista de implantação",
+        "Especialista em Power Platform",
+        "Analista de testes",
+        "Key User",
+        "UI/UX",
+        "Especialista em C#"
+    ];
+    for (const excludedName of genericAndPersonaRows) {
+        assert.equal(
+            seedMod.parseHumanProfileRecord(excludedName),
+            null,
+            `Generic/persona profile '${excludedName}' must be excluded`
+        );
+    }
+
+    const sampleDataverseProfiles = [
+        ...genericAndPersonaRows.map((n, i) => ({ atos_perfilprofissionalid: `gen-${i}`, atos_nome: n })),
+        { atos_perfilprofissionalid: "h-1", atos_nome: "ARC06 - DANTAS FLAVIO [990001]" },
+        { atos_perfilprofissionalid: "h-2", atos_nome: "ARC05 - ALMEIDA LUCAS [990002]" },
+        { atos_perfilprofissionalid: "h-3", atos_nome: "AD05 - COSTA MARIANA [990003]" },
+        { atos_perfilprofissionalid: "h-4", atos_nome: "PM04 - RIBEIRO CARLOS [990004]" },
+        { atos_perfilprofissionalid: "h-5", atos_nome: "PM05 - MENDES PATRICIA [990005]" },
+        { atos_perfilprofissionalid: "h-6", atos_nome: "PM06 - ROCHA RAFAEL [990006]" },
+        { atos_perfilprofissionalid: "h-7", atos_nome: "AD04 - OLIVEIRA CAMILA [990007]" },
+        { atos_perfilprofissionalid: "h-8", atos_nome: "AD03 - SANTOS BRUNO [990008]" },
+        { atos_perfilprofissionalid: "h-9", atos_nome: "AD02 - FERREIRA JULIA [990009]" },
+        { atos_perfilprofissionalid: "h-10", atos_nome: "AD01 - LIMA GABRIEL [990010]" },
+        { atos_perfilprofissionalid: "h-11", atos_nome: "IN01 - GOMES BEATRIZ [990011]" },
+        { atos_perfilprofissionalid: "h-12", atos_nome: "Joao Pinheiro" }
+    ];
+
+    const builtUsers = seedMod.buildSeedUserPayloads(sampleDataverseProfiles, {
+        defaultDomain: "@semantix.ai"
+    });
+
+    // 12 human rows + Fernando Guilhem = 13 users, zero generic/persona rows
+    assert.equal(builtUsers.length, 13);
+
+    const byEmail = new Map(builtUsers.map((u) => [u.atos_email, u]));
+    assert.deepEqual(byEmail.get("flavio.dantas@semantix.ai"), {
+        atos_nomecompleto: "Flavio Dantas",
+        atos_email: "flavio.dantas@semantix.ai",
+        atos_nivelcargo: "ARC06",
+        atos_perfisacesso: "ADMIN;ARQUITETO",
+        atos_ativo: "Sim"
+    });
+    assert.deepEqual(byEmail.get("fernando.guilhem@semantix.ai"), {
+        atos_nomecompleto: "Fernando Guilhem",
+        atos_email: "fernando.guilhem@semantix.ai",
+        atos_nivelcargo: "SDM",
+        atos_perfisacesso: "SDM",
+        atos_ativo: "Sim"
+    });
+    assert.equal(byEmail.get("lucas.almeida@semantix.ai").atos_perfisacesso, "ARQUITETO");
+    assert.equal(byEmail.get("mariana.costa@semantix.ai").atos_perfisacesso, "ARQUITETO;ANALISTA");
+    assert.equal(byEmail.get("carlos.ribeiro@semantix.ai").atos_perfisacesso, "PM");
+    assert.equal(byEmail.get("patricia.mendes@semantix.ai").atos_perfisacesso, "PM");
+    assert.equal(byEmail.get("rafael.rocha@semantix.ai").atos_perfisacesso, "PM");
+    assert.equal(byEmail.get("camila.oliveira@semantix.ai").atos_perfisacesso, "ANALISTA");
+    assert.equal(byEmail.get("bruno.santos@semantix.ai").atos_perfisacesso, "ANALISTA");
+    assert.equal(byEmail.get("julia.ferreira@semantix.ai").atos_perfisacesso, "ANALISTA");
+    assert.equal(byEmail.get("gabriel.lima@semantix.ai").atos_perfisacesso, "ANALISTA");
+    assert.equal(byEmail.get("beatriz.gomes@semantix.ai").atos_perfisacesso, "ANALISTA");
+    assert.equal(byEmail.get("joao.pinheiro@semantix.ai").atos_nomecompleto, "Joao Pinheiro");
+    assert.equal(byEmail.get("joao.pinheiro@semantix.ai").atos_perfisacesso, "ANALISTA");
+
+    for (const u of builtUsers) {
+        assert.ok(!/\[|\d{3,}/.test(u.atos_nomecompleto), `User name '${u.atos_nomecompleto}' must be stripped of badge numbers`);
+        assert.match(u.atos_email, /^[a-z0-9._-]+@semantix\.ai$/);
+    }
+
+    // Mock OData v9.2 store to verify password preservation, legacy persona cleanup, GLOBAL param upsert, and gentle project backfill
+    const db = {
+        profiles: sampleDataverseProfiles,
+        users: [
+            {
+                atos_usuariofitgapid: "u-existing-flavio",
+                atos_nomecompleto: "Flavio Dantas",
+                atos_email: "flavio.dantas@semantix.ai",
+                atos_nivelcargo: "ARC06",
+                atos_perfisacesso: "ARQUITETO",
+                atos_senhaacesso: "SenhaPersonalizada#2026",
+                atos_ativo: "Sim"
+            },
+            {
+                atos_usuariofitgapid: "u-stale-persona",
+                atos_nomecompleto: "Key User",
+                atos_email: "key.user@semantix.ai",
+                atos_nivelcargo: "ANALISTA",
+                atos_perfisacesso: "ANALISTA",
+                atos_senhaacesso: "Semantix@2026",
+                atos_ativo: "Sim"
+            }
+        ],
+        params: [],
+        projects: [
+            {
+                atos_projetoid: "proj-empty-stage",
+                atos_nomedoprojeto: "Portal Comercial Demo",
+                atos_etapacomercial: "",
+                atos_criadopor: "",
+                atos_detalhesproposta: JSON.stringify({ Lifecycle: { Stage: "Em Estimativa" } })
+            },
+            {
+                atos_projetoid: "proj-existing-stage",
+                atos_nomedoprojeto: "Atendimento Omnichannel Demo",
+                atos_etapacomercial: "Em Revisão SDM",
+                atos_criadopor: "Carlos Ribeiro",
+                atos_detalhesproposta: JSON.stringify({ Lifecycle: { Stage: "Em Estimativa" } })
+            }
+        ]
+    };
+
+    const mutatedProjects = [];
+    const mockFetch = async (url, init = {}) => {
+        const method = (init.method || "GET").toUpperCase();
+        const body = init.body ? JSON.parse(init.body) : null;
+        if (url.includes("/atos_perfilprofissionals")) {
+            return { ok: true, status: 200, json: async () => ({ value: db.profiles }), text: async () => "" };
+        }
+        if (url.includes("/atos_usuariofitgaps")) {
+            const idMatch = url.match(/atos_usuariofitgaps\(([^)]+)\)/);
+            if (method === "GET") {
+                return { ok: true, status: 200, json: async () => ({ value: db.users }), text: async () => "" };
+            }
+            if (method === "DELETE" && idMatch) {
+                db.users = db.users.filter((x) => x.atos_usuariofitgapid !== idMatch[1]);
+                return { ok: true, status: 204, json: async () => ({}), text: async () => "" };
+            }
+            if (method === "PATCH" && idMatch) {
+                const target = db.users.find((x) => x.atos_usuariofitgapid === idMatch[1]);
+                Object.assign(target, body);
+                return { ok: true, status: 204, json: async () => ({}), text: async () => "" };
+            }
+            if (method === "POST") {
+                db.users.push(Object.assign({ atos_usuariofitgapid: `u-new-${db.users.length + 1}` }, body));
+                return { ok: true, status: 204, json: async () => ({}), text: async () => "" };
+            }
+        }
+        if (url.includes("/atos_parametrofitgaps")) {
+            const idMatch = url.match(/atos_parametrofitgaps\(([^)]+)\)/);
+            if (method === "GET") {
+                return { ok: true, status: 200, json: async () => ({ value: db.params }), text: async () => "" };
+            }
+            if (method === "PATCH" && idMatch) {
+                const target = db.params.find((x) => x.atos_parametrofitgapid === idMatch[1]);
+                Object.assign(target, body);
+                return { ok: true, status: 204, json: async () => ({}), text: async () => "" };
+            }
+            if (method === "POST") {
+                db.params.push(Object.assign({ atos_parametrofitgapid: "prm-global-1" }, body));
+                return { ok: true, status: 204, json: async () => "" ? {} : {}, text: async () => "" };
+            }
+        }
+        if (url.includes("/atos_projetos")) {
+            const idMatch = url.match(/atos_projetos\(([^)]+)\)/);
+            if (method === "GET") {
+                return { ok: true, status: 200, json: async () => ({ value: db.projects }), text: async () => "" };
+            }
+            if (method === "PATCH" && idMatch) {
+                mutatedProjects.push({ id: idMatch[1], body });
+                const target = db.projects.find((x) => x.atos_projetoid === idMatch[1]);
+                Object.assign(target, body);
+                return { ok: true, status: 204, json: async () => ({}), text: async () => "" };
+            }
+        }
+        if (url.includes("/atos_notificacaofitgaps") || url.includes("/atos_anexoorcamentos")) {
+            return { ok: true, status: 200, json: async () => ({ value: [] }), text: async () => "" };
+        }
+        throw new Error(`Unexpected OData request: ${method} ${url}`);
+    };
+
+    const summary = await seedMod.seedRbacUsersAndParams({
+        envUrl: "https://org-demo.crm2.dynamics.com/",
+        token: "unit-test-token",
+        defaultPassword: "Semantix@2026",
+        verify: true,
+        fetchImpl: mockFetch
+    });
+
+    assert.equal(summary.activeUserCount, 13);
+    assert.ok(summary.liveVerification, "verify: true must populate liveVerification summary");
+    assert.equal(summary.liveVerification.atos_usuariofitgaps_status, 200);
+    assert.equal(summary.liveVerification.atos_usuariofitgaps_active, 13);
+    assert.equal(summary.liveVerification.atos_parametrofitgaps_status, 200);
+    assert.equal(summary.liveVerification.atos_notificacaofitgaps_status, 200);
+    assert.equal(summary.liveVerification.atos_anexoorcamentos_status, 200);
+    assert.equal(db.users.length, 13, "Stale persona must be removed and all 13 active users present");
+    const flavioAfter = db.users.find((u) => u.atos_email === "flavio.dantas@semantix.ai");
+    assert.equal(flavioAfter.atos_perfisacesso, "ADMIN;ARQUITETO");
+    assert.equal(flavioAfter.atos_senhaacesso, "SenhaPersonalizada#2026", "Existing user password must NEVER be overwritten");
+    const fernandoAfter = db.users.find((u) => u.atos_email === "fernando.guilhem@semantix.ai");
+    assert.equal(fernandoAfter.atos_senhaacesso, "Semantix@2026", "New user must receive initial password");
+
+    assert.equal(db.params.length, 1);
+    assert.deepEqual(db.params[0], {
+        atos_parametrofitgapid: "prm-global-1",
+        atos_chaveconfiguracao: "GLOBAL",
+        atos_mododisparoemail: "PUSH_ATIVO",
+        atos_caixacorreiosdmpadrao: "fernando.guilhem@semantix.ai",
+        atos_nomesdmpadrao: "Fernando Guilhem",
+        atos_dominioemailpadrao: "@semantix.ai",
+        atos_urlbaseambiente: "https://org-demo.crm2.dynamics.com"
+    });
+
+    assert.equal(mutatedProjects.length, 1, "Only projects with empty atos_etapacomercial may be backfilled");
+    assert.equal(mutatedProjects[0].id, "proj-empty-stage");
+    assert.equal(db.projects[0].atos_etapacomercial, "Em Estimativa");
+    assert.ok(db.projects[0].atos_criadopor.length > 0);
+    assert.equal(db.projects[1].atos_etapacomercial, "Em Revisão SDM", "Existing atos_etapacomercial must be preserved");
+});
+
+test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cleanly with bumped AppVersion, all 12 entities, WebResource size limits, sanitized docs, and visual asset", () => {
+    const { execSync } = require("node:child_process");
+    const repoRoot = path.resolve(powerPlatformDir, "..");
+
+    // 1. Verify atos_fitgapnativo_b8f42.meta.xml bumped AppVersion and v3.2.0 metadata
+    const metaPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml");
+    const metaXml = fs.readFileSync(metaPath, "utf8");
+    const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(appVerMatch, "<AppVersion> must exist in atos_fitgapnativo_b8f42.meta.xml");
+    assert.ok(
+        appVerMatch[1] >= "2026-12-27T08:00:00Z",
+        `Expected bumped <AppVersion> >= 2026-12-27T08:00:00Z for cache-free v3.2.0 load, got ${appVerMatch[1]}`
+    );
+    assert.match(metaXml, /<Description>[\s\S]*?v3\.2\.0[\s\S]*?<\/Description>/);
+    assert.match(metaXml, /<CommitMessage>[\s\S]*?v3\.2\.0[\s\S]*?<\/CommitMessage>/);
+
+    // 2. Ensure Unmanaged & Managed .zip packages exist (packing cleanly if run on a fresh clone where artifacts/ is gitignored)
+    const artifactsDir = path.join(powerPlatformDir, "artifacts");
+    const baseZip = path.join(artifactsDir, "DynamicsFitGapStudio.zip");
+    const unmanagedZip = path.join(artifactsDir, "DynamicsFitGapStudio_unmanaged.zip");
+    const managedZip = path.join(artifactsDir, "DynamicsFitGapStudio_managed.zip");
+
+    if (!fs.existsSync(unmanagedZip) || !fs.existsSync(managedZip)) {
+        fs.mkdirSync(artifactsDir, { recursive: true });
+        execSync(
+            `pac solution pack --zipfile "${baseZip}" --folder "${solutionSrcDir}" --packagetype Both`,
+            { cwd: repoRoot, stdio: "pipe" }
+        );
+        fs.copyFileSync(baseZip, unmanagedZip);
+    }
+
+    assert.ok(fs.existsSync(unmanagedZip) && fs.statSync(unmanagedZip).size > 50000, "DynamicsFitGapStudio_unmanaged.zip must exist and be non-empty");
+    assert.ok(fs.existsSync(managedZip) && fs.statSync(managedZip).size > 50000, "DynamicsFitGapStudio_managed.zip must exist and be non-empty");
+
+    for (const [zipLabel, zipFile, expectedManagedFlag] of [
+        ["unmanaged", unmanagedZip, "0"],
+        ["managed", managedZip, "1"]
+    ]) {
+        const zEntries = readZipEntries(zipFile);
+        assert.ok(zEntries["solution.xml"], `${zipLabel} zip must contain solution.xml`);
+        assert.ok(zEntries["customizations.xml"], `${zipLabel} zip must contain customizations.xml`);
+        assert.ok(
+            zEntries["CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp"] &&
+            zEntries["CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp"].length > 20000,
+            `${zipLabel} zip must contain CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp`
+        );
+
+        const solXml = zEntries["solution.xml"].toString("utf8");
+        assert.match(solXml, /<Version>3\.2\.0<\/Version>/, `${zipLabel} solution.xml must have <Version>3.2.0</Version>`);
+        assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
+
+        const custXml = zEntries["customizations.xml"].toString("utf8");
+        for (const tbl of EXPECTED_TABLES) {
+            assert.ok(
+                new RegExp(`<Entity>\\s*<Name[^>]*>${tbl.logicalName}<\\/Name>`, "i").test(custXml),
+                `${zipLabel} customizations.xml missing entity ${tbl.logicalName}`
+            );
+        }
+
+        const webResKeys = Object.keys(zEntries).filter((k) => k.startsWith("WebResources/"));
+        assert.ok(webResKeys.length >= 15, `${zipLabel} zip must package all WebResources`);
+        for (const wrKey of webResKeys) {
+            assert.ok(
+                zEntries[wrKey].length < 2.5 * 1024 * 1024,
+                `${zipLabel} ${wrKey} exceeds 2.5 MB (${zEntries[wrKey].length} bytes)`
+            );
+        }
+        const bridgeKey = webResKeys.find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
+        assert.ok(
+            bridgeKey && zEntries[bridgeKey].length < 15 * 1024,
+            `${zipLabel} atos_DocxExportBridge.html must exist inside zip and remain < 15 KB`
+        );
+    }
+
+    // 3. Documentation & Confidentiality Gate
+    const readmePath = path.join(repoRoot, "README.md");
+    const wikiNativePath = path.join(repoRoot, "docs", "wiki", "02-Power-Platform-e-Canvas-Nativo.md");
+    assert.ok(fs.existsSync(readmePath), "README.md must exist");
+    assert.ok(fs.existsSync(wikiNativePath), "docs/wiki/02-Power-Platform-e-Canvas-Nativo.md must exist");
+
+    const readmeText = fs.readFileSync(readmePath, "utf8");
+    const wikiNativeText = fs.readFileSync(wikiNativePath, "utf8");
+
+    for (const requiredDocTerm of [
+        "v3.2.0",
+        "ADMIN",
+        "ARQUITETO",
+        "ANALISTA",
+        "SDM",
+        "Em Validação Técnica",
+        "Apoio PM",
+        "PO (Go)",
+        "E-mail (No-Go)",
+        "Aprovar",
+        "Rejeitar",
+        "DynamicsFitGapStudio_managed.zip",
+        "DynamicsFitGapStudio_unmanaged.zip",
+        "fxEnsureMasterDataInTenant"
+    ]) {
+        assert.ok(readmeText.includes(requiredDocTerm), `README.md must document '${requiredDocTerm}'`);
+        assert.ok(wikiNativeText.includes(requiredDocTerm), `02-Power-Platform-e-Canvas-Nativo.md must document '${requiredDocTerm}'`);
+    }
+
+    const wikiDir = path.join(repoRoot, "docs", "wiki");
+    const docFilesToCheck = [
+        readmePath,
+        ...fs.readdirSync(wikiDir).filter((f) => f.endsWith(".md")).map((f) => path.join(wikiDir, f))
+    ];
+    for (const docFile of docFilesToCheck) {
+        const txt = fs.readFileSync(docFile, "utf8");
+        for (const pat of CONFIDENTIAL_FORBIDDEN_PATTERNS) {
+            assert.ok(!pat.test(txt), `Confidential pattern ${pat} found in ${path.relative(repoRoot, docFile)}`);
+        }
+    }
+
+    // 4. Visual Asset Gate
+    const imgPath = path.join(repoRoot, "docs", "images", "canvas-nativo-rbac-login-v320.png");
+    assert.ok(fs.existsSync(imgPath), "docs/images/canvas-nativo-rbac-login-v320.png must exist");
+    const imgBuf = fs.readFileSync(imgPath);
+    assert.ok(imgBuf.length > 20 * 1024, "canvas-nativo-rbac-login-v320.png must be > 20 KB");
+    assert.deepEqual(
+        [...imgBuf.slice(0, 8)],
+        [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+        "canvas-nativo-rbac-login-v320.png must have valid PNG header"
+    );
+});

@@ -7,8 +7,10 @@
  *   - renderWorkspaceShell("s06", 3, ...) + renderStep3SegmentedBar("s06", "SCHEDULE", exportTechFx, exportCommFx)
  *   - s06_cntToolbar (X=20, Y=164, Width=1326, Height=48): s06_dpStartDate, s06_ddReqFilter, s06_ddProfFilter,
  *     "Limpar Filtros" e s06_btnRecalcSchedule ("Recalcular Cronograma")
- *   - 3 Cards KPI (Y=220, Height=68, Width=432 em X=20, 467, 914)
- *   - s06_cntGanttCard (X=20, Y=296, Width=1326, Height=460) + s06_galSchedule (Width=1326, Height=420)
+ *   - 3 Cards KPI (Y=220, Height=62, Width=432 em X=20, 467, 914)
+ *   - s06_cntBottleneckCard (X=20, Y=290, Width=1326, Height=74): Mapa de Gargalo por Perfil (s06_galBottlenecks)
+ *     + Simulador "+1 Capacidade no Gargalo" (s06_btnBoostBottleneck)
+ *   - s06_cntGanttCard (X=20, Y=372, Width=1326, Height=384) + s06_galSchedule (Width=1326, Height=344)
  *     com trilha visual Gantt de 540px protegida por Max(1, varSchedSpanDays).
  */
 
@@ -18,6 +20,8 @@ const {
     fxSyncRequirementEstimatesUpsertOnly,
     fxReloadProjectEstimates,
     fxReloadProjectSchedule,
+    fxComputeScheduleBottlenecks,
+    fxSaveCurrentProjectToDataverse,
     fxBuildPortfolioLive
 } = require("./engineFormulas");
 
@@ -33,14 +37,14 @@ function renderKpiCard(prefix, x, titleText, valueFx, subFx, accentRgba) {
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =68
+        Height: =62
         Width: =432
         X: =${x}
         Y: =220
 
         ${prefix}_rectAccent As rectangle:
             Fill: =${accentRgba}
-            Height: =68
+            Height: =62
             Width: =5
             X: =0
             Y: =0
@@ -48,32 +52,32 @@ function renderKpiCard(prefix, x, titleText, valueFx, subFx, accentRgba) {
         ${prefix}_lblTitle As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
-            Height: =18
-            Size: =8
+            Height: =16
+            Size: =7.8
             Text: ="${titleText}"
             Width: =404
             X: =18
-            Y: =6
+            Y: =4
 
         ${prefix}_lblVal As label:
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
-            Height: =24
-            Size: =12
+            Height: =22
+            Size: =11.5
 ${yamlProp("Text", valueFx, 12)}
             Width: =404
             X: =18
-            Y: =23
+            Y: =20
 
         ${prefix}_lblSub As label:
             Color: =RGBA(110, 96, 145, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =16
-            Size: =7.8
+            Height: =15
+            Size: =7.5
 ${yamlProp("Text", subFx, 12)}
             Width: =404
             X: =18
-            Y: =47`;
+            Y: =43`;
 }
 
 function buildScrSchedule() {
@@ -155,6 +159,69 @@ Reset(s06_ddProfFilter)`;
         "Cronograma recalculado com sucesso (" & CountRows(colProjSchedule) & " atividades planejadas)."
     ),
     Set(varStatus, "Selecione ou crie um orçamento antes de recalcular o cronograma.")
+)`;
+
+    const boostBottleneckFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de simular capacidade no cronograma."),
+    With(
+        {
+            _crit: First(Filter(colScheduleBottlenecks, IsCritical))
+        },
+        If(
+            IsBlank(_crit.ProfileName),
+            Set(varStatus, "Aloque horas nos requisitos antes de ampliar a capacidade do perfil gargalo."),
+            With(
+                {
+                    _critName: _crit.ProfileName,
+                    _newCap: Max(1, _crit.Capacity) + 1,
+                    _estGainDays: _crit.DaysSaved,
+                    _dvProfId: LookUp(
+                        'Perfis Profissionais',
+                        Lower(Trim('Nome do perfil')) = Lower(Trim(_crit.ProfileName))
+                    ).'Perfil Profissional'
+                },
+                If(
+                    !IsBlank(_dvProfId),
+                    Patch(
+                        'Perfis Profissionais',
+                        LookUp('Perfis Profissionais', 'Perfil Profissional' = _dvProfId),
+                        {
+                            'Capacidade paralela': _newCap
+                        }
+                    );
+                    Refresh('Perfis Profissionais')
+                );
+                If(
+                    !IsBlank(LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_critName)))),
+                    Patch(
+                        colEffectiveProfiles,
+                        LookUp(colEffectiveProfiles, Lower(Trim(Name)) = Lower(Trim(_critName))),
+                        {
+                            Capacity: _newCap
+                        }
+                    )
+                );
+                If(
+                    !IsBlank(LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_critName)))),
+                    Patch(
+                        colMasterProfiles,
+                        LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_critName))),
+                        {
+                            Capacity: _newCap
+                        }
+                    )
+                );
+                ${indentLines(stripSemi(fxComputeScheduleBottlenecks()), 16)};
+                ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 16)};
+                ${indentLines(stripSemi(recalcScheduleFx), 16)};
+                Set(
+                    varStatus,
+                    "Capacidade de '" & _critName & "' ampliada para " & Text(_newCap) & " recurso(s) • ganho estimado de -" & Text(_estGainDays) & "d úteis no gargalo."
+                )
+            )
+        )
+    )
 )`;
 
     const scheduleFilteredItemsFx = `Filter(
@@ -354,6 +421,126 @@ ${yamlProp("OnSelect", recalcScheduleFx, 12)}
 
 ${kpiRowYaml}
 
+    s06_cntBottleneckCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =74
+        Width: =1326
+        X: =20
+        Y: =290
+
+        s06_rectBottleAccent As rectangle:
+            Fill: =RGBA(127, 53, 253, 1)
+            Height: =74
+            Width: =5
+            X: =0
+            Y: =0
+
+        s06_lblEmptyBottlenecks As label:
+            Color: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =34
+            Size: =8.5
+            Text: ="Aloque horas nos requisitos para visualizar o mapa de gargalo por perfil profissional e simular ganhos de capacidade."
+            Visible: =CountRows(colScheduleBottlenecks) = 0
+            Width: =1068
+            X: =18
+            Y: =20
+
+        s06_galBottlenecks As gallery.galleryHorizontal:
+            Height: =66
+            Items: =colScheduleBottlenecks
+            Layout: =Layout.Horizontal
+            TemplatePadding: =0
+            TemplateSize: =248
+            Visible: =CountRows(colScheduleBottlenecks) > 0
+            Width: =1080
+            X: =12
+            Y: =4
+
+            s06_cntBottleItem As groupContainer.manualLayoutContainer:
+                LayoutDirection: =LayoutDirection.Horizontal
+                LayoutMode: =LayoutMode.Manual
+                BorderColor: =If(ThisItem.IsCritical, RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+                BorderStyle: =BorderStyle.Solid
+                BorderThickness: =If(ThisItem.IsCritical, 2, 1)
+                Fill: =If(ThisItem.IsCritical, RGBA(37, 8, 74, 1), RGBA(246, 242, 255, 1))
+                Height: =62
+                Width: =240
+                X: =4
+                Y: =2
+
+                s06_lblBottleProf As label:
+                    Color: =If(ThisItem.IsCritical, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
+                    FontWeight: =FontWeight.Bold
+                    Height: =18
+                    Size: =7.8
+                    Text: =ThisItem.ProfileName
+                    Width: =158
+                    X: =10
+                    Y: =4
+
+                s06_btnBottleTag As button:
+                    BorderThickness: =0
+                    Color: =If(ThisItem.IsCritical, RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+                    DisplayMode: =DisplayMode.View
+                    Fill: =If(ThisItem.IsCritical, RGBA(127, 53, 253, 1), RGBA(225, 216, 245, 1))
+                    FontWeight: =FontWeight.Bold
+                    Height: =18
+                    RadiusBottomLeft: =9
+                    RadiusBottomRight: =9
+                    RadiusTopLeft: =9
+                    RadiusTopRight: =9
+                    Size: =6.8
+                    Text: =If(ThisItem.IsCritical, "GARGALO", "ALOCADO")
+                    Width: =62
+                    X: =170
+                    Y: =4
+
+                s06_lblBottleMetrics As label:
+                    Color: =If(ThisItem.IsCritical, RGBA(255, 255, 255, 1), RGBA(58, 46, 86, 1))
+                    FontWeight: =FontWeight.Semibold
+                    Height: =18
+                    Size: =7.6
+                    Text: =Text(ThisItem.TotalHours, "0.0") & "h • Cap. " & Text(ThisItem.Capacity) & " • ~" & Text(ThisItem.EstDays) & "d úteis"
+                    Width: =222
+                    X: =10
+                    Y: =23
+
+                s06_lblBottleGain As label:
+                    Color: =If(ThisItem.IsCritical, RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+                    FontWeight: =FontWeight.Bold
+                    Height: =17
+                    Size: =7.5
+                    Text: ="Com +1 recurso: -" & Text(ThisItem.DaysSaved) & "d"
+                    Width: =222
+                    X: =10
+                    Y: =41
+
+        s06_btnBoostBottleneck As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(127, 240, 255, 1)
+            Fill: =RGBA(37, 8, 74, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =42
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", boostBottleneckFx, 12)}
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            Size: =8.2
+            Text: ="+1 Capacidade no Gargalo"
+            Width: =206
+            X: =1108
+            Y: =16
+
     s06_cntGanttCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
@@ -361,10 +548,10 @@ ${kpiRowYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =460
+        Height: =384
         Width: =1326
         X: =20
-        Y: =296
+        Y: =372
 
         s06_rectGanttHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -444,10 +631,10 @@ ${kpiRowYaml}
 ${yamlProp("Visible", `CountRows(${scheduleFilteredItemsFx}) = 0`, 12)}
             Width: =960
             X: =183
-            Y: =198
+            Y: =168
 
         s06_galSchedule As gallery.galleryVertical:
-            Height: =420
+            Height: =344
 ${yamlProp("Items", scheduleFilteredItemsFx, 12)}
             Layout: =Layout.Vertical
             TemplateFill: =RGBA(255, 255, 255, 1)

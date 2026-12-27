@@ -6,9 +6,10 @@
  * Navegação controlada por renderStep2SegmentedBar("s04", "SETTINGS") em varSettingsTab:
  *   - FIN (s04_cntFin): s04_txtSafety, s04_txtMargin, s04_txtAdditional, s04_txtWorkHours,
  *     s04_lblTaxTotal, s04_btnSaveFin ("Salvar Premissas"), s04_galActCoeffs (Width=760)
- *     e s04_galTaxes + adição de imposto (Width=546), com /100 incondicional para %.
- *   - PROF (s04_cntProf): Catálogo ARC/AD/PM com s04_galProfiles (Width=1326), Max(1, ...) e
- *     s04_btnSyncOfficialProfs ("Restaurar Perfis Oficiais").
+ *     e s04_galTaxes + adição de imposto (Width=546), com /100 incondicional para % e
+ *     proteção Modo Reunião (varPrivacyMode -> "••••" / "R$ ••••").
+ *   - PROF (s04_cntProf): Catálogo ARC/AD/PM com s04_galProfiles (Width=1326), Max(1, ...),
+ *     s04_btnSyncOfficialProfs ("Restaurar Perfis Oficiais") e proteção Modo Reunião.
  *   - COMP (s04_cntComp): s04_ddCompCat (Value=Value), s04_galRates (Width=1326) e
  *     s04_btnSyncDefaultRates ("Restaurar Matriz Padrão").
  *   - HOL (s04_cntHol): s04_dpHolDate + s04_txtHolName + "+ Adicionar Feriado" +
@@ -31,8 +32,8 @@ function stripSemi(fx) {
 
 function buildScrSettings() {
     const saveFinParamsFx = `If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
-If(!IsBlank(Trim(s04_txtMargin.Text)), Set(varMarginPct, Value(Trim(s04_txtMargin.Text))));
-If(!IsBlank(Trim(s04_txtAdditional.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditional.Text))));
+If(!varPrivacyMode && !IsBlank(Trim(s04_txtMargin.Text)), Set(varMarginPct, Value(Trim(s04_txtMargin.Text))));
+If(!varPrivacyMode && !IsBlank(Trim(s04_txtAdditional.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditional.Text))));
 If(!IsBlank(Trim(s04_txtWorkHours.Text)), Set(varWorkHoursDay, Max(1, Value(Trim(s04_txtWorkHours.Text)))));
 Set(varTaxPct, Round(Coalesce(Sum(colProjectTaxes, Percent), 0) * 100, 4));
 ${stripSemi(fxSaveCurrentProjectToDataverse())};
@@ -45,7 +46,7 @@ If(
     const applyActCoeffFx = `With(
     {
         _cPctIn: If(!IsBlank(Trim(s04_txtActCoeffPct.Text)), Value(Trim(s04_txtActCoeffPct.Text)), Round(ThisItem.Coeff * 100, 1)),
-        _rIn: If(!IsBlank(Trim(s04_txtActRate.Text)), Value(Trim(s04_txtActRate.Text)), ThisItem.DefaultRate)
+        _rIn: If(!varPrivacyMode && !IsBlank(Trim(s04_txtActRate.Text)), Value(Trim(s04_txtActRate.Text)), ThisItem.DefaultRate)
     },
     Patch(
         colActivityDefs,
@@ -77,7 +78,7 @@ If(
     Reset(s04_txtNewTaxName);
     Reset(s04_txtNewTaxPct);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
-    Set(varStatus, "Tributo '" & _txNameIn & "' adicionado (Total Gross-Up: " & Text(varTaxPct, "0.00") & "%).")
+    Set(varStatus, "Tributo '" & _txNameIn & "' adicionado (Total Gross-Up: " & If(varPrivacyMode, "••••", Text(varTaxPct, "0.00") & "%") & ").")
 )`;
 
     const applyTaxRowFx = `With(
@@ -94,7 +95,7 @@ If(
     Reset(s04_txtRowTaxPct);
     Set(varTaxPct, Round(Coalesce(Sum(colProjectTaxes, Percent), 0) * 100, 4));
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
-    Set(varStatus, "Alíquota de '" & ThisItem.Name & "' atualizada (Total Gross-Up: " & Text(varTaxPct, "0.00") & "%).")
+    Set(varStatus, "Alíquota de '" & ThisItem.Name & "' atualizada (Total Gross-Up: " & If(varPrivacyMode, "••••", Text(varTaxPct, "0.00") & "%") & ").")
 )`;
 
     const deleteTaxRowFx = `Remove(colProjectTaxes, ThisItem);
@@ -158,8 +159,8 @@ Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
     const addProfileFx = `With(
     {
         _pName: If(IsBlank(Trim(s04_txtNewProfName.Text)), "Especialista Customizado", Trim(s04_txtNewProfName.Text)),
-        _pCost: If(!IsBlank(Trim(s04_txtNewProfCost.Text)), Value(Trim(s04_txtNewProfCost.Text)), 115.68),
-        _pSale: If(!IsBlank(Trim(s04_txtNewProfSale.Text)), Value(Trim(s04_txtNewProfSale.Text)), 115.68),
+        _pCost: If(!varPrivacyMode && !IsBlank(Trim(s04_txtNewProfCost.Text)), Value(Trim(s04_txtNewProfCost.Text)), 115.68),
+        _pSale: If(!varPrivacyMode && !IsBlank(Trim(s04_txtNewProfSale.Text)), Value(Trim(s04_txtNewProfSale.Text)), 115.68),
         _pCap: If(!IsBlank(Trim(s04_txtNewProfCap.Text)), RoundDown(Value(Trim(s04_txtNewProfCap.Text)), 0), 1)
     },
     Patch(
@@ -195,8 +196,8 @@ Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
     {
         _profId: ThisItem.'Perfil Profissional',
         _rName: If(IsBlank(Trim(s04_txtProfRowName.Text)), Coalesce(ThisItem.'Nome do perfil', "Senior AD04"), Trim(s04_txtProfRowName.Text)),
-        _rCost: If(!IsBlank(Trim(s04_txtProfRowCost.Text)), Value(Trim(s04_txtProfRowCost.Text)), If(!IsBlank(ThisItem.'Custo por hora'), Value(ThisItem.'Custo por hora'), 115.68)),
-        _rSale: If(!IsBlank(Trim(s04_txtProfRowSale.Text)), Value(Trim(s04_txtProfRowSale.Text)), If(!IsBlank(ThisItem.'Valor de venda por hora'), Value(ThisItem.'Valor de venda por hora'), 115.68)),
+        _rCost: If(!varPrivacyMode && !IsBlank(Trim(s04_txtProfRowCost.Text)), Value(Trim(s04_txtProfRowCost.Text)), If(!IsBlank(ThisItem.'Custo por hora'), Value(ThisItem.'Custo por hora'), 115.68)),
+        _rSale: If(!varPrivacyMode && !IsBlank(Trim(s04_txtProfRowSale.Text)), Value(Trim(s04_txtProfRowSale.Text)), If(!IsBlank(ThisItem.'Valor de venda por hora'), Value(ThisItem.'Valor de venda por hora'), 115.68)),
         _rCap: If(!IsBlank(Trim(s04_txtProfRowCap.Text)), RoundDown(Value(Trim(s04_txtProfRowCap.Text)), 0), If(!IsBlank(ThisItem.'Capacidade paralela'), RoundDown(Value(ThisItem.'Capacidade paralela'), 0), 1))
     },
     Patch(
@@ -415,12 +416,32 @@ ${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varSafetyPct, Value(Tr
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
-${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
+${yamlProp("OnChange", `If(!varPrivacyMode && !IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
                 Size: =9.5
+                Visible: =!varPrivacyMode
+                Width: =176
+                X: =208
+                Y: =28
+
+            s04_btnMarginMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9.5
+                Text: ="••••"
+                Visible: =varPrivacyMode
                 Width: =176
                 X: =208
                 Y: =28
@@ -443,12 +464,32 @@ ${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varMarginPct, Value(Tr
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
-${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
+${yamlProp("OnChange", `If(!varPrivacyMode && !IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Value(Trim(Self.Text)));\n${stripSemi(fxRecalculateMemory())})`, 16)}
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
                 Size: =9.5
+                Visible: =!varPrivacyMode
+                Width: =176
+                X: =400
+                Y: =28
+
+            s04_btnAdditionalMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9.5
+                Text: ="••••"
+                Visible: =varPrivacyMode
                 Width: =176
                 X: =400
                 Y: =28
@@ -496,7 +537,7 @@ ${yamlProp("OnChange", `If(!IsBlank(Trim(Self.Text)), Set(varAdditionalPct, Valu
                 FontWeight: =FontWeight.Bold
                 Height: =34
                 Size: =11
-                Text: =Text(Round(Coalesce(varTaxPct, 11.05), 2)) & "%"
+                Text: =If(varPrivacyMode, "••••", Text(Round(Coalesce(varTaxPct, 11.05), 2)) & "%")
                 Width: =220
                 X: =774
                 Y: =28
@@ -653,6 +694,26 @@ ${yamlProp("OnSelect", saveFinParamsFx, 16)}
                     RadiusTopLeft: =4
                     RadiusTopRight: =4
                     Size: =8.5
+                    Visible: =!varPrivacyMode
+                    Width: =120
+                    X: =508
+                    Y: =10
+
+                s04_btnActRateMask As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8.2
+                    Text: ="R$ ••••"
+                    Visible: =varPrivacyMode
                     Width: =120
                     X: =508
                     Y: =10
@@ -699,7 +760,7 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                 FontWeight: =FontWeight.Bold
                 Height: =36
                 Size: =8.5
-                Text: ="Composição de Impostos Gross-Up (" & Text(Round(Coalesce(varTaxPct, 11.05), 2)) & "%)"
+                Text: ="Composição de Impostos Gross-Up (" & If(varPrivacyMode, "••••", Text(Round(Coalesce(varTaxPct, 11.05), 2)) & "%") & ")"
                 Width: =518
                 X: =14
                 Y: =0
@@ -709,6 +770,7 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
+                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =32
                 HintText: ="Novo tributo (ISS, PIS, COFINS...)"
@@ -736,6 +798,26 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
                 Size: =8.5
+                Visible: =!varPrivacyMode
+                Width: =104
+                X: =292
+                Y: =46
+
+            s04_btnNewTaxPctMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.5
+                Text: ="••••"
+                Visible: =varPrivacyMode
                 Width: =104
                 X: =292
                 Y: =46
@@ -743,6 +825,7 @@ ${yamlProp("OnSelect", applyActCoeffFx, 20)}
             s04_btnAddTax As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =32
@@ -800,6 +883,26 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                     RadiusTopLeft: =4
                     RadiusTopRight: =4
                     Size: =8.5
+                    Visible: =!varPrivacyMode
+                    Width: =104
+                    X: =292
+                    Y: =9
+
+                s04_btnRowTaxPctMask As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8.5
+                    Text: ="••••"
+                    Visible: =varPrivacyMode
                     Width: =104
                     X: =292
                     Y: =9
@@ -807,6 +910,7 @@ ${yamlProp("OnSelect", addTaxFx, 16)}
                 s04_btnApplyTaxRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -828,6 +932,7 @@ ${yamlProp("OnSelect", applyTaxRowFx, 20)}
                     Height: =20
                     Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
+                    Visible: =!varPrivacyMode
                     Width: =20
                     X: =508
                     Y: =14
@@ -855,11 +960,11 @@ ${yamlProp("OnSelect", deleteTaxRowFx, 20)}
             Y: =0
 
             s04_lblProfHint As label:
-                Color: =RGBA(18, 4, 42, 1)
+                Color: =If(varPrivacyMode, RGBA(90, 23, 154, 1), RGBA(18, 4, 42, 1))
                 FontWeight: =FontWeight.Semibold
                 Height: =28
                 Size: =9
-                Text: ="Catálogo Corporativo de Perfis Profissionais (9 faixas oficiais Semantix ARC / AD / PM)"
+                Text: =If(varPrivacyMode, "Modo Reunião ativo: tarifas e custos R$/h estão protegidos com máscara visual (••••).", "Catálogo Corporativo de Perfis Profissionais (9 faixas oficiais Semantix ARC / AD / PM)")
                 Width: =860
                 X: =16
                 Y: =10
@@ -888,6 +993,7 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =""
+                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =34
                 HintText: ="Novo perfil profissional (ex.: Consultor Especialista)..."
@@ -915,6 +1021,26 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
                 Size: =9
+                Visible: =!varPrivacyMode
+                Width: =180
+                X: =550
+                Y: =54
+
+            s04_btnNewProfCostMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.8
+                Text: ="R$ ••••"
+                Visible: =varPrivacyMode
                 Width: =180
                 X: =550
                 Y: =54
@@ -934,6 +1060,26 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
                 Size: =9
+                Visible: =!varPrivacyMode
+                Width: =180
+                X: =744
+                Y: =54
+
+            s04_btnNewProfSaleMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.8
+                Text: ="R$ ••••"
+                Visible: =varPrivacyMode
                 Width: =180
                 X: =744
                 Y: =54
@@ -944,6 +1090,7 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: ="1"
+                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(251, 250, 253, 1)
                 Format: =TextFormat.Number
                 Height: =34
@@ -960,6 +1107,7 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
             s04_btnAddProfile As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(varPrivacyMode, DisplayMode.Disabled, DisplayMode.Edit)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =34
@@ -1096,6 +1244,26 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                     RadiusTopLeft: =4
                     RadiusTopRight: =4
                     Size: =9
+                    Visible: =!varPrivacyMode
+                    Width: =180
+                    X: =550
+                    Y: =9
+
+                s04_btnProfRowCostMask As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8.5
+                    Text: ="R$ ••••"
+                    Visible: =varPrivacyMode
                     Width: =180
                     X: =550
                     Y: =9
@@ -1114,6 +1282,26 @@ ${yamlProp("OnSelect", addProfileFx, 16)}
                     RadiusTopLeft: =4
                     RadiusTopRight: =4
                     Size: =9
+                    Visible: =!varPrivacyMode
+                    Width: =180
+                    X: =744
+                    Y: =9
+
+                s04_btnProfRowSaleMask As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8.5
+                    Text: ="R$ ••••"
+                    Visible: =varPrivacyMode
                     Width: =180
                     X: =744
                     Y: =9

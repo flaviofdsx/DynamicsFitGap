@@ -1485,12 +1485,259 @@ DynamicsFitGap.SemantixDocx = (function () {
         return writeZipPackage(outEntries);
     }
 
+    function escapeXmlAttrOrText(val) {
+        return String(val === undefined || val === null ? "" : val)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function excelColName(colIdxZeroBased) {
+        var n = colIdxZeroBased + 1;
+        var s = "";
+        while (n > 0) {
+            var m = (n - 1) % 26;
+            s = String.fromCharCode(65 + m) + s;
+            n = Math.floor((n - 1) / 26);
+        }
+        return s;
+    }
+
+    function buildWorksheetXml(rows, colWidths) {
+        var colsXml = "";
+        if (colWidths && colWidths.length) {
+            colsXml = "<cols>" + colWidths.map(function (w, i) {
+                return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+            }).join("") + "</cols>";
+        }
+        var rowsXml = rows.map(function (row, rIdx) {
+            var rNum = rIdx + 1;
+            var styleDefault = rIdx === 0 ? 1 : 0;
+            var cellsXml = row.map(function (cell, cIdx) {
+                var ref = excelColName(cIdx) + rNum;
+                var val = (cell && typeof cell === "object" && "v" in cell) ? cell.v : cell;
+                var st = (cell && typeof cell === "object" && cell.s !== undefined) ? cell.s : styleDefault;
+                if (typeof val === "number" && Number.isFinite(val)) {
+                    return '<c r="' + ref + '" s="' + st + '"><v>' + val + '</v></c>';
+                }
+                return '<c r="' + ref + '" t="inlineStr" s="' + st + '"><is><t xml:space="preserve">' + escapeXmlAttrOrText(val) + '</t></is></c>';
+            }).join("");
+            return '<row r="' + rNum + '">' + cellsXml + "</row>";
+        }).join("");
+
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            colsXml + "<sheetData>" + rowsXml + "</sheetData></worksheet>";
+    }
+
+    async function createEstimationXlsxBytes(rawDoc) {
+        var doc = DynamicsFitGap.Engine.ensureProjectDefaults(rawDoc || {});
+        var calc = DynamicsFitGap.Engine.calculateProjectScenarios(doc);
+        var scheduleItems = buildScheduleItemsForDoc(doc, calc.average);
+        var lc = doc.Lifecycle || {};
+
+        var resumoRows = [
+            ["CAMPO / ATIVIDADE", "DETALHE / OTIMISTA (h)", "MÉDIA (h)", "PESSIMISTA (h)", "TARIFA / H (R$)", "CUSTO MÉDIO (R$)", "INVESTIMENTO ESTIMADO (R$)"],
+            ["Código da Proposta", doc.ProposalCode || "S/C", "", "", "", "", ""],
+            ["Orçamento / Projeto", doc.Name || "Orçamento", "", "", "", "", ""],
+            ["Cliente", doc.Client || "-", "", "", "", "", ""],
+            ["Etapa Comercial", lc.Stage || "Em Estimativa", "SDM: " + (lc.SdmName || "-"), "Destinatário: " + (lc.ClientRecipientName || "-"), "", "", ""],
+            ["", "", "", "", "", "", ""],
+            [{ v: "ESFORÇO E CUSTO POR ATIVIDADE", s: 1 }, { v: "OTIMISTA (h)", s: 1 }, { v: "MÉDIA (h)", s: 1 }, { v: "PESSIMISTA (h)", s: 1 }, { v: "TARIFA/H", s: 1 }, { v: "CUSTO MÉDIO", s: 1 }, { v: "INVESTIMENTO", s: 1 }]
+        ];
+
+        var optRows = (calc.optimistic && calc.optimistic.activityRows) || [];
+        var avgRows = (calc.average && calc.average.activityRows) || [];
+        var pessRows = (calc.pessimistic && calc.pessimistic.activityRows) || [];
+        avgRows.forEach(function (ar, idx) {
+            var orow = optRows[idx] || {};
+            var prow = pessRows[idx] || {};
+            resumoRows.push([
+                ar.activityName || "",
+                { v: Number((orow.hours || 0).toFixed(2)), s: 2 },
+                { v: Number((ar.hours || 0).toFixed(2)), s: 2 },
+                { v: Number((prow.hours || 0).toFixed(2)), s: 2 },
+                { v: Number((ar.hourlyRate || 0).toFixed(2)), s: 3 },
+                { v: Number((ar.cost || 0).toFixed(2)), s: 3 },
+                ""
+            ]);
+        });
+        resumoRows.push([
+            { v: "Coeficiente de Segurança", s: 2 },
+            { v: Number(((calc.optimistic && calc.optimistic.safetyHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.average && calc.average.safetyHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.pessimistic && calc.pessimistic.safetyHours) || 0).toFixed(2)), s: 2 },
+            "",
+            { v: Number((((calc.average && calc.average.adjustedCost) || 0) - ((calc.average && calc.average.baseCost) || 0)).toFixed(2)), s: 3 },
+            ""
+        ]);
+        resumoRows.push([
+            { v: "TOTAL FINAL ARREDONDADO (0,5h)", s: 1 },
+            { v: Number(((calc.optimistic && calc.optimistic.roundedHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.average && calc.average.roundedHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.pessimistic && calc.pessimistic.roundedHours) || 0).toFixed(2)), s: 2 },
+            "",
+            { v: Number(((calc.average && calc.average.adjustedCost) || 0).toFixed(2)), s: 3 },
+            { v: Number(((calc.average && calc.average.estimatedPrice) || 0).toFixed(2)), s: 3 }
+        ]);
+
+        var reqSheetRows = [
+            ["CÓDIGO RQ", "TÍTULO DO REQUISITO", "QTD ITENS", "OTIMISTA DIRETO (h)", "MÉDIA DIRETA (h)", "PESSIMISTA DIRETO (h)"]
+        ];
+        var rates = (doc.Settings && doc.Settings.ComplexityRates) || [];
+        function computeDocItemHours(it) {
+            var cat = String(it.Category || "Desenvolvimento").trim().toLowerCase();
+            var comp = String(it.Complexity || "Média").trim().toLowerCase();
+            var match = rates.find(function (r) {
+                return String(r.Category || "").trim().toLowerCase() === cat &&
+                    String(r.Complexity || "").trim().toLowerCase() === comp;
+            }) || rates.find(function (r) {
+                return String(r.Category || "").trim().toLowerCase() === cat;
+            }) || { OptimisticHours: 0, PessimisticHours: 0 };
+            var stdO = Number(match.OptimisticHours || 0);
+            var stdP = Number(match.PessimisticHours || 0);
+            var mOpt = it.MeasuredOptimisticHours !== undefined && it.MeasuredOptimisticHours !== null ? Number(it.MeasuredOptimisticHours) : 0;
+            var mPess = it.MeasuredPessimisticHours !== undefined && it.MeasuredPessimisticHours !== null ? Number(it.MeasuredPessimisticHours) : 0;
+            return {
+                optimistic: mOpt > 0 ? (stdO + mOpt) / 2 : stdO,
+                pessimistic: mPess > 0 ? (stdP + mPess) / 2 : stdP
+            };
+        }
+        var items = doc.Items || [];
+        (doc.Requirements || []).forEach(function (rq) {
+            var code = rq.Code || "RQ-01";
+            var rqItems = items.filter(function (it) { return (it.RequirementCode || "") === code; });
+            var oSum = 0, pSum = 0;
+            rqItems.forEach(function (it) {
+                var hrs = computeDocItemHours(it);
+                oSum += hrs.optimistic || 0;
+                pSum += hrs.pessimistic || 0;
+            });
+            reqSheetRows.push([
+                code,
+                rq.Name || rq.Title || "",
+                rqItems.length,
+                { v: Number(oSum.toFixed(2)), s: 2 },
+                { v: Number(((oSum + pSum) / 2).toFixed(2)), s: 2 },
+                { v: Number(pSum.toFixed(2)), s: 2 }
+            ]);
+        });
+
+        var fgSheetRows = [
+            ["RQ", "DESCRIÇÃO FUNCIONAL / TÉCNICA", "PLATAFORMA DYNAMICS 365 / POWER PLATFORM", "CATEGORIA", "COMPLEXIDADE", "OTIMISTA (h)", "MÉDIA (h)", "PESSIMISTA (h)"]
+        ];
+        items.forEach(function (it) {
+            var hrs = computeDocItemHours(it);
+            var oVal = hrs.optimistic || 0;
+            var pVal = hrs.pessimistic || 0;
+            fgSheetRows.push([
+                it.RequirementCode || "RQ-01",
+                it.Description || it.Topic || it.Name || "",
+                it.Platform || "Dynamics 365 Sales",
+                it.Category || "Desenvolvimento",
+                it.Complexity || "Média",
+                { v: Number(oVal.toFixed(2)), s: 2 },
+                { v: Number(((oVal + pVal) / 2).toFixed(2)), s: 2 },
+                { v: Number(pVal.toFixed(2)), s: 2 }
+            ]);
+        });
+
+        var schedSheetRows = [
+            ["RQ", "ATIVIDADE", "PERFIL PROFISSIONAL", "ESFORÇO (h)", "INÍCIO PREVISTO", "TÉRMINO PREVISTO"]
+        ];
+        scheduleItems.forEach(function (si) {
+            schedSheetRows.push([
+                si.requirementCode || "",
+                si.activityName || "",
+                si.profileName || "",
+                { v: Number((si.hours || 0).toFixed(2)), s: 2 },
+                formatShortDatePtBr(si.startAt),
+                formatShortDatePtBr(si.finishAt)
+            ]);
+        });
+
+        var contentTypesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+            '<Default Extension="xml" ContentType="application/xml"/>' +
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '</Types>';
+
+        var rootRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+            '</Relationships>';
+
+        var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+            '<sheets>' +
+            '<sheet name="Resumo" sheetId="1" r:id="rId1"/>' +
+            '<sheet name="Requisitos" sheetId="2" r:id="rId2"/>' +
+            '<sheet name="Fit-Gap" sheetId="3" r:id="rId3"/>' +
+            '<sheet name="Cronograma" sheetId="4" r:id="rId4"/>' +
+            '</sheets></workbook>';
+
+        var wbRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+            '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+            '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>' +
+            '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/>' +
+            '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+            '</Relationships>';
+
+        var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            '<numFmts count="2">' +
+            '<numFmt numFmtId="164" formatCode="#,##0.0"/>' +
+            '<numFmt numFmtId="165" formatCode="R$ #,##0.00"/>' +
+            '</numFmts>' +
+            '<fonts count="2">' +
+            '<font><sz val="10"/><color rgb="FF16121F"/><name val="Segoe UI"/></font>' +
+            '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Segoe UI"/></font>' +
+            '</fonts>' +
+            '<fills count="3">' +
+            '<fill><patternFill patternType="none"/></fill>' +
+            '<fill><patternFill patternType="gray125"/></fill>' +
+            '<fill><patternFill patternType="solid"><fgColor rgb="FF25084A"/></patternFill></fill>' +
+            '</fills>' +
+            '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+            '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+            '<cellXfs count="4">' +
+            '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+            '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+            '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+            '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+            '</cellXfs></styleSheet>';
+
+        var xlsxEntries = [
+            await makeZipEntryFromBytes("[Content_Types].xml", contentTypesXml, true),
+            await makeZipEntryFromBytes("_rels/.rels", rootRelsXml, true),
+            await makeZipEntryFromBytes("xl/workbook.xml", workbookXml, true),
+            await makeZipEntryFromBytes("xl/_rels/workbook.xml.rels", wbRelsXml, true),
+            await makeZipEntryFromBytes("xl/styles.xml", stylesXml, true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet1.xml", buildWorksheetXml(resumoRows, [34, 22, 18, 18, 18, 20, 24]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet2.xml", buildWorksheetXml(reqSheetRows, [14, 48, 14, 18, 18, 18]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet3.xml", buildWorksheetXml(fgSheetRows, [12, 58, 30, 22, 18, 14, 14, 14]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet4.xml", buildWorksheetXml(schedSheetRows, [12, 28, 32, 14, 16, 16]), true)
+        ];
+
+        return writeZipPackage(xlsxEntries);
+    }
+
     return {
         renderDetailedGanttPng: renderDetailedGanttPng,
         renderMacroSchedulePng: renderMacroSchedulePng,
         buildScheduleItemsForDoc: buildScheduleItemsForDoc,
         createTechnicalDocxBytes: createTechnicalDocxBytes,
         createCommercialDocxBytes: createCommercialDocxBytes,
+        createEstimationXlsxBytes: createEstimationXlsxBytes,
         bytesToBase64: bytesToBase64
     };
 }());

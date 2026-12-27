@@ -4,24 +4,175 @@
  * Etapa 4 do Orçamento — Aprovação & Resumo Executivo (ScrOverview, 1366x768)
  *
  * Sub-visões integradas no renderWorkspaceShell("s01", 4):
- *   - Barra superior s01_cntApprovalBar: alternância "Resumo & Cenários" / "Governança & Go/No-Go"
+ *   - Barra superior s01_cntApprovalBar: alternância "Resumo & Cenários" / "Governança & Go/No-Go" / "Simulador E-Se"
  *     + Stepper comercial ao vivo de 5 etapas com preenchimento automático de datas em branco.
  *   - Sub-visão RESUMO: 3 cards executivos (Otimista, Média em destaque, Pessimista),
- *     faixa resumo de governança (s01_cntFlowSummary) e matrizes consolidadas
- *     por atividade (s01_galActivities) e por requisito (s01_galReqDirect).
+ *     faixa resumo de governança (s01_cntFlowSummary com exportação direta Planilha .xlsx) e matrizes consolidadas
+ *     por atividade (s01_galActivities) e por requisito (s01_galReqDirect), com suporte integral ao Modo Reunião.
  *   - Sub-visão APROVACAO: formulário completo de governança comercial (s01_cntGovCard)
  *     com SDM, destinatário no cliente, datas com limpeza tipada e parecer Go/No-Go.
+ *   - Sub-visão SIMULADOR: Simulador Executivo "E-Se" (s01_cntSimCard) comparando em tempo real
+ *     Orçamento Atual Salvo vs. Cenário Simulado vs. Impacto / Variação (Δ).
  */
 
-const { BLANK_DATE_FX, yamlProp } = require("./constants");
+const { BLANK_DATE_FX, DOCX_EXPORT_BRIDGE_URL, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
+    fxRecalculateMemory,
     fxSaveCurrentProjectToDataverse,
     fxRefreshFunnelSummary
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
     return String(fx || "").trim().replace(/;+\s*$/, "");
+}
+
+function renderSimParamCard(cfg) {
+    const {
+        suffix,
+        x,
+        accentRgba,
+        titleText,
+        subFx,
+        varName,
+        minVal,
+        maxVal,
+        activeCaptionFx,
+        maskWhenPrivacy
+    } = cfg;
+
+    const minusFx = `Set(${varName}, Max(${minVal}, Round(Coalesce(${varName}, 0) - 5, 1)));\nReset(s01_txtSim${suffix})`;
+    const plusFx = `Set(${varName}, Min(${maxVal}, Round(Coalesce(${varName}, 0) + 5, 1)));\nReset(s01_txtSim${suffix})`;
+    const changeFx = `If(!IsBlank(Trim(Self.Text)), Set(${varName}, Max(${minVal}, Min(${maxVal}, Value(Trim(Self.Text))))))`;
+
+    const maskedInputOverlay = maskWhenPrivacy
+        ? `
+
+            s01_lblSimMasked${suffix} As label:
+                Align: =Align.Center
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(246, 242, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =9
+                Text: ="[Oculto]"
+                Visible: =varPrivacyMode
+                Width: =131
+                X: =90
+                Y: =56`
+        : "";
+
+    const txtVisibleLine = maskWhenPrivacy ? `\n                Visible: =!varPrivacyMode` : "";
+
+    return `        s01_cntSimParam${suffix} As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(218, 206, 248, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =132
+            Width: =311
+            X: =${x}
+            Y: =58
+
+            s01_rectSimParamTop${suffix} As rectangle:
+                Fill: =${accentRgba}
+                Height: =4
+                Width: =311
+                X: =0
+                Y: =0
+
+            s01_lblSimParamTitle${suffix} As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =20
+                Size: =8.6
+                Text: ="${titleText}"
+                Width: =283
+                X: =14
+                Y: =10
+
+            s01_lblSimParamSub${suffix} As label:
+                Color: =RGBA(110, 96, 145, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =7.5
+${yamlProp("Text", subFx, 16)}
+                Width: =283
+                X: =14
+                Y: =30
+
+            s01_btnSimMinus${suffix} As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", minusFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.8
+                Text: ="-5%"
+                Width: =68
+                X: =14
+                Y: =56
+
+            s01_txtSim${suffix} As text:
+                Align: =Align.Center
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Text(Round(Coalesce(${varName}, 0), 1))
+                Fill: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Format: =TextFormat.Number
+                Height: =36
+${yamlProp("OnChange", changeFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =10.5${txtVisibleLine}
+                Width: =131
+                X: =90
+                Y: =56${maskedInputOverlay}
+
+            s01_btnSimPlus${suffix} As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", plusFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.8
+                Text: ="+5%"
+                Width: =68
+                X: =229
+                Y: =56
+
+            s01_lblSimActive${suffix} As label:
+                Align: =Align.Center
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =7.8
+${yamlProp("Text", activeCaptionFx, 16)}
+                Width: =283
+                X: =14
+                Y: =100`;
 }
 
 function renderStageButton(name, x, width, stageName, displayLabel, activeFillRgba, inactiveFillRgba, inactiveTextRgba, autoDateFx) {
@@ -56,16 +207,110 @@ ${yamlProp("OnSelect", onSelectFx, 12)}
 }
 
 function buildScrOverview() {
-    const optPriceFx = `"R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
-    const optCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varOptAdjustedCost, 0), "#,##0.00", "pt-BR")`;
-    const avgPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
-    const avgCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR")`;
-    const pessPriceFx = `"R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR")`;
-    const pessCostFx = `"Custo ajustado: R$ " & Text(Coalesce(varPessAdjustedCost, 0), "#,##0.00", "pt-BR")`;
+    const optPriceFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"))`;
+    const optCostFx = `If(varPrivacyMode, "Custo ajustado: [Oculto]", "Custo ajustado: R$ " & Text(Coalesce(varOptAdjustedCost, 0), "#,##0.00", "pt-BR"))`;
+    const avgPriceFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))`;
+    const avgCostFx = `If(varPrivacyMode, "Custo ajustado: [Oculto]", "Custo ajustado: R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR"))`;
+    const pessPriceFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"))`;
+    const pessCostFx = `If(varPrivacyMode, "Custo ajustado: [Oculto]", "Custo ajustado: R$ " & Text(Coalesce(varPessAdjustedCost, 0), "#,##0.00", "pt-BR"))`;
 
-    const actRateFx = `If(ThisItem.Rate > 0, "R$ " & Text(ThisItem.Rate, "#,##0.00", "pt-BR"), "—")`;
-    const actCostFx = `"R$ " & Text(Coalesce(ThisItem.AvgCost, 0), "#,##0.00", "pt-BR")`;
-    const rqEstPriceFx = `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0) * (Min(100, Max(0, ThisItem.SharePct)) / 100), "#,##0.00", "pt-BR")`;
+    const actRateFx = `If(varPrivacyMode, "[Oculto]", ThisItem.Rate > 0, "R$ " & Text(ThisItem.Rate, "#,##0.00", "pt-BR"), "—")`;
+    const actCostFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(ThisItem.AvgCost, 0), "#,##0.00", "pt-BR"))`;
+    const rqEstPriceFx = `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0) * (Min(100, Max(0, ThisItem.SharePct)) / 100), "#,##0.00", "pt-BR"))`;
+
+    const exportXlsxFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Planilha (.xlsx)."),
+    Set(varStatus, "Gerando Planilha de Estimativa (.xlsx)...");
+    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))))
+)`;
+
+    const openSimulatorTabFx = [
+        `Set(varOverviewTab, "SIMULADOR");`,
+        `Reset(s01_txtSimScope);`,
+        `Reset(s01_txtSimSafety);`,
+        `Reset(s01_txtSimMargin);`,
+        `Reset(s01_txtSimDiscount)`
+    ].join("\n");
+
+    const simScaleExpr = `((Max(0, Coalesce(varSimScopeFactorPct, 100)) / 100) * ((1 + (Max(0, Coalesce(varSimSafetyPct, 0)) / 100)) / Max(0.01, 1 + (Coalesce(varSafetyPct, 0) / 100))))`;
+    const simOptHoursExpr = `(Round((Coalesce(varOptRoundedHours, 0) * ${simScaleExpr} + 0.000001) * 2, 0) / 2)`;
+    const simAvgHoursExpr = `(Round((Coalesce(varAvgRoundedHours, 0) * ${simScaleExpr} + 0.000001) * 2, 0) / 2)`;
+    const simPessHoursExpr = `(Round((Coalesce(varPessRoundedHours, 0) * ${simScaleExpr} + 0.000001) * 2, 0) / 2)`;
+    const simAdjCostExpr = `(Coalesce(varAvgBaseCost, 0) * (Max(0, Coalesce(varSimScopeFactorPct, 100)) / 100) * (1 + (Max(0, Coalesce(varSimSafetyPct, 0)) / 100)) * (1 + If(Abs(Coalesce(varAdditionalPct, 0)) > 1, Coalesce(varAdditionalPct, 0) / 100, Coalesce(varAdditionalPct, 0))))`;
+    const simAvgPriceExpr = `((((${simAdjCostExpr}) * (1 + (Max(0, Coalesce(varSimMarginPct, 0)) / 100))) / Max(0.01, 1 - If(Abs(Coalesce(varTaxPct, 0)) > 1, Coalesce(varTaxPct, 0) / 100, Coalesce(varTaxPct, 0)))) * Max(0, 1 - (Max(0, Coalesce(varSimDiscountPct, 0)) / 100)))`;
+
+    const simResetFx = [
+        `Set(varSimScopeFactorPct, 100);`,
+        `Set(varSimDiscountPct, 0);`,
+        `Set(varSimSafetyPct, varSafetyPct);`,
+        `Set(varSimMarginPct, varMarginPct);`,
+        `Reset(s01_txtSimScope);`,
+        `Reset(s01_txtSimSafety);`,
+        `Reset(s01_txtSimMargin);`,
+        `Reset(s01_txtSimDiscount);`,
+        `Set(varStatus, "Simulador restaurado para os parâmetros base do orçamento.")`
+    ].join("\n");
+
+    const simApplyFx = [
+        `Set(varSafetyPct, varSimSafetyPct);`,
+        `Set(varMarginPct, varSimMarginPct);`,
+        `${stripSemi(fxRecalculateMemory())};`,
+        `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
+        `Set(varOverviewTab, "RESUMO");`,
+        `If(!IsBlank(varCurrentProjectId), Set(varStatus, "Segurança e margem simuladas aplicadas ao orçamento com sucesso."), Set(varStatus, "Parâmetros aplicados na sessão. Salve o orçamento para gravar."))`
+    ].join("\n");
+
+    const simParamCardsYaml = [
+        renderSimParamCard({
+            suffix: "Scope",
+            x: 20,
+            accentRgba: "RGBA(127, 53, 253, 1)",
+            titleText: "1. Fator de Escopo (%)",
+            subFx: `"Padrão: 100% (ex.: 80% = corte de 20%)"`,
+            varName: "varSimScopeFactorPct",
+            minVal: 10,
+            maxVal: 250,
+            activeCaptionFx: `"Escopo simulado: " & Text(Round(Coalesce(varSimScopeFactorPct, 100), 1)) & "%"`,
+            maskWhenPrivacy: false
+        }),
+        renderSimParamCard({
+            suffix: "Safety",
+            x: 345,
+            accentRgba: "RGBA(90, 23, 154, 1)",
+            titleText: "2. Segurança Simulada (%)",
+            subFx: `"Base salva no orçamento: " & Text(Round(Coalesce(varSafetyPct, 0), 1)) & "%"`,
+            varName: "varSimSafetyPct",
+            minVal: 0,
+            maxVal: 200,
+            activeCaptionFx: `"Segurança simulada: " & Text(Round(Coalesce(varSimSafetyPct, 0), 1)) & "%"`,
+            maskWhenPrivacy: false
+        }),
+        renderSimParamCard({
+            suffix: "Margin",
+            x: 670,
+            accentRgba: "RGBA(0, 148, 198, 1)",
+            titleText: "3. Margem Simulada (%)",
+            subFx: `If(varPrivacyMode, "Base salva no orçamento: [Oculto]", "Base salva no orçamento: " & Text(Round(Coalesce(varMarginPct, 0), 1)) & "%")`,
+            varName: "varSimMarginPct",
+            minVal: 0,
+            maxVal: 200,
+            activeCaptionFx: `If(varPrivacyMode, "Margem simulada: [Oculto]", "Margem simulada: " & Text(Round(Coalesce(varSimMarginPct, 0), 1)) & "%")`,
+            maskWhenPrivacy: true
+        }),
+        renderSimParamCard({
+            suffix: "Discount",
+            x: 995,
+            accentRgba: "RGBA(16, 124, 65, 1)",
+            titleText: "4. Desconto Comercial Direto (%)",
+            subFx: `"Padrão: 0% aplicado sobre o preço final"`,
+            varName: "varSimDiscountPct",
+            minVal: 0,
+            maxVal: 80,
+            activeCaptionFx: `"Desconto simulado: " & Text(Round(Coalesce(varSimDiscountPct, 0), 1)) & "%"`,
+            maskWhenPrivacy: false
+        })
+    ].join("\n\n");
 
     const flowMetaSummaryFx = `"SDM: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
 "   •   Destinatário: " & If(
@@ -114,8 +359,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     const stageButtonsYaml = [
         renderStageButton(
             "s01_btnStage1",
-            526,
-            152,
+            550,
+            148,
             "Em Estimativa",
             "1. Em Estimativa",
             "RGBA(90, 23, 154, 1)",
@@ -125,8 +370,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         ),
         renderStageButton(
             "s01_btnStage2",
-            684,
-            162,
+            704,
+            158,
             "Em Revisão SDM",
             "2. Em Revisão SDM",
             "RGBA(127, 53, 253, 1)",
@@ -136,8 +381,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         ),
         renderStageButton(
             "s01_btnStage3",
-            852,
-            172,
+            868,
+            168,
             "Enviada ao Cliente",
             "3. Enviada ao Cliente",
             "RGBA(0, 118, 168, 1)",
@@ -147,8 +392,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         ),
         renderStageButton(
             "s01_btnStage4",
-            1030,
-            134,
+            1042,
+            130,
             "Go",
             "4. Go",
             "RGBA(16, 124, 65, 1)",
@@ -158,8 +403,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         ),
         renderStageButton(
             "s01_btnStage5",
-            1170,
-            144,
+            1178,
+            140,
             "No-Go",
             "5. No-Go",
             "RGBA(180, 35, 24, 1)",
@@ -175,7 +420,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const recapSummaryFx = `"Proposta: " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) &
 Char(10) & "Cliente: " & If(IsBlank(Trim(varClientName)), "A definir", Trim(varClientName)) &
-Char(10) & "Cenário Média: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h  •  R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") &
+Char(10) & "Cenário Média: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h  •  " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")) &
 Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
 
     const bodyYaml = `    s01_cntApprovalBar As groupContainer.manualLayoutContainer:
@@ -204,10 +449,10 @@ Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
             RadiusBottomRight: =8
             RadiusTopLeft: =8
             RadiusTopRight: =8
-            Size: =8.5
+            Size: =8
             Text: ="Resumo & Cenários"
-            Width: =196
-            X: =10
+            Width: =152
+            X: =8
             Y: =10
 
         s01_btnTabAprovacao As button:
@@ -224,17 +469,37 @@ Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
             RadiusBottomRight: =8
             RadiusTopLeft: =8
             RadiusTopRight: =8
-            Size: =8.5
+            Size: =8
             Text: ="Governança & Go/No-Go"
-            Width: =216
-            X: =214
+            Width: =174
+            X: =166
+            Y: =10
+
+        s01_btnTabSim As button:
+            BorderColor: =If(varOverviewTab = "SIMULADOR", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+            BorderThickness: =1
+            Color: =If(varOverviewTab = "SIMULADOR", RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+            Fill: =If(varOverviewTab = "SIMULADOR", RGBA(37, 8, 74, 1), RGBA(246, 242, 255, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", openSimulatorTabFx, 12)}
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            Size: =8
+            Text: ="Simulador E-Se"
+            Width: =132
+            X: =346
             Y: =10
 
         s01_rectBarDivider As rectangle:
             Fill: =RGBA(232, 224, 248, 1)
             Height: =28
             Width: =1
-            X: =442
+            X: =486
             Y: =12
 
         s01_lblStagePrompt As label:
@@ -244,8 +509,8 @@ Char(10) & "Validade comercial: " & Coalesce(varValidityDays, 30) & " dias"`;
             Height: =32
             Size: =7.5
             Text: ="ETAPA:"
-            Width: =68
-            X: =450
+            Width: =52
+            X: =492
             Y: =10
 
 ${stageButtonsYaml}
@@ -459,9 +724,29 @@ ${yamlProp("Text", pessCostFx, 12)}
             Height: =36
             Size: =8.5
 ${yamlProp("Text", flowMetaSummaryFx, 12)}
-            Width: =1074
+            Width: =912
             X: =16
             Y: =0
+
+        s01_btnExportXlsx As button:
+            BorderColor: =RGBA(16, 124, 65, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(16, 124, 65, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", exportXlsxFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: ="Planilha (.xlsx)"
+            Width: =152
+            X: =938
+            Y: =5
 
         s01_btnEditGov As button:
             BorderThickness: =0
@@ -478,8 +763,8 @@ ${yamlProp("Text", flowMetaSummaryFx, 12)}
             RadiusTopRight: =6
             Size: =8
             Text: ="Editar SDM & Destinatário →"
-            Width: =216
-            X: =1098
+            Width: =214
+            X: =1100
             Y: =5
 
     s01_cntActivitiesCard As groupContainer.manualLayoutContainer:
@@ -1349,7 +1634,447 @@ ${yamlProp("Text", recapSummaryFx, 16)}
             Text: ="← Voltar para Resumo & Cenários"
             Width: =282
             X: =1020
-            Y: =528`;
+            Y: =528
+
+    s01_cntSimCard As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(225, 216, 245, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(255, 255, 255, 1)
+        Height: =582
+        Visible: =varOverviewTab = "SIMULADOR"
+        Width: =1326
+        X: =20
+        Y: =172
+
+        s01_rectSimHdr As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =44
+            Width: =1326
+            X: =0
+            Y: =0
+
+        s01_lblSimTitle As label:
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =44
+            Size: =10
+            Text: ="Simulador Executivo E-Se — Escopo, Segurança, Margem & Desconto Comercial"
+            Width: =760
+            X: =20
+            Y: =0
+
+        s01_lblSimSubBadge As label:
+            Align: =Align.Right
+            Color: =RGBA(218, 206, 248, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =44
+            Size: =8
+            Text: ="Simulação interativa em tempo real • o orçamento salvo só muda se você aplicar"
+            Width: =516
+            X: =790
+            Y: =0
+
+${simParamCardsYaml}
+
+        s01_cntSimColBase As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(218, 206, 248, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(251, 250, 253, 1)
+            Height: =302
+            Width: =418
+            X: =20
+            Y: =204
+
+            s01_rectSimBaseTop As rectangle:
+                Fill: =RGBA(90, 23, 154, 1)
+                Height: =5
+                Width: =418
+                X: =0
+                Y: =0
+
+            s01_lblSimBaseTitle As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =9.5
+                Text: ="ORÇAMENTO ATUAL SALVO"
+                Width: =378
+                X: =20
+                Y: =14
+
+            s01_lblSimBaseSub As label:
+                Color: =RGBA(110, 96, 145, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =7.8
+${yamlProp("Text", `If(varPrivacyMode, "Escopo 100% • Seg. " & Text(Round(Coalesce(varSafetyPct, 0), 1)) & "% • Margem [Oculto]", "Escopo 100% • Seg. " & Text(Round(Coalesce(varSafetyPct, 0), 1)) & "% • Margem " & Text(Round(Coalesce(varMarginPct, 0), 1)) & "%")`, 16)}
+                Width: =378
+                X: =20
+                Y: =36
+
+            s01_lblSimBasePriceCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =7.8
+                Text: ="INVESTIMENTO MÉDIO SALVO"
+                Width: =378
+                X: =20
+                Y: =64
+
+            s01_lblSimBasePriceVal As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =40
+                Size: =19
+${yamlProp("Text", `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))`, 16)}
+                Width: =378
+                X: =20
+                Y: =82
+
+            s01_lblSimBaseCostVal As label:
+                Color: =RGBA(98, 86, 132, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =20
+                Size: =8.2
+${yamlProp("Text", `If(varPrivacyMode, "Custo ajustado salvo: [Oculto]", "Custo ajustado salvo: R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR"))`, 16)}
+                Width: =378
+                X: =20
+                Y: =124
+
+            s01_rectSimBaseDiv As rectangle:
+                Fill: =RGBA(225, 216, 245, 1)
+                Height: =1
+                Width: =378
+                X: =20
+                Y: =154
+
+            s01_lblSimBaseHrsCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =7.8
+                Text: ="ESFORÇO SALVO (ARREDONDADO 0,5h)"
+                Width: =378
+                X: =20
+                Y: =164
+
+            s01_lblSimBaseAvgH As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                Size: =14
+                Text: ="Média: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h"
+                Width: =378
+                X: =20
+                Y: =184
+
+            s01_lblSimBaseOptH As label:
+                Color: =RGBA(55, 45, 82, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                Size: =9
+                Text: ="Cenário Otimista: " & Text(Coalesce(varOptRoundedHours, 0), "0.0") & " h"
+                Width: =378
+                X: =20
+                Y: =222
+
+            s01_lblSimBasePessH As label:
+                Color: =RGBA(55, 45, 82, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                Size: =9
+                Text: ="Cenário Pessimista: " & Text(Coalesce(varPessRoundedHours, 0), "0.0") & " h"
+                Width: =378
+                X: =20
+                Y: =250
+
+        s01_cntSimColWhatIf As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =302
+            Width: =418
+            X: =454
+            Y: =204
+
+            s01_rectSimWhatTop As rectangle:
+                Fill: =RGBA(127, 240, 255, 1)
+                Height: =5
+                Width: =418
+                X: =0
+                Y: =0
+
+            s01_lblSimWhatTitle As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =9.5
+                Text: ="CENÁRIO SIMULADO (E-SE)"
+                Width: =378
+                X: =20
+                Y: =14
+
+            s01_lblSimWhatSub As label:
+                Color: =RGBA(218, 206, 248, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =7.6
+${yamlProp("Text", `If(varPrivacyMode, "Escopo " & Text(Round(Coalesce(varSimScopeFactorPct, 100), 1)) & "% • Seg. " & Text(Round(Coalesce(varSimSafetyPct, 0), 1)) & "% • Desc. " & Text(Round(Coalesce(varSimDiscountPct, 0), 1)) & "%", "Escopo " & Text(Round(Coalesce(varSimScopeFactorPct, 100), 1)) & "% • Seg. " & Text(Round(Coalesce(varSimSafetyPct, 0), 1)) & "% • Margem " & Text(Round(Coalesce(varSimMarginPct, 0), 1)) & "% • Desc. " & Text(Round(Coalesce(varSimDiscountPct, 0), 1)) & "%")`, 16)}
+                Width: =378
+                X: =20
+                Y: =36
+
+            s01_lblSimWhatPriceCap As label:
+                Color: =RGBA(201, 169, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =7.8
+                Text: ="INVESTIMENTO MÉDIO SIMULADO"
+                Width: =378
+                X: =20
+                Y: =64
+
+            s01_lblSimWhatPriceVal As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =40
+                Size: =19.5
+${yamlProp("Text", `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(${simAvgPriceExpr}, "#,##0.00", "pt-BR"))`, 16)}
+                Width: =378
+                X: =20
+                Y: =82
+
+            s01_lblSimWhatCostVal As label:
+                Color: =RGBA(225, 216, 245, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =20
+                Size: =8.2
+${yamlProp("Text", `If(varPrivacyMode, "Custo ajustado simulado: [Oculto]", "Custo ajustado simulado: R$ " & Text(${simAdjCostExpr}, "#,##0.00", "pt-BR"))`, 16)}
+                Width: =378
+                X: =20
+                Y: =124
+
+            s01_rectSimWhatDiv As rectangle:
+                Fill: =RGBA(90, 23, 154, 1)
+                Height: =1
+                Width: =378
+                X: =20
+                Y: =154
+
+            s01_lblSimWhatHrsCap As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =7.8
+                Text: ="ESFORÇO SIMULADO (ARREDONDADO 0,5h)"
+                Width: =378
+                X: =20
+                Y: =164
+
+            s01_lblSimWhatAvgH As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                Size: =14
+${yamlProp("Text", `"Média: " & Text(${simAvgHoursExpr}, "0.0") & " h"`, 16)}
+                Width: =378
+                X: =20
+                Y: =184
+
+            s01_lblSimWhatOptH As label:
+                Color: =RGBA(225, 216, 245, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                Size: =9
+${yamlProp("Text", `"Cenário Otimista: " & Text(${simOptHoursExpr}, "0.0") & " h"`, 16)}
+                Width: =378
+                X: =20
+                Y: =222
+
+            s01_lblSimWhatPessH As label:
+                Color: =RGBA(225, 216, 245, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                Size: =9
+${yamlProp("Text", `"Cenário Pessimista: " & Text(${simPessHoursExpr}, "0.0") & " h"`, 16)}
+                Width: =378
+                X: =20
+                Y: =250
+
+        s01_cntSimColDelta As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =302
+            Width: =418
+            X: =888
+            Y: =204
+
+            s01_rectSimDeltaTop As rectangle:
+                Fill: =RGBA(127, 53, 253, 1)
+                Height: =5
+                Width: =418
+                X: =0
+                Y: =0
+
+            s01_lblSimDeltaTitle As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =9.5
+                Text: ="IMPACTO / VARIAÇÃO (Δ)"
+                Width: =378
+                X: =20
+                Y: =14
+
+            s01_lblSimDeltaSub As label:
+                Color: =RGBA(110, 96, 145, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =7.8
+                Text: ="Diferença direta sobre o orçamento salvo"
+                Width: =378
+                X: =20
+                Y: =36
+
+            s01_lblSimDeltaPriceCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =7.8
+                Text: ="VARIAÇÃO EM INVESTIMENTO (Δ R$ & Δ %)"
+                Width: =378
+                X: =20
+                Y: =64
+
+            s01_lblSimDeltaPriceVal As label:
+${yamlProp("Color", `With({ _dpCol: (${simAvgPriceExpr}) - Coalesce(varAvgEstimatedPrice, 0) }, If(varPrivacyMode, RGBA(90, 23, 154, 1), _dpCol < -0.005, RGBA(16, 124, 65, 1), _dpCol > 0.005, RGBA(127, 53, 253, 1), RGBA(18, 4, 42, 1)))`, 16)}
+                FontWeight: =FontWeight.Bold
+                Height: =40
+                Size: =18.5
+${yamlProp("Text", `With({ _dpVal: (${simAvgPriceExpr}) - Coalesce(varAvgEstimatedPrice, 0) }, If(varPrivacyMode, "R$ ••••••", If(_dpVal > 0.005, "+R$ ", _dpVal < -0.005, "-R$ ", "R$ ") & Text(Abs(_dpVal), "#,##0.00", "pt-BR")))`, 16)}
+                Width: =378
+                X: =20
+                Y: =82
+
+            s01_lblSimDeltaPricePct As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =20
+                Size: =8.5
+${yamlProp("Text", `With({ _dpPct: (${simAvgPriceExpr}) - Coalesce(varAvgEstimatedPrice, 0), _basePrice: Coalesce(varAvgEstimatedPrice, 0) }, With({ _pctVal: If(_basePrice > 0, (_dpPct / _basePrice) * 100, 0) }, If(varPrivacyMode, "Variação comercial: [Oculto]", "Δ Investimento: " & If(_pctVal > 0.01, "+", "") & Text(_pctVal, "0.0") & "% vs. orçamento salvo")))`, 16)}
+                Width: =378
+                X: =20
+                Y: =124
+
+            s01_rectSimDeltaDiv As rectangle:
+                Fill: =RGBA(225, 216, 245, 1)
+                Height: =1
+                Width: =378
+                X: =20
+                Y: =154
+
+            s01_lblSimDeltaHrsCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =7.8
+                Text: ="VARIAÇÃO EM HORAS (Δ h)"
+                Width: =378
+                X: =20
+                Y: =164
+
+            s01_lblSimDeltaAvgH As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                Size: =13.5
+${yamlProp("Text", `With({ _dhAvg: (${simAvgHoursExpr}) - Coalesce(varAvgRoundedHours, 0), _baseHrs: Coalesce(varAvgRoundedHours, 0) }, With({ _pctHrs: If(_baseHrs > 0, (_dhAvg / _baseHrs) * 100, 0) }, "Δ Média: " & If(_dhAvg > 0.01, "+", "") & Text(_dhAvg, "0.0") & " h (" & If(_pctHrs > 0.01, "+", "") & Text(_pctHrs, "0.0") & "%)"))`, 16)}
+                Width: =378
+                X: =20
+                Y: =184
+
+            s01_lblSimDeltaOptH As label:
+                Color: =RGBA(55, 45, 82, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                Size: =9
+${yamlProp("Text", `With({ _dhOpt: (${simOptHoursExpr}) - Coalesce(varOptRoundedHours, 0) }, "Δ Otimista: " & If(_dhOpt > 0.01, "+", "") & Text(_dhOpt, "0.0") & " h")`, 16)}
+                Width: =378
+                X: =20
+                Y: =222
+
+            s01_lblSimDeltaPessH As label:
+                Color: =RGBA(55, 45, 82, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =24
+                Size: =9
+${yamlProp("Text", `With({ _dhPess: (${simPessHoursExpr}) - Coalesce(varPessRoundedHours, 0) }, "Δ Pessimista: " & If(_dhPess > 0.01, "+", "") & Text(_dhPess, "0.0") & " h")`, 16)}
+                Width: =378
+                X: =20
+                Y: =250
+
+        s01_lblSimFooterHint As label:
+            Color: =RGBA(98, 86, 132, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =36
+            Size: =7.8
+            Text: ="Escopo e Desconto apoiam simulações executivas em reunião. Segurança e Margem podem ser aplicadas diretamente ao orçamento."
+            Width: =676
+            X: =20
+            Y: =524
+
+        s01_btnSimReset As button:
+            BorderColor: =RGBA(198, 182, 238, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(246, 242, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =40
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", simResetFx, 12)}
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            Size: =8.8
+            Text: ="Restaurar Base"
+            Width: =196
+            X: =710
+            Y: =522
+
+        s01_btnSimApply As button:
+            BorderThickness: =0
+            Color: =RGBA(18, 4, 42, 1)
+            Fill: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =40
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", simApplyFx, 12)}
+            RadiusBottomLeft: =8
+            RadiusBottomRight: =8
+            RadiusTopLeft: =8
+            RadiusTopRight: =8
+            Size: =8.8
+            Text: ="Aplicar Segurança & Margem ao Orçamento"
+            Width: =388
+            X: =918
+            Y: =522`;
 
     const extraResetFx = [
         `Set(varLcStage, Coalesce(varStage, "Em Estimativa"));`,
@@ -1364,7 +2089,11 @@ ${yamlProp("Text", recapSummaryFx, 16)}
         `Reset(s01_txtClientRecEmail);`,
         `Reset(s01_dpSentClient);`,
         `Reset(s01_dpDecision);`,
-        `Reset(s01_txtDecisionNotes);`
+        `Reset(s01_txtDecisionNotes);`,
+        `Reset(s01_txtSimScope);`,
+        `Reset(s01_txtSimSafety);`,
+        `Reset(s01_txtSimMargin);`,
+        `Reset(s01_txtSimDiscount);`
     ].join("\n");
 
     const extraOnVisibleFx = `If(IsBlank(varOverviewTab), Set(varOverviewTab, "RESUMO"))`;

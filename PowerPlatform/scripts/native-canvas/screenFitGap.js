@@ -6,12 +6,16 @@
  * Controles nativos em largura total (1366 x 768) e zero jargão técnico:
  *   - renderWorkspaceShell("s02", 1, ...)
  *   - s02_cntScopeToolbar (X=20, Y=112, Width=1326, Height=52): resumo ao vivo, badge tecnológico,
- *     s02_btnGoOverview ("Ver Resumo Executivo →") e s02_btnOpenItemDrawer ("+ Novo Item")
+ *     s02_btnOpenTemplates ("+ Pacote Padrão"), s02_btnGoOverview ("Ver Resumo Executivo →")
+ *     e s02_btnOpenItemDrawer ("+ Novo Item")
  *   - s02_cntMasterReqs (X=20, Y=174, Width=400, Height=580): header escuro com s02_btnAllReqs,
  *     faixa rápida de criação de RQ (s02_txtReqCode, s02_txtReqTitle, s02_btnSaveReq) e s02_galReqs
- *   - s02_cntDetailItems (X=434, Y=174, Width=912, Height=580): header escuro, estado vazio orientativo
- *     e s02_galItems (TemplateSize=84) abrindo a gaveta lateral ao clicar na linha ou em s02_icoEditItem
+ *     com reordenação rápida (s02_btnReqUp "↑" / s02_btnReqDown "↓")
+ *   - s02_cntDetailItems (X=434, Y=174, Width=912, Height=580): header escuro com s02_btnToggleAllItems,
+ *     barra de busca e filtros (s02_txtItemSearch, s02_ddFilterCat, s02_ddFilterComp, s02_btnClearItemFilters),
+ *     barra contextual de edição em lote (s02_cntBatchBar) e s02_galItems (TemplateSize=84) com s02_btnSelItem
  *   - s02_cntItemDrawerOverlay (0,0,1366,768) + s02_cntItemDrawer (X=786, Y=0, Width=580, Height=768)
+ *   - s02_cntTemplatesOverlay (0,0,1366,768) + s02_cntTemplatesModal (X=243, Y=124, Width=880, Height=520)
  */
 
 const { BLANK_GUID_FX, yamlProp, indentLines } = require("./constants");
@@ -67,8 +71,146 @@ function buildScrFitGap() {
     )
 )`;
 
+    const moveReqUpFx = `With(
+    {
+        _sortedReqsUp: Sort(
+            Sort(colProjReqs, 'Código RQ', SortOrder.Ascending),
+            Ordem,
+            SortOrder.Ascending
+        )
+    },
+    With(
+        {
+            _idxReqsUp: ForAll(
+                Sequence(CountRows(_sortedReqsUp)) As _seqUp,
+                With(
+                    {
+                        _rUp: Index(_sortedReqsUp, _seqUp.Value)
+                    },
+                    {
+                        Pos: _seqUp.Value,
+                        ReqId: _rUp.ReqId,
+                        Ordem: _rUp.Ordem
+                    }
+                )
+            )
+        },
+        With(
+            {
+                _curUp: LookUp(_idxReqsUp, ReqId = ThisItem.ReqId)
+            },
+            If(
+                !IsBlank(_curUp) && _curUp.Pos > 1,
+                With(
+                    {
+                        _prevUp: LookUp(_idxReqsUp, Pos = _curUp.Pos - 1)
+                    },
+                    Patch(
+                        Requisitos,
+                        LookUp(Requisitos, Requisito = _curUp.ReqId),
+                        { Ordem: _curUp.Pos - 1 }
+                    );
+                    Patch(
+                        Requisitos,
+                        LookUp(Requisitos, Requisito = _prevUp.ReqId),
+                        { Ordem: _curUp.Pos }
+                    );
+                    ForAll(
+                        Filter(_idxReqsUp, Pos <> _curUp.Pos && Pos <> _prevUp.Pos) As _normUp,
+                        If(
+                            _normUp.Ordem <> _normUp.Pos,
+                            Patch(
+                                Requisitos,
+                                LookUp(Requisitos, Requisito = _normUp.ReqId),
+                                { Ordem: _normUp.Pos }
+                            )
+                        )
+                    );
+                    Refresh(Requisitos);
+                    ${indentLines(stripSemi(fxReloadProjectReqs()), 20)};
+                    ${indentLines(stripSemi(fxRecalculateMemory()), 20)};
+                    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 20)};
+                    Set(varStatus, "Requisito " & ThisItem.Code & " movido para cima.")
+                ),
+                Set(varStatus, "O requisito " & ThisItem.Code & " já está na primeira posição.")
+            )
+        )
+    )
+)`;
+
+    const moveReqDownFx = `With(
+    {
+        _sortedReqsDn: Sort(
+            Sort(colProjReqs, 'Código RQ', SortOrder.Ascending),
+            Ordem,
+            SortOrder.Ascending
+        )
+    },
+    With(
+        {
+            _idxReqsDn: ForAll(
+                Sequence(CountRows(_sortedReqsDn)) As _seqDn,
+                With(
+                    {
+                        _rDn: Index(_sortedReqsDn, _seqDn.Value)
+                    },
+                    {
+                        Pos: _seqDn.Value,
+                        ReqId: _rDn.ReqId,
+                        Ordem: _rDn.Ordem
+                    }
+                )
+            )
+        },
+        With(
+            {
+                _curDn: LookUp(_idxReqsDn, ReqId = ThisItem.ReqId)
+            },
+            If(
+                !IsBlank(_curDn) && _curDn.Pos < CountRows(_idxReqsDn),
+                With(
+                    {
+                        _nextDn: LookUp(_idxReqsDn, Pos = _curDn.Pos + 1)
+                    },
+                    Patch(
+                        Requisitos,
+                        LookUp(Requisitos, Requisito = _curDn.ReqId),
+                        { Ordem: _curDn.Pos + 1 }
+                    );
+                    Patch(
+                        Requisitos,
+                        LookUp(Requisitos, Requisito = _nextDn.ReqId),
+                        { Ordem: _curDn.Pos }
+                    );
+                    ForAll(
+                        Filter(_idxReqsDn, Pos <> _curDn.Pos && Pos <> _nextDn.Pos) As _normDn,
+                        If(
+                            _normDn.Ordem <> _normDn.Pos,
+                            Patch(
+                                Requisitos,
+                                LookUp(Requisitos, Requisito = _normDn.ReqId),
+                                { Ordem: _normDn.Pos }
+                            )
+                        )
+                    );
+                    Refresh(Requisitos);
+                    ${indentLines(stripSemi(fxReloadProjectReqs()), 20)};
+                    ${indentLines(stripSemi(fxRecalculateMemory()), 20)};
+                    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 20)};
+                    Set(varStatus, "Requisito " & ThisItem.Code & " movido para baixo.")
+                ),
+                Set(varStatus, "O requisito " & ThisItem.Code & " já está na última posição.")
+            )
+        )
+    )
+)`;
+
     const reqDropdownItemsFx = `ForAll(
-    colProjReqs As _rqOpt,
+    Sort(
+        Sort(colProjReqs, 'Código RQ', SortOrder.Ascending),
+        Ordem,
+        SortOrder.Ascending
+    ) As _rqOpt,
     {
         Label: Coalesce(_rqOpt.'Código RQ', "RQ-01") & " — " & Coalesce(_rqOpt.Título, ""),
         ReqId: _rqOpt.ReqId,
@@ -94,6 +236,13 @@ function buildScrFitGap() {
         Value: _rtOpt.Complexity,
         Opt: _rtOpt.Opt,
         Pess: _rtOpt.Pess
+    }
+)`;
+
+    const batchCompDropdownItemsFx = `ForAll(
+    Filter(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(s02_ddBatchCat.Selected.Value))) As _bRtOpt,
+    {
+        Value: _bRtOpt.Complexity
     }
 )`;
 
@@ -135,6 +284,7 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
     Set(varStatus, "Crie pelo menos um requisito (+ Criar) antes de adicionar um item Fit-Gap."),
     ${indentLines(stripSemi(clearItemFormFx), 4)};
     Set(varShowProjMetaModal, false);
+    Set(varShowTemplatesModal, false);
     Set(varShowItemDrawer, true)
 )`;
 
@@ -231,6 +381,10 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
         _delRqCode: ThisItem.Code
     },
     ForAll(
+        Filter(colProjItems, ReqId = _delRqId) As _delSelIt,
+        RemoveIf(colSelectedItemIds, ItemId = _delSelIt.ItemId)
+    );
+    ForAll(
         ForAll(
             Filter('Estimativas de Atividade', Requisito.Requisito = _delRqId) As _estDel0,
             { EstId: _estDel0.'Estimativa de Atividade' }
@@ -286,6 +440,7 @@ Reset(s02_ddCat);
 Reset(s02_ddComp);
 Reset(s02_txtItemDesc);
 Set(varShowProjMetaModal, false);
+Set(varShowTemplatesModal, false);
 Set(varShowItemDrawer, true);
 Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
 
@@ -296,6 +451,7 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
         _itemReqCode: ThisItem.ReqCode,
         _deletedRowKey: ThisItem.RowKey
     },
+    RemoveIf(colSelectedItemIds, ItemId = _itemId);
     RemoveIf('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _itemId);
     If(
         varEditingItemKey = _deletedRowKey,
@@ -329,7 +485,148 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
     Set(varStatus, "Item Fit-Gap removido e estimativas recalculadas para " & _itemReqCode & ".")
 )`;
 
-    const filteredItemsCountFx = "CountRows(Filter(colProjItems, IsBlank(varSelectedReqId) || ReqId = varSelectedReqId))";
+    const filteredItemsExpr = `Filter(
+    colProjItems,
+    (IsBlank(varSelectedReqId) || ReqId = varSelectedReqId) &&
+    (IsBlank(Trim(s02_txtItemSearch.Text)) || Lower(Trim(s02_txtItemSearch.Text)) in Lower(Coalesce(Description, "") & " " & Coalesce(Title, "") & " " & Coalesce(ReqCode, "") & " " & Coalesce(ReqTitle, "") & " " & Coalesce(Platform, "") & " " & Coalesce(Category, ""))) &&
+    (IsBlank(s02_ddFilterCat.Selected.Value) || s02_ddFilterCat.Selected.Value = "Todas as categorias" || Lower(Trim(Category)) = Lower(Trim(s02_ddFilterCat.Selected.Value))) &&
+    (IsBlank(s02_ddFilterComp.Selected.Value) || s02_ddFilterComp.Selected.Value = "Todas as complexidades" || Lower(Trim(Complexity)) = Lower(Trim(s02_ddFilterComp.Selected.Value)))
+)`;
+
+    const filteredItemsCountFx = `CountRows(\n${indentLines(filteredItemsExpr, 4)}\n)`;
+
+    const clearItemFiltersFx = `Set(varFitGapSearch, "");
+Set(varFitGapFilterCat, "Todas as categorias");
+Set(varFitGapFilterComp, "Todas as complexidades");
+Reset(s02_txtItemSearch);
+Reset(s02_ddFilterCat);
+Reset(s02_ddFilterComp);
+Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
+
+    const toggleAllItemsFx = `With(
+    {
+        _visItems: ${indentLines(filteredItemsExpr, 8).trim()}
+    },
+    If(
+        CountRows(colSelectedItemIds) > 0,
+        Clear(colSelectedItemIds);
+        Set(varStatus, "Seleção em lote limpa."),
+        If(
+            CountRows(_visItems) > 0,
+            ClearCollect(
+                colSelectedItemIds,
+                ForAll(
+                    Filter(_visItems, !IsBlank(ItemId)) As _vi,
+                    { ItemId: _vi.ItemId }
+                )
+            );
+            Set(varStatus, CountRows(colSelectedItemIds) & " item(ns) selecionado(s) para edição em lote.")
+        )
+    )
+)`;
+
+    const toggleRowItemFx = `If(
+    !IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)),
+    RemoveIf(colSelectedItemIds, ItemId = ThisItem.ItemId),
+    If(!IsBlank(ThisItem.ItemId), Collect(colSelectedItemIds, { ItemId: ThisItem.ItemId }))
+)`;
+
+    const applyBatchItemsFx = `If(
+    CountRows(colSelectedItemIds) = 0,
+    Set(varStatus, "Selecione ao menos um item Fit-Gap para aplicar a edição em lote."),
+    With(
+        {
+            _bCat: Coalesce(s02_ddBatchCat.Selected.Value, "Desenvolvimento"),
+            _bComp: Coalesce(s02_ddBatchComp.Selected.Value, "Média"),
+            _bPlat: Coalesce(s02_ddBatchPlat.Selected.Value, "Dynamics 365 Sales"),
+            _bTotal: CountRows(colSelectedItemIds)
+        },
+        ForAll(
+            colSelectedItemIds As _selIt,
+            If(
+                !IsBlank(LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _selIt.ItemId).'FitGap Item (atos_fitgapitemid)'),
+                Patch(
+                    'FitGap Items',
+                    LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _selIt.ItemId),
+                    {
+                        Categoria: _bCat,
+                        Complexidade: _bComp,
+                        'Plataforma ou recurso': _bPlat
+                    }
+                )
+            )
+        );
+        Clear(colSelectedItemIds);
+        Refresh('FitGap Items');
+        ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 8)};
+        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        Set(varStatus, _bTotal & " item(ns) atualizado(s) em lote (" & _bCat & " • " & _bComp & ").")
+    )
+)`;
+
+    const insertAcceleratorPackFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou crie um orçamento antes de inserir um pacote padrão no escopo."),
+    With(
+        {
+            _pkId: ThisItem.PackId,
+            _pkTitle: ThisItem.PackTitle,
+            _newRqCode: "RQ-" & Text(CountRows(colProjReqs) + 1, "00"),
+            _newRqTitle: ThisItem.ReqTitle,
+            _newRqOrd: CountRows(colProjReqs) + 1
+        },
+        Set(
+            varSelectedReqId,
+            Patch(
+                Requisitos,
+                Defaults(Requisitos),
+                {
+                    'Código RQ': _newRqCode,
+                    Título: _newRqTitle,
+                    Ordem: _newRqOrd,
+                    'Tipo Fit-Gap': "Gap",
+                    Projeto: LookUp(Projetos, Projeto = varCurrentProjectId)
+                }
+            ).Requisito
+        );
+        Refresh(Requisitos);
+        If(
+            !IsBlank(varSelectedReqId),
+            ForAll(
+                Filter(colAcceleratorItems, PackId = _pkId) As _pkIt,
+                Patch(
+                    'FitGap Items',
+                    Defaults('FitGap Items'),
+                    {
+                        'FitGap Item (atos_fitgapitem)': Left(_pkIt.Title, 95),
+                        Descrição: _pkIt.Title,
+                        'Plataforma ou recurso': _pkIt.Platform,
+                        Categoria: _pkIt.Category,
+                        Complexidade: _pkIt.Complexity,
+                        Requisito: LookUp(Requisitos, Requisito = varSelectedReqId)
+                    }
+                )
+            );
+            Refresh('FitGap Items')
+        );
+        ${indentLines(stripSemi(fxReloadProjectReqs()), 8)};
+        ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 8)};
+        Set(varDraftItemReqLabel, _newRqCode & " — " & _newRqTitle);
+        Reset(s02_ddReq);
+        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        If(
+            !IsBlank(varSelectedReqId),
+            ${indentLines(stripSemi(fxSyncRequirementEstimates("varSelectedReqId")), 12)}
+        );
+        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        Set(varShowTemplatesModal, false);
+        Set(varStatus, "Pacote '" & _pkTitle & "' inserido com sucesso.")
+    )
+)`;
+
+    const detailTitleFx = `"ITENS FIT-GAP (" & CountRows(\n${indentLines(filteredItemsExpr, 4)}\n) & ")" & If(!IsBlank(varSelectedReqId), "  •  RQ: " & Coalesce(LookUp(colProjReqs, ReqId = varSelectedReqId).'Código RQ', ""), "")`;
 
     const bodyYaml = `    s02_cntScopeToolbar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -349,8 +646,8 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
             Height: =32
             Size: =9.5
             Text: =CountRows(colProjReqs) & " requisito(s)  •  " & CountRows(colProjItems) & " item(ns) Fit-Gap  •  " & Text(Coalesce(varTotalDirectAvgHours, 0), "0.0") & " h diretas médias"
-            Width: =530
-            X: =16
+            Width: =424
+            X: =14
             Y: =10
 
         s02_btnScopeTechBadge As button:
@@ -365,11 +662,34 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
             RadiusBottomRight: =15
             RadiusTopLeft: =15
             RadiusTopRight: =15
-            Size: =8
+            Size: =7.8
             Text: ="Tecnologia: Dynamics 365 & Power Platform"
-            Width: =294
-            X: =556
+            Width: =264
+            X: =446
             Y: =11
+
+        s02_btnOpenTemplates As button:
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =Set(varShowProjMetaModal, false);
+                Set(varShowItemDrawer, false);
+                Set(varShowTemplatesModal, true)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.5
+            Text: ="+ Pacote Padrão"
+            Width: =184
+            X: =720
+            Y: =9
 
         s02_btnGoOverview As button:
             BorderColor: =RGBA(127, 53, 253, 1)
@@ -383,6 +703,7 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
             OnSelect: |-
                 =Set(varShowProjMetaModal, false);
                 Set(varShowItemDrawer, false);
+                Set(varShowTemplatesModal, false);
                 Set(varOverviewTab, "RESUMO");
                 Navigate(ScrOverview, ScreenTransition.Fade)
             RadiusBottomLeft: =6
@@ -391,8 +712,8 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
             RadiusTopRight: =6
             Size: =8.5
             Text: ="Ver Resumo Executivo →"
-            Width: =212
-            X: =864
+            Width: =196
+            X: =914
             Y: =9
 
         s02_btnOpenItemDrawer As button:
@@ -410,8 +731,8 @@ ${yamlProp("OnSelect", openNewItemDrawerFx, 12)}
             RadiusTopRight: =6
             Size: =9.5
             Text: ="+ Novo Item"
-            Width: =222
-            X: =1088
+            Width: =192
+            X: =1120
             Y: =9
 
     s02_cntMasterReqs As groupContainer.manualLayoutContainer:
@@ -533,7 +854,7 @@ ${yamlProp("OnSelect", saveReqFx, 16)}
             FontWeight: =FontWeight.Semibold
             Height: =92
             Size: =8.5
-            Text: ="Nenhum requisito cadastrado neste orçamento. Informe o título acima e clique em '+ Criar' para iniciar o escopo."
+            Text: ="Nenhum requisito cadastrado neste orçamento. Informe o título acima, clique em '+ Criar' ou utilize '+ Pacote Padrão'."
             Visible: =CountRows(colReqDirectSummary) = 0
             Width: =356
             X: =22
@@ -541,7 +862,12 @@ ${yamlProp("OnSelect", saveReqFx, 16)}
 
         s02_galReqs As gallery.galleryVertical:
             Height: =490
-            Items: =colReqDirectSummary
+            Items: |-
+                =Sort(
+                    Sort(colReqDirectSummary, Code, SortOrder.Ascending),
+                    Order,
+                    SortOrder.Ascending
+                )
             Layout: =Layout.Vertical
             TemplateFill: =If(varSelectedReqId = ThisItem.ReqId, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
@@ -582,7 +908,7 @@ ${yamlProp("OnSelect", selectReqRowFx, 16)}
 ${yamlProp("OnSelect", selectReqRowFx, 16)}
                 Size: =7.5
                 Text: =ThisItem.ItemCount & " it. • " & Text(ThisItem.Avg, "0.0") & "h"
-                Width: =76
+                Width: =74
                 X: =10
                 Y: =35
 
@@ -593,9 +919,59 @@ ${yamlProp("OnSelect", selectReqRowFx, 16)}
 ${yamlProp("OnSelect", selectReqRowFx, 16)}
                 Size: =8.5
                 Text: =ThisItem.Title
-                Width: =270
-                X: =88
+                Width: =244
+                X: =86
                 Y: =6
+
+            s02_btnReqUp As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1, DisplayMode.Disabled, DisplayMode.Edit)
+                Fill: =RGBA(246, 242, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", moveReqUpFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: ="↑"
+                Width: =26
+                X: =334
+                Y: =6
+
+            s02_btnReqDown As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1, DisplayMode.Disabled, DisplayMode.Edit)
+                Fill: =RGBA(246, 242, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", moveReqDownFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: ="↓"
+                Width: =26
+                X: =334
+                Y: =31
 
             s02_icoTrashReq As icon.Trash:
                 Color: =RGBA(180, 35, 24, 1)
@@ -603,7 +979,7 @@ ${yamlProp("OnSelect", selectReqRowFx, 16)}
                 Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteReqFx, 16)}
                 Width: =20
-                X: =366
+                X: =368
                 Y: =20
 
     s02_cntDetailItems As groupContainer.manualLayoutContainer:
@@ -625,14 +1001,34 @@ ${yamlProp("OnSelect", deleteReqFx, 16)}
             X: =0
             Y: =0
 
+        s02_btnToggleAllItems As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =If(CountRows(colSelectedItemIds) > 0, RGBA(18, 4, 42, 1), RGBA(255, 255, 255, 1))
+            Fill: =If(CountRows(colSelectedItemIds) > 0, RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", toggleAllItemsFx, 12)}
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =7.8
+            Text: =If(CountRows(colSelectedItemIds) > 0, "Limpar (" & CountRows(colSelectedItemIds) & ")", "Selecionar Visíveis")
+            Width: =138
+            X: =12
+            Y: =6
+
         s02_lblDetailTitle As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
             Size: =9
-            Text: ="ITENS FIT-GAP (" & ${filteredItemsCountFx} & ")" & If(!IsBlank(varSelectedReqId), "  •  Filtro: " & Coalesce(LookUp(colProjReqs, ReqId = varSelectedReqId).'Código RQ', ""), "")
-            Width: =564
-            X: =14
+${yamlProp("Text", detailTitleFx, 12)}
+            Width: =456
+            X: =158
             Y: =0
 
         s02_lblDetailHoursHdr As label:
@@ -642,9 +1038,198 @@ ${yamlProp("OnSelect", deleteReqFx, 16)}
             Height: =38
             Size: =8
             Text: ="HORAS O / M / P   |   AÇÕES"
-            Width: =310
-            X: =588
+            Width: =278
+            X: =620
             Y: =0
+
+        s02_cntItemFilterBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(225, 216, 245, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(248, 245, 255, 1)
+            Height: =44
+            Width: =912
+            X: =0
+            Y: =38
+
+            s02_txtItemSearch As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varFitGapSearch
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+                HintText: ="Buscar por descrição, código ou plataforma..."
+                OnChange: =Set(varFitGapSearch, Self.Text)
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.5
+                Width: =346
+                X: =10
+                Y: =6
+
+            s02_ddFilterCat As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varFitGapFilterCat
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+                Items: =colCatFilterOpts
+                OnChange: =Set(varFitGapFilterCat, Self.Selected.Value)
+                Size: =8.2
+                Value: =Value
+                Width: =226
+                X: =364
+                Y: =6
+
+            s02_ddFilterComp As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varFitGapFilterComp
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+                Items: =colCompFilterOpts
+                OnChange: =Set(varFitGapFilterComp, Self.Selected.Value)
+                Size: =8.2
+                Value: =Value
+                Width: =222
+                X: =598
+                Y: =6
+
+            s02_btnClearItemFilters As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", clearItemFiltersFx, 16)}
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: ="Limpar"
+                Width: =74
+                X: =828
+                Y: =6
+
+        s02_cntBatchBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(243, 235, 255, 1)
+            Height: =46
+            Visible: =CountRows(colSelectedItemIds) > 0
+            Width: =912
+            X: =0
+            Y: =82
+
+            s02_lblBatchCount As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                Size: =8.2
+                Text: =CountRows(colSelectedItemIds) & " selecionado(s)"
+                Width: =100
+                X: =10
+                Y: =7
+
+            s02_ddBatchCat As dropdown:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varBatchCat
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+                Items: =colCategories
+                OnChange: =Set(varBatchCat, Self.Selected.Value)
+                Size: =8.2
+                Value: =Value
+                Width: =176
+                X: =114
+                Y: =7
+
+            s02_ddBatchComp As dropdown:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varBatchComp
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+${yamlProp("Items", batchCompDropdownItemsFx, 16)}
+                OnChange: =Set(varBatchComp, Self.Selected.Value)
+                Size: =8.2
+                Value: =Value
+                Width: =160
+                X: =296
+                Y: =7
+
+            s02_ddBatchPlat As dropdown:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varBatchPlatform
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+                Items: =colPlatforms
+                OnChange: =Set(varBatchPlatform, Self.Selected.Value)
+                Size: =8.2
+                Value: =Value
+                Width: =220
+                X: =462
+                Y: =7
+
+            s02_btnApplyBatchItems As button:
+                BorderThickness: =0
+                Color: =RGBA(18, 4, 42, 1)
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", applyBatchItemsFx, 16)}
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8
+                Text: ="Aplicar ao Lote"
+                Width: =128
+                X: =690
+                Y: =7
+
+            s02_btnClearBatchItems As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: |-
+                    =Clear(colSelectedItemIds);
+                    Set(varStatus, "Edição em lote cancelada.")
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8
+                Text: ="Cancelar"
+                Width: =78
+                X: =824
+                Y: =7
 
         s02_cntEmptyItems As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -654,10 +1239,10 @@ ${yamlProp("OnSelect", deleteReqFx, 16)}
             BorderThickness: =1
             Fill: =RGBA(251, 250, 253, 1)
             Height: =196
-            Visible: =${filteredItemsCountFx} = 0
+${yamlProp("Visible", `${filteredItemsCountFx} = 0`, 12)}
             Width: =612
             X: =150
-            Y: =190
+            Y: =210
 
             s02_lblEmptyItemsTitle As label:
                 Align: =Align.Center
@@ -675,7 +1260,7 @@ ${yamlProp("OnSelect", deleteReqFx, 16)}
                 Color: =RGBA(98, 86, 132, 1)
                 Height: =58
                 Size: =9
-                Text: =If(CountRows(colProjReqs) = 0, "Adicione primeiro um requisito na coluna à esquerda (+ Criar) e em seguida detalhe as entregas em Dynamics 365 & Power Platform.", "Clique em '+ Novo Item' para cadastrar regras de negócio, automações, formulários, relatórios ou integrações deste requisito.")
+                Text: =If(CountRows(colProjReqs) = 0, "Adicione primeiro um requisito na coluna à esquerda (+ Criar) ou insira um '+ Pacote Padrão' em Dynamics 365 & Power Platform.", If(CountRows(colProjItems) > 0, "Nenhum item corresponde aos filtros atuais. Clique em 'Limpar' na barra de busca acima.", "Clique em '+ Novo Item' para cadastrar regras de negócio, automações, formulários, relatórios ou integrações deste requisito."))
                 Width: =564
                 X: =24
                 Y: =60
@@ -701,16 +1286,16 @@ ${yamlProp("OnSelect", openNewItemDrawerFx, 16)}
                 Y: =132
 
         s02_galItems As gallery.galleryVertical:
-            Height: =540
-            Items: =Filter(colProjItems, IsBlank(varSelectedReqId) || ReqId = varSelectedReqId)
+            Height: =If(CountRows(colSelectedItemIds) > 0, 452, 498)
+${yamlProp("Items", filteredItemsExpr, 12)}
             Layout: =Layout.Vertical
-            TemplateFill: =If(!IsBlank(varEditingItemKey) && ThisItem.RowKey = varEditingItemKey, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(!IsBlank(varEditingItemKey) && ThisItem.RowKey = varEditingItemKey, RGBA(243, 237, 255, 1), !IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =84
-            Visible: =${filteredItemsCountFx} > 0
+${yamlProp("Visible", `${filteredItemsCountFx} > 0`, 12)}
             Width: =912
             X: =0
-            Y: =38
+            Y: =If(CountRows(colSelectedItemIds) > 0, 128, 82)
 
             s02_rectItemSep As rectangle:
                 Fill: =RGBA(238, 233, 248, 1)
@@ -718,6 +1303,30 @@ ${yamlProp("OnSelect", openNewItemDrawerFx, 16)}
                 Width: =912
                 X: =0
                 Y: =83
+
+            s02_btnSelItem As button:
+                BorderColor: =If(!IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(127, 53, 253, 1), RGBA(184, 168, 224, 1))
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =If(!IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(127, 53, 253, 1), RGBA(251, 250, 253, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =26
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", toggleRowItemFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8.5
+                Text: =If(!IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), "✓", "")
+                Width: =26
+                X: =10
+                Y: =29
 
             s02_btnItemRqBadge As button:
                 BorderThickness: =0
@@ -735,7 +1344,7 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 Size: =7.8
                 Text: =ThisItem.ReqCode
                 Width: =68
-                X: =14
+                X: =46
                 Y: =8
 
             s02_btnItemPlatBadge As button:
@@ -754,8 +1363,8 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 RadiusTopRight: =4
                 Size: =7.8
                 Text: =ThisItem.Platform
-                Width: =268
-                X: =90
+                Width: =260
+                X: =122
                 Y: =8
 
             s02_btnItemCatBadge As button:
@@ -773,8 +1382,8 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 RadiusTopRight: =4
                 Size: =7.8
                 Text: =ThisItem.Category & " • " & ThisItem.Complexity
-                Width: =264
-                X: =366
+                Width: =256
+                X: =390
                 Y: =8
 
             s02_lblItemDescRow As label:
@@ -784,8 +1393,8 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
 ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 Size: =8.8
                 Text: =ThisItem.Description
-                Width: =674
-                X: =14
+                Width: =642
+                X: =46
                 Y: =34
 
             s02_lblItemOmp As label:
@@ -1112,11 +1721,162 @@ ${yamlProp("OnSelect", saveItemFx, 16)}
                 Text: ="Salvar Item"
                 Width: =142
                 X: =414
-                Y: =682`;
+                Y: =682
+
+    s02_cntTemplatesOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.62)
+        Height: =768
+        Visible: =varShowTemplatesModal
+        Width: =1366
+        X: =0
+        Y: =0
+
+        s02_cntTemplatesModal As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =520
+            Visible: =varShowTemplatesModal
+            Width: =880
+            X: =243
+            Y: =124
+
+            s02_rectTemplatesHdr As rectangle:
+                Fill: =RGBA(18, 4, 42, 1)
+                Height: =54
+                Width: =880
+                X: =0
+                Y: =0
+
+            s02_lblTemplatesTitle As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                Size: =11
+                Text: ="Biblioteca de Pacotes Padrão — Dynamics 365 & Power Platform"
+                Width: =720
+                X: =20
+                Y: =6
+
+            s02_lblTemplatesSub As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =18
+                Size: =7.8
+                Text: ="Selecione um acelerador para criar automaticamente o requisito e seus itens pré-calibrados"
+                Width: =720
+                X: =20
+                Y: =30
+
+            s02_btnCloseTemplates As button:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Set(varShowTemplatesModal, false)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Fechar"
+                Width: =96
+                X: =764
+                Y: =11
+
+            s02_galAccelPacks As gallery.galleryVertical:
+                Height: =438
+                Items: =colAcceleratorPacks
+                Layout: =Layout.Vertical
+                TemplateFill: =RGBA(255, 255, 255, 1)
+                TemplatePadding: =0
+                TemplateSize: =82
+                Width: =848
+                X: =16
+                Y: =66
+
+                s02_rectPackSep As rectangle:
+                    Fill: =RGBA(235, 228, 248, 1)
+                    Height: =1
+                    Width: =848
+                    X: =0
+                    Y: =81
+
+                s02_lblPackTitle As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =24
+                    Size: =9.8
+                    Text: =ThisItem.PackTitle
+                    Width: =520
+                    X: =14
+                    Y: =10
+
+                s02_btnPackCountBadge As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =24
+                    RadiusBottomLeft: =12
+                    RadiusBottomRight: =12
+                    RadiusTopLeft: =12
+                    RadiusTopRight: =12
+                    Size: =7.8
+                    Text: =ThisItem.ItemCount & " itens"
+                    Width: =104
+                    X: =542
+                    Y: =10
+
+                s02_lblPackSummary As label:
+                    Color: =RGBA(98, 86, 132, 1)
+                    FontWeight: =FontWeight.Normal
+                    Height: =38
+                    Size: =8.5
+                    Text: =ThisItem.PackSummary
+                    Width: =632
+                    X: =14
+                    Y: =36
+
+                s02_btnInsertPack As button:
+                    BorderThickness: =0
+                    Color: =RGBA(18, 4, 42, 1)
+                    Fill: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =38
+                    HoverColor: =RGBA(255, 255, 255, 1)
+                    HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", insertAcceleratorPackFx, 20)}
+                    RadiusBottomLeft: =6
+                    RadiusBottomRight: =6
+                    RadiusTopLeft: =6
+                    RadiusTopRight: =6
+                    Size: =8.5
+                    Text: ="Inserir no Escopo"
+                    Width: =170
+                    X: =664
+                    Y: =22`;
 
     const extraResetFx = [
         "Reset(s02_txtReqCode);",
         "Reset(s02_txtReqTitle);",
+        "Reset(s02_txtItemSearch);",
+        "Reset(s02_ddFilterCat);",
+        "Reset(s02_ddFilterComp);",
+        "Reset(s02_ddBatchCat);",
+        "Reset(s02_ddBatchComp);",
+        "Reset(s02_ddBatchPlat);",
         "Reset(s02_ddReq);",
         "Reset(s02_ddPlatform);",
         "Reset(s02_ddCat);",
@@ -1127,7 +1887,7 @@ ${yamlProp("OnSelect", saveItemFx, 16)}
     return renderWorkspaceShell("s02", 1, {
         screenName: "ScrFitGap",
         extraResetFx,
-        extraOnVisibleFx: "Set(varShowItemDrawer, false)",
+        extraOnVisibleFx: "Set(varShowItemDrawer, false);\nSet(varShowTemplatesModal, false)",
         bodyYaml,
         overlayYaml
     });

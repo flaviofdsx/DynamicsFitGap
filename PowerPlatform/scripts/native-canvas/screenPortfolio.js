@@ -16,6 +16,7 @@ const {
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxLoadProjectAndRecalc,
+    fxCloneBudget,
     fxRefreshAllFromDataverse,
     fxInitialPortfolioAutoSync
 } = require("./engineFormulas");
@@ -171,6 +172,7 @@ Set(varStatus, "Dados atualizados com sucesso.")`;
 
     const galleryItemsFx = `Filter(
     colPortfolioLive,
+    (!varShowOnlySlaAlerts || SlaStatus = "CRITICO" || SlaStatus = "ATENCAO") &&
     (
         IsBlank(s00_ddStage.Selected.Value) ||
         s00_ddStage.Selected.Value = "Todas as etapas" ||
@@ -195,19 +197,41 @@ Set(varStatus, "Dados atualizados com sucesso.")`;
     RGBA(90, 23, 154, 1)
 )`;
 
-    const rowMarginFormula = `With(
-    {
-        mVal: Coalesce(ThisItem.MarginPct, 0),
-        sVal: Coalesce(ThisItem.SafetyPct, 0)
-    },
-    Text(Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2)) & "% / " & Text(Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2)) & "%"
+    const rowSlaFillFx = `Switch(
+    ThisItem.SlaStatus,
+    "CRITICO", RGBA(180, 35, 24, 1),
+    "ATENCAO", RGBA(180, 83, 9, 1),
+    "CONCLUIDO", RGBA(110, 96, 145, 1),
+    RGBA(16, 124, 65, 1)
 )`;
 
-    const rowPriceFormula = `"R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR")`;
+    const rowMarginFormula = `If(
+    varPrivacyMode,
+    "Modo Reunião",
+    With(
+        {
+            mVal: Coalesce(ThisItem.MarginPct, 0),
+            sVal: Coalesce(ThisItem.SafetyPct, 0)
+        },
+        Text(Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2)) & "% / " & Text(Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2)) & "%"
+    )
+)`;
+
+    const rowPriceFormula = `If(
+    varPrivacyMode,
+    "R$ ••••••",
+    "R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR")
+)`;
 
     const openProjectFx = `${stripSemi(fxLoadProjectAndRecalc("ThisItem.ProjectId"))};
 Set(varShowNewBudgetModal, false);
+Set(varShowCompareModal, false);
 Set(varStatus, "Orçamento carregado: " & ThisItem.Name);
+Navigate(ScrFitGap, ScreenTransition.Fade)`;
+
+    const cloneProjectFx = `${stripSemi(fxCloneBudget("ThisItem.ProjectId"))};
+Set(varShowNewBudgetModal, false);
+Set(varShowCompareModal, false);
 Navigate(ScrFitGap, ScreenTransition.Fade)`;
 
     const cascadeDeleteProjectFx = `With(
@@ -243,15 +267,64 @@ Navigate(ScrFitGap, ScreenTransition.Fade)`;
     Set(varStatus, "Orçamento '" & _delName & "' excluído com sucesso.")
 )`;
 
+    const toggleSlaFilterFx = `Set(varShowOnlySlaAlerts, !varShowOnlySlaAlerts);
+Set(varStatus, If(varShowOnlySlaAlerts, "Exibindo apenas orçamentos com alerta de SLA ou validade.", "Filtro de alertas SLA desativado."))`;
+
+    const openCompareModalFx = `If(
+    CountRows(colPortfolioLive) = 0,
+    Set(varStatus, "Cadastre ao menos um orçamento na carteira para abrir o comparador."),
+    If(
+        IsBlank(Trim(varCompareCodeA)) ||
+        IsBlank(LookUp(colPortfolioLive, (Coalesce(ProposalCode, "S/C") & " — " & Coalesce(Name, "Orçamento")) = varCompareCodeA)),
+        With(
+            {
+                _cpFirst: First(colPortfolioLive)
+            },
+            Set(varCompareCodeA, Coalesce(_cpFirst.ProposalCode, "S/C") & " — " & Coalesce(_cpFirst.Name, "Orçamento"))
+        )
+    );
+    If(
+        IsBlank(Trim(varCompareCodeB)) ||
+        IsBlank(LookUp(colPortfolioLive, (Coalesce(ProposalCode, "S/C") & " — " & Coalesce(Name, "Orçamento")) = varCompareCodeB)),
+        With(
+            {
+                _cpSecond: If(CountRows(colPortfolioLive) >= 2, Index(colPortfolioLive, 2), First(colPortfolioLive))
+            },
+            Set(varCompareCodeB, Coalesce(_cpSecond.ProposalCode, "S/C") & " — " & Coalesce(_cpSecond.Name, "Orçamento"))
+        )
+    );
+    Reset(s00_ddCompA);
+    Reset(s00_ddCompB);
+    Set(varShowNewBudgetModal, false);
+    Set(varShowCompareModal, true)
+)`;
+
+    const compareDropdownItemsFx = `ForAll(
+    colPortfolioLive As _cpOpt,
+    {
+        Value: Coalesce(_cpOpt.ProposalCode, "S/C") & " — " & Coalesce(_cpOpt.Name, "Orçamento"),
+        ProjectId: _cpOpt.ProjectId,
+        Name: _cpOpt.Name,
+        Client: _cpOpt.Client,
+        Stage: _cpOpt.Stage,
+        AverageHours: _cpOpt.AverageHours,
+        EstimatedPrice: _cpOpt.EstimatedPrice,
+        SafetyPct: _cpOpt.SafetyPct,
+        MarginPct: _cpOpt.MarginPct,
+        SlaLabel: _cpOpt.SlaLabel
+    }
+)`;
+
     const clearFiltersFx = `Reset(s00_txtSearch);
 Reset(s00_ddStage);
+Set(varShowOnlySlaAlerts, false);
 Set(varStatus, "Filtros da carteira limpos.")`;
 
     const filterSummaryFx = `With(
     {
         _fltPort: ${indentLines(galleryItemsFx, 8).trim()}
     },
-    "Exibindo " & CountRows(_fltPort) & " de " & CountRows(colPortfolioLive) & " • " & Text(Coalesce(Sum(_fltPort, AverageHours), 0), "0.0") & " h • R$ " & Text(Coalesce(Sum(_fltPort, EstimatedPrice), 0), "#,##0.00", "pt-BR")
+    "Exibindo " & CountRows(_fltPort) & " de " & CountRows(colPortfolioLive) & " • " & Text(Coalesce(Sum(_fltPort, AverageHours), 0), "0.0") & " h • " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(_fltPort, EstimatedPrice), 0), "#,##0.00", "pt-BR"))
 )`;
 
     const emptyVisibleFx = `CountRows(${indentLines(galleryItemsFx, 4).trim()}) = 0`;
@@ -259,6 +332,7 @@ Set(varStatus, "Filtros da carteira limpos.")`;
 
     const emptyActionFx = `If(
     CountRows(colPortfolioLive) = 0,
+    Set(varShowCompareModal, false);
     Set(varShowNewBudgetModal, true);
     Reset(s00_txtNewCode);
     Reset(s00_txtNewProjName);
@@ -266,6 +340,7 @@ Set(varStatus, "Filtros da carteira limpos.")`;
     Reset(s00_dpRefDate),
     Reset(s00_txtSearch);
     Reset(s00_ddStage);
+    Set(varShowOnlySlaAlerts, false);
     Set(varStatus, "Filtros da carteira limpos.")
 )`;
 
@@ -273,19 +348,19 @@ Set(varStatus, "Filtros da carteira limpos.")`;
         renderPortfolioKpiCard("s00_cntKpi1", 20, 321, {
             titleText: "TOTAL EM CARTEIRA",
             valueFx: `CountRows(colPortfolioLive) & " orçamento(s)"`,
-            subFx: `Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & " h estimadas"`,
+            subFx: `Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & " h  •  Alertas SLA: " & CountRows(Filter(colPortfolioLive, SlaStatus = "CRITICO" || SlaStatus = "ATENCAO"))`,
             accentRgba: "RGBA(90, 23, 154, 1)"
         }),
         renderPortfolioKpiCard("s00_cntKpi2", 355, 321, {
             titleText: "EM NEGOCIAÇÃO NO CLIENTE",
             valueFx: `CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")) & " proposta(s)"`,
-            subFx: `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
+            subFx: `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR"))`,
             accentRgba: "RGBA(0, 118, 168, 1)"
         }),
         renderPortfolioKpiCard("s00_cntKpi3", 690, 321, {
             titleText: "APROVADOS (GO)",
             valueFx: `CountRows(Filter(colPortfolioLive, Stage = "Go")) & " aprovado(s)"`,
-            subFx: `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
+            subFx: `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR"))`,
             borderRgba: "RGBA(183, 228, 199, 1)",
             accentRgba: "RGBA(16, 124, 65, 1)",
             titleColorRgba: "RGBA(16, 124, 65, 1)",
@@ -293,8 +368,8 @@ Set(varStatus, "Filtros da carteira limpos.")`;
         }),
         renderPortfolioKpiCard("s00_cntKpi4", 1025, 321, {
             titleText: "VALOR TOTAL ESTIMADO",
-            valueFx: `"R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
-            subFx: `"Portfólio Dynamics 365 & Power Platform"`,
+            valueFx: `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR"))`,
+            subFx: `If(varPrivacyMode, "Modo Reunião ativo", "Portfólio Dynamics 365 & Power Platform")`,
             fillRgba: "RGBA(37, 8, 74, 1)",
             borderRgba: "RGBA(127, 240, 255, 1)",
             accentRgba: "RGBA(127, 240, 255, 1)",
@@ -340,9 +415,9 @@ ${kpiCardsYaml}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =9.5
-            Width: =420
-            X: =16
+            Size: =9
+            Width: =330
+            X: =14
             Y: =12
 
         s00_ddStage As dropdown:
@@ -353,10 +428,50 @@ ${kpiCardsYaml}
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             Items: =colStageFilters
-            Size: =9.5
+            Size: =9
             Value: =Value
-            Width: =210
-            X: =448
+            Width: =184
+            X: =352
+            Y: =12
+
+        s00_btnSlaFilter As button:
+            BorderColor: =If(varShowOnlySlaAlerts, RGBA(180, 35, 24, 1), RGBA(245, 158, 11, 1))
+            BorderThickness: =1
+            Color: =If(varShowOnlySlaAlerts, RGBA(255, 255, 255, 1), RGBA(180, 83, 9, 1))
+            Fill: =If(varShowOnlySlaAlerts, RGBA(180, 35, 24, 1), RGBA(255, 244, 229, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(180, 35, 24, 1)
+${yamlProp("OnSelect", toggleSlaFilterFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: =If(varShowOnlySlaAlerts, "Alertas SLA: ON", "Alertas SLA")
+            Width: =126
+            X: =544
+            Y: =12
+
+        s00_btnOpenCompare As button:
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderThickness: =1
+            Color: =RGBA(90, 23, 154, 1)
+            Fill: =RGBA(243, 235, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", openCompareModalFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.5
+            Text: ="Comparar"
+            Width: =104
+            X: =678
             Y: =12
 
         s00_btnClearFilters As button:
@@ -373,10 +488,10 @@ ${yamlProp("OnSelect", clearFiltersFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.2
             Text: ="Limpar Filtros"
-            Width: =112
-            X: =670
+            Width: =106
+            X: =790
             Y: =12
 
         s00_lblFilterSummary As label:
@@ -384,10 +499,10 @@ ${yamlProp("OnSelect", clearFiltersFx, 12)}
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
-            Size: =8.5
+            Size: =8.2
 ${yamlProp("Text", filterSummaryFx, 12)}
-            Width: =516
-            X: =794
+            Width: =408
+            X: =904
             Y: =12
 
     s00_cntGridCard As groupContainer.manualLayoutContainer:
@@ -413,30 +528,30 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="CÓDIGO"
-            Width: =106
-            X: =16
+            Width: =96
+            X: =14
             Y: =0
 
         s00_lblColProject As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="NOME DO PROJETO"
-            Width: =278
-            X: =128
+            Width: =216
+            X: =116
             Y: =0
 
         s00_lblColClient As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="CLIENTE"
-            Width: =156
-            X: =412
+            Width: =126
+            X: =338
             Y: =0
 
         s00_lblColStage As label:
@@ -444,30 +559,41 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="ETAPA"
-            Width: =138
-            X: =574
+            Width: =122
+            X: =470
+            Y: =0
+
+        s00_lblColSla As label:
+            Align: =Align.Center
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =8
+            Text: ="SLA / PRAZO"
+            Width: =118
+            X: =598
             Y: =0
 
         s00_lblColSdm As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="SDM"
-            Width: =126
-            X: =718
+            Width: =102
+            X: =722
             Y: =0
 
         s00_lblColRecipient As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="DESTINATÁRIO"
-            Width: =130
-            X: =850
+            Width: =104
+            X: =830
             Y: =0
 
         s00_lblColHours As label:
@@ -475,10 +601,10 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="HORAS MÉD."
-            Width: =88
-            X: =986
+            Width: =78
+            X: =940
             Y: =0
 
         s00_lblColPrice As label:
@@ -486,10 +612,10 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="VALOR ESTIMADO"
-            Width: =126
-            X: =1080
+            Width: =112
+            X: =1024
             Y: =0
 
         s00_lblColAction As label:
@@ -497,10 +623,10 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
-            Size: =8.5
+            Size: =8
             Text: ="AÇÕES"
-            Width: =102
-            X: =1212
+            Width: =170
+            X: =1144
             Y: =0
 
         s00_cntEmptyState As groupContainer.manualLayoutContainer:
@@ -576,33 +702,33 @@ ${yamlProp("Visible", gridVisibleFx, 12)}
             s00_lblRowCode As label:
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =26
+                Height: =24
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =9
+                Size: =8.8
                 Text: =ThisItem.ProposalCode
-                Width: =106
-                X: =16
+                Width: =96
+                X: =14
                 Y: =8
 
             s00_lblRowMargin As label:
                 Color: =RGBA(110, 96, 145, 1)
                 Height: =20
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =7.5
+                Size: =7.3
 ${yamlProp("Text", rowMarginFormula, 16)}
-                Width: =106
-                X: =16
-                Y: =34
+                Width: =96
+                X: =14
+                Y: =33
 
             s00_lblRowProject As label:
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =48
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =9.5
+                Size: =9
                 Text: =ThisItem.Name
-                Width: =278
-                X: =128
+                Width: =216
+                X: =116
                 Y: =6
 
             s00_lblRowClient As label:
@@ -610,10 +736,10 @@ ${yamlProp("Text", rowMarginFormula, 16)}
                 FontWeight: =FontWeight.Normal
                 Height: =48
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =9
+                Size: =8.5
                 Text: =ThisItem.Client
-                Width: =156
-                X: =412
+                Width: =126
+                X: =338
                 Y: =6
 
             s00_btnRowStageBadge As button:
@@ -629,30 +755,47 @@ ${yamlProp("HoverFill", rowStageFillFx, 16)}
                 RadiusBottomRight: =13
                 RadiusTopLeft: =13
                 RadiusTopRight: =13
-                Size: =7.8
+                Size: =7.5
                 Text: =ThisItem.Stage
-                Width: =130
-                X: =578
+                Width: =118
+                X: =472
+                Y: =17
+
+            s00_btnRowSla As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+${yamlProp("Fill", rowSlaFillFx, 16)}
+                FontWeight: =FontWeight.Bold
+                Height: =26
+                RadiusBottomLeft: =13
+                RadiusBottomRight: =13
+                RadiusTopLeft: =13
+                RadiusTopRight: =13
+                Size: =7.3
+                Text: =Coalesce(ThisItem.SlaLabel, "No Prazo")
+                Width: =114
+                X: =600
                 Y: =17
 
             s00_lblRowSdm As label:
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =48
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =8.5
+                Size: =8.2
                 Text: =If(IsBlank(Trim(ThisItem.SdmName)), "—", ThisItem.SdmName)
-                Width: =126
-                X: =718
+                Width: =102
+                X: =722
                 Y: =6
 
             s00_lblRowRecipient As label:
                 Color: =RGBA(55, 45, 82, 1)
                 Height: =48
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =8.5
+                Size: =8.2
                 Text: =If(IsBlank(Trim(ThisItem.ClientRecipientName)), "—", ThisItem.ClientRecipientName)
-                Width: =130
-                X: =850
+                Width: =104
+                X: =830
                 Y: =6
 
             s00_lblRowHours As label:
@@ -661,10 +804,10 @@ ${yamlProp("HoverFill", rowStageFillFx, 16)}
                 FontWeight: =FontWeight.Bold
                 Height: =48
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =9.5
+                Size: =9
                 Text: =Text(Coalesce(ThisItem.AverageHours, 0), "0.0") & " h"
-                Width: =88
-                X: =986
+                Width: =78
+                X: =940
                 Y: =6
 
             s00_lblRowPrice As label:
@@ -673,10 +816,10 @@ ${yamlProp("HoverFill", rowStageFillFx, 16)}
                 FontWeight: =FontWeight.Bold
                 Height: =48
                 OnSelect: =Select(s00_btnOpenProj)
-                Size: =9.5
+                Size: =9
 ${yamlProp("Text", rowPriceFormula, 16)}
-                Width: =126
-                X: =1080
+                Width: =112
+                X: =1024
                 Y: =6
 
             s00_btnOpenProj As button:
@@ -692,10 +835,30 @@ ${yamlProp("OnSelect", openProjectFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.5
+                Size: =8.2
                 Text: ="Abrir"
-                Width: =66
-                X: =1212
+                Width: =58
+                X: =1144
+                Y: =14
+
+            s00_btnCloneRow As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(243, 235, 255, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", cloneProjectFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8
+                Text: ="Duplicar"
+                Width: =72
+                X: =1208
                 Y: =14
 
             s00_icoDeleteProj As icon.Trash:
@@ -704,7 +867,7 @@ ${yamlProp("OnSelect", openProjectFx, 16)}
                 Icon: =Icon.Trash
 ${yamlProp("OnSelect", cascadeDeleteProjectFx, 16)}
                 Width: =24
-                X: =1286
+                X: =1288
                 Y: =18`;
 
     const overlayYaml = `    s00_cntNewBudgetOverlay As groupContainer.manualLayoutContainer:
@@ -966,11 +1129,583 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Text: ="Criar Orçamento"
                 Width: =164
                 X: =392
-                Y: =386`;
+                Y: =386
+
+    s00_cntCompareOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.62)
+        Height: =768
+        Visible: =varShowCompareModal
+        Width: =1366
+        X: =0
+        Y: =0
+
+        s00_cntCompareModal As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =540
+            Visible: =varShowCompareModal
+            Width: =1040
+            X: =163
+            Y: =114
+
+            s00_rectCompHdr As rectangle:
+                Fill: =RGBA(18, 4, 42, 1)
+                Height: =48
+                Width: =1040
+                X: =0
+                Y: =0
+
+            s00_lblCompTitle As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                Size: =11.5
+                Text: ="Comparativo Lado a Lado de Orçamentos"
+                Width: =480
+                X: =20
+                Y: =8
+
+            s00_btnCompTechBadge As button:
+                BorderThickness: =0
+                Color: =RGBA(127, 240, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                RadiusBottomLeft: =12
+                RadiusBottomRight: =12
+                RadiusTopLeft: =12
+                RadiusTopRight: =12
+                Size: =7.5
+                Text: ="Dynamics 365 & Power Platform"
+                Width: =216
+                X: =702
+                Y: =12
+
+            s00_btnCloseCompare As button:
+                BorderColor: =RGBA(127, 240, 255, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(127, 240, 255, 1)
+                OnSelect: =Set(varShowCompareModal, false)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Fechar"
+                Width: =88
+                X: =932
+                Y: =9
+
+            s00_cntCompSelBar As groupContainer.manualLayoutContainer:
+                LayoutDirection: =LayoutDirection.Horizontal
+                LayoutMode: =LayoutMode.Manual
+                BorderColor: =RGBA(225, 216, 245, 1)
+                BorderStyle: =BorderStyle.Solid
+                BorderThickness: =1
+                Fill: =RGBA(246, 242, 255, 1)
+                Height: =68
+                Width: =1000
+                X: =20
+                Y: =58
+
+                s00_lblCompCapA As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =18
+                    Size: =7.8
+                    Text: ="ORÇAMENTO BASE (A)"
+                    Width: =456
+                    X: =16
+                    Y: =6
+
+                s00_ddCompA As dropdown:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =varCompareCodeA
+                    Fill: =RGBA(255, 255, 255, 1)
+                    Height: =32
+${yamlProp("Items", compareDropdownItemsFx, 20)}
+                    OnChange: =Set(varCompareCodeA, Self.Selected.Value)
+                    Size: =9
+                    Value: =Value
+                    Width: =456
+                    X: =16
+                    Y: =26
+
+                s00_lblCompVs As label:
+                    Align: =Align.Center
+                    Color: =RGBA(127, 53, 253, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =32
+                    Size: =9.5
+                    Text: ="VS"
+                    Width: =44
+                    X: =478
+                    Y: =26
+
+                s00_lblCompCapB As label:
+                    Color: =RGBA(0, 118, 168, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =18
+                    Size: =7.8
+                    Text: ="ORÇAMENTO COMPARADO (B)"
+                    Width: =456
+                    X: =528
+                    Y: =6
+
+                s00_ddCompB As dropdown:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =varCompareCodeB
+                    Fill: =RGBA(255, 255, 255, 1)
+                    Height: =32
+${yamlProp("Items", compareDropdownItemsFx, 20)}
+                    OnChange: =Set(varCompareCodeB, Self.Selected.Value)
+                    Size: =9
+                    Value: =Value
+                    Width: =456
+                    X: =528
+                    Y: =26
+
+            s00_cntCompTable As groupContainer.manualLayoutContainer:
+                LayoutDirection: =LayoutDirection.Horizontal
+                LayoutMode: =LayoutMode.Manual
+                BorderColor: =RGBA(225, 216, 245, 1)
+                BorderStyle: =BorderStyle.Solid
+                BorderThickness: =1
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =338
+                Width: =1000
+                X: =20
+                Y: =138
+
+                s00_rectCompTblHdr As rectangle:
+                    Fill: =RGBA(37, 8, 74, 1)
+                    Height: =36
+                    Width: =1000
+                    X: =0
+                    Y: =0
+
+                s00_lblCompColMetric As label:
+                    Color: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =36
+                    Size: =8
+                    Text: ="DIMENSÃO EXECUTIVA"
+                    Width: =196
+                    X: =16
+                    Y: =0
+
+                s00_lblCompColA As label:
+                    Color: =RGBA(218, 206, 248, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =36
+                    Size: =8
+                    Text: ="ORÇAMENTO A"
+                    Width: =248
+                    X: =224
+                    Y: =0
+
+                s00_lblCompColB As label:
+                    Color: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =36
+                    Size: =8
+                    Text: ="ORÇAMENTO B"
+                    Width: =248
+                    X: =484
+                    Y: =0
+
+                s00_lblCompColDelta As label:
+                    Color: =RGBA(255, 255, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =36
+                    Size: =8
+                    Text: ="VARIAÇÃO (B − A)"
+                    Width: =240
+                    X: =744
+                    Y: =0
+
+                s00_rectCompSep1 As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1000
+                    X: =0
+                    Y: =86
+
+                s00_lblCompR1Cap As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.5
+                    Text: ="Cliente"
+                    Width: =196
+                    X: =16
+                    Y: =37
+
+                s00_lblCompR1A As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.8
+                    Text: =Coalesce(s00_ddCompA.Selected.Client, "—")
+                    Width: =248
+                    X: =224
+                    Y: =37
+
+                s00_lblCompR1B As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.8
+                    Text: =Coalesce(s00_ddCompB.Selected.Client, "—")
+                    Width: =248
+                    X: =484
+                    Y: =37
+
+                s00_lblCompR1Delta As label:
+                    Color: =RGBA(110, 96, 145, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.5
+                    Text: =If(Lower(Trim(Coalesce(s00_ddCompA.Selected.Client, ""))) = Lower(Trim(Coalesce(s00_ddCompB.Selected.Client, ""))), "Mesmo cliente", "Clientes distintos")
+                    Width: =240
+                    X: =744
+                    Y: =37
+
+                s00_rectCompSep2 As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1000
+                    X: =0
+                    Y: =136
+
+                s00_lblCompR2Cap As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.5
+                    Text: ="Etapa Comercial"
+                    Width: =196
+                    X: =16
+                    Y: =87
+
+                s00_lblCompR2A As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.8
+                    Text: =Coalesce(s00_ddCompA.Selected.Stage, "—")
+                    Width: =248
+                    X: =224
+                    Y: =87
+
+                s00_lblCompR2B As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.8
+                    Text: =Coalesce(s00_ddCompB.Selected.Stage, "—")
+                    Width: =248
+                    X: =484
+                    Y: =87
+
+                s00_lblCompR2Delta As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.3
+                    Text: =If(Coalesce(s00_ddCompA.Selected.Stage, "") = Coalesce(s00_ddCompB.Selected.Stage, ""), "Mesma etapa", Coalesce(s00_ddCompA.Selected.Stage, "—") & " → " & Coalesce(s00_ddCompB.Selected.Stage, "—"))
+                    Width: =240
+                    X: =744
+                    Y: =87
+
+                s00_rectCompSep3 As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1000
+                    X: =0
+                    Y: =186
+
+                s00_lblCompR3Cap As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.5
+                    Text: ="Horas Médias (Δ h)"
+                    Width: =196
+                    X: =16
+                    Y: =137
+
+                s00_lblCompR3A As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =9.2
+                    Text: =Text(Coalesce(s00_ddCompA.Selected.AverageHours, 0), "0.0") & " h"
+                    Width: =248
+                    X: =224
+                    Y: =137
+
+                s00_lblCompR3B As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =9.2
+                    Text: =Text(Coalesce(s00_ddCompB.Selected.AverageHours, 0), "0.0") & " h"
+                    Width: =248
+                    X: =484
+                    Y: =137
+
+                s00_lblCompR3Delta As label:
+                    Color: =If(Coalesce(s00_ddCompB.Selected.AverageHours, 0) > Coalesce(s00_ddCompA.Selected.AverageHours, 0), RGBA(180, 83, 9, 1), Coalesce(s00_ddCompB.Selected.AverageHours, 0) < Coalesce(s00_ddCompA.Selected.AverageHours, 0), RGBA(16, 124, 65, 1), RGBA(90, 23, 154, 1))
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.8
+                    Text: |-
+                        =With(
+                            {
+                                _hA: Coalesce(s00_ddCompA.Selected.AverageHours, 0),
+                                _hB: Coalesce(s00_ddCompB.Selected.AverageHours, 0)
+                            },
+                            With(
+                                {
+                                    _dH: _hB - _hA
+                                },
+                                If(_dH > 0, "+", "") & Text(_dH, "0.0") & " h" & If(_hA > 0, " (" & If(_dH > 0, "+", "") & Text(Round((_dH / _hA) * 100, 1), "0.0") & "%)", "")
+                            )
+                        )
+                    Width: =240
+                    X: =744
+                    Y: =137
+
+                s00_rectCompSep4 As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1000
+                    X: =0
+                    Y: =236
+
+                s00_lblCompR4Cap As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.5
+                    Text: ="Investimento Estimado"
+                    Width: =196
+                    X: =16
+                    Y: =187
+
+                s00_lblCompR4A As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =9.2
+${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(s00_ddCompA.Selected.EstimatedPrice, 0), "#,##0.00", "pt-BR"))', 20)}
+                    Width: =248
+                    X: =224
+                    Y: =187
+
+                s00_lblCompR4B As label:
+                    Color: =RGBA(0, 118, 168, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =9.2
+${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(s00_ddCompB.Selected.EstimatedPrice, 0), "#,##0.00", "pt-BR"))', 20)}
+                    Width: =248
+                    X: =484
+                    Y: =187
+
+                s00_lblCompR4Delta As label:
+                    Color: =If(varPrivacyMode, RGBA(110, 96, 145, 1), Coalesce(s00_ddCompB.Selected.EstimatedPrice, 0) > Coalesce(s00_ddCompA.Selected.EstimatedPrice, 0), RGBA(180, 83, 9, 1), Coalesce(s00_ddCompB.Selected.EstimatedPrice, 0) < Coalesce(s00_ddCompA.Selected.EstimatedPrice, 0), RGBA(16, 124, 65, 1), RGBA(90, 23, 154, 1))
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.6
+                    Text: |-
+                        =If(
+                            varPrivacyMode,
+                            "Modo Reunião (R$ ••••••)",
+                            With(
+                                {
+                                    _pA: Coalesce(s00_ddCompA.Selected.EstimatedPrice, 0),
+                                    _pB: Coalesce(s00_ddCompB.Selected.EstimatedPrice, 0)
+                                },
+                                With(
+                                    {
+                                        _dP: _pB - _pA
+                                    },
+                                    If(_dP > 0, "+R$ ", _dP < 0, "-R$ ", "R$ ") & Text(Abs(_dP), "#,##0.00", "pt-BR") & If(_pA > 0, " (" & If(_dP > 0, "+", "") & Text(Round((_dP / _pA) * 100, 1), "0.0") & "%)", "")
+                                )
+                            )
+                        )
+                    Width: =240
+                    X: =744
+                    Y: =187
+
+                s00_rectCompSep5 As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1000
+                    X: =0
+                    Y: =286
+
+                s00_lblCompR5Cap As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.5
+                    Text: ="Premissas (Seg. / Margem)"
+                    Width: =196
+                    X: =16
+                    Y: =237
+
+                s00_lblCompR5A As label:
+                    Color: =RGBA(55, 45, 82, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.5
+                    Text: =If(varPrivacyMode, "Modo Reunião", "Seg. " & Text(Round(Coalesce(s00_ddCompA.Selected.SafetyPct, 0), 2)) & "% • Marg. " & Text(Round(Coalesce(s00_ddCompA.Selected.MarginPct, 0), 2)) & "%")
+                    Width: =248
+                    X: =224
+                    Y: =237
+
+                s00_lblCompR5B As label:
+                    Color: =RGBA(55, 45, 82, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.5
+                    Text: =If(varPrivacyMode, "Modo Reunião", "Seg. " & Text(Round(Coalesce(s00_ddCompB.Selected.SafetyPct, 0), 2)) & "% • Marg. " & Text(Round(Coalesce(s00_ddCompB.Selected.MarginPct, 0), 2)) & "%")
+                    Width: =248
+                    X: =484
+                    Y: =237
+
+                s00_lblCompR5Delta As label:
+                    Color: =RGBA(110, 96, 145, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.2
+                    Text: |-
+                        =If(
+                            varPrivacyMode,
+                            "Modo Reunião",
+                            With(
+                                {
+                                    _dSaf: Round(Coalesce(s00_ddCompB.Selected.SafetyPct, 0) - Coalesce(s00_ddCompA.Selected.SafetyPct, 0), 2),
+                                    _dMar: Round(Coalesce(s00_ddCompB.Selected.MarginPct, 0) - Coalesce(s00_ddCompA.Selected.MarginPct, 0), 2)
+                                },
+                                "Δ Seg. " & If(_dSaf > 0, "+", "") & Text(_dSaf) & " p.p. • Δ Marg. " & If(_dMar > 0, "+", "") & Text(_dMar) & " p.p."
+                            )
+                        )
+                    Width: =240
+                    X: =744
+                    Y: =237
+
+                s00_lblCompR6Cap As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.5
+                    Text: ="Status de SLA"
+                    Width: =196
+                    X: =16
+                    Y: =287
+
+                s00_lblCompR6A As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.8
+                    Text: =Coalesce(s00_ddCompA.Selected.SlaLabel, "No Prazo")
+                    Width: =248
+                    X: =224
+                    Y: =287
+
+                s00_lblCompR6B As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =48
+                    Size: =8.8
+                    Text: =Coalesce(s00_ddCompB.Selected.SlaLabel, "No Prazo")
+                    Width: =248
+                    X: =484
+                    Y: =287
+
+                s00_lblCompR6Delta As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =48
+                    Size: =8.3
+                    Text: =If(Coalesce(s00_ddCompA.Selected.SlaLabel, "") = Coalesce(s00_ddCompB.Selected.SlaLabel, ""), "Mesmo status SLA", Coalesce(s00_ddCompA.Selected.SlaLabel, "No Prazo") & " vs " & Coalesce(s00_ddCompB.Selected.SlaLabel, "No Prazo"))
+                    Width: =240
+                    X: =744
+                    Y: =287
+
+            s00_lblCompFooterHint As label:
+                Color: =RGBA(110, 96, 145, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =34
+                Size: =8
+                Text: =If(varPrivacyMode, "Modo Reunião ativo: investimentos e margens estão ocultos nesta comparação.", "Selecione dois orçamentos acima para comparar horas, investimento, premissas e SLA comercial.")
+                Width: =610
+                X: =20
+                Y: =490
+
+            s00_btnCompOpenA As button:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(243, 235, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", `If(\n    !IsBlank(s00_ddCompA.Selected.ProjectId),\n    ${indentLines(stripSemi(fxLoadProjectAndRecalc("s00_ddCompA.Selected.ProjectId")), 4)};\n    Set(varShowCompareModal, false);\n    Set(varStatus, "Orçamento carregado: " & s00_ddCompA.Selected.Name);\n    Navigate(ScrFitGap, ScreenTransition.Fade)\n)`, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.3
+                Text: ="Abrir Orçamento A"
+                Width: =184
+                X: =640
+                Y: =490
+
+            s00_btnCompOpenB As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", `If(\n    !IsBlank(s00_ddCompB.Selected.ProjectId),\n    ${indentLines(stripSemi(fxLoadProjectAndRecalc("s00_ddCompB.Selected.ProjectId")), 4)};\n    Set(varShowCompareModal, false);\n    Set(varStatus, "Orçamento carregado: " & s00_ddCompB.Selected.Name);\n    Navigate(ScrFitGap, ScreenTransition.Fade)\n)`, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.3
+                Text: ="Abrir Orçamento B"
+                Width: =184
+                X: =836
+                Y: =490`;
 
     return renderHubShell("s00", "PORTFOLIO", {
         screenName: "ScrPortfolio",
-        extraOnVisibleFx: fxInitialPortfolioAutoSync(),
+        extraOnVisibleFx: `Set(varShowCompareModal, false);\n${fxInitialPortfolioAutoSync()}`,
         hubRefreshFx: refreshListFx,
         bodyYaml,
         overlayYaml

@@ -149,11 +149,33 @@ ${navButtonsYaml}
             Color: =RGBA(218, 206, 248, 1)
             FontWeight: =FontWeight.Semibold
             Height: =36
-            Size: =8
+            Size: =7.8
             Text: =varStatus
-            Width: =200
-            X: =864
+            Width: =130
+            X: =858
             Y: =10
+
+        ${screenPrefix}_btnHubPrivacy As button:
+            BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
+            BorderThickness: =1
+            Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varPrivacyMode, !varPrivacyMode);
+                Set(varStatus, If(varPrivacyMode, "Modo Reunião ativado: custos e margens ocultos.", "Modo Reunião desativado: valores financeiros visíveis."))
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: =If(varPrivacyMode, "Modo Reunião: ON", "Modo Reunião")
+            Width: =124
+            X: =994
+            Y: =11
 
         ${screenPrefix}_btnHubRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -171,8 +193,8 @@ ${yamlProp("OnSelect", hubRefreshFx, 12)}
             RadiusTopRight: =6
             Size: =8.5
             Text: ="Atualizar"
-            Width: =104
-            X: =1074
+            Width: =86
+            X: =1124
             Y: =11
 
         ${screenPrefix}_btnHubNewBudget As button:
@@ -188,10 +210,10 @@ ${yamlProp("OnSelect", hubNewBudgetFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =9
+            Size: =8.5
             Text: ="+ Novo Orçamento"
-            Width: =158
-            X: =1188
+            Width: =136
+            X: =1216
             Y: =11
 ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 `;
@@ -295,28 +317,28 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Opt",
-            526,
-            154,
+            494,
+            136,
             `"OTIMISTA • " & Text(Coalesce(varOptRoundedHours, 0), "0.0") & "h"`,
-            `"R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR")`,
+            `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             false
         ),
         renderScenarioTopPill(
             screenPrefix,
             "Avg",
-            686,
-            172,
+            636,
+            158,
             `"MÉDIA • " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & "h"`,
-            `"R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")`,
+            `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             true
         ),
         renderScenarioTopPill(
             screenPrefix,
             "Pess",
-            864,
-            154,
+            800,
+            136,
             `"PESSIMISTA • " & Text(Coalesce(varPessRoundedHours, 0), "0.0") & "h"`,
-            `"R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR")`,
+            `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             false
         )
     ].join("\n\n");
@@ -550,10 +572,10 @@ ${yamlProp("OnVisible", onVisibleFx, 4)}
             FontWeight: =FontWeight.Bold
             Height: =22
             OnSelect: =${toggleMetaModalFx}
-            Size: =10.5
+            Size: =10.2
             Text: =Coalesce(If(IsBlank(Trim(varProjName)), Blank(), varProjName), "Novo Orçamento")
-            Width: =336
-            X: =146
+            Width: =308
+            X: =142
             Y: =7
 
         ${screenPrefix}_lblTopProjMeta As label:
@@ -561,10 +583,10 @@ ${yamlProp("OnVisible", onVisibleFx, 4)}
             FontWeight: =FontWeight.Semibold
             Height: =18
             OnSelect: =${toggleMetaModalFx}
-            Size: =7.8
+            Size: =7.6
             Text: =If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & "  •  " & If(IsBlank(Trim(varClientName)), "Cliente a definir", Trim(varClientName)) & "  •  " & Coalesce(varStage, "Em Estimativa")
-            Width: =336
-            X: =146
+            Width: =308
+            X: =142
             Y: =29
 
         ${screenPrefix}_icoEditProjMeta As icon.Edit:
@@ -573,10 +595,32 @@ ${yamlProp("OnVisible", onVisibleFx, 4)}
             Icon: =Icon.Edit
             OnSelect: =${toggleMetaModalFx}
             Width: =20
-            X: =488
+            X: =456
             Y: =18
 
 ${scenarioPillsYaml}
+
+        ${screenPrefix}_btnTopPrivacy As button:
+            BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
+            BorderThickness: =1
+            Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varPrivacyMode, !varPrivacyMode);
+                Set(varStatus, If(varPrivacyMode, "Modo Reunião ativado: custos e margens ocultos.", "Modo Reunião desativado: valores financeiros visíveis."))
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =7.8
+            Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
+            Width: =110
+            X: =942
+            Y: =11
 
         ${screenPrefix}_btnTopRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -592,10 +636,10 @@ ${yamlProp("OnSelect", refreshActionFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.2
             Text: ="Atualizar"
-            Width: =92
-            X: =1028
+            Width: =78
+            X: =1058
             Y: =11
 
         ${screenPrefix}_btnTopExportDocx As button:
@@ -611,10 +655,10 @@ ${yamlProp("OnSelect", exportWordFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.2
             Text: ="Exportar Word"
-            Width: =118
-            X: =1128
+            Width: =112
+            X: =1142
             Y: =11
 
         ${screenPrefix}_btnTopSave As button:
@@ -630,10 +674,10 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =9
+            Size: =8.8
             Text: ="Salvar"
-            Width: =96
-            X: =1254
+            Width: =90
+            X: =1260
             Y: =11
 
     ${screenPrefix}_cntStepperBar As groupContainer.manualLayoutContainer:
@@ -784,6 +828,32 @@ function renderStep3SegmentedBar(prefix, activeScreen, exportTechFx, exportCommF
             Text: ="Textos da Proposta & Exportação Word"
             Width: =316
             X: =256
+            Y: =6
+
+        ${prefix}_btnExportXlsx As button:
+            BorderColor: =RGBA(16, 124, 65, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(16, 124, 65, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =If(
+                    IsBlank(varCurrentProjectId),
+                    Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Planilha (.xlsx)."),
+                    Set(varStatus, "Gerando Planilha de Estimativa (.xlsx)...");
+                    Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))))
+                )
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Planilha (.xlsx)"
+            Width: =162
+            X: =784
             Y: =6
 
         ${prefix}_btnExportTechDocx As button:

@@ -137,6 +137,15 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "homologacao" in _q ||
                     "orcamento ativo" in _q
                 ),
+                _isSlaIntent: (
+                    "sla" in _q ||
+                    "vencim" in _q ||
+                    "expir" in _q ||
+                    "atrasad" in _q ||
+                    "parada" in _q ||
+                    "follow" in _q ||
+                    "alerta" in _q
+                ),
                 _targetStage: If(
                     "no-go" in _q || "nogo" in _q || "no go" in _q || "perdido" in _q || "recusad" in _q || "reprovad" in _q || "declinad" in _q,
                     "No-Go",
@@ -152,6 +161,47 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                 )
             },
             If(
+                _isSlaIntent,
+                With(
+                    {
+                        _slaPort: Filter(colPortfolioLive, SlaStatus = "CRITICO" || SlaStatus = "ATENCAO")
+                    },
+                    Set(varNlqIntentTitle, "Monitoramento de SLA Comercial e Validade das Propostas");
+                    Set(varNlqHdrBadge, "STATUS SLA");
+                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                    Set(varNlqHdr2, "ETAPA ATUAL");
+                    Set(varNlqHdr3, "TEMPO NA ETAPA");
+                    Set(varNlqHdr4, "HORAS MÉDIAS");
+                    Set(varNlqHdr5, "INVESTIMENTO");
+                    If(
+                        CountRows(_slaPort) = 0,
+                        Set(varNlqAnswer, "Nenhuma proposta encontra-se em alerta ou atraso de SLA comercial no momento.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Identifiquei " & CountRows(_slaPort) & " proposta(s) exigindo atenção de SLA ou proximidade de vencimento na carteira ativa."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(_slaPort)) As _idxSla,
+                                With(
+                                    { _spSla: Index(_slaPort, _idxSla.Value) },
+                                    {
+                                        RowOrder: _idxSla.Value,
+                                        Badge: _spSla.SlaLabel,
+                                        Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
+                                        Col2: _spSla.Stage,
+                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                        Col4: Text(_spSla.AverageHours, "0.0") & " h",
+                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
+                                        Highlight: _spSla.SlaStatus = "CRITICO"
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
                 _isCostIntent,
                 With(
                     {
@@ -190,8 +240,10 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                             Set(
                                 varNlqAnswer,
                                 If(
+                                    varPrivacyMode,
+                                    "Modo Reunião ativo: tarifas horárias e custos dos " & CountRows(_finalProfs) & " perfis estão ocultos para apresentação.",
                                     _useAllProfs,
-                                    "Tabela oficial vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06), variando de R$ 44,15/h (Junior AD02) a R$ 320,49/h (Arquiteto ARC06).",
+                                    "Catálogo vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06).",
                                     "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
                                 )
                             );
@@ -203,10 +255,10 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         RowOrder: _gp.Order,
                                         Badge: _gp.Code,
                                         Col1: _gp.Name,
-                                        Col2: "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h",
+                                        Col2: If(varPrivacyMode, "R$ ••••/h", "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h"),
                                         Col3: Text(_gp.DailyHours) & "h / dia",
                                         Col4: "Paralelo " & Text(_gp.Capacity) & "x",
-                                        Col5: "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR"),
+                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
                                         Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
                                     }
                                 )
@@ -323,7 +375,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                             varNlqAnswer,
                             "No orçamento ativo '" & Coalesce(varProjName, "Orçamento") & "' (" & CountRows(colProjReqs) & " RQs • " & CountRows(colProjItems) & " itens Fit-Gap), o requisito de maior esforço direto é " &
                             _topRq.Code & " (" & _topRq.Title & ") com " & Text(Round(_topRq.Avg, 1), "0.0") & " h diretas. Total do projeto com derivadas e segurança: " &
-                            Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") & ")."
+                            Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h (" & If(varPrivacyMode, "valores ocultos", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")) & ")."
                         );
                         ClearCollect(
                             colNlqRows,
@@ -338,7 +390,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         Col2: Text(CountRows(Filter(colProjItems, ReqId = _rRow.ReqId))) & " item(ns)",
                                         Col3: Text(Round(_rRow.Avg, 1), "0.0") & " h",
                                         Col4: Text(_rRow.SharePct, "0.0") & "%",
-                                        Col5: "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"),
+                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text((_rRow.SharePct / 100) * Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")),
                                         Highlight: _idxRq.Value = 1
                                     }
                                 )
@@ -368,8 +420,8 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                         Set(
                             varNlqAnswer,
                             "Encontrei " & CountRows(_stFiltered) & " orçamento(s) na etapa '" & _targetStage & "', somando " &
-                            Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias e R$ " &
-                            Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "#,##0.00", "pt-BR") & "."
+                            Text(Coalesce(Sum(_stFiltered, AverageHours), 0), "0.0") & " h médias" &
+                            If(varPrivacyMode, ".", " e R$ " & Text(Coalesce(Sum(_stFiltered, EstimatedPrice), 0), "#,##0.00", "pt-BR") & ".")
                         );
                         ClearCollect(
                             colNlqRows,
@@ -384,7 +436,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         Col2: _sp.Client,
                                         Col3: If(IsBlank(Trim(_sp.ClientRecipientName)) || _sp.ClientRecipientName = "-", "Não informado", _sp.ClientRecipientName),
                                         Col4: Text(_sp.AverageHours, "0.0") & " h",
-                                        Col5: "R$ " & Text(_sp.EstimatedPrice, "#,##0.00", "pt-BR"),
+                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_sp.EstimatedPrice, "#,##0.00", "pt-BR")),
                                         Highlight: _targetStage = "Go"
                                     }
                                 )
@@ -412,10 +464,12 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     Set(varNlqHdr5, "% CARTEIRA");
                     Set(
                         varNlqAnswer,
-                        "Resumo da carteira corporativa: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h e R$ " &
-                        Text(_totV, "#,##0.00", "pt-BR") & " • Aguardando cliente: " & _waitC & " (R$ " & Text(_waitV, "#,##0.00", "pt-BR") & ")" &
-                        " • Aprovados em Go: " & _goC & " (R$ " & Text(_goV, "#,##0.00", "pt-BR") & ", conversão " &
-                        If(_goC + _noC > 0, Text(Round((_goC / (_goC + _noC)) * 100, 1), "0.0") & "%", "0,0%") & ")."
+                        "Resumo da carteira corporativa: " & _totC & " orçamento(s) totalizando " & Text(_totH, "0.0") & " h" &
+                        If(varPrivacyMode, "", " e R$ " & Text(_totV, "#,##0.00", "pt-BR")) &
+                        " • Aguardando cliente: " & _waitC &
+                        If(varPrivacyMode, "", " (R$ " & Text(_waitV, "#,##0.00", "pt-BR") & ")") &
+                        " • Aprovados em Go: " & _goC &
+                        " (conversão " & If(_goC + _noC > 0, Text(Round((_goC / (_goC + _noC)) * 100, 1), "0.0") & "%", "0,0%") & ")."
                     );
                     ClearCollect(
                         colNlqRows,
@@ -427,7 +481,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                 Col1: _fsNlq.Stage,
                                 Col2: Text(_fsNlq.StageCount) & " orçamento(s)",
                                 Col3: Text(_fsNlq.StageHours, "0.0") & " h",
-                                Col4: "R$ " & Text(_fsNlq.StageValue, "#,##0.00", "pt-BR"),
+                                Col4: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_fsNlq.StageValue, "#,##0.00", "pt-BR")),
                                 Col5: Text(_fsNlq.SharePct, "0.0") & "%",
                                 Highlight: _fsNlq.Stage = "Go" || _fsNlq.Stage = "Enviada ao Cliente"
                             }

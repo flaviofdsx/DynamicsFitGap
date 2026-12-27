@@ -11,11 +11,28 @@ App As appinfo:
         Set(varSchedMinDate, Today());
         Set(varSchedMaxDate, Today());
         Set(varSchedSpanDays, 1);
+        Set(varPrivacyMode, false);
+        Set(varShowOnlySlaAlerts, false);
+        Set(varShowCompareModal, false);
+        Set(varCompareCodeA, "");
+        Set(varCompareCodeB, "");
+        Set(varShowTemplatesModal, false);
         Set(varShowNewBudgetModal, false);
         Set(varShowProjMetaModal, false);
         Set(varShowItemDrawer, false);
         Set(varOverviewTab, "RESUMO");
         Set(varFunnelDrillStage, "Todas as etapas");
+        Set(varFitGapSearch, "");
+        Set(varFitGapFilterCat, "Todas as categorias");
+        Set(varFitGapFilterComp, "Todas as complexidades");
+        Set(varBatchCat, "Desenvolvimento");
+        Set(varBatchComp, "Média");
+        Set(varBatchPlatform, "Dynamics 365 Sales");
+        Set(varBatchTeamProfile, "Senior AD04");
+        Set(varSimDiscountPct, 0);
+        Set(varSimSafetyPct, 40);
+        Set(varSimMarginPct, 35);
+        Set(varSimScopeFactorPct, 100);
         Set(varStatus, "Pronto para iniciar ou selecionar um orçamento.");
         Set(varProjName, "Novo Orçamento");
         Set(varClientName, "");
@@ -126,6 +143,53 @@ App As appinfo:
                     { Value: "Desenvolvimento" },
                     { Value: "Instalação / Manutenção" },
                     { Value: "Relatório" }
+                );
+        ClearCollect(
+                    colCatFilterOpts,
+                    { Value: "Todas as categorias" },
+                    { Value: "Recursos padrão" },
+                    { Value: "Configuração" },
+                    { Value: "Fluxo de trabalho" },
+                    { Value: "Personalização" },
+                    { Value: "Desenvolvimento" },
+                    { Value: "Instalação / Manutenção" },
+                    { Value: "Relatório" }
+                );
+        ClearCollect(
+                    colCompFilterOpts,
+                    { Value: "Todas as complexidades" },
+                    { Value: "Simples" },
+                    { Value: "Média" },
+                    { Value: "Complexa" },
+                    { Value: "Muito Simples" },
+                    { Value: "Muito Complexa" },
+                    { Value: "Média Baixa" },
+                    { Value: "Extremamente Complexa" }
+                );
+        ClearCollect(
+                    colAcceleratorPacks,
+                    { PackId: "ALM_SEC", PackTitle: "Setup de Ambientes, Segurança & ALM", PackSummary: "Provisionamento DEV/QA/PROD, papéis de acesso, unidades de negócio e esteira de publicação.", ReqTitle: "Setup de Ambientes, Segurança Corporativa e Governança ALM", ItemCount: 3 },
+                    { PackId: "SALES_CORE", PackTitle: "Gestão Comercial & Funil Dynamics 365 Sales", PackSummary: "Leads, oportunidades, cotações, alçadas de desconto e régua comercial automatizada.", ReqTitle: "Gestão do Ciclo Comercial, Oportunidades e Alçadas de Cotação", ItemCount: 3 },
+                    { PackId: "CS_COPILOT", PackTitle: "Atendimento Omnichannel, SLA & Copilot", PackSummary: "Filas de atendimento, controle de SLA de ocorrências, base de conhecimento e assistente IA.", ReqTitle: "Central de Atendimento, Controle de SLA e Assistente Copilot", ItemCount: 3 },
+                    { PackId: "PORTAL_PAGES", PackTitle: "Portal Externo & Autoatendimento Power Pages", PackSummary: "Autenticação externa, abertura/consulta de solicitações e upload seguro de anexos.", ReqTitle: "Portal Web de Autoatendimento para Clientes e Parceiros", ItemCount: 3 },
+                    { PackId: "BI_EXEC", PackTitle: "Painel Executivo & Analytics Power BI", PackSummary: "Indicadores executivos embarcados, metas, conversão e visão consolidada por diretoria.", ReqTitle: "Painéis Analíticos Executivos e Monitoramento de KPIs", ItemCount: 2 }
+                );
+        ClearCollect(
+                    colAcceleratorItems,
+                    { PackId: "ALM_SEC", Title: "Provisionamento e parametrização dos ambientes de desenvolvimento, homologação e produção", Platform: "Power Apps (Model-Driven)", Category: "Instalação / Manutenção", Complexity: "Média" },
+                    { PackId: "ALM_SEC", Title: "Configuração de unidades de negócio, equipes e direitos de acesso por perfil funcional", Platform: "Power Apps (Model-Driven)", Category: "Configuração", Complexity: "Complexa" },
+                    { PackId: "ALM_SEC", Title: "Automação de variáveis de ambiente, conexões e pacotes de implantação entre ambientes", Platform: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média" },
+                    { PackId: "SALES_CORE", Title: "Modelagem do processo guiado (BPF) de qualificação de clientes potenciais e oportunidades", Platform: "Dynamics 365 Sales", Category: "Personalização", Complexity: "Média" },
+                    { PackId: "SALES_CORE", Title: "Fluxo automatizado de aprovação multinível de descontos e condições especiais em cotações", Platform: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Complexa" },
+                    { PackId: "SALES_CORE", Title: "Validação síncrona de regras comerciais, documentos fiscais e completude cadastral", Platform: "Dynamics 365 Sales", Category: "Desenvolvimento", Complexity: "Complexa" },
+                    { PackId: "CS_COPILOT", Title: "Roteamento de filas, calendários de atendimento e gatilhos de SLA de primeira resposta e solução", Platform: "Dynamics 365 Customer Service", Category: "Configuração", Complexity: "Complexa" },
+                    { PackId: "CS_COPILOT", Title: "Formulário unificado do agente com linha do tempo consolidada e artigos de conhecimento", Platform: "Dynamics 365 Customer Service", Category: "Personalização", Complexity: "Média" },
+                    { PackId: "CS_COPILOT", Title: "Tópicos conversacionais de triagem automática e consulta de protocolo com IA generativa", Platform: "Copilot Studio", Category: "Configuração", Complexity: "Complexa" },
+                    { PackId: "PORTAL_PAGES", Title: "Configuração de autenticação externa, perfis web e permissões de tabela por organização cliente", Platform: "Power Pages", Category: "Configuração", Complexity: "Complexa" },
+                    { PackId: "PORTAL_PAGES", Title: "Formulários multipassos e listas filtradas para abertura e acompanhamento de solicitações", Platform: "Power Pages", Category: "Personalização", Complexity: "Complexa" },
+                    { PackId: "PORTAL_PAGES", Title: "Notificações transacionais automáticas por e-mail a cada mudança de status do atendimento", Platform: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Simples" },
+                    { PackId: "BI_EXEC", Title: "Painel executivo de performance, conversão, volume e cumprimento de metas com filtros dinâmicos", Platform: "Power BI", Category: "Relatório", Complexity: "Complexa" },
+                    { PackId: "BI_EXEC", Title: "Incorporação contextual dos indicadores diretamente nos formulários e painéis operacionais", Platform: "Power Apps (Model-Driven)", Category: "Configuração", Complexity: "Simples" }
                 );
         ClearCollect(
                     colStageFilters,
@@ -253,7 +317,12 @@ App As appinfo:
                         TaxPct: 0,
                         AdditionalPct: 0,
                         AverageHours: 0,
-                        EstimatedPrice: 0
+                        EstimatedPrice: 0,
+                        ValidityDays: 30,
+                        DaysInStage: 0,
+                        DaysToExpire: 999,
+                        SlaStatus: "NO_PRAZO",
+                        SlaLabel: ""
                     }
                 );
         Clear(colPortfolioLive);
@@ -270,6 +339,7 @@ App As appinfo:
                     }
                 );
         Clear(colProjReqs);
+        ClearCollect(colCloneReqsBackup, Filter(colProjReqs, false));
         ClearCollect(
                     colProjItemsRaw,
                     {
@@ -309,6 +379,25 @@ App As appinfo:
                     }
                 );
         Clear(colProjItems);
+        ClearCollect(colCloneItemsBackup, Filter(colProjItems, false));
+        ClearCollect(colSelectedItemIds, { ItemId: GUID("00000000-0000-0000-0000-000000000000") });
+        Clear(colSelectedItemIds);
+        ClearCollect(colSelectedEstIds, { EstimateId: GUID("00000000-0000-0000-0000-000000000000") });
+        Clear(colSelectedEstIds);
+        ClearCollect(
+                    colScheduleBottlenecks,
+                    {
+                        ProfileName: "",
+                        TotalHours: 0,
+                        Capacity: 1,
+                        DailyHours: 8,
+                        EstDays: 0,
+                        DaysWithPlusOne: 0,
+                        DaysSaved: 0,
+                        IsCritical: false
+                    }
+                );
+        Clear(colScheduleBottlenecks);
         ClearCollect(
                     colProjEstimates,
                     {

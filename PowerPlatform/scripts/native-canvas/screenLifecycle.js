@@ -105,19 +105,19 @@ function buildScrLifecycle() {
         renderExecutiveKpiCard("s07_kpiTotal", 20, 321, {
             titleText: "ORÇAMENTOS NA CARTEIRA",
             valueFx: `Text(CountRows(colPortfolioLive))`,
-            subFx: `Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & " h  •  R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
+            subFx: `Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & " h  •  " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR"))`,
             accentRgba: "RGBA(90, 23, 154, 1)"
         }),
         renderExecutiveKpiCard("s07_kpiWaiting", 355, 321, {
             titleText: "AGUARDANDO CLIENTE",
             valueFx: `Text(CountRows(Filter(colPortfolioLive, Stage = "Enviada ao Cliente")))`,
-            subFx: `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
+            subFx: `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR"))`,
             accentRgba: "RGBA(0, 118, 168, 1)"
         }),
         renderExecutiveKpiCard("s07_kpiGo", 690, 321, {
             titleText: "APROVADOS (GO)",
             valueFx: `Text(CountRows(Filter(colPortfolioLive, Stage = "Go")))`,
-            subFx: `"R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR")`,
+            subFx: `If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR"))`,
             borderRgba: "RGBA(183, 228, 199, 1)",
             accentRgba: "RGBA(16, 124, 65, 1)",
             titleColorRgba: "RGBA(16, 124, 65, 1)",
@@ -126,7 +126,7 @@ function buildScrLifecycle() {
         renderExecutiveKpiCard("s07_kpiConv", 1025, 321, {
             titleText: "CONVERSÃO GO / DECIDIDOS",
             valueFx: conversionKpiFx,
-            subFx: `"No-Go: " & CountRows(Filter(colPortfolioLive, Stage = "No-Go"))`,
+            subFx: `"No-Go: " & CountRows(Filter(colPortfolioLive, Stage = "No-Go")) & "  •  Alertas SLA: " & CountRows(Filter(colPortfolioLive, SlaStatus = "CRITICO" || SlaStatus = "ATENCAO"))`,
             fillRgba: "RGBA(37, 8, 74, 1)",
             borderRgba: "RGBA(127, 240, 255, 1)",
             accentRgba: "RGBA(127, 240, 255, 1)",
@@ -144,6 +144,14 @@ function buildScrLifecycle() {
     "Enviada ao Cliente", RGBA(0, 118, 168, 1),
     "Em Revisão SDM", RGBA(127, 53, 253, 1),
     RGBA(90, 23, 154, 1)
+)`;
+
+    const dealSlaFillFx = `Switch(
+    ThisItem.SlaStatus,
+    "CRITICO", RGBA(180, 35, 24, 1),
+    "ATENCAO", RGBA(180, 83, 9, 1),
+    "CONCLUIDO", RGBA(110, 96, 145, 1),
+    RGBA(16, 124, 65, 1)
 )`;
 
     const funnelBarWidthFx = `If(ThisItem.StageCount > 0, Max(10, Round(360 * ThisItem.StageValue / Max(1, varFunnelMaxStageValue), 0)), 0)`;
@@ -269,7 +277,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 Height: =26
                 OnSelect: =Select(Parent)
                 Size: =9.5
-${yamlProp("Text", '"R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR")', 16)}
+${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR"))', 16)}
                 Width: =206
                 X: =432
                 Y: =12
@@ -339,7 +347,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
             Height: =40
             Size: =9.5
             Text: ="Orçamentos — " & Coalesce(varFunnelDrillStage, "Todas as etapas")
-            Width: =490
+            Width: =410
             X: =14
             Y: =0
 
@@ -348,10 +356,10 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
             Color: =RGBA(218, 206, 248, 1)
             FontWeight: =FontWeight.Semibold
             Height: =40
-            Size: =8
-            Text: =CountRows(${filteredDealsExpr}) & " orçamento(s)"
-            Width: =136
-            X: =506
+            Size: =7.8
+            Text: =CountRows(${filteredDealsExpr}) & " orçamento(s) • " & CountRows(Filter(${filteredDealsExpr}, SlaStatus = "CRITICO" || SlaStatus = "ATENCAO")) & " alerta(s) SLA"
+            Width: =212
+            X: =430
             Y: =0
 
         s07_cntEmptyDeals As groupContainer.manualLayoutContainer:
@@ -416,7 +424,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.ProjectId = varCurrentProjectId, RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
-            TemplateSize: =72
+            TemplateSize: =74
             Visible: =CountRows(${filteredDealsExpr}) > 0
             Width: =656
             X: =0
@@ -427,15 +435,15 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Height: =1
                 Width: =656
                 X: =0
-                Y: =71
+                Y: =73
 
             s07_lblDealProj As label:
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =22
-                Size: =9
+                Size: =8.8
                 Text: =Coalesce(ThisItem.ProposalCode, "S/C") & "  •  " & Coalesce(ThisItem.Name, "(Sem nome)")
-                Width: =322
+                Width: =296
                 X: =14
                 Y: =8
 
@@ -445,9 +453,9 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Height: =34
                 Size: =7.5
                 Text: ="Cliente: " & Coalesce(ThisItem.Client, "-") & "  •  SDM: " & If(IsBlank(Trim(ThisItem.SdmName)) || ThisItem.SdmName = "-", "Não inf.", ThisItem.SdmName) & "  •  Dest.: " & If(IsBlank(Trim(ThisItem.ClientRecipientName)) || ThisItem.ClientRecipientName = "-", "Não inf.", ThisItem.ClientRecipientName)
-                Width: =322
+                Width: =296
                 X: =14
-                Y: =31
+                Y: =32
 
             s07_btnDealStage As button:
                 BorderThickness: =0
@@ -462,31 +470,48 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 RadiusTopRight: =11
                 Size: =7
                 Text: =ThisItem.Stage
-                Width: =124
-                X: =344
-                Y: =10
+                Width: =118
+                X: =318
+                Y: =9
+
+            s07_btnDealSla As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+${yamlProp("Fill", dealSlaFillFx, 16)}
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                RadiusBottomLeft: =11
+                RadiusBottomRight: =11
+                RadiusTopLeft: =11
+                RadiusTopRight: =11
+                Size: =7
+                Text: =Coalesce(ThisItem.SlaLabel, "No Prazo")
+                Width: =126
+                X: =442
+                Y: =9
 
             s07_lblDealHours As label:
-                Align: =Align.Right
+                Align: =Align.Left
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =22
+                Height: =24
                 Size: =8
                 Text: =Text(Coalesce(ThisItem.AverageHours, 0), "0.0") & " h méd."
-                Width: =96
-                X: =472
-                Y: =10
+                Width: =92
+                X: =318
+                Y: =38
 
             s07_lblDealPrice As label:
                 Align: =Align.Right
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =24
-                Size: =9
-${yamlProp("Text", '"R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR")', 16)}
-                Width: =224
-                X: =344
-                Y: =36
+                Size: =8.8
+${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR"))', 16)}
+                Width: =152
+                X: =416
+                Y: =38
 
             s07_btnOpenDeal As button:
                 BorderThickness: =0
@@ -505,7 +530,7 @@ ${yamlProp("OnSelect", openDealFx, 16)}
                 Text: ="Abrir"
                 Width: =64
                 X: =578
-                Y: =19`;
+                Y: =20`;
 
     const extraOnVisibleFx = `If(
     IsBlank(varFunnelDrillStage),

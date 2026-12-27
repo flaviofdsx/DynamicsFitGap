@@ -36,7 +36,7 @@ function renderProposalTabButton(name, x, width, code, labelText) {
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =7.8
             Text: ="${labelText}"
             Width: =${width}
             X: =${x}
@@ -99,6 +99,64 @@ If(
     Launch("${DOCX_EXPORT_BRIDGE_URL}?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
+    const autoDraftFx = `Set(
+    varObjective,
+    "Esta proposta apresenta o planejamento técnico e executivo para implementação e evolução da iniciativa '" &
+    If(IsBlank(Trim(varProjName)), "Transformação Digital CRM", Trim(varProjName)) &
+    "'" &
+    If(IsBlank(Trim(varClientName)), "", " junto à organização " & Trim(varClientName)) &
+    ", utilizando as capacidades corporativas de Microsoft Dynamics 365 & Power Platform com foco em governança, escalabilidade, automação de processos e adoção pelas áreas de negócio."
+);
+Set(
+    varScope,
+    "Escopo funcional contemplado (" & Text(CountRows(colProjReqs)) & " requisito(s) e " & Text(CountRows(colProjItems)) & " item(ns) Fit-Gap mapeados em Dynamics 365 & Power Platform):" &
+    Char(10) &
+    If(
+        CountRows(colProjReqs) > 0,
+        Concat(
+            Sort(colProjReqs, Ordem, SortOrder.Ascending),
+            "• " & Coalesce('Código RQ', "RQ") & " — " & Coalesce(Título, "Requisito funcional"),
+            Char(10)
+        ),
+        "• Requisitos funcionais em consolidação."
+    ) &
+    If(
+        CountRows(colProjItems) > 0,
+        Char(10) & Char(10) & "Resumo dos itens mapeados:" & Char(10) &
+        Concat(
+            colProjItems,
+            "- [" & Coalesce(ReqCode, "RQ") & " | " & Coalesce(Platform, "Dynamics 365") & " • " & Coalesce(Category, "Configuração") & "] " & Coalesce(Title, "Item Fit-Gap"),
+            Char(10)
+        ),
+        ""
+    )
+);
+Set(
+    varDeliverables,
+    "1. Especificação funcional e desenho de arquitetura da solução em Dynamics 365 & Power Platform;" & Char(10) &
+    "2. Configuração, parametrização e desenvolvimento dos " & Text(CountRows(colProjReqs)) & " requisito(s) de escopo (" & Text(CountRows(colProjItems)) & " entrega(s) mapeada(s));" & Char(10) &
+    "3. Roteiros de testes integrados e acompanhamento de homologação assistida junto às áreas de negócio;" & Char(10) &
+    "4. Pacote de implantação entre ambientes, documentação técnica/funcional e transferência de conhecimento."
+);
+Set(
+    varAssumptions,
+    "• Disponibilidade tempestiva dos ambientes de desenvolvimento, homologação e produção devidamente licenciados;" & Char(10) &
+    "• Concessão de acessos técnicos e participação ativa dos pontos focais de negócio nas sessões de desenho e validação;" & Char(10) &
+    "• Validação e aceite formal dos entregáveis dentro dos prazos previstos no cronograma do projeto (" & Text(Coalesce(varWorkHoursDay, 8)) & "h produtivas/dia)."
+);
+Set(
+    varOutOfScope,
+    "• Alterações, manutenções evolutivas ou reengenharia interna em sistemas legados externos fora da camada Microsoft Dynamics 365 & Power Platform;" & Char(10) &
+    "• Aquisição de licenciamento de software, infraestrutura externa ou contratação de serviços de terceiros;" & Char(10) &
+    "• Saneamento manual de bases históricas e itens não listados explicitamente nos requisitos desta proposta."
+);
+Reset(s05_txtObjective);
+Reset(s05_txtScope);
+Reset(s05_txtOutOfScope);
+Reset(s05_txtAssumptions);
+Reset(s05_txtDeliverables);
+Set(varStatus, "Rascunho executivo gerado automaticamente a partir dos requisitos do escopo.")`;
+
     const commercialSummaryItemsFx = `Table(
     {
         Metric: "Código & Etapa",
@@ -112,27 +170,27 @@ If(
     },
     {
         Metric: "Cenário Otimista",
-        Detail: Text(Coalesce(varOptRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"),
+        Detail: Text(Coalesce(varOptRoundedHours, 0), "0.0") & " h • " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR")),
         Highlight: false
     },
     {
         Metric: "Cenário Médio",
-        Detail: Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"),
+        Detail: Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h • " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR")),
         Highlight: true
     },
     {
         Metric: "Cenário Pessimista",
-        Detail: Text(Coalesce(varPessRoundedHours, 0), "0.0") & " h • R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"),
+        Detail: Text(Coalesce(varPessRoundedHours, 0), "0.0") & " h • " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR")),
         Highlight: false
     },
     {
         Metric: "Custo Ajustado (Média)",
-        Detail: "R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR"),
+        Detail: If(varPrivacyMode, "[Oculto]", "R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR")),
         Highlight: false
     },
     {
         Metric: "Margem / Seg. / Adic.",
-        Detail: Text(Round(varMarginPct, 1)) & "% / " & Text(Round(varSafetyPct, 1)) & "% / " & Text(Round(varAdditionalPct, 1)) & "%",
+        Detail: If(varPrivacyMode, "[Oculto] / " & Text(Round(varSafetyPct, 1)) & "% / [Oculto]", Text(Round(varMarginPct, 1)) & "% / " & Text(Round(varSafetyPct, 1)) & "% / " & Text(Round(varAdditionalPct, 1)) & "%"),
         Highlight: false
     },
     {
@@ -148,9 +206,9 @@ If(
 )`;
 
     const subtabButtons = [
-        renderProposalTabButton("s05_btnTabObjEsc", 10, 178, "OBJ_ESC", "1. Objetivo & Escopo"),
-        renderProposalTabButton("s05_btnTabForaPrem", 194, 220, "FORA_PREM", "2. Fora do Escopo & Premissas"),
-        renderProposalTabButton("s05_btnTabRespEnt", 420, 258, "RESP_ENT_RIS_PAG", "3. Resp., Entregas, Riscos & Pagto.")
+        renderProposalTabButton("s05_btnTabObjEsc", 8, 152, "OBJ_ESC", "1. Objetivo & Escopo"),
+        renderProposalTabButton("s05_btnTabForaPrem", 165, 194, "FORA_PREM", "2. Fora do Escopo & Premissas"),
+        renderProposalTabButton("s05_btnTabRespEnt", 364, 226, "RESP_ENT_RIS_PAG", "3. Resp., Entregas, Riscos & Pagto.")
     ].join("\n\n");
 
     const bodyYaml = `${renderStep3SegmentedBar("s05", "PROPOSALS", saveAndExportTechFx, saveAndExportCommFx)}
@@ -173,10 +231,10 @@ ${subtabButtons}
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
             Height: =28
-            Size: =8
+            Size: =7.8
             Text: ="Validade (d):"
-            Width: =82
-            X: =690
+            Width: =74
+            X: =598
             Y: =10
 
         s05_txtValidityDays As text:
@@ -193,19 +251,19 @@ ${subtabButtons}
             RadiusBottomRight: =4
             RadiusTopLeft: =4
             RadiusTopRight: =4
-            Size: =8.8
-            Width: =64
-            X: =774
+            Size: =8.5
+            Width: =52
+            X: =674
             Y: =8
 
         s05_lblDurationCap As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
             Height: =28
-            Size: =8
+            Size: =7.8
             Text: ="Prazo:"
-            Width: =44
-            X: =848
+            Width: =40
+            X: =734
             Y: =10
 
         s05_txtEstimatedDuration As text:
@@ -221,10 +279,30 @@ ${subtabButtons}
             RadiusBottomRight: =4
             RadiusTopLeft: =4
             RadiusTopRight: =4
-            Size: =8.8
-            Width: =246
-            X: =894
+            Size: =8.5
+            Width: =178
+            X: =776
             Y: =8
+
+        s05_btnAutoDraft As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(127, 53, 253, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(127, 240, 255, 1)
+            HoverFill: =RGBA(90, 23, 154, 1)
+${yamlProp("OnSelect", autoDraftFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Gerar Rascunho pelo Escopo"
+            Width: =194
+            X: =964
+            Y: =7
 
         s05_btnSaveProposal As button:
             BorderThickness: =0
@@ -241,8 +319,8 @@ ${yamlProp("OnSelect", saveProposalFx, 12)}
             RadiusTopRight: =6
             Size: =8.8
             Text: ="Salvar Proposta"
-            Width: =162
-            X: =1152
+            Width: =150
+            X: =1166
             Y: =7
 
     s05_cntCommercialCard As groupContainer.manualLayoutContainer:

@@ -190,7 +190,7 @@ test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>3\.0\.0<\/Version>/);
+    assert.match(solutionXml, /<Version>3\.\d+\.\d+<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -698,6 +698,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s00_galPortfolio: 1,
         s01_galActivities: 1,
         s01_galReqDirect: 1,
+        s02_galAccelPacks: 1,
         s02_galReqs: 1,
         s02_galItems: 1,
         s03_galEstimates: 1,
@@ -707,6 +708,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s04_galRates: 1,
         s04_galHolidays: 1,
         s05_galCommercialSummary: 1,
+        s06_galBottlenecks: 1,
         s06_galSchedule: 1,
         s07_galFunnel: 1,
         s07_galStageDeals: 1,
@@ -1525,12 +1527,20 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     }
     const expectedDropdownNames = [
         "s00_ddStage",
+        "s00_ddCompA",
+        "s00_ddCompB",
         "s02_ddReq",
         "s02_ddPlatform",
         "s02_ddCat",
         "s02_ddComp",
+        "s02_ddFilterCat",
+        "s02_ddFilterComp",
+        "s02_ddBatchCat",
+        "s02_ddBatchComp",
+        "s02_ddBatchPlat",
         "s03_ddReqFilter",
         "s03_ddRowProfile",
+        "s03_ddBatchProfile",
         "s04_ddCompCat",
         "s06_ddReqFilter",
         "s06_ddProfFilter"
@@ -1538,7 +1548,7 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 10 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 18 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -1556,8 +1566,8 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     ];
     assert.equal(
         fitGapProjectPatches.length,
-        5,
-        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Recalcular & Salvar + all 4 RQ/Item CRUD handlers (saveReqFx, saveItemFx, cascadeDeleteReqFx, deleteItemFx)"
+        9,
+        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + all RQ/Item CRUD, reorder, template insert, and batch update handlers"
     );
 
     // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProjectId) and varScheduleStartDate (without copying Patch return record)
@@ -1611,7 +1621,7 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
             /Patch\(\s*Projetos\s*,\s*LookUp\(\s*Projetos\s*,\s*Projeto\s*=\s*varCurrentProjectId\s*\)[\s\S]*?'Configurações da proposta'\s*:\s*_serializedCfg/g
         )
     ];
-    assert.equal(ovPatches.length, 7, "ScrOverview must persist Projetos in topbar + Salvar Governança + all 5 stage buttons");
+    assert.equal(ovPatches.length, 8, "ScrOverview must persist Projetos in topbar + Salvar Governança + Simulador E-Se + all 5 stage buttons");
 
     for (const ovLegacyCtrl of ["lblOvFlowBg", "lblOvFlowAccent", "lblOvFlowTitle", "btnOvStageEst", "btnOvStageSdm", "btnOvStageClient", "btnOvStageGo", "btnOvStageNoGo", "btnOvOpenFunnel", "lblOvFlowMeta"]) {
         assert.ok(legacyScreen1.includes(`${ovLegacyCtrl} As `), `CanvasAppSrc Screen1.fx.yaml missing ${ovLegacyCtrl}`);
@@ -1958,9 +1968,9 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v3.0.0 & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
+    // 1. Solution v3.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>3\.0\.0<\/Version>/, "Solution.xml must declare Version 3.0.0");
+    assert.match(solutionXml, /<Version>3\.\d+\.\d+<\/Version>/, "Solution.xml must declare Version 3.x");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
@@ -2652,4 +2662,136 @@ test("v2.4.0 Project-UI Approach A Overhaul & Zero Database Jargon", () => {
     assert.equal(packedProps.AppPreviewFlagsMap.formuladataprefetch, true);
     assert.equal(packedProps.DocumentLayoutWidth, 1366);
     assert.equal(packedProps.DocumentLayoutHeight, 768);
+});
+
+test("v3.1.0 10 Native Canvas Improvements: Clone, Privacy Mode, SLA Alerts, Compare Modal, D365 Accelerator Packs, Batch Edit, Search/Reorder, Auto-Draft, Schedule Bottlenecks, What-If Simulator & Excel (.xlsx) Export", async () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrLifecycle = fs.readFileSync(path.join(srcDir, "ScrLifecycle.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(srcDir, "ScrSettings.fx.yaml"), "utf8");
+    const scrProposals = fs.readFileSync(path.join(srcDir, "ScrProposals.fx.yaml"), "utf8");
+    const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrNlq = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+
+    // #1: 1-Click Clone in ScrPortfolio
+    assert.ok(scrPortfolio.includes("s00_btnCloneRow As button:") && scrPortfolio.includes("colCloneReqsBackup"), "Missing 1-click budget clone in ScrPortfolio");
+
+    // #2: Meeting / Privacy Mode across Hub, Workspace Shell, Team, Settings, Proposals, Overview, and NLQ
+    assert.ok(appFx.includes("Set(varPrivacyMode, false)"), "App.OnStart must initialize varPrivacyMode");
+    assert.ok(scrPortfolio.includes("s00_btnHubPrivacy As button:") && scrFitGap.includes("s02_btnTopPrivacy As button:"), "Hub and Workspace shells must render Privacy Mode toggle");
+    for (const [scrName, scrText] of [
+        ["ScrPortfolio", scrPortfolio],
+        ["ScrLifecycle", scrLifecycle],
+        ["ScrTeam", scrTeam],
+        ["ScrSettings", scrSettings],
+        ["ScrProposals", scrProposals],
+        ["ScrOverview", scrOverview],
+        ["ScrNaturalSearch", scrNlq]
+    ]) {
+        assert.ok(scrText.includes("varPrivacyMode"), `${scrName} must honor varPrivacyMode masking`);
+    }
+
+    // #3: Commercial SLA & Validity Beacon
+    assert.ok(scrPortfolio.includes("s00_btnSlaFilter As button:") && scrPortfolio.includes("s00_btnRowSla As button:"), "ScrPortfolio must render SLA filter toggle and per-row SLA badge");
+    assert.ok(scrLifecycle.includes("s07_btnDealSla As button:"), "ScrLifecycle must render SLA badge on deal cards");
+    assert.ok(scrNlq.includes("_isSlaIntent"), "ScrNaturalSearch must support natural-language SLA queries");
+
+    // #4: Side-by-Side Budget Comparator Modal
+    assert.ok(
+        scrPortfolio.includes("s00_btnOpenCompare As button:") &&
+        scrPortfolio.includes("s00_cntCompareModal As groupContainer.manualLayoutContainer:") &&
+        scrPortfolio.includes("s00_ddCompA As dropdown:") &&
+        scrPortfolio.includes("s00_ddCompB As dropdown:"),
+        "ScrPortfolio must render side-by-side comparison modal with dropdowns A & B"
+    );
+
+    // #5: D365 & Power Platform Accelerator Packs Library
+    assert.ok(appFx.includes("colAcceleratorPacks") && appFx.includes("colAcceleratorItems"), "App.OnStart must initialize static D365 Accelerator Packs");
+    assert.ok(
+        scrFitGap.includes("s02_btnOpenTemplates As button:") &&
+        scrFitGap.includes("s02_cntTemplatesModal As groupContainer.manualLayoutContainer:") &&
+        scrFitGap.includes("s02_galAccelPacks As gallery.") &&
+        scrFitGap.includes("s02_btnInsertPack As button:"),
+        "ScrFitGap must include Accelerator Packs library modal and 1-click insert"
+    );
+
+    // #6: Multi-Select Batch Edit in Fit-Gap & Team
+    assert.ok(
+        scrFitGap.includes("s02_btnSelItem As button:") &&
+        scrFitGap.includes("s02_cntBatchBar As groupContainer.manualLayoutContainer:") &&
+        scrFitGap.includes("s02_btnApplyBatchItems As button:"),
+        "ScrFitGap must include multi-select item batch bar"
+    );
+    assert.ok(
+        scrTeam.includes("s03_btnSelEst As button:") &&
+        scrTeam.includes("s03_cntTeamBatchBar As groupContainer.manualLayoutContainer:") &&
+        scrTeam.includes("s03_btnApplyBatchProfile As button:"),
+        "ScrTeam must include multi-select profile batch bar"
+    );
+
+    // #7: Instant Search, Category/Complexity Filter & RQ Reordering (Up/Down)
+    assert.ok(
+        scrFitGap.includes("s02_txtItemSearch As text:") &&
+        scrFitGap.includes("s02_ddFilterCat As dropdown:") &&
+        scrFitGap.includes("s02_ddFilterComp As dropdown:") &&
+        scrFitGap.includes("s02_btnReqUp As button:") &&
+        scrFitGap.includes("s02_btnReqDown As button:"),
+        "ScrFitGap must include item search/filters and RQ Up/Down reorder buttons"
+    );
+
+    // #8: Auto-Draft Proposal Sections from Scope
+    assert.ok(scrProposals.includes("s05_btnAutoDraft As button:") && scrProposals.includes("Gerar Rascunho pelo Escopo"), "ScrProposals must include Auto-Draft generator button");
+
+    // #9: Profile Bottleneck Map & +1 Capacity Simulator in Schedule
+    assert.ok(
+        scrSchedule.includes("s06_cntBottleneckCard As groupContainer.manualLayoutContainer:") &&
+        scrSchedule.includes("s06_galBottlenecks As gallery.") &&
+        scrSchedule.includes("s06_btnBoostBottleneck As button:"),
+        "ScrSchedule must include Profile Bottleneck bar and +1 Capacity simulator"
+    );
+
+    // #10: What-If Simulator in ScrOverview + Direct Excel (.xlsx) Export via Bridge & Exporter
+    assert.ok(
+        scrOverview.includes("s01_btnTabSim As button:") &&
+        scrOverview.includes("s01_cntSimCard As groupContainer.manualLayoutContainer:") &&
+        scrOverview.includes("s01_btnExportXlsx As button:") &&
+        scrProposals.includes("s05_btnExportXlsx As button:"),
+        "ScrOverview and Step 3 bar must include What-If Simulator and Excel (.xlsx) export buttons"
+    );
+
+    const bridgeHtml = fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_DocxExportBridge.html"), "utf8");
+    assert.ok(bridgeHtml.includes("btnDlXlsx") && bridgeHtml.includes("createEstimationXlsxBytes"), "atos_DocxExportBridge.html must wire direct .xlsx download");
+
+    // Verify createEstimationXlsxBytes generates a valid 4-sheet OpenXML .xlsx ZIP
+    const vm = require("node:vm");
+    const sandbox = { window: {}, console, TextEncoder, TextDecoder, Uint8Array, DataView, ArrayBuffer };
+    sandbox.window = sandbox;
+    for (const wr of ["atos_ScheduleAutomation.js", "atos_FitGapEngine.js", "atos_SemantixDocxExporter.js"]) {
+        const code = fs.readFileSync(path.join(solutionSrcDir, "WebResources", wr), "utf8");
+        vm.runInNewContext(code, sandbox, { filename: wr });
+    }
+    const sampleDoc = sandbox.DynamicsFitGap.Engine.ensureProjectDefaults({
+        Name: "Orçamento Demonstração",
+        Client: "Cliente Teste",
+        ProposalCode: "TST-01",
+        Requirements: [{ Code: "RQ-01", Name: "Gestão de Vendas" }],
+        Items: [{ RequirementCode: "RQ-01", Description: "Regra comercial", Platform: "Dynamics 365 Sales", Category: "Desenvolvimento", Complexity: "Média" }]
+    });
+    const xlsxBytes = await sandbox.DynamicsFitGap.SemantixDocx.createEstimationXlsxBytes(sampleDoc);
+    assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 1000, "createEstimationXlsxBytes must return non-empty Uint8Array");
+    const os = require("node:os");
+    const tmpXlsx = path.join(os.tmpdir(), `fitgap-test-${Date.now()}.xlsx`);
+    try {
+        fs.writeFileSync(tmpXlsx, Buffer.from(xlsxBytes));
+        const xlsxEntries = readZipEntries(tmpXlsx);
+        for (const reqEntry of ["[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml", "xl/worksheets/sheet4.xml"]) {
+            assert.ok(xlsxEntries[reqEntry], `Generated .xlsx missing OpenXML entry ${reqEntry}`);
+        }
+    } finally {
+        if (fs.existsSync(tmpXlsx)) fs.unlinkSync(tmpXlsx);
+    }
 });

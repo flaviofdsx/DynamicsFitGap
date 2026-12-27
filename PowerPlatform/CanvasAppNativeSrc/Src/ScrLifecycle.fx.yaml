@@ -144,113 +144,201 @@ ScrLifecycle As screen:
                             {
                                 _cfg: IfError(ParseJSON(_rawCfg), ParseJSON("{}"))
                             },
-                            {
-                                ProjectId: _p.Projeto,
-                                ProposalCode: With(
+                            With(
+                                {
+                                    _stRaw: Coalesce(
+                                        IfError(Text(_cfg.Lifecycle.Stage), Blank()),
+                                        IfError(Text(_cfg.Lifecycle.stage), Blank()),
+                                        IfError(Text(_cfg.lifecycle.Stage), Blank()),
+                                        IfError(Text(_cfg.lifecycle.stage), Blank()),
+                                        "Em Estimativa"
+                                    ),
+                                    _estAtRaw: Coalesce(
+                                        IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
+                                        IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
+                                        IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
+                                        IfError(Text(_cfg.lifecycle.estimationStartedAt), Blank()),
+                                        If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                    ),
+                                    _sdmAtRaw: Coalesce(
+                                        IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
+                                        IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
+                                        IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
+                                        IfError(Text(_cfg.lifecycle.sentToSdmAt), Blank()),
+                                        ""
+                                    ),
+                                    _cliAtRaw: Coalesce(
+                                        IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
+                                        IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
+                                        IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
+                                        IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
+                                        ""
+                                    ),
+                                    _valDaysRaw: If(
+                                        IfError(!IsBlank(_cfg.ValidityDays), false),
+                                        Max(1, IfError(Value(_cfg.ValidityDays), 30)),
+                                        IfError(!IsBlank(_cfg.validityDays), false),
+                                        Max(1, IfError(Value(_cfg.validityDays), 30)),
+                                        IfError(!IsBlank(_cfg.ProposalDetails.ValidityDays), false),
+                                        Max(1, IfError(Value(_cfg.ProposalDetails.ValidityDays), 30)),
+                                        30
+                                    )
+                                },
+                                With(
                                     {
-                                        _pCode: Coalesce(
-                                            IfError(Text(_cfg.ProposalCode), Blank()),
-                                            IfError(Text(_cfg.code), Blank())
+                                        _refIso: If(
+                                            _stRaw = "Enviada ao Cliente" && !IsBlank(Trim(_cliAtRaw)),
+                                            Trim(_cliAtRaw),
+                                            _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
+                                            Trim(_sdmAtRaw),
+                                            Trim(_estAtRaw)
                                         )
                                     },
-                                    If(!IsBlank(_pCode), _pCode, "S/C")
-                                ),
-                                Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
-                                Client: Coalesce(_p.Cliente, "-"),
-                                StartDate: If(
-                                    !IsBlank(_p.'Data de início'),
-                                    Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')),
-                                    If(false, Today(), Blank())
-                                ),
-                                Stage: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.Stage), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.stage), Blank()),
-                                    IfError(Text(_cfg.lifecycle.Stage), Blank()),
-                                    IfError(Text(_cfg.lifecycle.stage), Blank()),
-                                    "Em Estimativa"
-                                ),
-                                SdmName: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
-                                    IfError(Text(_cfg.lifecycle.SdmName), Blank()),
-                                    IfError(Text(_cfg.lifecycle.sdmName), Blank()),
-                                    "-"
-                                ),
-                                ClientRecipientName: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
-                                    IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
-                                    IfError(Text(_cfg.lifecycle.clientRecipientName), Blank()),
-                                    "-"
-                                ),
-                                ClientRecipientRole: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
-                                    IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
-                                    IfError(Text(_cfg.lifecycle.clientRecipientRole), Blank()),
-                                    ""
-                                ),
-                                ClientRecipientEmail: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
-                                    IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
-                                    IfError(Text(_cfg.lifecycle.clientRecipientEmail), Blank()),
-                                    ""
-                                ),
-                                EstimationStartedAt: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.estimationStartedAt), Blank()),
-                                    If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
-                                ),
-                                SentToSdmAt: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.sentToSdmAt), Blank()),
-                                    ""
-                                ),
-                                SentToClientAt: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
-                                    ""
-                                ),
-                                DecisionAt: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
-                                    IfError(Text(_cfg.lifecycle.decisionAt), Blank()),
-                                    ""
-                                ),
-                                DecisionNotes: Coalesce(
-                                    IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
-                                    IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
-                                    IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
-                                    IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
-                                    ""
-                                ),
-                                MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
-                                SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
-                                TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
-                                AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
-                                AverageHours: If(
-                                    IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false),
-                                    IfError(Value(_cfg.CachedSummary.AverageHours), 0),
-                                    IfError(!IsBlank(_cfg.cachedSummary.averageHours), false),
-                                    IfError(Value(_cfg.cachedSummary.averageHours), 0),
-                                    0
-                                ),
-                                EstimatedPrice: If(
-                                    IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false),
-                                    IfError(Value(_cfg.CachedSummary.EstimatedPrice), 0),
-                                    IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false),
-                                    IfError(Value(_cfg.cachedSummary.estimatedPrice), 0),
-                                    0
+                                    With(
+                                        {
+                                            _daysStage: If(
+                                                _stRaw = "Go" || _stRaw = "No-Go",
+                                                0,
+                                                Len(_refIso) >= 10,
+                                                Max(
+                                                    0,
+                                                    IfError(
+                                                        DateDiff(
+                                                            Date(Value(Left(_refIso, 4)), Value(Mid(_refIso, 6, 2)), Value(Mid(_refIso, 9, 2))),
+                                                            Today(),
+                                                            TimeUnit.Days
+                                                        ),
+                                                        0
+                                                    )
+                                                ),
+                                                0
+                                            )
+                                        },
+                                        With(
+                                            {
+                                                _daysExp: If(_stRaw = "Enviada ao Cliente", _valDaysRaw - _daysStage, 999)
+                                            },
+                                            With(
+                                                {
+                                                    _slaStatus: If(
+                                                        _stRaw = "Go" || _stRaw = "No-Go",
+                                                        "CONCLUIDO",
+                                                        (_stRaw = "Enviada ao Cliente" && _daysExp <= 5) || (_stRaw <> "Em Estimativa" && _daysStage >= 15) || _daysStage >= 21,
+                                                        "CRITICO",
+                                                        (_stRaw = "Enviada ao Cliente" && _daysExp <= 10) || _daysStage >= 7,
+                                                        "ATENCAO",
+                                                        "NO_PRAZO"
+                                                    )
+                                                },
+                                                {
+                                                    ProjectId: _p.Projeto,
+                                                    ProposalCode: With(
+                                                        {
+                                                            _pCode: Coalesce(
+                                                                IfError(Text(_cfg.ProposalCode), Blank()),
+                                                                IfError(Text(_cfg.code), Blank())
+                                                            )
+                                                        },
+                                                        If(!IsBlank(_pCode), _pCode, "S/C")
+                                                    ),
+                                                    Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
+                                                    Client: Coalesce(_p.Cliente, "-"),
+                                                    StartDate: If(
+                                                        !IsBlank(_p.'Data de início'),
+                                                        Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')),
+                                                        If(false, Today(), Blank())
+                                                    ),
+                                                    Stage: _stRaw,
+                                                    SdmName: Coalesce(
+                                                        IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
+                                                        IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.SdmName), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.sdmName), Blank()),
+                                                        "-"
+                                                    ),
+                                                    ClientRecipientName: Coalesce(
+                                                        IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
+                                                        IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.clientRecipientName), Blank()),
+                                                        "-"
+                                                    ),
+                                                    ClientRecipientRole: Coalesce(
+                                                        IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
+                                                        IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.clientRecipientRole), Blank()),
+                                                        ""
+                                                    ),
+                                                    ClientRecipientEmail: Coalesce(
+                                                        IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
+                                                        IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.clientRecipientEmail), Blank()),
+                                                        ""
+                                                    ),
+                                                    EstimationStartedAt: _estAtRaw,
+                                                    SentToSdmAt: _sdmAtRaw,
+                                                    SentToClientAt: _cliAtRaw,
+                                                    DecisionAt: Coalesce(
+                                                        IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
+                                                        IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.decisionAt), Blank()),
+                                                        ""
+                                                    ),
+                                                    DecisionNotes: Coalesce(
+                                                        IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
+                                                        IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
+                                                        IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                        ""
+                                                    ),
+                                                    MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
+                                                    SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
+                                                    TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
+                                                    AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
+                                                    AverageHours: If(
+                                                        IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false),
+                                                        IfError(Value(_cfg.CachedSummary.AverageHours), 0),
+                                                        IfError(!IsBlank(_cfg.cachedSummary.averageHours), false),
+                                                        IfError(Value(_cfg.cachedSummary.averageHours), 0),
+                                                        0
+                                                    ),
+                                                    EstimatedPrice: If(
+                                                        IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false),
+                                                        IfError(Value(_cfg.CachedSummary.EstimatedPrice), 0),
+                                                        IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false),
+                                                        IfError(Value(_cfg.cachedSummary.estimatedPrice), 0),
+                                                        0
+                                                    ),
+                                                    ValidityDays: _valDaysRaw,
+                                                    DaysInStage: _daysStage,
+                                                    DaysToExpire: _daysExp,
+                                                    SlaStatus: _slaStatus,
+                                                    SlaLabel: If(
+                                                        _slaStatus = "CONCLUIDO",
+                                                        "Concluído",
+                                                        _slaStatus = "CRITICO",
+                                                        If(
+                                                            _stRaw = "Enviada ao Cliente" && _daysExp <= 5,
+                                                            If(_daysExp < 0, "Expirada (" & Text(Abs(_daysExp)) & "d)", "Vence em " & Text(_daysExp) & "d"),
+                                                            "SLA Crítico (" & Text(_daysStage) & "d)"
+                                                        ),
+                                                        _slaStatus = "ATENCAO",
+                                                        If(
+                                                            _stRaw = "Enviada ao Cliente" && _daysExp <= 10,
+                                                            "Validade " & Text(_daysExp) & "d",
+                                                            "Atenção (" & Text(_daysStage) & "d)"
+                                                        ),
+                                                        "No Prazo (" & Text(_daysStage) & "d)"
+                                                    )
+                                                }
+                                            )
+                                        )
+                                    )
                                 )
-                            }
+                            )
                         )
                     )
                 )
@@ -494,7 +582,12 @@ ScrLifecycle As screen:
                                                     TaxPct: _pl.TaxPct,
                                                     AdditionalPct: _pl.AdditionalPct,
                                                     AverageHours: If(_pl.AverageHours > 0, _pl.AverageHours, _liveCalc.Hrs),
-                                                    EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price)
+                                                    EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price),
+                                                    ValidityDays: _pl.ValidityDays,
+                                                    DaysInStage: _pl.DaysInStage,
+                                                    DaysToExpire: _pl.DaysToExpire,
+                                                    SlaStatus: _pl.SlaStatus,
+                                                    SlaLabel: _pl.SlaLabel
                                                 }
                                             )
                                         )
@@ -711,11 +804,33 @@ ScrLifecycle As screen:
             Color: =RGBA(218, 206, 248, 1)
             FontWeight: =FontWeight.Semibold
             Height: =36
-            Size: =8
+            Size: =7.8
             Text: =varStatus
-            Width: =200
-            X: =864
+            Width: =130
+            X: =858
             Y: =10
+
+        s07_btnHubPrivacy As button:
+            BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
+            BorderThickness: =1
+            Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varPrivacyMode, !varPrivacyMode);
+                Set(varStatus, If(varPrivacyMode, "Modo Reunião ativado: custos e margens ocultos.", "Modo Reunião desativado: valores financeiros visíveis."))
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: =If(varPrivacyMode, "Modo Reunião: ON", "Modo Reunião")
+            Width: =124
+            X: =994
+            Y: =11
 
         s07_btnHubRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -871,113 +986,201 @@ ScrLifecycle As screen:
                                 {
                                     _cfg: IfError(ParseJSON(_rawCfg), ParseJSON("{}"))
                                 },
-                                {
-                                    ProjectId: _p.Projeto,
-                                    ProposalCode: With(
+                                With(
+                                    {
+                                        _stRaw: Coalesce(
+                                            IfError(Text(_cfg.Lifecycle.Stage), Blank()),
+                                            IfError(Text(_cfg.Lifecycle.stage), Blank()),
+                                            IfError(Text(_cfg.lifecycle.Stage), Blank()),
+                                            IfError(Text(_cfg.lifecycle.stage), Blank()),
+                                            "Em Estimativa"
+                                        ),
+                                        _estAtRaw: Coalesce(
+                                            IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
+                                            IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
+                                            IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
+                                            IfError(Text(_cfg.lifecycle.estimationStartedAt), Blank()),
+                                            If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                        ),
+                                        _sdmAtRaw: Coalesce(
+                                            IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
+                                            IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
+                                            IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
+                                            IfError(Text(_cfg.lifecycle.sentToSdmAt), Blank()),
+                                            ""
+                                        ),
+                                        _cliAtRaw: Coalesce(
+                                            IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
+                                            IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
+                                            IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
+                                            IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
+                                            ""
+                                        ),
+                                        _valDaysRaw: If(
+                                            IfError(!IsBlank(_cfg.ValidityDays), false),
+                                            Max(1, IfError(Value(_cfg.ValidityDays), 30)),
+                                            IfError(!IsBlank(_cfg.validityDays), false),
+                                            Max(1, IfError(Value(_cfg.validityDays), 30)),
+                                            IfError(!IsBlank(_cfg.ProposalDetails.ValidityDays), false),
+                                            Max(1, IfError(Value(_cfg.ProposalDetails.ValidityDays), 30)),
+                                            30
+                                        )
+                                    },
+                                    With(
                                         {
-                                            _pCode: Coalesce(
-                                                IfError(Text(_cfg.ProposalCode), Blank()),
-                                                IfError(Text(_cfg.code), Blank())
+                                            _refIso: If(
+                                                _stRaw = "Enviada ao Cliente" && !IsBlank(Trim(_cliAtRaw)),
+                                                Trim(_cliAtRaw),
+                                                _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
+                                                Trim(_sdmAtRaw),
+                                                Trim(_estAtRaw)
                                             )
                                         },
-                                        If(!IsBlank(_pCode), _pCode, "S/C")
-                                    ),
-                                    Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
-                                    Client: Coalesce(_p.Cliente, "-"),
-                                    StartDate: If(
-                                        !IsBlank(_p.'Data de início'),
-                                        Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')),
-                                        If(false, Today(), Blank())
-                                    ),
-                                    Stage: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.Stage), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.stage), Blank()),
-                                        IfError(Text(_cfg.lifecycle.Stage), Blank()),
-                                        IfError(Text(_cfg.lifecycle.stage), Blank()),
-                                        "Em Estimativa"
-                                    ),
-                                    SdmName: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
-                                        IfError(Text(_cfg.lifecycle.SdmName), Blank()),
-                                        IfError(Text(_cfg.lifecycle.sdmName), Blank()),
-                                        "-"
-                                    ),
-                                    ClientRecipientName: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
-                                        IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
-                                        IfError(Text(_cfg.lifecycle.clientRecipientName), Blank()),
-                                        "-"
-                                    ),
-                                    ClientRecipientRole: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
-                                        IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
-                                        IfError(Text(_cfg.lifecycle.clientRecipientRole), Blank()),
-                                        ""
-                                    ),
-                                    ClientRecipientEmail: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
-                                        IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
-                                        IfError(Text(_cfg.lifecycle.clientRecipientEmail), Blank()),
-                                        ""
-                                    ),
-                                    EstimationStartedAt: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.estimationStartedAt), Blank()),
-                                        If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
-                                    ),
-                                    SentToSdmAt: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.sentToSdmAt), Blank()),
-                                        ""
-                                    ),
-                                    SentToClientAt: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
-                                        ""
-                                    ),
-                                    DecisionAt: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
-                                        IfError(Text(_cfg.lifecycle.decisionAt), Blank()),
-                                        ""
-                                    ),
-                                    DecisionNotes: Coalesce(
-                                        IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
-                                        IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
-                                        IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
-                                        IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
-                                        ""
-                                    ),
-                                    MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
-                                    SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
-                                    TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
-                                    AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
-                                    AverageHours: If(
-                                        IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false),
-                                        IfError(Value(_cfg.CachedSummary.AverageHours), 0),
-                                        IfError(!IsBlank(_cfg.cachedSummary.averageHours), false),
-                                        IfError(Value(_cfg.cachedSummary.averageHours), 0),
-                                        0
-                                    ),
-                                    EstimatedPrice: If(
-                                        IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false),
-                                        IfError(Value(_cfg.CachedSummary.EstimatedPrice), 0),
-                                        IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false),
-                                        IfError(Value(_cfg.cachedSummary.estimatedPrice), 0),
-                                        0
+                                        With(
+                                            {
+                                                _daysStage: If(
+                                                    _stRaw = "Go" || _stRaw = "No-Go",
+                                                    0,
+                                                    Len(_refIso) >= 10,
+                                                    Max(
+                                                        0,
+                                                        IfError(
+                                                            DateDiff(
+                                                                Date(Value(Left(_refIso, 4)), Value(Mid(_refIso, 6, 2)), Value(Mid(_refIso, 9, 2))),
+                                                                Today(),
+                                                                TimeUnit.Days
+                                                            ),
+                                                            0
+                                                        )
+                                                    ),
+                                                    0
+                                                )
+                                            },
+                                            With(
+                                                {
+                                                    _daysExp: If(_stRaw = "Enviada ao Cliente", _valDaysRaw - _daysStage, 999)
+                                                },
+                                                With(
+                                                    {
+                                                        _slaStatus: If(
+                                                            _stRaw = "Go" || _stRaw = "No-Go",
+                                                            "CONCLUIDO",
+                                                            (_stRaw = "Enviada ao Cliente" && _daysExp <= 5) || (_stRaw <> "Em Estimativa" && _daysStage >= 15) || _daysStage >= 21,
+                                                            "CRITICO",
+                                                            (_stRaw = "Enviada ao Cliente" && _daysExp <= 10) || _daysStage >= 7,
+                                                            "ATENCAO",
+                                                            "NO_PRAZO"
+                                                        )
+                                                    },
+                                                    {
+                                                        ProjectId: _p.Projeto,
+                                                        ProposalCode: With(
+                                                            {
+                                                                _pCode: Coalesce(
+                                                                    IfError(Text(_cfg.ProposalCode), Blank()),
+                                                                    IfError(Text(_cfg.code), Blank())
+                                                                )
+                                                            },
+                                                            If(!IsBlank(_pCode), _pCode, "S/C")
+                                                        ),
+                                                        Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
+                                                        Client: Coalesce(_p.Cliente, "-"),
+                                                        StartDate: If(
+                                                            !IsBlank(_p.'Data de início'),
+                                                            Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')),
+                                                            If(false, Today(), Blank())
+                                                        ),
+                                                        Stage: _stRaw,
+                                                        SdmName: Coalesce(
+                                                            IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
+                                                            IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.SdmName), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.sdmName), Blank()),
+                                                            "-"
+                                                        ),
+                                                        ClientRecipientName: Coalesce(
+                                                            IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
+                                                            IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.clientRecipientName), Blank()),
+                                                            "-"
+                                                        ),
+                                                        ClientRecipientRole: Coalesce(
+                                                            IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
+                                                            IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.clientRecipientRole), Blank()),
+                                                            ""
+                                                        ),
+                                                        ClientRecipientEmail: Coalesce(
+                                                            IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
+                                                            IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.clientRecipientEmail), Blank()),
+                                                            ""
+                                                        ),
+                                                        EstimationStartedAt: _estAtRaw,
+                                                        SentToSdmAt: _sdmAtRaw,
+                                                        SentToClientAt: _cliAtRaw,
+                                                        DecisionAt: Coalesce(
+                                                            IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
+                                                            IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.decisionAt), Blank()),
+                                                            ""
+                                                        ),
+                                                        DecisionNotes: Coalesce(
+                                                            IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
+                                                            IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
+                                                            IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                            ""
+                                                        ),
+                                                        MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
+                                                        SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
+                                                        TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
+                                                        AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
+                                                        AverageHours: If(
+                                                            IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false),
+                                                            IfError(Value(_cfg.CachedSummary.AverageHours), 0),
+                                                            IfError(!IsBlank(_cfg.cachedSummary.averageHours), false),
+                                                            IfError(Value(_cfg.cachedSummary.averageHours), 0),
+                                                            0
+                                                        ),
+                                                        EstimatedPrice: If(
+                                                            IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false),
+                                                            IfError(Value(_cfg.CachedSummary.EstimatedPrice), 0),
+                                                            IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false),
+                                                            IfError(Value(_cfg.cachedSummary.estimatedPrice), 0),
+                                                            0
+                                                        ),
+                                                        ValidityDays: _valDaysRaw,
+                                                        DaysInStage: _daysStage,
+                                                        DaysToExpire: _daysExp,
+                                                        SlaStatus: _slaStatus,
+                                                        SlaLabel: If(
+                                                            _slaStatus = "CONCLUIDO",
+                                                            "Concluído",
+                                                            _slaStatus = "CRITICO",
+                                                            If(
+                                                                _stRaw = "Enviada ao Cliente" && _daysExp <= 5,
+                                                                If(_daysExp < 0, "Expirada (" & Text(Abs(_daysExp)) & "d)", "Vence em " & Text(_daysExp) & "d"),
+                                                                "SLA Crítico (" & Text(_daysStage) & "d)"
+                                                            ),
+                                                            _slaStatus = "ATENCAO",
+                                                            If(
+                                                                _stRaw = "Enviada ao Cliente" && _daysExp <= 10,
+                                                                "Validade " & Text(_daysExp) & "d",
+                                                                "Atenção (" & Text(_daysStage) & "d)"
+                                                            ),
+                                                            "No Prazo (" & Text(_daysStage) & "d)"
+                                                        )
+                                                    }
+                                                )
+                                            )
+                                        )
                                     )
-                                }
+                                )
                             )
                         )
                     )
@@ -1221,7 +1424,12 @@ ScrLifecycle As screen:
                                                         TaxPct: _pl.TaxPct,
                                                         AdditionalPct: _pl.AdditionalPct,
                                                         AverageHours: If(_pl.AverageHours > 0, _pl.AverageHours, _liveCalc.Hrs),
-                                                        EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price)
+                                                        EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price),
+                                                        ValidityDays: _pl.ValidityDays,
+                                                        DaysInStage: _pl.DaysInStage,
+                                                        DaysToExpire: _pl.DaysToExpire,
+                                                        SlaStatus: _pl.SlaStatus,
+                                                        SlaLabel: _pl.SlaLabel
                                                     }
                                                 )
                                             )
@@ -1286,6 +1494,13 @@ ScrLifecycle As screen:
                         )
                     },
                         Set(varCurrentProjectId, Coalesce(_reloadedProjId, First(Projetos).Projeto));
+                    Clear(colSelectedItemIds);
+                    Clear(colSelectedEstIds);
+                    Set(varFitGapSearch, "");
+                    Set(varFitGapFilterCat, "Todas as categorias");
+                    Set(varFitGapFilterComp, "Todas as complexidades");
+                    Set(varSimDiscountPct, 0);
+                    Set(varSimScopeFactorPct, 100);
                     Set(varTeamReqFilter, "Todos os requisitos");
                     Set(varSchedReqFilter, "Todos os requisitos");
                     Set(varSchedProfileFilter, "Todos os perfis");
@@ -2076,6 +2291,74 @@ ScrLifecycle As screen:
                                     Set(varSchedMaxDate, varScheduleStartDate);
                                     Set(varSchedSpanDays, 1)
                                 );
+                                With(
+                                    {
+                                        _rawLoads: Filter(
+                                            ForAll(
+                                                colEffectiveProfiles As _epB,
+                                                With(
+                                                    {
+                                                        _totH: Round(
+                                                            Coalesce(
+                                                                Sum(
+                                                                    Filter(colCalcMatrix, Lower(Trim(ProfileName)) = Lower(Trim(_epB.Name))),
+                                                                    AvgHours
+                                                                ),
+                                                                0
+                                                            ),
+                                                            1
+                                                        ),
+                                                        _capB: Max(1, RoundDown(Coalesce(_epB.Capacity, 1), 0)),
+                                                        _dayHB: Max(1, Coalesce(varWorkHoursDay, _epB.DailyHours, 8))
+                                                    },
+                                                    With(
+                                                        {
+                                                            _estD: If(_totH > 0, RoundUp(_totH / (_capB * _dayHB), 0), 0),
+                                                            _plusD: If(_totH > 0, RoundUp(_totH / ((_capB + 1) * _dayHB), 0), 0)
+                                                        },
+                                                        {
+                                                            ProfileName: _epB.Name,
+                                                            TotalHours: _totH,
+                                                            Capacity: _capB,
+                                                            DailyHours: _dayHB,
+                                                            EstDays: _estD,
+                                                            DaysWithPlusOne: _plusD,
+                                                            DaysSaved: Max(0, _estD - _plusD)
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            TotalHours > 0
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _maxEstD: Coalesce(Max(_rawLoads, EstDays), 0)
+                                        },
+                                        ClearCollect(
+                                            colScheduleBottlenecks,
+                                            Sort(
+                                                ForAll(
+                                                    _rawLoads As _rl,
+                                                    {
+                                                        ProfileName: _rl.ProfileName,
+                                                        TotalHours: _rl.TotalHours,
+                                                        Capacity: _rl.Capacity,
+                                                        DailyHours: _rl.DailyHours,
+                                                        EstDays: _rl.EstDays,
+                                                        DaysWithPlusOne: _rl.DaysWithPlusOne,
+                                                        DaysSaved: _rl.DaysSaved,
+                                                        IsCritical: _maxEstD > 0 && _rl.EstDays = _maxEstD
+                                                    }
+                                                ),
+                                                EstDays,
+                                                SortOrder.Descending
+                                            )
+                                        )
+                                    )
+                                );
+                                Set(varSimSafetyPct, varSafetyPct);
+                                Set(varSimMarginPct, varMarginPct);
                                             ClearCollect(
                                     colProjItems,
                                     ForAll(
@@ -2402,8 +2685,75 @@ ScrLifecycle As screen:
                                             TaxPct: Round(varTaxPct, 4),
                                             AdditionalPct: Round(varAdditionalPct, 2),
                                             AverageHours: varAvgRoundedHours,
-                                            EstimatedPrice: Round(varAvgEstimatedPrice, 2)
+                                            EstimatedPrice: Round(varAvgEstimatedPrice, 2),
+                                            ValidityDays: Max(1, Coalesce(varValidityDays, 30))
                                         }
+                                    )
+                                );
+                                With(
+                                    {
+                                        _rawLoads: Filter(
+                                            ForAll(
+                                                colEffectiveProfiles As _epB,
+                                                With(
+                                                    {
+                                                        _totH: Round(
+                                                            Coalesce(
+                                                                Sum(
+                                                                    Filter(colCalcMatrix, Lower(Trim(ProfileName)) = Lower(Trim(_epB.Name))),
+                                                                    AvgHours
+                                                                ),
+                                                                0
+                                                            ),
+                                                            1
+                                                        ),
+                                                        _capB: Max(1, RoundDown(Coalesce(_epB.Capacity, 1), 0)),
+                                                        _dayHB: Max(1, Coalesce(varWorkHoursDay, _epB.DailyHours, 8))
+                                                    },
+                                                    With(
+                                                        {
+                                                            _estD: If(_totH > 0, RoundUp(_totH / (_capB * _dayHB), 0), 0),
+                                                            _plusD: If(_totH > 0, RoundUp(_totH / ((_capB + 1) * _dayHB), 0), 0)
+                                                        },
+                                                        {
+                                                            ProfileName: _epB.Name,
+                                                            TotalHours: _totH,
+                                                            Capacity: _capB,
+                                                            DailyHours: _dayHB,
+                                                            EstDays: _estD,
+                                                            DaysWithPlusOne: _plusD,
+                                                            DaysSaved: Max(0, _estD - _plusD)
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            TotalHours > 0
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _maxEstD: Coalesce(Max(_rawLoads, EstDays), 0)
+                                        },
+                                        ClearCollect(
+                                            colScheduleBottlenecks,
+                                            Sort(
+                                                ForAll(
+                                                    _rawLoads As _rl,
+                                                    {
+                                                        ProfileName: _rl.ProfileName,
+                                                        TotalHours: _rl.TotalHours,
+                                                        Capacity: _rl.Capacity,
+                                                        DailyHours: _rl.DailyHours,
+                                                        EstDays: _rl.EstDays,
+                                                        DaysWithPlusOne: _rl.DaysWithPlusOne,
+                                                        DaysSaved: _rl.DaysSaved,
+                                                        IsCritical: _maxEstD > 0 && _rl.EstDays = _maxEstD
+                                                    }
+                                                ),
+                                                EstDays,
+                                                SortOrder.Descending
+                                            )
+                                        )
                                     )
                                 );
                                 With(
@@ -2532,8 +2882,8 @@ ScrLifecycle As screen:
             RadiusTopRight: =6
             Size: =8.5
             Text: ="Atualizar"
-            Width: =104
-            X: =1074
+            Width: =86
+            X: =1124
             Y: =11
 
         s07_btnHubNewBudget As button:
@@ -2551,10 +2901,10 @@ ScrLifecycle As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =9
+            Size: =8.5
             Text: ="+ Novo Orçamento"
-            Width: =158
-            X: =1188
+            Width: =136
+            X: =1216
             Y: =11
 
     s07_kpiTotal_cnt As groupContainer.manualLayoutContainer:
@@ -2602,7 +2952,7 @@ ScrLifecycle As screen:
             Height: =18
             Size: =8
             Text: |-
-                =Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & " h  •  R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR")
+                =Text(Coalesce(Sum(colPortfolioLive, AverageHours), 0), "0.0") & " h  •  " & If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0), "#,##0.00", "pt-BR"))
             Width: =293
             X: =16
             Y: =57
@@ -2652,7 +3002,7 @@ ScrLifecycle As screen:
             Height: =18
             Size: =8
             Text: |-
-                ="R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR")
+                =If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Enviada ao Cliente"), EstimatedPrice), 0), "#,##0.00", "pt-BR"))
             Width: =293
             X: =16
             Y: =57
@@ -2702,7 +3052,7 @@ ScrLifecycle As screen:
             Height: =18
             Size: =8
             Text: |-
-                ="R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR")
+                =If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(Sum(Filter(colPortfolioLive, Stage = "Go"), EstimatedPrice), 0), "#,##0.00", "pt-BR"))
             Width: =293
             X: =16
             Y: =57
@@ -2762,7 +3112,7 @@ ScrLifecycle As screen:
             FontWeight: =FontWeight.Semibold
             Height: =18
             Size: =8
-            Text: ="No-Go: " & CountRows(Filter(colPortfolioLive, Stage = "No-Go"))
+            Text: ="No-Go: " & CountRows(Filter(colPortfolioLive, Stage = "No-Go")) & "  •  Alertas SLA: " & CountRows(Filter(colPortfolioLive, SlaStatus = "CRITICO" || SlaStatus = "ATENCAO"))
             Width: =293
             X: =16
             Y: =57
@@ -2888,7 +3238,7 @@ ScrLifecycle As screen:
                 OnSelect: =Select(Parent)
                 Size: =9.5
                 Text: |-
-                    ="R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR")
+                    =If(varPrivacyMode, "R$ ••••••", "R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR"))
                 Width: =206
                 X: =432
                 Y: =12
@@ -2966,7 +3316,7 @@ ScrLifecycle As screen:
             Height: =40
             Size: =9.5
             Text: ="Orçamentos — " & Coalesce(varFunnelDrillStage, "Todas as etapas")
-            Width: =490
+            Width: =410
             X: =14
             Y: =0
 
@@ -2975,10 +3325,10 @@ ScrLifecycle As screen:
             Color: =RGBA(218, 206, 248, 1)
             FontWeight: =FontWeight.Semibold
             Height: =40
-            Size: =8
-            Text: =CountRows(Filter(colPortfolioLive, IsBlank(varFunnelDrillStage) || varFunnelDrillStage = "Todas as etapas" || Stage = varFunnelDrillStage)) & " orçamento(s)"
-            Width: =136
-            X: =506
+            Size: =7.8
+            Text: =CountRows(Filter(colPortfolioLive, IsBlank(varFunnelDrillStage) || varFunnelDrillStage = "Todas as etapas" || Stage = varFunnelDrillStage)) & " orçamento(s) • " & CountRows(Filter(Filter(colPortfolioLive, IsBlank(varFunnelDrillStage) || varFunnelDrillStage = "Todas as etapas" || Stage = varFunnelDrillStage), SlaStatus = "CRITICO" || SlaStatus = "ATENCAO")) & " alerta(s) SLA"
+            Width: =212
+            X: =430
             Y: =0
 
         s07_cntEmptyDeals As groupContainer.manualLayoutContainer:
@@ -3043,7 +3393,7 @@ ScrLifecycle As screen:
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.ProjectId = varCurrentProjectId, RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
-            TemplateSize: =72
+            TemplateSize: =74
             Visible: =CountRows(Filter(colPortfolioLive, IsBlank(varFunnelDrillStage) || varFunnelDrillStage = "Todas as etapas" || Stage = varFunnelDrillStage)) > 0
             Width: =656
             X: =0
@@ -3054,15 +3404,15 @@ ScrLifecycle As screen:
                 Height: =1
                 Width: =656
                 X: =0
-                Y: =71
+                Y: =73
 
             s07_lblDealProj As label:
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =22
-                Size: =9
+                Size: =8.8
                 Text: =Coalesce(ThisItem.ProposalCode, "S/C") & "  •  " & Coalesce(ThisItem.Name, "(Sem nome)")
-                Width: =322
+                Width: =296
                 X: =14
                 Y: =8
 
@@ -3072,9 +3422,9 @@ ScrLifecycle As screen:
                 Height: =34
                 Size: =7.5
                 Text: ="Cliente: " & Coalesce(ThisItem.Client, "-") & "  •  SDM: " & If(IsBlank(Trim(ThisItem.SdmName)) || ThisItem.SdmName = "-", "Não inf.", ThisItem.SdmName) & "  •  Dest.: " & If(IsBlank(Trim(ThisItem.ClientRecipientName)) || ThisItem.ClientRecipientName = "-", "Não inf.", ThisItem.ClientRecipientName)
-                Width: =322
+                Width: =296
                 X: =14
-                Y: =31
+                Y: =32
 
             s07_btnDealStage As button:
                 BorderThickness: =0
@@ -3097,32 +3447,56 @@ ScrLifecycle As screen:
                 RadiusTopRight: =11
                 Size: =7
                 Text: =ThisItem.Stage
-                Width: =124
-                X: =344
-                Y: =10
+                Width: =118
+                X: =318
+                Y: =9
+
+            s07_btnDealSla As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: |-
+                    =Switch(
+                        ThisItem.SlaStatus,
+                        "CRITICO", RGBA(180, 35, 24, 1),
+                        "ATENCAO", RGBA(180, 83, 9, 1),
+                        "CONCLUIDO", RGBA(110, 96, 145, 1),
+                        RGBA(16, 124, 65, 1)
+                    )
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                RadiusBottomLeft: =11
+                RadiusBottomRight: =11
+                RadiusTopLeft: =11
+                RadiusTopRight: =11
+                Size: =7
+                Text: =Coalesce(ThisItem.SlaLabel, "No Prazo")
+                Width: =126
+                X: =442
+                Y: =9
 
             s07_lblDealHours As label:
-                Align: =Align.Right
+                Align: =Align.Left
                 Color: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =22
+                Height: =24
                 Size: =8
                 Text: =Text(Coalesce(ThisItem.AverageHours, 0), "0.0") & " h méd."
-                Width: =96
-                X: =472
-                Y: =10
+                Width: =92
+                X: =318
+                Y: =38
 
             s07_lblDealPrice As label:
                 Align: =Align.Right
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =24
-                Size: =9
+                Size: =8.8
                 Text: |-
-                    ="R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR")
-                Width: =224
-                X: =344
-                Y: =36
+                    =If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Coalesce(ThisItem.EstimatedPrice, 0), "#,##0.00", "pt-BR"))
+                Width: =152
+                X: =416
+                Y: =38
 
             s07_btnOpenDeal As button:
                 BorderThickness: =0
@@ -3134,6 +3508,13 @@ ScrLifecycle As screen:
                 HoverFill: =RGBA(127, 240, 255, 1)
                 OnSelect: |-
                     =Set(varCurrentProjectId, ThisItem.ProjectId);
+                    Clear(colSelectedItemIds);
+                    Clear(colSelectedEstIds);
+                    Set(varFitGapSearch, "");
+                    Set(varFitGapFilterCat, "Todas as categorias");
+                    Set(varFitGapFilterComp, "Todas as complexidades");
+                    Set(varSimDiscountPct, 0);
+                    Set(varSimScopeFactorPct, 100);
                     Set(varTeamReqFilter, "Todos os requisitos");
                     Set(varSchedReqFilter, "Todos os requisitos");
                     Set(varSchedProfileFilter, "Todos os perfis");
@@ -3924,6 +4305,74 @@ ScrLifecycle As screen:
                                     Set(varSchedMaxDate, varScheduleStartDate);
                                     Set(varSchedSpanDays, 1)
                                 );
+                                With(
+                                    {
+                                        _rawLoads: Filter(
+                                            ForAll(
+                                                colEffectiveProfiles As _epB,
+                                                With(
+                                                    {
+                                                        _totH: Round(
+                                                            Coalesce(
+                                                                Sum(
+                                                                    Filter(colCalcMatrix, Lower(Trim(ProfileName)) = Lower(Trim(_epB.Name))),
+                                                                    AvgHours
+                                                                ),
+                                                                0
+                                                            ),
+                                                            1
+                                                        ),
+                                                        _capB: Max(1, RoundDown(Coalesce(_epB.Capacity, 1), 0)),
+                                                        _dayHB: Max(1, Coalesce(varWorkHoursDay, _epB.DailyHours, 8))
+                                                    },
+                                                    With(
+                                                        {
+                                                            _estD: If(_totH > 0, RoundUp(_totH / (_capB * _dayHB), 0), 0),
+                                                            _plusD: If(_totH > 0, RoundUp(_totH / ((_capB + 1) * _dayHB), 0), 0)
+                                                        },
+                                                        {
+                                                            ProfileName: _epB.Name,
+                                                            TotalHours: _totH,
+                                                            Capacity: _capB,
+                                                            DailyHours: _dayHB,
+                                                            EstDays: _estD,
+                                                            DaysWithPlusOne: _plusD,
+                                                            DaysSaved: Max(0, _estD - _plusD)
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            TotalHours > 0
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _maxEstD: Coalesce(Max(_rawLoads, EstDays), 0)
+                                        },
+                                        ClearCollect(
+                                            colScheduleBottlenecks,
+                                            Sort(
+                                                ForAll(
+                                                    _rawLoads As _rl,
+                                                    {
+                                                        ProfileName: _rl.ProfileName,
+                                                        TotalHours: _rl.TotalHours,
+                                                        Capacity: _rl.Capacity,
+                                                        DailyHours: _rl.DailyHours,
+                                                        EstDays: _rl.EstDays,
+                                                        DaysWithPlusOne: _rl.DaysWithPlusOne,
+                                                        DaysSaved: _rl.DaysSaved,
+                                                        IsCritical: _maxEstD > 0 && _rl.EstDays = _maxEstD
+                                                    }
+                                                ),
+                                                EstDays,
+                                                SortOrder.Descending
+                                            )
+                                        )
+                                    )
+                                );
+                                Set(varSimSafetyPct, varSafetyPct);
+                                Set(varSimMarginPct, varMarginPct);
                                             ClearCollect(
                                     colProjItems,
                                     ForAll(
@@ -4250,8 +4699,75 @@ ScrLifecycle As screen:
                                             TaxPct: Round(varTaxPct, 4),
                                             AdditionalPct: Round(varAdditionalPct, 2),
                                             AverageHours: varAvgRoundedHours,
-                                            EstimatedPrice: Round(varAvgEstimatedPrice, 2)
+                                            EstimatedPrice: Round(varAvgEstimatedPrice, 2),
+                                            ValidityDays: Max(1, Coalesce(varValidityDays, 30))
                                         }
+                                    )
+                                );
+                                With(
+                                    {
+                                        _rawLoads: Filter(
+                                            ForAll(
+                                                colEffectiveProfiles As _epB,
+                                                With(
+                                                    {
+                                                        _totH: Round(
+                                                            Coalesce(
+                                                                Sum(
+                                                                    Filter(colCalcMatrix, Lower(Trim(ProfileName)) = Lower(Trim(_epB.Name))),
+                                                                    AvgHours
+                                                                ),
+                                                                0
+                                                            ),
+                                                            1
+                                                        ),
+                                                        _capB: Max(1, RoundDown(Coalesce(_epB.Capacity, 1), 0)),
+                                                        _dayHB: Max(1, Coalesce(varWorkHoursDay, _epB.DailyHours, 8))
+                                                    },
+                                                    With(
+                                                        {
+                                                            _estD: If(_totH > 0, RoundUp(_totH / (_capB * _dayHB), 0), 0),
+                                                            _plusD: If(_totH > 0, RoundUp(_totH / ((_capB + 1) * _dayHB), 0), 0)
+                                                        },
+                                                        {
+                                                            ProfileName: _epB.Name,
+                                                            TotalHours: _totH,
+                                                            Capacity: _capB,
+                                                            DailyHours: _dayHB,
+                                                            EstDays: _estD,
+                                                            DaysWithPlusOne: _plusD,
+                                                            DaysSaved: Max(0, _estD - _plusD)
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            TotalHours > 0
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _maxEstD: Coalesce(Max(_rawLoads, EstDays), 0)
+                                        },
+                                        ClearCollect(
+                                            colScheduleBottlenecks,
+                                            Sort(
+                                                ForAll(
+                                                    _rawLoads As _rl,
+                                                    {
+                                                        ProfileName: _rl.ProfileName,
+                                                        TotalHours: _rl.TotalHours,
+                                                        Capacity: _rl.Capacity,
+                                                        DailyHours: _rl.DailyHours,
+                                                        EstDays: _rl.EstDays,
+                                                        DaysWithPlusOne: _rl.DaysWithPlusOne,
+                                                        DaysSaved: _rl.DaysSaved,
+                                                        IsCritical: _maxEstD > 0 && _rl.EstDays = _maxEstD
+                                                    }
+                                                ),
+                                                EstDays,
+                                                SortOrder.Descending
+                                            )
+                                        )
                                     )
                                 );
                                 With(
@@ -4383,4 +4899,4 @@ ScrLifecycle As screen:
                 Text: ="Abrir"
                 Width: =64
                 X: =578
-                Y: =19
+                Y: =20

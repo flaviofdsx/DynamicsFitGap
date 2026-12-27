@@ -5,9 +5,11 @@
  *
  * Controles nativos em largura total (1326px):
  *   - renderWorkspaceShell("s03", 2, ...) + renderStep2SegmentedBar("s03", "TEAM")
- *   - s03_cntToolbar (X=20, Y=162, Width=1326, Height=48): s03_ddReqFilter, KPI resumo e s03_btnRegenerate
- *   - s03_cntGridCard (X=20, Y=218, Width=1326, Height=536) + s03_galEstimates (Width=1326, Height=498)
- *   - Colunas folgadas: RQ, ATIVIDADE, PERFIL PROFISSIONAL (s03_ddRowProfile Width=310, Value=Name),
+ *   - s03_cntToolbar (X=20, Y=162, Width=1326, Height=48): s03_ddReqFilter, s03_btnToggleAllEsts,
+ *     KPI resumo (protegido por varPrivacyMode) e s03_btnRegenerate
+ *   - s03_cntGridCard (X=20, Y=218, Width=1326, Height=536): cabeçalho escuro, s03_cntTeamBatchBar
+ *     para troca de perfil profissional em lote e s03_galEstimates (Width=1326)
+ *   - Colunas folgadas: s03_btnSelEst, RQ, ATIVIDADE, PERFIL PROFISSIONAL (s03_ddRowProfile, Value=Name),
  *     OTIM. (h), PROV. (h), PESS. (h), HORAS AJUSTADAS (s03_txtAdjHours), TARIFA/h, CUSTO MÉDIO,
  *     s03_btnSaveRow ("Salvar Linha") e s03_btnClearRow ("Limpar").
  */
@@ -15,6 +17,8 @@
 const { BLANK_NUMBER_FX, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep2SegmentedBar } = require("./shell");
 const {
+    fxReloadProjectEstimates,
+    fxRecalculateMemory,
     fxSyncRequirementEstimates,
     fxSyncAllEstimatesToDataverse,
     fxSaveCurrentProjectToDataverse
@@ -41,11 +45,12 @@ function buildScrTeam() {
     Items
 )`;
 
-    const kpiSummaryFx = `"Atividades: " & CountRows(colProjEstimates) & "  •  Esforço Médio: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h  •  Custo Equipe (Média): R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR")`;
+    const kpiSummaryFx = `"Atividades: " & CountRows(colProjEstimates) & "  •  Esforço Médio: " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & " h  •  Custo Equipe (Média): " & If(varPrivacyMode, "R$ ••••", "R$ " & Text(Coalesce(varAvgAdjustedCost, 0), "#,##0.00", "pt-BR"))`;
 
     const regenerateActivitiesFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de recalcular as atividades padrão."),
+    Clear(colSelectedEstIds);
     ${indentLines(stripSemi(fxSyncAllEstimatesToDataverse()), 4)};
     Set(varStatus, "Atividades padrão recalculadas com sucesso.")
 )`;
@@ -64,6 +69,96 @@ function buildScrTeam() {
     ),
     Coalesce('Código RQ', ""),
     SortOrder.Ascending
+)`;
+
+    const toggleAllEstsFx = `With(
+    {
+        _visEsts: ${indentLines(galleryItemsFx, 8).trim()}
+    },
+    If(
+        CountRows(colSelectedEstIds) > 0,
+        Clear(colSelectedEstIds);
+        Set(varStatus, "Seleção em lote de atividades limpa."),
+        If(
+            CountRows(_visEsts) > 0,
+            ClearCollect(
+                colSelectedEstIds,
+                ForAll(
+                    Filter(_visEsts, !IsBlank(EstimateId)) As _ve,
+                    { EstimateId: _ve.EstimateId }
+                )
+            );
+            Set(varStatus, CountRows(colSelectedEstIds) & " atividade(s) selecionada(s) para troca de perfil em lote.")
+        )
+    )
+)`;
+
+    const toggleRowEstFx = `If(
+    !IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)),
+    RemoveIf(colSelectedEstIds, EstimateId = ThisItem.EstimateId),
+    If(!IsBlank(ThisItem.EstimateId), Collect(colSelectedEstIds, { EstimateId: ThisItem.EstimateId }))
+)`;
+
+    const applyBatchProfileFx = `If(
+    CountRows(colSelectedEstIds) = 0,
+    Set(varStatus, "Selecione ao menos uma atividade para aplicar o perfil em lote."),
+    With(
+        {
+            _bProfName: Coalesce(s03_ddBatchProfile.Selected.Name, "Senior AD04"),
+            _bProfCode: Coalesce(s03_ddBatchProfile.Selected.Code, "ARC/AD/PM"),
+            _bProfRate: If(!IsBlank(s03_ddBatchProfile.Selected.Rate) && s03_ddBatchProfile.Selected.Rate > 0, s03_ddBatchProfile.Selected.Rate, 115.68),
+            _bProfCap: Max(1, Coalesce(s03_ddBatchProfile.Selected.Capacity, 1)),
+            _bEstCount: CountRows(colSelectedEstIds)
+        },
+        If(
+            !IsBlank(_bProfName) && IsBlank(LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_bProfName))).'Perfil Profissional'),
+            Patch(
+                'Perfis Profissionais',
+                Defaults('Perfis Profissionais'),
+                {
+                    'Nome do perfil': _bProfName,
+                    Especialidade: _bProfCode,
+                    'Custo por hora': _bProfRate,
+                    'Valor de venda por hora': _bProfRate,
+                    'Horas produtivas por dia': 8,
+                    'Capacidade paralela': Max(1, _bProfCap)
+                }
+            );
+            Refresh('Perfis Profissionais')
+        );
+        ForAll(
+            colSelectedEstIds As _selEst,
+            If(
+                !IsBlank(LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _selEst.EstimateId).'Estimativa de Atividade'),
+                Patch(
+                    'Estimativas de Atividade',
+                    LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _selEst.EstimateId),
+                    {
+                        'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_bProfName)))
+                    }
+                )
+            )
+        );
+        Clear(colSelectedEstIds);
+        Refresh('Estimativas de Atividade');
+        ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)};
+        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        ClearCollect(
+            colSavedAssignments,
+            ForAll(
+                colCalcMatrix As _cmAsgBatch,
+                {
+                    RequirementCode: _cmAsgBatch.ReqCode,
+                    ActivityName: _cmAsgBatch.ActivityName,
+                    ProfessionalProfile: _cmAsgBatch.ProfileName,
+                    HasOverride: _cmAsgBatch.HasOverride,
+                    HoursOverride: If(_cmAsgBatch.HasOverride, _cmAsgBatch.AvgHours, 0)
+                }
+            )
+        );
+        ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        Set(varStatus, _bEstCount & " atividade(s) atualizada(s) em lote para '" & _bProfName & "'.")
+    )
 )`;
 
     const rowOptHoursFx = `With(
@@ -128,68 +223,76 @@ function buildScrTeam() {
     "Senior AD04"
 )`;
 
-    const rowRatePreviewFx = `With(
-    {
-        _selProfRateRec: LookUp(
-            colEffectiveProfiles,
-            Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.Name, ThisItem.ProfileName, "")))
-        )
-    },
+    const rowRatePreviewFx = `If(
+    varPrivacyMode,
+    "R$ ••••",
     With(
         {
-            _unitRate: If(
-                !IsBlank(_selProfRateRec) && _selProfRateRec.Rate > 0,
-                _selProfRateRec.Rate,
-                ThisItem.ProfileSaleRate > 0,
-                ThisItem.ProfileSaleRate,
-                ThisItem.ProfileCostRate > 0,
-                ThisItem.ProfileCostRate,
-                115.68
+            _selProfRateRec: LookUp(
+                colEffectiveProfiles,
+                Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.Name, ThisItem.ProfileName, "")))
             )
         },
-        "R$ " & Text(_unitRate, "#,##0.00", "pt-BR")
+        With(
+            {
+                _unitRate: If(
+                    !IsBlank(_selProfRateRec) && _selProfRateRec.Rate > 0,
+                    _selProfRateRec.Rate,
+                    ThisItem.ProfileSaleRate > 0,
+                    ThisItem.ProfileSaleRate,
+                    ThisItem.ProfileCostRate > 0,
+                    ThisItem.ProfileCostRate,
+                    115.68
+                )
+            },
+            "R$ " & Text(_unitRate, "#,##0.00", "pt-BR")
+        )
     )
 )`;
 
-    const rowCostPreviewFx = `With(
-    {
-        _cmRowCost: Coalesce(
-            LookUp(
-                colCalcMatrix,
-                ReqId = ThisItem.ReqId &&
-                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
-            ),
-            LookUp(
-                colCalcMatrix,
-                Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
-                Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
-            )
-        ),
-        _selProfLookup: LookUp(
-            colEffectiveProfiles,
-            Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.Name, ThisItem.ProfileName, "")))
-        )
-    },
+    const rowCostPreviewFx = `If(
+    varPrivacyMode,
+    "R$ ••••",
     With(
         {
-            _selRate: If(
-                !IsBlank(_selProfLookup) && _selProfLookup.Rate > 0,
-                _selProfLookup.Rate,
-                ThisItem.ProfileSaleRate > 0,
-                ThisItem.ProfileSaleRate,
-                ThisItem.ProfileCostRate > 0,
-                ThisItem.ProfileCostRate,
-                115.68
+            _cmRowCost: Coalesce(
+                LookUp(
+                    colCalcMatrix,
+                    ReqId = ThisItem.ReqId &&
+                    Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                ),
+                LookUp(
+                    colCalcMatrix,
+                    Lower(Trim(ReqCode)) = Lower(Trim(Coalesce(ThisItem.'Código RQ', ""))) &&
+                    Lower(Trim(ActivityName)) = Lower(Trim(Coalesce(ThisItem.'Nome da atividade', "")))
+                )
             ),
-            _effHrs: If(
-                !IsBlank(Trim(s03_txtAdjHours.Text)),
-                Value(Trim(s03_txtAdjHours.Text)),
-                !IsBlank(_cmRowCost),
-                _cmRowCost.RawAvgHours,
-                Coalesce(ThisItem.'Esforço provável (h)', 0)
+            _selProfLookup: LookUp(
+                colEffectiveProfiles,
+                Lower(Trim(Name)) = Lower(Trim(Coalesce(s03_ddRowProfile.Selected.Name, ThisItem.ProfileName, "")))
             )
         },
-        "R$ " & Text(_effHrs * _selRate, "#,##0.00", "pt-BR")
+        With(
+            {
+                _selRate: If(
+                    !IsBlank(_selProfLookup) && _selProfLookup.Rate > 0,
+                    _selProfLookup.Rate,
+                    ThisItem.ProfileSaleRate > 0,
+                    ThisItem.ProfileSaleRate,
+                    ThisItem.ProfileCostRate > 0,
+                    ThisItem.ProfileCostRate,
+                    115.68
+                ),
+                _effHrs: If(
+                    !IsBlank(Trim(s03_txtAdjHours.Text)),
+                    Value(Trim(s03_txtAdjHours.Text)),
+                    !IsBlank(_cmRowCost),
+                    _cmRowCost.RawAvgHours,
+                    Coalesce(ThisItem.'Esforço provável (h)', 0)
+                )
+            },
+            "R$ " & Text(_effHrs * _selRate, "#,##0.00", "pt-BR")
+        )
     )
 )`;
 
@@ -295,7 +398,7 @@ function buildScrTeam() {
             Height: =28
             Size: =8.5
             Text: ="Requisito:"
-            Width: =74
+            Width: =68
             X: =14
             Y: =10
 
@@ -310,8 +413,28 @@ ${yamlProp("Items", reqFilterItemsFx, 12)}
             OnChange: =Set(varTeamReqFilter, Self.Selected.Value)
             Size: =8.5
             Value: =Value
-            Width: =364
-            X: =90
+            Width: =290
+            X: =84
+            Y: =8
+
+        s03_btnToggleAllEsts As button:
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderThickness: =1
+            Color: =If(CountRows(colSelectedEstIds) > 0, RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+            Fill: =If(CountRows(colSelectedEstIds) > 0, RGBA(127, 53, 253, 1), RGBA(244, 239, 255, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", toggleAllEstsFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: =If(CountRows(colSelectedEstIds) > 0, "Limpar Seleção (" & CountRows(colSelectedEstIds) & ")", "Selecionar Filtradas")
+            Width: =152
+            X: =384
             Y: =8
 
         s03_lblTeamSummary As label:
@@ -320,8 +443,8 @@ ${yamlProp("Items", reqFilterItemsFx, 12)}
             Height: =32
             Size: =8.5
 ${yamlProp("Text", kpiSummaryFx, 12)}
-            Width: =588
-            X: =470
+            Width: =524
+            X: =548
             Y: =8
 
         s03_btnRegenerate As button:
@@ -339,8 +462,8 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             RadiusTopRight: =6
             Size: =8.5
             Text: ="Recalcular Atividades Padrão"
-            Width: =242
-            X: =1070
+            Width: =232
+            X: =1080
             Y: =7
 
     s03_cntGridCard As groupContainer.manualLayoutContainer:
@@ -362,14 +485,25 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             X: =0
             Y: =0
 
+        s03_lblColSel As label:
+            Align: =Align.Center
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =38
+            Size: =7.8
+            Text: ="✓"
+            Width: =26
+            X: =10
+            Y: =0
+
         s03_lblColRq As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =38
             Size: =7.8
             Text: ="RQ"
-            Width: =64
-            X: =10
+            Width: =62
+            X: =44
             Y: =0
 
         s03_lblColAct As label:
@@ -378,8 +512,8 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             Height: =38
             Size: =7.8
             Text: ="ATIVIDADE"
-            Width: =194
-            X: =82
+            Width: =182
+            X: =114
             Y: =0
 
         s03_lblColProfile As label:
@@ -388,8 +522,8 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             Height: =38
             Size: =7.8
             Text: ="PERFIL PROFISSIONAL"
-            Width: =310
-            X: =284
+            Width: =292
+            X: =304
             Y: =0
 
         s03_lblColOpt As label:
@@ -431,7 +565,7 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             Height: =38
             Size: =7.5
             Text: ="HORAS AJUSTADAS"
-            Width: =110
+            Width: =108
             X: =816
             Y: =0
 
@@ -468,6 +602,85 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             X: =1148
             Y: =0
 
+        s03_cntTeamBatchBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 53, 253, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(243, 235, 255, 1)
+            Height: =46
+            Visible: =CountRows(colSelectedEstIds) > 0
+            Width: =1326
+            X: =0
+            Y: =38
+
+            s03_lblBatchEstCount As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                Size: =8.5
+                Text: =CountRows(colSelectedEstIds) & " atividade(s) selecionada(s) — Novo perfil:"
+                Width: =280
+                X: =14
+                Y: =7
+
+            s03_ddBatchProfile As dropdown:
+                BorderColor: =RGBA(127, 53, 253, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varBatchTeamProfile
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =32
+                Items: =Sort(colEffectiveProfiles, Order, SortOrder.Ascending)
+                OnChange: =Set(varBatchTeamProfile, Self.Selected.Name)
+                Size: =8.5
+                Value: =Name
+                Width: =360
+                X: =302
+                Y: =7
+
+            s03_btnApplyBatchProfile As button:
+                BorderThickness: =0
+                Color: =RGBA(18, 4, 42, 1)
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", applyBatchProfileFx, 16)}
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8.2
+                Text: ="Aplicar Perfil ao Lote"
+                Width: =210
+                X: =674
+                Y: =7
+
+            s03_btnClearBatchEsts As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: |-
+                    =Clear(colSelectedEstIds);
+                    Set(varStatus, "Seleção em lote cancelada.")
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8
+                Text: ="Cancelar"
+                Width: =108
+                X: =894
+                Y: =7
+
         s03_lblEmptyEstimates As label:
             Align: =Align.Center
             Color: =RGBA(90, 23, 154, 1)
@@ -481,16 +694,16 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
             Y: =220
 
         s03_galEstimates As gallery.galleryVertical:
-            Height: =498
+            Height: =If(CountRows(colSelectedEstIds) > 0, 452, 498)
 ${yamlProp("Items", galleryItemsFx, 12)}
             Layout: =Layout.Vertical
-            TemplateFill: =If(ThisItem.HasAdjustedHours, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(!IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)), RGBA(242, 235, 255, 1), ThisItem.HasAdjustedHours, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =52
             Visible: =CountRows(colProjEstimates) > 0
             Width: =1326
             X: =0
-            Y: =38
+            Y: =If(CountRows(colSelectedEstIds) > 0, 84, 38)
 
             s03_rectRowSep As rectangle:
                 Fill: =RGBA(238, 233, 248, 1)
@@ -498,6 +711,30 @@ ${yamlProp("Items", galleryItemsFx, 12)}
                 Width: =1326
                 X: =0
                 Y: =51
+
+            s03_btnSelEst As button:
+                BorderColor: =If(!IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)), RGBA(127, 53, 253, 1), RGBA(184, 168, 224, 1))
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =If(!IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)), RGBA(127, 53, 253, 1), RGBA(251, 250, 253, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =26
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", toggleRowEstFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8.5
+                Text: =If(!IsBlank(LookUp(colSelectedEstIds, EstimateId = ThisItem.EstimateId)), "✓", "")
+                Width: =26
+                X: =10
+                Y: =13
 
             s03_btnRowRqBadge As button:
                 BorderThickness: =0
@@ -512,8 +749,8 @@ ${yamlProp("Items", galleryItemsFx, 12)}
                 RadiusTopRight: =4
                 Size: =7.8
                 Text: =Coalesce(ThisItem.'Código RQ', "RQ-01")
-                Width: =64
-                X: =10
+                Width: =62
+                X: =44
                 Y: =13
 
             s03_lblRowActivity As label:
@@ -522,8 +759,8 @@ ${yamlProp("Items", galleryItemsFx, 12)}
                 Height: =36
                 Size: =8.5
                 Text: =Coalesce(ThisItem.'Nome da atividade', ThisItem.'Tipo de atividade', "Atividade")
-                Width: =194
-                X: =82
+                Width: =182
+                X: =114
                 Y: =8
 
             s03_ddRowProfile As dropdown:
@@ -536,8 +773,8 @@ ${yamlProp("Default", rowProfileDefaultFx, 16)}
 ${yamlProp("Items", rowProfileItemsFx, 16)}
                 Size: =8.5
                 Value: =Name
-                Width: =310
-                X: =284
+                Width: =292
+                X: =304
                 Y: =10
 
             s03_lblRowOpt As label:
@@ -657,7 +894,7 @@ ${yamlProp("OnSelect", clearOverrideFx, 16)}
     return renderWorkspaceShell("s03", 2, {
         screenName: "ScrTeam",
         bodyYaml,
-        extraResetFx: "Reset(s03_ddReqFilter)"
+        extraResetFx: "Reset(s03_ddReqFilter);\nReset(s03_ddBatchProfile)"
     });
 }
 

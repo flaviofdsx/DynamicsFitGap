@@ -187,6 +187,63 @@ const DEFAULT_COMPLEXITY_RATES = [
     { category: "Relatório", complexity: "Extremamente Complexa", opt: 40, pess: 80 }
 ];
 
+const ACCELERATOR_TEMPLATES = [
+    {
+        packId: "ALM_SEC",
+        packTitle: "Setup de Ambientes, Segurança & ALM",
+        packSummary: "Provisionamento DEV/QA/PROD, papéis de acesso, unidades de negócio e esteira de publicação.",
+        reqTitle: "Setup de Ambientes, Segurança Corporativa e Governança ALM",
+        items: [
+            { title: "Provisionamento e parametrização dos ambientes de desenvolvimento, homologação e produção", platform: "Power Apps (Model-Driven)", category: "Instalação / Manutenção", complexity: "Média" },
+            { title: "Configuração de unidades de negócio, equipes e direitos de acesso por perfil funcional", platform: "Power Apps (Model-Driven)", category: "Configuração", complexity: "Complexa" },
+            { title: "Automação de variáveis de ambiente, conexões e pacotes de implantação entre ambientes", platform: "Power Automate", category: "Fluxo de trabalho", complexity: "Média" }
+        ]
+    },
+    {
+        packId: "SALES_CORE",
+        packTitle: "Gestão Comercial & Funil Dynamics 365 Sales",
+        packSummary: "Leads, oportunidades, cotações, alçadas de desconto e régua comercial automatizada.",
+        reqTitle: "Gestão do Ciclo Comercial, Oportunidades e Alçadas de Cotação",
+        items: [
+            { title: "Modelagem do processo guiado (BPF) de qualificação de clientes potenciais e oportunidades", platform: "Dynamics 365 Sales", category: "Personalização", complexity: "Média" },
+            { title: "Fluxo automatizado de aprovação multinível de descontos e condições especiais em cotações", platform: "Power Automate", category: "Fluxo de trabalho", complexity: "Complexa" },
+            { title: "Validação síncrona de regras comerciais, documentos fiscais e completude cadastral", platform: "Dynamics 365 Sales", category: "Desenvolvimento", complexity: "Complexa" }
+        ]
+    },
+    {
+        packId: "CS_COPILOT",
+        packTitle: "Atendimento Omnichannel, SLA & Copilot",
+        packSummary: "Filas de atendimento, controle de SLA de ocorrências, base de conhecimento e assistente IA.",
+        reqTitle: "Central de Atendimento, Controle de SLA e Assistente Copilot",
+        items: [
+            { title: "Roteamento de filas, calendários de atendimento e gatilhos de SLA de primeira resposta e solução", platform: "Dynamics 365 Customer Service", category: "Configuração", complexity: "Complexa" },
+            { title: "Formulário unificado do agente com linha do tempo consolidada e artigos de conhecimento", platform: "Dynamics 365 Customer Service", category: "Personalização", complexity: "Média" },
+            { title: "Tópicos conversacionais de triagem automática e consulta de protocolo com IA generativa", platform: "Copilot Studio", category: "Configuração", complexity: "Complexa" }
+        ]
+    },
+    {
+        packId: "PORTAL_PAGES",
+        packTitle: "Portal Externo & Autoatendimento Power Pages",
+        packSummary: "Autenticação externa, abertura/consulta de solicitações e upload seguro de anexos.",
+        reqTitle: "Portal Web de Autoatendimento para Clientes e Parceiros",
+        items: [
+            { title: "Configuração de autenticação externa, perfis web e permissões de tabela por organização cliente", platform: "Power Pages", category: "Configuração", complexity: "Complexa" },
+            { title: "Formulários multipassos e listas filtradas para abertura e acompanhamento de solicitações", platform: "Power Pages", category: "Personalização", complexity: "Complexa" },
+            { title: "Notificações transacionais automáticas por e-mail a cada mudança de status do atendimento", platform: "Power Automate", category: "Fluxo de trabalho", complexity: "Simples" }
+        ]
+    },
+    {
+        packId: "BI_EXEC",
+        packTitle: "Painel Executivo & Analytics Power BI",
+        packSummary: "Indicadores executivos embarcados, metas, conversão e visão consolidada por diretoria.",
+        reqTitle: "Painéis Analíticos Executivos e Monitoramento de KPIs",
+        items: [
+            { title: "Painel executivo de performance, conversão, volume e cumprimento de metas com filtros dinâmicos", platform: "Power BI", category: "Relatório", complexity: "Complexa" },
+            { title: "Incorporação contextual dos indicadores diretamente nos formulários e painéis operacionais", platform: "Power Apps (Model-Driven)", category: "Configuração", complexity: "Simples" }
+        ]
+    }
+];
+
 const SEMANTIX_LOGO_SVG =
     "<svg width='100' height='94' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
     "<polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#7FF0FF' stroke-width='5' fill='none'/>" +
@@ -239,6 +296,7 @@ module.exports = {
     STAGE_FILTERS,
     DEFAULT_ACTIVITIES,
     DEFAULT_COMPLEXITY_RATES,
+    ACCELERATOR_TEMPLATES,
     SEMANTIX_LOGO_SVG,
     DOCX_EXPORT_BRIDGE_URL,
     STUDIO_DOCX_EXPORT_URL,

@@ -64,6 +64,7 @@ const GENERIC_ROLE_EXACT = new Set([
 
 const GENERIC_ROLE_VOCABULARY = new Set([
     "arquiteto", "arquitetura", "especialista", "senior", "pleno", "junior",
+    "sr", "pl", "jr", "i", "ii", "iii",
     "estagiario", "intern", "gerente", "gestor", "coordenador", "diretor",
     "de", "do", "da", "dos", "das", "em", "para", "por", "e",
     "projeto", "projetos", "programa", "padrao", "analista", "consultor",
@@ -110,7 +111,7 @@ function isGenericRoleString(raw) {
 
     const words = cleaned.split(" ").filter(Boolean);
     if (words.length === 0) return true;
-    if (words.every((w) => GENERIC_ROLE_VOCABULARY.has(w))) return true;
+    if (words.every((w) => GENERIC_ROLE_VOCABULARY.has(w) || /^\d+$/.test(w))) return true;
     return false;
 }
 
@@ -279,7 +280,8 @@ function buildSeedUserPayloads(profileRecords, options = {}) {
     const byEmail = new Map();
 
     for (const rec of profileRecords || []) {
-        const rawName = typeof rec === "string" ? rec : rec && rec.atos_nome;
+        const rawName =
+            typeof rec === "string" ? rec : rec && (rec.atos_nomedoperfil || rec.atos_nome);
         const parsed = parseHumanProfileRecord(rawName, {
             defaultDomain: domain,
             usedEmails
@@ -374,7 +376,7 @@ async function seedRbacUsersAndParams(options = {}) {
     const profRes = await odataRequest(
         fetchImpl,
         token,
-        `${apiBase}/atos_perfilprofissionals?$select=atos_nome,atos_perfilprofissionalid&$filter=statecode eq 0`
+        `${apiBase}/atos_perfilprofissionals?$select=atos_nomedoperfil,atos_perfilprofissionalid&$filter=statecode eq 0`
     );
     const profiles = (profRes && profRes.value) || [];
     const desiredUsers = buildSeedUserPayloads(profiles, { defaultDomain: DEFAULT_DOMAIN });
@@ -390,7 +392,11 @@ async function seedRbacUsersAndParams(options = {}) {
     let removedPersonaCount = 0;
     const keptExistingUsers = [];
     for (const row of existingUsers) {
-        if (isLegacyPersonaString(row.atos_nomecompleto) || isLegacyPersonaString(row.atos_email)) {
+        if (
+            isLegacyPersonaString(row.atos_nomecompleto) ||
+            isLegacyPersonaString(row.atos_email) ||
+            isGenericRoleString(row.atos_nomecompleto)
+        ) {
             if (!dryRun && row.atos_usuariofitgapid) {
                 await odataRequest(
                     fetchImpl,

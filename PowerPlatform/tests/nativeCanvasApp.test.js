@@ -4291,6 +4291,8 @@ test("Task 6 v3.2.0: seed-rbac-users.js filters human Dataverse profiles, exclud
         "Gerente de Projetos Especialista PM05",
         "Gerente de Projetos Padrao PM06",
         "Analista",
+        "Analista 1 Pl",
+        "Analista Sr",
         "Consultor funcional",
         "Desenvolvedor",
         "Gerente de projeto",
@@ -4311,19 +4313,19 @@ test("Task 6 v3.2.0: seed-rbac-users.js filters human Dataverse profiles, exclud
     }
 
     const sampleDataverseProfiles = [
-        ...genericAndPersonaRows.map((n, i) => ({ atos_perfilprofissionalid: `gen-${i}`, atos_nome: n })),
-        { atos_perfilprofissionalid: "h-1", atos_nome: "ARC06 - DANTAS FLAVIO [990001]" },
-        { atos_perfilprofissionalid: "h-2", atos_nome: "ARC05 - ALMEIDA LUCAS [990002]" },
-        { atos_perfilprofissionalid: "h-3", atos_nome: "AD05 - COSTA MARIANA [990003]" },
-        { atos_perfilprofissionalid: "h-4", atos_nome: "PM04 - RIBEIRO CARLOS [990004]" },
-        { atos_perfilprofissionalid: "h-5", atos_nome: "PM05 - MENDES PATRICIA [990005]" },
-        { atos_perfilprofissionalid: "h-6", atos_nome: "PM06 - ROCHA RAFAEL [990006]" },
-        { atos_perfilprofissionalid: "h-7", atos_nome: "AD04 - OLIVEIRA CAMILA [990007]" },
-        { atos_perfilprofissionalid: "h-8", atos_nome: "AD03 - SANTOS BRUNO [990008]" },
-        { atos_perfilprofissionalid: "h-9", atos_nome: "AD02 - FERREIRA JULIA [990009]" },
-        { atos_perfilprofissionalid: "h-10", atos_nome: "AD01 - LIMA GABRIEL [990010]" },
-        { atos_perfilprofissionalid: "h-11", atos_nome: "IN01 - GOMES BEATRIZ [990011]" },
-        { atos_perfilprofissionalid: "h-12", atos_nome: "Joao Pinheiro" }
+        ...genericAndPersonaRows.map((n, i) => ({ atos_perfilprofissionalid: `gen-${i}`, atos_nomedoperfil: n })),
+        { atos_perfilprofissionalid: "h-1", atos_nomedoperfil: "ARC06 - DANTAS FLAVIO [990001]" },
+        { atos_perfilprofissionalid: "h-2", atos_nomedoperfil: "ARC05 - ALMEIDA LUCAS [990002]" },
+        { atos_perfilprofissionalid: "h-3", atos_nomedoperfil: "AD05 - COSTA MARIANA [990003]" },
+        { atos_perfilprofissionalid: "h-4", atos_nomedoperfil: "PM04 - RIBEIRO CARLOS [990004]" },
+        { atos_perfilprofissionalid: "h-5", atos_nomedoperfil: "PM05 - MENDES PATRICIA [990005]" },
+        { atos_perfilprofissionalid: "h-6", atos_nomedoperfil: "PM06 - ROCHA RAFAEL [990006]" },
+        { atos_perfilprofissionalid: "h-7", atos_nomedoperfil: "AD04 - OLIVEIRA CAMILA [990007]" },
+        { atos_perfilprofissionalid: "h-8", atos_nomedoperfil: "AD03 - SANTOS BRUNO [990008]" },
+        { atos_perfilprofissionalid: "h-9", atos_nomedoperfil: "AD02 - FERREIRA JULIA [990009]" },
+        { atos_perfilprofissionalid: "h-10", atos_nomedoperfil: "AD01 - LIMA GABRIEL [990010]" },
+        { atos_perfilprofissionalid: "h-11", atos_nomedoperfil: "IN01 - GOMES BEATRIZ [990011]" },
+        { atos_perfilprofissionalid: "h-12", atos_nomedoperfil: "Joao Pinheiro" }
     ];
 
     const builtUsers = seedMod.buildSeedUserPayloads(sampleDataverseProfiles, {
@@ -4413,6 +4415,10 @@ test("Task 6 v3.2.0: seed-rbac-users.js filters human Dataverse profiles, exclud
         const method = (init.method || "GET").toUpperCase();
         const body = init.body ? JSON.parse(init.body) : null;
         if (url.includes("/atos_perfilprofissionals")) {
+            assert.ok(
+                url.includes("$select=atos_nomedoperfil,atos_perfilprofissionalid"),
+                `Expected atos_nomedoperfil in OData $select, got: ${url}`
+            );
             return { ok: true, status: 200, json: async () => ({ value: db.profiles }), text: async () => "" };
         }
         if (url.includes("/atos_usuariofitgaps")) {

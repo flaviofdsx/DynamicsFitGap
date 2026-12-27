@@ -24,8 +24,8 @@ Na operação real de estimativas e propostas Dynamics 365 & Power Platform, mú
 - Exigir **login próprio na entrada do aplicativo** (`ScrLogin` com E-mail + Senha/PIN e fluxo de primeiro acesso caso o ambiente destino recém-importado ainda não tenha usuários cadastrados).
 - Disponibilizar área completa de **Administração & Parametrização (`ScrAdminUsers`)** com 3 abas para o perfil `ADMIN`:
   1. **Usuários & Perfis**: cadastro, ativação/inativação, redefinição de senha e atribuição acumulativa de múltiplos perfis (`ADMIN`, `PM`, `ANALISTA`, `ARQUITETO`, `SDM`).
-  2. **Caixas de Correio & Ambiente (Portabilidade)**: configuração genérica de caixa remetente, modo de envio (`Apenas Registrar na Fila` por padrão até entrada em produção, `Redirecionar Homologação` ou `Produção`), caixa de homologação, caixa/responsável padrão de SDM, caixa adicional de Arquitetura, webhook padrão do Google Chat (Fase 2) e URL base do ambiente.
-  3. **Fila de Auditoria de Notificações**: consulta em tempo real de todos os avisos gerados (`ATRIBUICAO_ESTIMATIVA`, `VALIDACAO_TECNICA`, `DEVOLUCAO_ESTIMATIVA`, `REVISAO_SDM`, `DECISAO_GO`, `DECISAO_NOGO`).
+  2. **Notificações Push, Contas Padrão & Ambiente (Portabilidade)**: configuração genérica de modo de Notificação Push (`Push Ativo` por padrão), responsável/e-mail padrão de SDM, contas adicionais de Arquitetura, webhook padrão do Google Chat (Fase 2) e URL base do ambiente.
+  3. **Histórico & Auditoria de Notificações Push**: consulta em tempo real de todas as notificações push e decisões (`Aprovar` / `Rejeitar` + parecer + autor + data/hora) geradas nas etapas (`ATRIBUICAO_ESTIMATIVA`, `VALIDACAO_TECNICA`, `DEVOLUCAO_ESTIMATIVA`, `REVISAO_SDM`, `AGUARDANDO_DECISAO_CLIENTE`, `DECISAO_GO`, `DECISAO_NOGO`).
 - Realizar **carga inicial (seed via script externo ao pacote `.zip`)** no ambiente atual reaproveitando todas as pessoas com nomes humanos existentes em `Perfis Profissionais` e cadastrando `fernando.guilhem@semantix.ai` como responsável inicial de `SDM` (mantendo o pacote da solução 100% genérico para exportação).
 - Garantir que **todos os perfis possam visualizar qualquer orçamento**, aplicando regras de permissão nas ações de criação, edição e mudança de etapa.
 - Rastrear automaticamente **quem elaborou a estimativa** e **quanto tempo líquido levou** em `Em Estimativa`.
@@ -92,23 +92,30 @@ Registro único de configuração administrativa editável na aba **Caixas de Co
 - `atos_conteudobase64` (`ntext`, `MaxLength = 1048576` — `"Conteúdo Base64"`)
 - `atos_Projeto` (`Lookup` → `atos_projeto`, exclusão em cascata)
 
-### 4.4. Tabela `atos_notificacaofitgap` (`Notificações FitGap`)
+### 4.4. Tabela `atos_notificacaofitgap` (`Notificações FitGap` — *Notificações Push Acionáveis por Pessoa e Etapa*)
 - `atos_notificacaofitgapid` (`Uniqueidentifier`, PK — `"Notificação FitGap"`)
 - `atos_assunto` (`nvarchar(300)`, Primary Name — `"Assunto"`)
-- `atos_evento` (`nvarchar(100)` — `"Evento"`: `ATRIBUICAO_ESTIMATIVA`, `VALIDACAO_TECNICA`, `DEVOLUCAO_ESTIMATIVA`, `REVISAO_SDM`, `DECISAO_GO`, `DECISAO_NOGO`)
-- `atos_caixaremetente` (`nvarchar(200)` — `"Caixa remetente configurada"`, copiada de `Parâmetros FitGap`)
+- `atos_evento` (`nvarchar(100)` — `"Evento"`: `ATRIBUICAO_ESTIMATIVA`, `VALIDACAO_TECNICA`, `DEVOLUCAO_ESTIMATIVA`, `REVISAO_SDM`, `AGUARDANDO_DECISAO_CLIENTE`, `DECISAO_GO`, `DECISAO_NOGO`)
+- `atos_etapacorrespondente` (`nvarchar(100)` — `"Etapa correspondente"`, garante que o Push apareça **exclusivamente** enquanto o orçamento estiver nessa etapa)
+- `atos_perfisalvo` (`nvarchar(200)` — `"Perfis alvo"`, ex.: `ANALISTA`, `ARQUITETO`, `SDM`, `PM;SDM`)
+- `atos_requerdecisao` (`nvarchar(10)` — `"Requer decisão"`: `"Sim"` / `"Não"`)
+- `atos_resumodecisao` (`nvarchar(2000)` — `"Resumo para decisão"`: Código, Orçamento, Cliente, PM Criador, Analista, Tempo Líquido, Validador Técnico, Requisitos/Itens Fit-Gap, Horas Otimista/Média/Pessimista, Valor Estimado, Margem % e Segurança %)
+- `atos_caixaremetente` (`nvarchar(200)` — `"Caixa remetente configurada"`)
 - `atos_destinatariosemail` (`nvarchar(1000)` — `"Destinatários efetivos (E-mail)"`)
 - `atos_destinatariosoriginais` (`nvarchar(1000)` — `"Destinatários originais"`)
 - `atos_destinatariosnomes` (`nvarchar(1000)` — `"Destinatários (Nomes)"`)
 - `atos_mensagem` (`ntext`, `MaxLength = 100000` — `"Mensagem"`)
-- `atos_statusemail` (`nvarchar(60)` — `"Status E-mail"`: `"Registrado na Fila (Envio Desligado)"`, `"Pendente Envio"`, `"Enviado"` ou `"Falha"`)
+- `atos_statusemail` (`nvarchar(60)` — `"Status E-mail"` / Status da Notificação Push: `"Pendente"`, `"Aprovada"`, `"Rejeitada"`, `"Substituída"` ou `"Informativa"`)
 - `atos_statuschat` (`nvarchar(60)` — `"Status Google Chat"`: `"Fase 2 - Pendente"`)
 - `atos_disparadopor` (`nvarchar(200)` — `"Disparado por"`)
 - `atos_datahoradisparo` (`nvarchar(60)` — `"Data e hora do disparo"`)
+- `atos_respondidopor` (`nvarchar(200)` — `"Respondido por"`)
+- `atos_datahoraresposta` (`nvarchar(60)` — `"Data e hora da resposta"`)
+- `atos_parecerdecisao` (`nvarchar(1000)` — `"Parecer da decisão"`)
 - `atos_Projeto` (`Lookup` → `atos_projeto`, exclusão em cascata)
 
-**Fluxo Power Automate Portável**:
-- Empacotado na solução em estado **Rascunho / Desligado por padrão** (conforme definido para evitar qualquer disparo acidental até a entrada em produção), utilizando *Connection Reference* genérica parametrizável na importação para outro ambiente e lendo `atos_caixaremetente` e `atos_destinatariosemail` quando ativado em produção.
+**Central de Notificações Push Interativas no App**:
+- Cada usuário autenticado recebe notificações push no cabeçalho (`Push (N)` + abertura automática ao entrar quando há pendências, com atualização silenciosa via `Timer`), filtradas **estritamente** para sua pessoa/perfil e etapa atual do orçamento, trazendo todos os KPIs para tomada de decisão e botões diretos **`✓ Aprovar`** e **`✕ Rejeitar`** com campo de parecer.
 
 ### 4.5. Colunas Nativas de Rastreamento em `atos_Projeto` (`Projetos`)
 - `atos_criadopor` (`nvarchar(200)` — `"Criado por"`)

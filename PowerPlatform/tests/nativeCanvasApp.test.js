@@ -1110,12 +1110,13 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
         "utf8"
     );
 
-    // 1. Critical 1: s03_ddRowProfile binds colEffectiveProfiles (Value = Name) and compiles a Value rule in packed .msapp
+    // 1. Critical 1: s03_ddRowProfile projects explicit Value: _pfOpt.Name from colEffectiveProfiles with Value: =Value so human names never show CUSTOM
     assert.ok(
         scrTeam.includes("s03_ddRowProfile.Selected.Name") &&
         scrTeam.includes("Sort(colEffectiveProfiles, Order, SortOrder.Ascending)") &&
-        scrTeam.includes("Value: =Name"),
-        "s03_ddRowProfile must bind Sort(colEffectiveProfiles, Order, SortOrder.Ascending) with Value: =Name"
+        scrTeam.includes("Value: _pfOpt.Name") &&
+        scrTeam.includes("Value: =Value"),
+        "s03_ddRowProfile must project Value: _pfOpt.Name from Sort(colEffectiveProfiles, ...) with Value: =Value"
     );
     const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const entries = readZipEntries(msappPath);
@@ -3867,10 +3868,11 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
         assert.ok(scrPortfolio.includes(portCtrl), `ScrPortfolio.fx.yaml missing '${portCtrl}'`);
     }
     assert.ok(
-        scrPortfolio.includes("Items: =colNonPmEstimators") &&
-        scrPortfolio.includes("Value: =FullName") &&
+        scrPortfolio.includes("colNonPmEstimators") &&
+        scrPortfolio.includes("Value: _npe0.DisplayLabel") &&
+        scrPortfolio.includes("Value: =Value") &&
         scrPortfolio.includes("\"Responsável pela Estimativa (Analista / Especialista)\""),
-        "s00_ddNewEstimator must bind colNonPmEstimators with Value: =FullName and official label"
+        "s00_ddNewEstimator must project Value: _npe0.DisplayLabel from colNonPmEstimators with Value: =Value and official label"
     );
     assert.ok(
         scrPortfolio.includes("MaxAttachments: =6") &&
@@ -4834,4 +4836,76 @@ test("Final Review Fix Wave v3.2.0: PUSH_HOMOLOGACAO/FILA_APENAS sync, ScrPortfo
     const metaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(appVerMatch && appVerMatch[1] >= "2026-12-27T08:30:00Z", `Expected <AppVersion> >= 2026-12-27T08:30:00Z, got ${appVerMatch && appVerMatch[1]}`);
+});
+
+test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM Analyst selector & CUSTOM in Team RQ), and ScrSchedule auto-generates schedule on OnVisible with Power Fx fallback", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const entries = readZipEntries(msappPath);
+
+    // 1. Every single dropdown in Controls/*.json MUST compile Property === "Value" with InvariantScript === "Value"
+    // so Power Apps classic dropdown never falls back to first string column (Code="CUSTOM" or blank)
+    const dropdownControls = [];
+    function collectDropdowns(node) {
+        if (!node || typeof node !== "object") return;
+        if (node.Template && node.Template.Name === "dropdown") {
+            const valRule = (node.Rules || []).find((r) => r.Property === "Value");
+            dropdownControls.push({
+                name: node.Name,
+                valueScript: valRule ? valRule.InvariantScript : null
+            });
+        }
+        for (const child of node.Children || []) collectDropdowns(child);
+    }
+    for (const cf of Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"))) {
+        const parsed = JSON.parse(entries[cf].toString("utf8"));
+        collectDropdowns(parsed.TopParent);
+    }
+    assert.equal(dropdownControls.length, 23, "Expected all 23 dropdown controls inside packed .msapp");
+    for (const dd of dropdownControls) {
+        assert.equal(
+            dd.valueScript,
+            "Value",
+            `Dropdown '${dd.name}' must compile Value => 'Value' (got '${dd.valueScript}')`
+        );
+    }
+
+    // 2. Bug #1 & #2: Verify explicit Value projections on s00_ddNewEstimator, s01_ddEstimator, s02_ddReq, s03_ddRowProfile, s03_ddBatchProfile
+    const scrPortfolio = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSchedule = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+
+    assert.ok(
+        scrPortfolio.includes("Value: _npe0.DisplayLabel") &&
+        scrPortfolio.includes("CountRows(colNonPmEstimators) = 0"),
+        "ScrPortfolio s00_ddNewEstimator must project Value: _npe0.DisplayLabel and auto-refresh users if colNonPmEstimators is empty"
+    );
+    assert.ok(
+        scrOverview.includes("Value: \"Não atribuído\"") &&
+        scrOverview.includes("Value: _npe.FullName"),
+        "ScrOverview s01_ddEstimator must project Value alongside FullName and Email"
+    );
+    assert.ok(
+        scrFitGap.includes("Value: Coalesce(_rqOpt.'Código RQ', \"RQ-01\")") &&
+        scrTeam.includes("Value: _pfOpt.Name"),
+        "ScrFitGap s02_ddReq and ScrTeam s03_ddRowProfile/s03_ddBatchProfile must project explicit Value column"
+    );
+
+    // 3. Bug #3: ScrSchedule OnVisible auto-syncs when CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0
+    // AND fxReloadProjectSchedule synthesizes deterministic working-day Gantt schedule fallback if Item de Cronogramas is still empty
+    const onVisMatch = scrSchedule.match(/OnVisible:\s*\|-\s*([\s\S]*?)\n\s+s06_tmrPushPoll/);
+    assert.ok(onVisMatch, "ScrSchedule.OnVisible block must exist");
+    assert.ok(
+        onVisMatch[1].includes("CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0"),
+        "ScrSchedule.OnVisible must automatically generate/sync schedule when estimates exist and colProjSchedule is empty"
+    );
+    const reloadSchedFx = engineFx.fxReloadProjectSchedule();
+    assert.ok(
+        reloadSchedFx.includes("_synthTasks") &&
+        reloadSchedFx.includes("CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0"),
+        "fxReloadProjectSchedule must include deterministic client-side working-day schedule synthesis fallback when server plugin rows are absent"
+    );
 });

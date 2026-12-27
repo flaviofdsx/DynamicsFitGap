@@ -404,6 +404,10 @@ Set(varStatus, "Filtros da carteira limpos.")`;
 
     const emptyActionFx = `If(
     CountRows(colPortfolioLive) = 0,
+    If(
+        CountRows(colNonPmEstimators) = 0,
+${indentLines(stripSemi(fxRefreshUsersAndParams()), 8)}
+    );
     Set(varShowCompareModal, false);
     Set(varShowNewBudgetModal, true);
     Reset(s00_txtNewCode);
@@ -1173,9 +1177,33 @@ ${yamlProp("OnSelect", createFromFormFx, 16)}
                 Color: =RGBA(18, 4, 42, 1)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =34
-                Items: =colNonPmEstimators
+                Items: |-
+                    =Ungroup(
+                        Table(
+                            {
+                                Items: Table({
+                                    Value: "Selecione o Analista / Especialista...",
+                                    FullName: "",
+                                    Email: "",
+                                    DisplayLabel: "Selecione o Analista / Especialista..."
+                                })
+                            },
+                            {
+                                Items: ForAll(
+                                    colNonPmEstimators As _npe0,
+                                    {
+                                        Value: _npe0.DisplayLabel,
+                                        FullName: _npe0.FullName,
+                                        Email: _npe0.Email,
+                                        DisplayLabel: _npe0.DisplayLabel
+                                    }
+                                )
+                            }
+                        ),
+                        Items
+                    )
                 Size: =9
-                Value: =FullName
+                Value: =Value
                 Width: =672
                 X: =24
                 Y: =230

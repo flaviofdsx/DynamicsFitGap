@@ -752,11 +752,18 @@ ${yamlProp("X", ganttBarXFx, 20)}
         "Reset(s06_ddProfFilter)"
     ].join(";\n");
 
+    const autoScheduleOnVisibleFx = `IfError(Refresh('Item de Cronogramas'), false);
+${stripSemi(fxReloadProjectSchedule())};
+If(
+    !IsBlank(varCurrentProjectId) && CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0 && ${canEditProjFx},
+    ${indentLines(stripSemi(recalcScheduleFx), 4)}
+)`;
+
     return renderWorkspaceShell("s06", 3, {
         screenName: "ScrSchedule",
         bodyYaml,
         extraResetFx,
-        extraOnVisibleFx: stripSemi(fxReloadProjectSchedule())
+        extraOnVisibleFx: autoScheduleOnVisibleFx
     });
 }
 

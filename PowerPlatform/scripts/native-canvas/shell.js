@@ -18,6 +18,7 @@ const {
     yamlProp
 } = require("./constants");
 const {
+    fxRefreshUsersAndParams,
     fxLogoutSession,
     fxRefreshMyPushNotifications,
     fxRespondPushDecision,
@@ -352,6 +353,7 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
 
     const hubNewBudgetFx = normalizedTab === "PORTFOLIO"
         ? [
+            `If(\n    CountRows(colNonPmEstimators) = 0,\n${indentLines(stripSemi(fxRefreshUsersAndParams()), 4)}\n);`,
             "Set(varShowNewBudgetModal, true);",
             "Reset(s00_txtNewCode);",
             "Reset(s00_txtNewProjName);",

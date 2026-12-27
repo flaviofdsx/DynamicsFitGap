@@ -526,7 +526,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     const estimatorItemsFx = `Ungroup(
     Table(
         {
-            Items: Table({ FullName: "Não atribuído", Email: "", DisplayLabel: "Não atribuído" })
+            Items: Table({ Value: "Não atribuído", FullName: "Não atribuído", Email: "", DisplayLabel: "Não atribuído" })
         },
         {
             Items: If(
@@ -534,12 +534,13 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
                 Trim(varEstimatorName) <> "Não atribuído" &&
                 IsBlank(LookUp(colNonPmEstimators, Lower(Trim(FullName)) = Lower(Trim(varEstimatorName)))),
                 Table({
+                    Value: Trim(varEstimatorName),
                     FullName: Trim(varEstimatorName),
                     Email: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
                     DisplayLabel: Trim(varEstimatorName)
                 }),
                 Filter(
-                    Table({ FullName: "", Email: "", DisplayLabel: "" }),
+                    Table({ Value: "", FullName: "", Email: "", DisplayLabel: "" }),
                     false
                 )
             )
@@ -548,6 +549,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
             Items: ForAll(
                 colNonPmEstimators As _npe,
                 {
+                    Value: _npe.FullName,
                     FullName: _npe.FullName,
                     Email: _npe.Email,
                     DisplayLabel: _npe.DisplayLabel
@@ -1497,7 +1499,7 @@ ${yamlProp("OnSelect", saveGovFx, 12)}
             Height: =29
 ${yamlProp("Items", estimatorItemsFx, 12)}
             Size: =8
-            Value: =FullName
+            Value: =Value
             Width: =278
             X: =224
             Y: =69

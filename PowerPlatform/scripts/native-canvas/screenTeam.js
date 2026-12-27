@@ -218,7 +218,18 @@ function buildScrTeam() {
     Text(If(!IsBlank(_cmPess), _cmPess.RawPessHours, Coalesce(ThisItem.'Esforço pessimista (h)', 0)), "0.0")
 )`;
 
-    const rowProfileItemsFx = `Sort(colEffectiveProfiles, Order, SortOrder.Ascending)`;
+    const rowProfileItemsFx = `ForAll(
+    Sort(colEffectiveProfiles, Order, SortOrder.Ascending) As _pfOpt,
+    {
+        Value: _pfOpt.Name,
+        Name: _pfOpt.Name,
+        Code: _pfOpt.Code,
+        Order: _pfOpt.Order,
+        Rate: _pfOpt.Rate,
+        Capacity: _pfOpt.Capacity,
+        DailyHours: _pfOpt.DailyHours
+    }
+)`;
 
     const rowProfileDefaultFx = `Coalesce(
     If(!IsBlank(Trim(ThisItem.ProfileName)), ThisItem.ProfileName, Blank()),
@@ -638,10 +649,10 @@ ${yamlProp("OnSelect", regenerateActivitiesFx, 12)}
                 DisplayMode: =${editBtnModeFx}
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =32
-                Items: =Sort(colEffectiveProfiles, Order, SortOrder.Ascending)
+${yamlProp("Items", rowProfileItemsFx, 16)}
                 OnChange: =Set(varBatchTeamProfile, Self.Selected.Name)
                 Size: =8.5
-                Value: =Name
+                Value: =Value
                 Width: =360
                 X: =302
                 Y: =7
@@ -781,7 +792,7 @@ ${yamlProp("Default", rowProfileDefaultFx, 16)}
                 Height: =32
 ${yamlProp("Items", rowProfileItemsFx, 16)}
                 Size: =8.5
-                Value: =Name
+                Value: =Value
                 Width: =292
                 X: =304
                 Y: =10

@@ -231,6 +231,7 @@ Set(varShowSupportDocs, true)`;
         SortOrder.Ascending
     ) As _rqOpt,
     {
+        Value: Coalesce(_rqOpt.'Código RQ', "RQ-01") & " — " & Coalesce(_rqOpt.Título, ""),
         Label: Coalesce(_rqOpt.'Código RQ', "RQ-01") & " — " & Coalesce(_rqOpt.Título, ""),
         ReqId: _rqOpt.ReqId,
         ReqCode: Coalesce(_rqOpt.'Código RQ', "RQ-01")
@@ -1588,7 +1589,7 @@ ${yamlProp("OnSelect", deleteItemFx, 16)}
                 Height: =36
 ${yamlProp("Items", reqDropdownItemsFx, 16)}
                 Size: =9.5
-                Value: =Label
+                Value: =Value
                 Width: =532
                 X: =24
                 Y: =92

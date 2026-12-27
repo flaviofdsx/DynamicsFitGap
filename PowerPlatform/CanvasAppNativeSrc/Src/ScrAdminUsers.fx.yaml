@@ -2801,6 +2801,155 @@ ScrAdminUsers As screen:
                                     Clear(colProjSchedule)
                                 );
                                 If(
+                                    CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0,
+                                    With(
+                                        {
+                                            _synthTasks: Sort(
+                                                Sort(
+                                                    Filter(
+                                                        ForAll(
+                                                            colProjEstimates As _se,
+                                                            With(
+                                                                {
+                                                                    _rqSyn: LookUp(colProjReqs, ReqId = _se.ReqId),
+                                                                    _hSyn: If(
+                                                                        _se.HasAdjustedHours,
+                                                                        _se.AdjustedHoursVal,
+                                                                        Coalesce(_se.'Esforço provável (h)', 0)
+                                                                    )
+                                                                },
+                                                                {
+                                                                    EstimateIdTxt: Text(_se.EstimateId),
+                                                                    ReqCode: Coalesce(
+                                                                        If(!IsBlank(Trim(_se.'Código RQ')), _se.'Código RQ', Blank()),
+                                                                        If(!IsBlank(_rqSyn) && !IsBlank(Trim(_rqSyn.'Código RQ')), _rqSyn.'Código RQ', Blank()),
+                                                                        "RQ-01"
+                                                                    ),
+                                                                    ReqTitle: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Título, ""), ""),
+                                                                    ReqOrder: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Ordem, 1), 1),
+                                                                    ActivityOrder: Coalesce(_se.Ordem, 1),
+                                                                    ActivityName: Coalesce(If(IsBlank(Trim(_se.'Nome da atividade')), Blank(), _se.'Nome da atividade'), "Atividade"),
+                                                                    ProfileName: Coalesce(If(IsBlank(Trim(_se.ProfileName)), Blank(), _se.ProfileName), "Senior AD04"),
+                                                                    Hours: _hSyn,
+                                                                    IsPmTask: Lower(Trim(Coalesce(_se.'Nome da atividade', ""))) = "gerenciamento do projeto"
+                                                                }
+                                                            )
+                                                        ),
+                                                        Hours > 0
+                                                    ),
+                                                    ActivityOrder,
+                                                    SortOrder.Ascending
+                                                ),
+                                                ReqOrder,
+                                                SortOrder.Ascending
+                                            ),
+                                            _dayH: Max(1, Coalesce(varWorkHoursDay, 8)),
+                                            _workDaysCal: Filter(
+                                                ForAll(
+                                                    Sequence(730, 0, 1) As _wdIdx,
+                                                    With(
+                                                        {
+                                                            _candDate: DateAdd(varScheduleStartDate, _wdIdx.Value, TimeUnit.Days)
+                                                        },
+                                                        {
+                                                            CalDate: _candDate,
+                                                            IsBizDay: Weekday(_candDate, StartOfWeek.Monday) <= 5 &&
+                                                                IsBlank(LookUp(colProjHolidays, Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _candDate))
+                                                        }
+                                                    )
+                                                ),
+                                                IsBizDay
+                                            )
+                                        },
+                                        If(
+                                            CountRows(_synthTasks) > 0 && CountRows(_workDaysCal) > 0,
+                                            ClearCollect(
+                                                colProjSchedule,
+                                                ForAll(
+                                                    Sequence(CountRows(_synthTasks)) As _sIdx,
+                                                    With(
+                                                        {
+                                                            _curT: Index(_synthTasks, _sIdx.Value),
+                                                            _priorNonPmHrs: Coalesce(
+                                                                Sum(
+                                                                    Filter(
+                                                                        FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                        !IsPmTask && ReqCode = Index(_synthTasks, _sIdx.Value).ReqCode
+                                                                    ),
+                                                                    Hours
+                                                                ),
+                                                                0
+                                                            ),
+                                                            _rqOffsetHrs: Coalesce(
+                                                                Sum(
+                                                                    Filter(
+                                                                        FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                        !IsPmTask && ReqCode <> Index(_synthTasks, _sIdx.Value).ReqCode &&
+                                                                        Lower(Trim(ProfileName)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                    ),
+                                                                    Hours
+                                                                ),
+                                                                0
+                                                            ) / Max(
+                                                                1,
+                                                                Coalesce(
+                                                                    LookUp(
+                                                                        colEffectiveProfiles,
+                                                                        Lower(Trim(Name)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                    ).Capacity,
+                                                                    1
+                                                                )
+                                                            )
+                                                        },
+                                                        With(
+                                                            {
+                                                                _startWorkHours: If(_curT.IsPmTask, 0, Max(_priorNonPmHrs, _rqOffsetHrs)),
+                                                                _totalSeqNonPmDays: Max(
+                                                                    1,
+                                                                    RoundUp(
+                                                                        Coalesce(Sum(Filter(_synthTasks, !IsPmTask), Hours), _curT.Hours) / _dayH,
+                                                                        0
+                                                                    )
+                                                                )
+                                                            },
+                                                            With(
+                                                                {
+                                                                    _startDayOneBased: Min(
+                                                                        CountRows(_workDaysCal),
+                                                                        Max(1, RoundDown(_startWorkHours / _dayH, 0) + 1)
+                                                                    ),
+                                                                    _endDayOneBased: Min(
+                                                                        CountRows(_workDaysCal),
+                                                                        If(
+                                                                            _curT.IsPmTask,
+                                                                            Max(1, _totalSeqNonPmDays),
+                                                                            Max(1, RoundUp((_startWorkHours + _curT.Hours) / _dayH, 0))
+                                                                        )
+                                                                    )
+                                                                },
+                                                                {
+                                                                    ScheduleId: "LOCAL|" & _curT.EstimateIdTxt,
+                                                                    LineIdentifier: "FITGAP|" & Lower(_curT.EstimateIdTxt),
+                                                                    ReqCode: _curT.ReqCode,
+                                                                    ReqTitle: _curT.ReqTitle,
+                                                                    ReqOrder: _curT.ReqOrder,
+                                                                    ActivityOrder: _curT.ActivityOrder,
+                                                                    ActivityName: _curT.ActivityName,
+                                                                    ProfileName: _curT.ProfileName,
+                                                                    Hours: _curT.Hours,
+                                                                    ParallelGroup: 1,
+                                                                    StartDate: Index(_workDaysCal, _startDayOneBased).CalDate,
+                                                                    EndDate: Index(_workDaysCal, Max(_startDayOneBased, _endDayOneBased)).CalDate
+                                                                }
+                                                            )
+                                                        )
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                );
+                                If(
                                     CountRows(colProjSchedule) > 0,
                                     Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
                                     Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
@@ -6812,6 +6961,155 @@ ScrAdminUsers As screen:
                                     Clear(colProjSchedule)
                                 );
                                 If(
+                                    CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0,
+                                    With(
+                                        {
+                                            _synthTasks: Sort(
+                                                Sort(
+                                                    Filter(
+                                                        ForAll(
+                                                            colProjEstimates As _se,
+                                                            With(
+                                                                {
+                                                                    _rqSyn: LookUp(colProjReqs, ReqId = _se.ReqId),
+                                                                    _hSyn: If(
+                                                                        _se.HasAdjustedHours,
+                                                                        _se.AdjustedHoursVal,
+                                                                        Coalesce(_se.'Esforço provável (h)', 0)
+                                                                    )
+                                                                },
+                                                                {
+                                                                    EstimateIdTxt: Text(_se.EstimateId),
+                                                                    ReqCode: Coalesce(
+                                                                        If(!IsBlank(Trim(_se.'Código RQ')), _se.'Código RQ', Blank()),
+                                                                        If(!IsBlank(_rqSyn) && !IsBlank(Trim(_rqSyn.'Código RQ')), _rqSyn.'Código RQ', Blank()),
+                                                                        "RQ-01"
+                                                                    ),
+                                                                    ReqTitle: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Título, ""), ""),
+                                                                    ReqOrder: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Ordem, 1), 1),
+                                                                    ActivityOrder: Coalesce(_se.Ordem, 1),
+                                                                    ActivityName: Coalesce(If(IsBlank(Trim(_se.'Nome da atividade')), Blank(), _se.'Nome da atividade'), "Atividade"),
+                                                                    ProfileName: Coalesce(If(IsBlank(Trim(_se.ProfileName)), Blank(), _se.ProfileName), "Senior AD04"),
+                                                                    Hours: _hSyn,
+                                                                    IsPmTask: Lower(Trim(Coalesce(_se.'Nome da atividade', ""))) = "gerenciamento do projeto"
+                                                                }
+                                                            )
+                                                        ),
+                                                        Hours > 0
+                                                    ),
+                                                    ActivityOrder,
+                                                    SortOrder.Ascending
+                                                ),
+                                                ReqOrder,
+                                                SortOrder.Ascending
+                                            ),
+                                            _dayH: Max(1, Coalesce(varWorkHoursDay, 8)),
+                                            _workDaysCal: Filter(
+                                                ForAll(
+                                                    Sequence(730, 0, 1) As _wdIdx,
+                                                    With(
+                                                        {
+                                                            _candDate: DateAdd(varScheduleStartDate, _wdIdx.Value, TimeUnit.Days)
+                                                        },
+                                                        {
+                                                            CalDate: _candDate,
+                                                            IsBizDay: Weekday(_candDate, StartOfWeek.Monday) <= 5 &&
+                                                                IsBlank(LookUp(colProjHolidays, Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _candDate))
+                                                        }
+                                                    )
+                                                ),
+                                                IsBizDay
+                                            )
+                                        },
+                                        If(
+                                            CountRows(_synthTasks) > 0 && CountRows(_workDaysCal) > 0,
+                                            ClearCollect(
+                                                colProjSchedule,
+                                                ForAll(
+                                                    Sequence(CountRows(_synthTasks)) As _sIdx,
+                                                    With(
+                                                        {
+                                                            _curT: Index(_synthTasks, _sIdx.Value),
+                                                            _priorNonPmHrs: Coalesce(
+                                                                Sum(
+                                                                    Filter(
+                                                                        FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                        !IsPmTask && ReqCode = Index(_synthTasks, _sIdx.Value).ReqCode
+                                                                    ),
+                                                                    Hours
+                                                                ),
+                                                                0
+                                                            ),
+                                                            _rqOffsetHrs: Coalesce(
+                                                                Sum(
+                                                                    Filter(
+                                                                        FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                        !IsPmTask && ReqCode <> Index(_synthTasks, _sIdx.Value).ReqCode &&
+                                                                        Lower(Trim(ProfileName)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                    ),
+                                                                    Hours
+                                                                ),
+                                                                0
+                                                            ) / Max(
+                                                                1,
+                                                                Coalesce(
+                                                                    LookUp(
+                                                                        colEffectiveProfiles,
+                                                                        Lower(Trim(Name)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                    ).Capacity,
+                                                                    1
+                                                                )
+                                                            )
+                                                        },
+                                                        With(
+                                                            {
+                                                                _startWorkHours: If(_curT.IsPmTask, 0, Max(_priorNonPmHrs, _rqOffsetHrs)),
+                                                                _totalSeqNonPmDays: Max(
+                                                                    1,
+                                                                    RoundUp(
+                                                                        Coalesce(Sum(Filter(_synthTasks, !IsPmTask), Hours), _curT.Hours) / _dayH,
+                                                                        0
+                                                                    )
+                                                                )
+                                                            },
+                                                            With(
+                                                                {
+                                                                    _startDayOneBased: Min(
+                                                                        CountRows(_workDaysCal),
+                                                                        Max(1, RoundDown(_startWorkHours / _dayH, 0) + 1)
+                                                                    ),
+                                                                    _endDayOneBased: Min(
+                                                                        CountRows(_workDaysCal),
+                                                                        If(
+                                                                            _curT.IsPmTask,
+                                                                            Max(1, _totalSeqNonPmDays),
+                                                                            Max(1, RoundUp((_startWorkHours + _curT.Hours) / _dayH, 0))
+                                                                        )
+                                                                    )
+                                                                },
+                                                                {
+                                                                    ScheduleId: "LOCAL|" & _curT.EstimateIdTxt,
+                                                                    LineIdentifier: "FITGAP|" & Lower(_curT.EstimateIdTxt),
+                                                                    ReqCode: _curT.ReqCode,
+                                                                    ReqTitle: _curT.ReqTitle,
+                                                                    ReqOrder: _curT.ReqOrder,
+                                                                    ActivityOrder: _curT.ActivityOrder,
+                                                                    ActivityName: _curT.ActivityName,
+                                                                    ProfileName: _curT.ProfileName,
+                                                                    Hours: _curT.Hours,
+                                                                    ParallelGroup: 1,
+                                                                    StartDate: Index(_workDaysCal, _startDayOneBased).CalDate,
+                                                                    EndDate: Index(_workDaysCal, Max(_startDayOneBased, _endDayOneBased)).CalDate
+                                                                }
+                                                            )
+                                                        )
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                );
+                                If(
                                     CountRows(colProjSchedule) > 0,
                                     Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
                                     Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
@@ -8434,6 +8732,155 @@ ScrAdminUsers As screen:
                                                 )
                                             ),
                                             Clear(colProjSchedule)
+                                        );
+                                        If(
+                                            CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0,
+                                            With(
+                                                {
+                                                    _synthTasks: Sort(
+                                                        Sort(
+                                                            Filter(
+                                                                ForAll(
+                                                                    colProjEstimates As _se,
+                                                                    With(
+                                                                        {
+                                                                            _rqSyn: LookUp(colProjReqs, ReqId = _se.ReqId),
+                                                                            _hSyn: If(
+                                                                                _se.HasAdjustedHours,
+                                                                                _se.AdjustedHoursVal,
+                                                                                Coalesce(_se.'Esforço provável (h)', 0)
+                                                                            )
+                                                                        },
+                                                                        {
+                                                                            EstimateIdTxt: Text(_se.EstimateId),
+                                                                            ReqCode: Coalesce(
+                                                                                If(!IsBlank(Trim(_se.'Código RQ')), _se.'Código RQ', Blank()),
+                                                                                If(!IsBlank(_rqSyn) && !IsBlank(Trim(_rqSyn.'Código RQ')), _rqSyn.'Código RQ', Blank()),
+                                                                                "RQ-01"
+                                                                            ),
+                                                                            ReqTitle: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Título, ""), ""),
+                                                                            ReqOrder: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Ordem, 1), 1),
+                                                                            ActivityOrder: Coalesce(_se.Ordem, 1),
+                                                                            ActivityName: Coalesce(If(IsBlank(Trim(_se.'Nome da atividade')), Blank(), _se.'Nome da atividade'), "Atividade"),
+                                                                            ProfileName: Coalesce(If(IsBlank(Trim(_se.ProfileName)), Blank(), _se.ProfileName), "Senior AD04"),
+                                                                            Hours: _hSyn,
+                                                                            IsPmTask: Lower(Trim(Coalesce(_se.'Nome da atividade', ""))) = "gerenciamento do projeto"
+                                                                        }
+                                                                    )
+                                                                ),
+                                                                Hours > 0
+                                                            ),
+                                                            ActivityOrder,
+                                                            SortOrder.Ascending
+                                                        ),
+                                                        ReqOrder,
+                                                        SortOrder.Ascending
+                                                    ),
+                                                    _dayH: Max(1, Coalesce(varWorkHoursDay, 8)),
+                                                    _workDaysCal: Filter(
+                                                        ForAll(
+                                                            Sequence(730, 0, 1) As _wdIdx,
+                                                            With(
+                                                                {
+                                                                    _candDate: DateAdd(varScheduleStartDate, _wdIdx.Value, TimeUnit.Days)
+                                                                },
+                                                                {
+                                                                    CalDate: _candDate,
+                                                                    IsBizDay: Weekday(_candDate, StartOfWeek.Monday) <= 5 &&
+                                                                        IsBlank(LookUp(colProjHolidays, Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _candDate))
+                                                                }
+                                                            )
+                                                        ),
+                                                        IsBizDay
+                                                    )
+                                                },
+                                                If(
+                                                    CountRows(_synthTasks) > 0 && CountRows(_workDaysCal) > 0,
+                                                    ClearCollect(
+                                                        colProjSchedule,
+                                                        ForAll(
+                                                            Sequence(CountRows(_synthTasks)) As _sIdx,
+                                                            With(
+                                                                {
+                                                                    _curT: Index(_synthTasks, _sIdx.Value),
+                                                                    _priorNonPmHrs: Coalesce(
+                                                                        Sum(
+                                                                            Filter(
+                                                                                FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                                !IsPmTask && ReqCode = Index(_synthTasks, _sIdx.Value).ReqCode
+                                                                            ),
+                                                                            Hours
+                                                                        ),
+                                                                        0
+                                                                    ),
+                                                                    _rqOffsetHrs: Coalesce(
+                                                                        Sum(
+                                                                            Filter(
+                                                                                FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                                !IsPmTask && ReqCode <> Index(_synthTasks, _sIdx.Value).ReqCode &&
+                                                                                Lower(Trim(ProfileName)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                            ),
+                                                                            Hours
+                                                                        ),
+                                                                        0
+                                                                    ) / Max(
+                                                                        1,
+                                                                        Coalesce(
+                                                                            LookUp(
+                                                                                colEffectiveProfiles,
+                                                                                Lower(Trim(Name)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                            ).Capacity,
+                                                                            1
+                                                                        )
+                                                                    )
+                                                                },
+                                                                With(
+                                                                    {
+                                                                        _startWorkHours: If(_curT.IsPmTask, 0, Max(_priorNonPmHrs, _rqOffsetHrs)),
+                                                                        _totalSeqNonPmDays: Max(
+                                                                            1,
+                                                                            RoundUp(
+                                                                                Coalesce(Sum(Filter(_synthTasks, !IsPmTask), Hours), _curT.Hours) / _dayH,
+                                                                                0
+                                                                            )
+                                                                        )
+                                                                    },
+                                                                    With(
+                                                                        {
+                                                                            _startDayOneBased: Min(
+                                                                                CountRows(_workDaysCal),
+                                                                                Max(1, RoundDown(_startWorkHours / _dayH, 0) + 1)
+                                                                            ),
+                                                                            _endDayOneBased: Min(
+                                                                                CountRows(_workDaysCal),
+                                                                                If(
+                                                                                    _curT.IsPmTask,
+                                                                                    Max(1, _totalSeqNonPmDays),
+                                                                                    Max(1, RoundUp((_startWorkHours + _curT.Hours) / _dayH, 0))
+                                                                                )
+                                                                            )
+                                                                        },
+                                                                        {
+                                                                            ScheduleId: "LOCAL|" & _curT.EstimateIdTxt,
+                                                                            LineIdentifier: "FITGAP|" & Lower(_curT.EstimateIdTxt),
+                                                                            ReqCode: _curT.ReqCode,
+                                                                            ReqTitle: _curT.ReqTitle,
+                                                                            ReqOrder: _curT.ReqOrder,
+                                                                            ActivityOrder: _curT.ActivityOrder,
+                                                                            ActivityName: _curT.ActivityName,
+                                                                            ProfileName: _curT.ProfileName,
+                                                                            Hours: _curT.Hours,
+                                                                            ParallelGroup: 1,
+                                                                            StartDate: Index(_workDaysCal, _startDayOneBased).CalDate,
+                                                                            EndDate: Index(_workDaysCal, Max(_startDayOneBased, _endDayOneBased)).CalDate
+                                                                        }
+                                                                    )
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                )
+                                            )
                                         );
                                         If(
                                             CountRows(colProjSchedule) > 0,
@@ -12544,6 +12991,155 @@ ScrAdminUsers As screen:
                                                 )
                                             ),
                                             Clear(colProjSchedule)
+                                        );
+                                        If(
+                                            CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0,
+                                            With(
+                                                {
+                                                    _synthTasks: Sort(
+                                                        Sort(
+                                                            Filter(
+                                                                ForAll(
+                                                                    colProjEstimates As _se,
+                                                                    With(
+                                                                        {
+                                                                            _rqSyn: LookUp(colProjReqs, ReqId = _se.ReqId),
+                                                                            _hSyn: If(
+                                                                                _se.HasAdjustedHours,
+                                                                                _se.AdjustedHoursVal,
+                                                                                Coalesce(_se.'Esforço provável (h)', 0)
+                                                                            )
+                                                                        },
+                                                                        {
+                                                                            EstimateIdTxt: Text(_se.EstimateId),
+                                                                            ReqCode: Coalesce(
+                                                                                If(!IsBlank(Trim(_se.'Código RQ')), _se.'Código RQ', Blank()),
+                                                                                If(!IsBlank(_rqSyn) && !IsBlank(Trim(_rqSyn.'Código RQ')), _rqSyn.'Código RQ', Blank()),
+                                                                                "RQ-01"
+                                                                            ),
+                                                                            ReqTitle: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Título, ""), ""),
+                                                                            ReqOrder: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Ordem, 1), 1),
+                                                                            ActivityOrder: Coalesce(_se.Ordem, 1),
+                                                                            ActivityName: Coalesce(If(IsBlank(Trim(_se.'Nome da atividade')), Blank(), _se.'Nome da atividade'), "Atividade"),
+                                                                            ProfileName: Coalesce(If(IsBlank(Trim(_se.ProfileName)), Blank(), _se.ProfileName), "Senior AD04"),
+                                                                            Hours: _hSyn,
+                                                                            IsPmTask: Lower(Trim(Coalesce(_se.'Nome da atividade', ""))) = "gerenciamento do projeto"
+                                                                        }
+                                                                    )
+                                                                ),
+                                                                Hours > 0
+                                                            ),
+                                                            ActivityOrder,
+                                                            SortOrder.Ascending
+                                                        ),
+                                                        ReqOrder,
+                                                        SortOrder.Ascending
+                                                    ),
+                                                    _dayH: Max(1, Coalesce(varWorkHoursDay, 8)),
+                                                    _workDaysCal: Filter(
+                                                        ForAll(
+                                                            Sequence(730, 0, 1) As _wdIdx,
+                                                            With(
+                                                                {
+                                                                    _candDate: DateAdd(varScheduleStartDate, _wdIdx.Value, TimeUnit.Days)
+                                                                },
+                                                                {
+                                                                    CalDate: _candDate,
+                                                                    IsBizDay: Weekday(_candDate, StartOfWeek.Monday) <= 5 &&
+                                                                        IsBlank(LookUp(colProjHolidays, Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _candDate))
+                                                                }
+                                                            )
+                                                        ),
+                                                        IsBizDay
+                                                    )
+                                                },
+                                                If(
+                                                    CountRows(_synthTasks) > 0 && CountRows(_workDaysCal) > 0,
+                                                    ClearCollect(
+                                                        colProjSchedule,
+                                                        ForAll(
+                                                            Sequence(CountRows(_synthTasks)) As _sIdx,
+                                                            With(
+                                                                {
+                                                                    _curT: Index(_synthTasks, _sIdx.Value),
+                                                                    _priorNonPmHrs: Coalesce(
+                                                                        Sum(
+                                                                            Filter(
+                                                                                FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                                !IsPmTask && ReqCode = Index(_synthTasks, _sIdx.Value).ReqCode
+                                                                            ),
+                                                                            Hours
+                                                                        ),
+                                                                        0
+                                                                    ),
+                                                                    _rqOffsetHrs: Coalesce(
+                                                                        Sum(
+                                                                            Filter(
+                                                                                FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                                !IsPmTask && ReqCode <> Index(_synthTasks, _sIdx.Value).ReqCode &&
+                                                                                Lower(Trim(ProfileName)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                            ),
+                                                                            Hours
+                                                                        ),
+                                                                        0
+                                                                    ) / Max(
+                                                                        1,
+                                                                        Coalesce(
+                                                                            LookUp(
+                                                                                colEffectiveProfiles,
+                                                                                Lower(Trim(Name)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                                            ).Capacity,
+                                                                            1
+                                                                        )
+                                                                    )
+                                                                },
+                                                                With(
+                                                                    {
+                                                                        _startWorkHours: If(_curT.IsPmTask, 0, Max(_priorNonPmHrs, _rqOffsetHrs)),
+                                                                        _totalSeqNonPmDays: Max(
+                                                                            1,
+                                                                            RoundUp(
+                                                                                Coalesce(Sum(Filter(_synthTasks, !IsPmTask), Hours), _curT.Hours) / _dayH,
+                                                                                0
+                                                                            )
+                                                                        )
+                                                                    },
+                                                                    With(
+                                                                        {
+                                                                            _startDayOneBased: Min(
+                                                                                CountRows(_workDaysCal),
+                                                                                Max(1, RoundDown(_startWorkHours / _dayH, 0) + 1)
+                                                                            ),
+                                                                            _endDayOneBased: Min(
+                                                                                CountRows(_workDaysCal),
+                                                                                If(
+                                                                                    _curT.IsPmTask,
+                                                                                    Max(1, _totalSeqNonPmDays),
+                                                                                    Max(1, RoundUp((_startWorkHours + _curT.Hours) / _dayH, 0))
+                                                                                )
+                                                                            )
+                                                                        },
+                                                                        {
+                                                                            ScheduleId: "LOCAL|" & _curT.EstimateIdTxt,
+                                                                            LineIdentifier: "FITGAP|" & Lower(_curT.EstimateIdTxt),
+                                                                            ReqCode: _curT.ReqCode,
+                                                                            ReqTitle: _curT.ReqTitle,
+                                                                            ReqOrder: _curT.ReqOrder,
+                                                                            ActivityOrder: _curT.ActivityOrder,
+                                                                            ActivityName: _curT.ActivityName,
+                                                                            ProfileName: _curT.ProfileName,
+                                                                            Hours: _curT.Hours,
+                                                                            ParallelGroup: 1,
+                                                                            StartDate: Index(_workDaysCal, _startDayOneBased).CalDate,
+                                                                            EndDate: Index(_workDaysCal, Max(_startDayOneBased, _endDayOneBased)).CalDate
+                                                                        }
+                                                                    )
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                )
+                                            )
                                         );
                                         If(
                                             CountRows(colProjSchedule) > 0,

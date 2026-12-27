@@ -12,6 +12,7 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxRefreshFunnelSummary,
@@ -178,7 +179,11 @@ Navigate(ScrOverview, ScreenTransition.Fade)`;
     DisplayMode.Disabled
 )`;
 
-    const quickAdvanceFx = `${stripSemi(fxLoadProjectAndRecalc("ThisItem.ProjectId"))};
+    const quickAdvanceFx = `Set(varActionModalTitle, "Avançando etapa comercial...");
+Set(varActionModalDoneTitle, "Etapa avançada com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+${stripSemi(fxLoadProjectAndRecalc("ThisItem.ProjectId"))};
 If(
     varStage = "Em Estimativa",
     ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Validação Técnica", "\"\"")), 4).trimStart()},
@@ -188,7 +193,14 @@ If(
     ${indentLines(stripSemi(fxTransitionStageWithGovernance("Enviada ao Cliente", "\"\"")), 4).trimStart()},
     varStage = "Enviada ao Cliente",
     ${indentLines(stripSemi(fxTransitionStageWithGovernance("Go", "\"\"")), 4).trimStart()};
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true);
     Navigate(ScrOverview, ScreenTransition.Fade)
+);
+If(
+    varActionModalPhase = "LOADING",
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true)
 )`;
 
     const bodyYaml = `${kpiCardsYaml}

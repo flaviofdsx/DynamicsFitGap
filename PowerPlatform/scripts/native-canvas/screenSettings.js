@@ -19,6 +19,7 @@
 const { fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep2SegmentedBar } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxRefreshMasterCatalogs,
     fxReloadProjectEstimates,
     fxReloadProjectHolidays,
@@ -35,7 +36,7 @@ function buildScrSettings() {
     const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
     const editNoPrivBtnModeFx = `If(${canEditProjFx} && !varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)`;
-    const saveFinParamsFx = `If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
+    const saveFinParamsCoreFx = `If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
 If(!varPrivacyMode && !IsBlank(Trim(s04_txtMargin.Text)), Set(varMarginPct, Value(Trim(s04_txtMargin.Text))));
 If(!varPrivacyMode && !IsBlank(Trim(s04_txtAdditional.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditional.Text))));
 If(!IsBlank(Trim(s04_txtWorkHours.Text)), Set(varWorkHoursDay, Max(1, Value(Trim(s04_txtWorkHours.Text)))));
@@ -46,6 +47,12 @@ If(
     Set(varStatus, "Premissas financeiras, atividades e impostos salvos com sucesso."),
     Set(varStatus, "Premissas atualizadas na sessão. Selecione um orçamento para gravar.")
 )`;
+
+    const saveFinParamsFx = fxWithActionFeedback(
+        "\"Salvando premissas financeiras...\"",
+        "\"Premissas financeiras salvas!\"",
+        saveFinParamsCoreFx
+    );
 
     const applyActCoeffFx = `With(
     {
@@ -120,7 +127,11 @@ Set(varStatus, "Tributo removido da composição do orçamento.")`;
     )
 )`;
 
-    const syncOfficialProfilesFx = `ForAll(
+    const syncOfficialProfilesFx = `Set(varActionModalTitle, "Restaurando perfis oficiais Semantix...");
+Set(varActionModalDoneTitle, "Perfis oficiais restaurados!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+ForAll(
     colOfficialProfiles As _opSync,
     With(
         {
@@ -158,9 +169,15 @@ If(
 );
 ${stripSemi(fxRecalculateMemory())};
 ${stripSemi(fxSaveCurrentProjectToDataverse())};
-Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
+Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.");
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
-    const addProfileFx = `With(
+    const addProfileFx = `Set(varActionModalTitle, "Cadastrando perfil profissional...");
+Set(varActionModalDoneTitle, "Perfil cadastrado com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _pName: If(IsBlank(Trim(s04_txtNewProfName.Text)), "Especialista Customizado", Trim(s04_txtNewProfName.Text)),
         _pCost: If(!varPrivacyMode && !IsBlank(Trim(s04_txtNewProfCost.Text)), Value(Trim(s04_txtNewProfCost.Text)), 115.68),
@@ -194,9 +211,15 @@ Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Perfil '" & _pName & "' cadastrado com sucesso.")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
-    const saveProfileRowFx = `With(
+    const saveProfileRowFx = `Set(varActionModalTitle, "Salvando perfil profissional...");
+Set(varActionModalDoneTitle, "Perfil atualizado com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _profId: ThisItem.'Perfil Profissional',
         _rName: If(IsBlank(Trim(s04_txtProfRowName.Text)), Coalesce(ThisItem.'Nome do perfil', "Senior AD04"), Trim(s04_txtProfRowName.Text)),
@@ -229,7 +252,9 @@ Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Perfil '" & _rName & "' atualizado com sucesso.")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
     const compFilterItemsFx = `Ungroup(
     Table(
@@ -239,7 +264,11 @@ Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
     Items
 )`;
 
-    const seedDefaultRatesFx = `ForAll(
+    const seedDefaultRatesFx = `Set(varActionModalTitle, "Restaurando matriz padrão de complexidade...");
+Set(varActionModalDoneTitle, "Matriz de complexidade restaurada!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+ForAll(
     colDefaultComplexityRates As _dr,
     Patch(
         'Taxas de Complexidade',
@@ -259,9 +288,15 @@ Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")`;
 Refresh('Taxas de Complexidade');
 ${stripSemi(fxRefreshMasterCatalogs())};
 ${stripSemi(fxRecalculateMemory())};
-Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.")`;
+Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.");
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
-    const saveRateRowFx = `With(
+    const saveRateRowFx = `Set(varActionModalTitle, "Salvando faixa de complexidade...");
+Set(varActionModalDoneTitle, "Faixa atualizada com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _catKey: ThisItem.Category,
         _compKey: ThisItem.Complexity,
@@ -288,9 +323,15 @@ Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.")`;
     Reset(s04_txtRateRowPess);
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     Set(varStatus, "Faixa '" & _catKey & " • " & _compKey & "' atualizada com sucesso.")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
-    const addHolidayFx = `With(
+    const addHolidayFx = `Set(varActionModalTitle, "Adicionando feriado ao calendário...");
+Set(varActionModalDoneTitle, "Feriado adicionado com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _holName: If(IsBlank(Trim(s04_txtHolName.Text)), "Feriado Corporativo", Trim(s04_txtHolName.Text)),
         _holDate: Coalesce(s04_dpHolDate.SelectedDate, Today())
@@ -309,9 +350,15 @@ Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.")`;
     Refresh(Feriados);
     ${indentLines(stripSemi(fxReloadProjectHolidays()), 4)};
     Set(varStatus, "Feriado '" & _holName & "' adicionado ao calendário útil.")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
-    const genNationalHolidaysFx = `With(
+    const genNationalHolidaysFx = `Set(varActionModalTitle, "Carregando feriados nacionais...");
+Set(varActionModalDoneTitle, "Feriados nacionais carregados!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _yr: Year(Coalesce(varProjectStartDate, Today()))
     },
@@ -343,7 +390,9 @@ Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.")`;
     Refresh(Feriados);
     ${indentLines(stripSemi(fxReloadProjectHolidays()), 4)};
     Set(varStatus, "Feriados nacionais de " & Text(_yr) & " carregados no calendário útil.")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
     const deleteHolidayFx = `RemoveIf(Feriados, Feriado = ThisItem.HolidayId);
 Refresh(Feriados);
@@ -1903,7 +1952,7 @@ ${yamlProp("OnSelect", deleteHolidayFx, 20)}
         screenName: "ScrSettings",
         bodyYaml,
         extraResetFx,
-        customSaveFx: saveFinParamsFx
+        customSaveFx: saveFinParamsCoreFx
     });
 }
 

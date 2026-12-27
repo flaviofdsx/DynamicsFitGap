@@ -13,6 +13,7 @@
 const { indentLines, yamlProp } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxEnsureMasterDataInTenant,
     fxRefreshUsersAndParams,
     fxRefreshMyPushNotifications
@@ -168,6 +169,10 @@ function buildScrAdminUsers() {
     If(
         IsBlank(_uName) || IsBlank(_uEmail),
         Set(varAdminFeedback, "Informe obrigatoriamente o nome completo e o e-mail corporativo."),
+        Set(varActionModalTitle, "Salvando cadastro e perfis do usuário...");
+        Set(varActionModalDoneTitle, "Usuário salvo com sucesso!");
+        Set(varActionDoneTick, false);
+        Set(varActionModalPhase, "LOADING");
         With(
             {
                 _savedUsrId: Patch(
@@ -197,11 +202,16 @@ function buildScrAdminUsers() {
             If(!IsBlank(_savedUsrId), Set(varEditingUserGuidStr, Text(_savedUsrId)));
             Set(varAdminFeedback, "Usuário '" & _uName & "' salvo com sucesso (" & _uRoles & ").");
             Set(varStatus, "Cadastro de usuários atualizado.")
-        )
+        );
+        Set(varActionModalPhase, "DONE");
+        Set(varActionDoneTick, true)
     )
 )`;
 
-    const saveParamsActionFx = `With(
+    const saveParamsActionFx = fxWithActionFeedback(
+        "\"Salvando parâmetros do ambiente...\"",
+        "\"Parâmetros salvos com sucesso!\"",
+        `With(
     {
         _pMode: Coalesce(s10_ddPushMode.Selected.Value, "PUSH_ATIVO"),
         _pSdmName: If(IsBlank(Trim(s10_txtSdmDefaultName.Text)), "Fernando Guilhem", Trim(s10_txtSdmDefaultName.Text)),
@@ -247,13 +257,18 @@ function buildScrAdminUsers() {
         Set(varAdminFeedback, "Parâmetros portáveis do ambiente salvos com sucesso.");
         Set(varStatus, "Parâmetros de notificações e ambiente atualizados.")
     )
-)`;
+)`
+    );
 
-    const restoreMasterDataFx = `${stripSemi(fxEnsureMasterDataInTenant())};
+    const restoreMasterDataFx = fxWithActionFeedback(
+        "\"Sincronizando dados mestres padrão...\"",
+        "\"Dados mestres sincronizados!\"",
+        `${stripSemi(fxEnsureMasterDataInTenant())};
 ${stripSemi(fxRefreshUsersAndParams())};
 ${resetParamControlsFx};
 Set(varAdminFeedback, "Master Data básicos verificados e provisionados com sucesso.");
-Notify("Master Data básicos verificados e provisionados com sucesso.", NotificationType.Success)`;
+Notify("Master Data básicos verificados e provisionados com sucesso.", NotificationType.Success)`
+    );
 
     const usersFilterItemsFx = `Filter(
     colFitGapUsers,

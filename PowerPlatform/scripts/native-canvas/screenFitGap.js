@@ -21,6 +21,7 @@
 const { BLANK_GUID_FX, fxBridgeUrlExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxReloadProjectAttachments,
     fxSaveAttachmentsFromControl,
     fxReloadProjectReqs,
@@ -50,13 +51,23 @@ Set(varShowSupportDocs, true)`;
     const saveSupportUploadFx = `If(
     CountRows(s02_attSupportUpload.Attachments) = 0,
     Set(varStatus, "Selecione ao menos um arquivo antes de salvar os anexos de apoio."),
-    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s02_attSupportUpload", "Apoio PM")), 4).trimStart()};
-    Set(varStatus, "Anexo(s) de apoio salvo(s) com sucesso.")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Enviando documentos de apoio...\"",
+            "\"Anexo(s) de apoio salvo(s)!\"",
+            `${stripSemi(fxSaveAttachmentsFromControl("s02_attSupportUpload", "Apoio PM"))};\nSet(varStatus, "Anexo(s) de apoio salvo(s) com sucesso.")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const saveReqFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de adicionar requisitos ao escopo."),
+    Set(varActionModalTitle, "Adicionando requisito ao escopo...");
+    Set(varActionModalDoneTitle, "Requisito salvo com sucesso!");
+    Set(varActionDoneTick, false);
+    Set(varActionModalPhase, "LOADING");
     With(
         {
             _codeIn: If(
@@ -87,7 +98,9 @@ Set(varShowSupportDocs, true)`;
         Reset(s02_txtReqCode);
         Reset(s02_txtReqTitle);
         Set(varStatus, "Requisito '" & _codeIn & " — " & _titleIn & "' adicionado ao escopo.")
-    )
+    );
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true)
 )`;
 
     const moveReqUpFx = `With(
@@ -314,6 +327,10 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
     Set(varStatus, "Selecione ou crie um orçamento antes de salvar um item Fit-Gap."),
     IsBlank(s02_ddReq.Selected.ReqId),
     Set(varStatus, "Selecione um requisito válido antes de salvar o item Fit-Gap."),
+    Set(varActionModalTitle, "Salvando item Fit-Gap e recalculando...");
+    Set(varActionModalDoneTitle, "Item Fit-Gap salvo com sucesso!");
+    Set(varActionDoneTick, false);
+    Set(varActionModalPhase, "LOADING");
     With(
         {
             _targetReqId: s02_ddReq.Selected.ReqId,
@@ -393,10 +410,16 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
         Reset(s02_txtItemDesc);
         Set(varShowItemDrawer, false);
         Set(varStatus, "Item Fit-Gap salvo e estimativas atualizadas para " & _targetReqCode & ".")
-    )
+    );
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true)
 )`;
 
-    const deleteReqFx = `With(
+    const deleteReqFx = `Set(varActionModalTitle, "Removendo item e atualizando cálculos...");
+Set(varActionModalDoneTitle, "Item removido com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _delRqId: ThisItem.ReqId,
         _delRqCode: ThisItem.Code
@@ -441,7 +464,9 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Requisito " & _delRqCode & " e seus itens foram removidos do escopo.")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
     const selectReqRowFx = `Set(varSelectedReqId, If(varSelectedReqId = ThisItem.ReqId, ${BLANK_GUID_FX}, ThisItem.ReqId));
 Set(varDraftItemReqLabel, ThisItem.Code & " — " & ThisItem.Title);
@@ -466,7 +491,11 @@ Set(varShowSupportDocs, false);
 Set(varShowItemDrawer, true);
 Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
 
-    const deleteItemFx = `With(
+    const deleteItemFx = `Set(varActionModalTitle, "Removendo item e atualizando cálculos...");
+Set(varActionModalDoneTitle, "Item removido com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _itemId: ThisItem.ItemId,
         _itemReqId: ThisItem.ReqId,
@@ -505,7 +534,9 @@ Set(varStatus, "Editando item Fit-Gap de " & ThisItem.ReqCode & ".")`;
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
     Set(varStatus, "Item Fit-Gap removido e estimativas recalculadas para " & _itemReqCode & ".")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
     const filteredItemsExpr = `Filter(
     colProjItems,
@@ -556,6 +587,10 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
     const applyBatchItemsFx = `If(
     CountRows(colSelectedItemIds) = 0,
     Set(varStatus, "Selecione ao menos um item Fit-Gap para aplicar a edição em lote."),
+    Set(varActionModalTitle, "Atualizando itens em lote...");
+    Set(varActionModalDoneTitle, "Itens atualizados em lote!");
+    Set(varActionDoneTick, false);
+    Set(varActionModalPhase, "LOADING");
     With(
         {
             _bCat: Coalesce(s02_ddBatchCat.Selected.Value, "Desenvolvimento"),
@@ -584,12 +619,18 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         Set(varStatus, _bTotal & " item(ns) atualizado(s) em lote (" & _bCat & " • " & _bComp & ").")
-    )
+    );
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true)
 )`;
 
     const insertAcceleratorPackFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de inserir um pacote padrão no escopo."),
+    Set(varActionModalTitle, "Inserindo pacote padrão de requisitos...");
+    Set(varActionModalDoneTitle, "Pacote inserido com sucesso!");
+    Set(varActionDoneTick, false);
+    Set(varActionModalPhase, "LOADING");
     With(
         {
             _pkId: ThisItem.PackId,
@@ -645,7 +686,9 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         Set(varShowTemplatesModal, false);
         Set(varStatus, "Pacote '" & _pkTitle & "' inserido com sucesso.")
-    )
+    );
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true)
 )`;
 
     const detailTitleFx = `"ITENS FIT-GAP (" & CountRows(\n${indentLines(filteredItemsExpr, 4)}\n) & ")" & If(!IsBlank(varSelectedReqId), "  •  RQ: " & Coalesce(LookUp(colProjReqs, ReqId = varSelectedReqId).'Código RQ', ""), "")`;

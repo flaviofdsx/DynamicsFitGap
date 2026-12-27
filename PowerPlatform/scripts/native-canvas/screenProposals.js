@@ -15,7 +15,10 @@
 
 const { fxBridgeUrlExpr, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep3SegmentedBar } = require("./shell");
-const { fxSaveCurrentProjectToDataverse } = require("./engineFormulas");
+const {
+    fxWithActionFeedback,
+    fxSaveCurrentProjectToDataverse
+} = require("./engineFormulas");
 
 function stripSemi(fx) {
     return String(fx).trim().replace(/;+\s*$/, "");
@@ -69,7 +72,7 @@ function buildScrProposals() {
     const canEditProjFx = fxCanEditActiveProjectExpr();
     const editBtnModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const editInputModeFx = `If(${canEditProjFx}, DisplayMode.Edit, DisplayMode.View)`;
-    const saveProposalFx = `If(!IsBlank(Trim(s05_txtValidityDays.Text)), Set(varValidityDays, Value(Trim(s05_txtValidityDays.Text))));
+    const saveProposalCoreFx = `If(!IsBlank(Trim(s05_txtValidityDays.Text)), Set(varValidityDays, Value(Trim(s05_txtValidityDays.Text))));
 Set(varEstimatedDuration, s05_txtEstimatedDuration.Text);
 Set(varObjective, s05_txtObjective.Text);
 Set(varScope, s05_txtScope.Text);
@@ -87,12 +90,18 @@ If(
     Set(varStatus, "Selecione ou crie um orçamento antes de salvar a proposta.")
 )`;
 
+    const saveProposalFx = fxWithActionFeedback(
+        "\"Salvando textos da proposta...\"",
+        "\"Proposta salva com sucesso!\"",
+        saveProposalCoreFx
+    );
+
     const saveAndExportTechFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
     If(
         ${canEditProjFx},
-        ${indentLines(stripSemi(saveProposalFx), 8).trimStart()}
+        ${indentLines(stripSemi(saveProposalCoreFx), 8).trimStart()}
     );
     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
     Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
@@ -103,13 +112,17 @@ If(
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
     If(
         ${canEditProjFx},
-        ${indentLines(stripSemi(saveProposalFx), 8).trimStart()}
+        ${indentLines(stripSemi(saveProposalCoreFx), 8).trimStart()}
     );
     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
     Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
 )`;
 
-    const autoDraftFx = `Set(
+    const autoDraftFx = `Set(varActionModalTitle, "Gerando rascunho executivo...");
+Set(varActionModalDoneTitle, "Rascunho executivo gerado!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+Set(
     varObjective,
     "Esta proposta apresenta o planejamento técnico e executivo para implementação e evolução da iniciativa '" &
     If(IsBlank(Trim(varProjName)), "Transformação Digital CRM", Trim(varProjName)) &
@@ -165,7 +178,9 @@ Reset(s05_txtScope);
 Reset(s05_txtOutOfScope);
 Reset(s05_txtAssumptions);
 Reset(s05_txtDeliverables);
-Set(varStatus, "Rascunho executivo gerado automaticamente a partir dos requisitos do escopo.")`;
+Set(varStatus, "Rascunho executivo gerado automaticamente a partir dos requisitos do escopo.");
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
     const commercialSummaryItemsFx = `Table(
     {
@@ -569,7 +584,7 @@ ${renderMultilineEditor("s05_txtBillingMilestones", "varBillingMilestones", "Des
         screenName: "ScrProposals",
         bodyYaml,
         extraResetFx,
-        customSaveFx: saveProposalFx
+        customSaveFx: saveProposalCoreFx
     });
 }
 

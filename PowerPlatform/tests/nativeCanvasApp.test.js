@@ -5197,3 +5197,128 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
     const cpBtnMatch = scrLogin.match(/s09_btnConfirmChangePass As button:([\s\S]*?)s09_lblCpHint As label:/);
     assert.ok(cpBtnMatch && cpBtnMatch[1].includes("Atualizando sua senha de acesso..."), "s09_btnConfirmChangePass must wrap valid patch branch with fxWithActionFeedback");
 });
+
+test("v3.2.3 Task 2: Complete Semantix Crystal coverage on all screen mutations (guards untouched, silent ScrSchedule.OnVisible, AppVersion bump)", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const readFx = (screenName) => fs.readFileSync(path.join(srcDir, `${screenName}.fx.yaml`), "utf8");
+    const extractControl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control ${controlHeader} must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    // 1. AppVersion >= 2026-12-27T23:10:00Z
+    const metaXml = fs.readFileSync(
+        path.join(powerPlatformDir, "DynamicsFitGapStudio", "src", "CanvasApps", "atos_fitgapnativo_b8f42.meta.xml"),
+        "utf8"
+    );
+    const verMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
+    assert.ok(verMatch, "meta.xml must contain <AppVersion>");
+    assert.ok(
+        verMatch[1] >= "2026-12-27T23:10:00Z",
+        `Expected AppVersion >= 2026-12-27T23:10:00Z, got ${verMatch[1]}`
+    );
+
+    // 2. ScrPortfolio: create, clone, delete
+    const s00 = readFx("ScrPortfolio");
+    const btnConfirmNew = extractControl(s00, "s00_btnConfirmNew As button:");
+    assert.ok(btnConfirmNew.includes("Criando novo orçamento e anexos..."), "s00_btnConfirmNew loading title");
+    assert.ok(btnConfirmNew.includes("Orçamento criado com sucesso!"), "s00_btnConfirmNew done title");
+    const doneIdxNew = btnConfirmNew.indexOf("Set(varActionModalPhase, \"DONE\")");
+    const navIdxNew = btnConfirmNew.indexOf("Navigate(ScrFitGap");
+    assert.ok(doneIdxNew >= 0 && navIdxNew > doneIdxNew, "s00_btnConfirmNew must set DONE before Navigate(ScrFitGap)");
+
+    const btnClone = extractControl(s00, "s00_btnCloneRow As button:");
+    assert.ok(btnClone.includes("Duplicando orçamento completo..."), "s00_btnCloneRow loading title");
+    assert.ok(btnClone.includes("Orçamento duplicado com sucesso!"), "s00_btnCloneRow done title");
+    const guardIdxClone = btnClone.indexOf("!Coalesce(varCanCreateBudget, false)");
+    const loadIdxClone = btnClone.indexOf("Set(varActionModalPhase, \"LOADING\")");
+    const doneIdxClone = btnClone.indexOf("Set(varActionModalPhase, \"DONE\")");
+    const navIdxClone = btnClone.indexOf("Navigate(ScrFitGap");
+    assert.ok(guardIdxClone >= 0 && loadIdxClone > guardIdxClone, "s00_btnCloneRow must trigger LOADING only after RBAC guard");
+    assert.ok(doneIdxClone >= 0 && navIdxClone > doneIdxClone, "s00_btnCloneRow must set DONE before Navigate(ScrFitGap)");
+
+    const icoDeleteProj = extractControl(s00, "s00_icoDeleteProj As icon.Trash:");
+    assert.ok(icoDeleteProj.includes("Excluindo orçamento e itens vinculados..."), "s00_icoDeleteProj loading title");
+    assert.ok(icoDeleteProj.includes("Orçamento excluído com sucesso!"), "s00_icoDeleteProj done title");
+
+    // 3. ScrOverview: gov, assign estimator, stages 1..6, returnToEst, PO, No-Go, simApply
+    const s01 = readFx("ScrOverview");
+    assert.ok(extractControl(s01, "s01_btnSaveGov As button:").includes("Salvando governança comercial..."));
+    assert.ok(extractControl(s01, "s01_btnAssignEstimator As button:").includes("Atualizando responsável pela estimativa..."));
+    for (let st = 1; st <= 6; st++) {
+        const ctrl = extractControl(s01, `s01_btnStage${st} As button:`);
+        assert.ok(ctrl.includes("Atualizando etapa comercial..."), `s01_btnStage${st} must wrap authorized branch`);
+        assert.ok(ctrl.includes("Etapa comercial atualizada!"), `s01_btnStage${st} done title`);
+        if (st === 3) {
+            const restrictIdx = ctrl.indexOf("Acesso restrito");
+            const loadIdx = ctrl.indexOf("Set(varActionModalPhase, \"LOADING\")");
+            assert.ok(restrictIdx >= 0 && loadIdx > restrictIdx, "s01_btnStage3 must keep RBAC restriction before LOADING");
+        }
+    }
+    const btnReturn = extractControl(s01, "s01_btnReturnToEst As button:");
+    assert.ok(btnReturn.includes("Atualizando etapa comercial..."), "s01_btnReturnToEst loading title");
+    assert.ok(extractControl(s01, "s01_btnSaveGoPo As button:").includes("Enviando Pedido de Compra (PO)..."));
+    assert.ok(extractControl(s01, "s01_btnSaveNoGoEmail As button:").includes("Enviando comprovante de No-Go..."));
+    assert.ok(extractControl(s01, "s01_btnSimApply As button:").includes("Aplicando segurança e margem simuladas..."));
+
+    // 4. ScrFitGap: saveReq, saveItem, batch, pack, supportUpload, deleteReq, deleteItem
+    const s02 = readFx("ScrFitGap");
+    assert.ok(extractControl(s02, "s02_btnSaveReq As button:").includes("Adicionando requisito ao escopo..."));
+    assert.ok(extractControl(s02, "s02_btnSaveItem As button:").includes("Salvando item Fit-Gap e recalculando..."));
+    assert.ok(extractControl(s02, "s02_btnApplyBatchItems As button:").includes("Atualizando itens em lote..."));
+    assert.ok(extractControl(s02, "s02_btnInsertPack As button:").includes("Inserindo pacote padrão de requisitos..."));
+    assert.ok(extractControl(s02, "s02_btnSaveSupportUpload As button:").includes("Enviando documentos de apoio..."));
+    assert.ok(extractControl(s02, "s02_icoTrashReq As icon.Trash:").includes("Removendo item e atualizando cálculos..."));
+    assert.ok(extractControl(s02, "s02_icoTrashItem As icon.Trash:").includes("Removendo item e atualizando cálculos..."));
+
+    // 5. ScrTeam: regenerate, batchProfile, saveRow
+    const s03 = readFx("ScrTeam");
+    assert.ok(extractControl(s03, "s03_btnRegenerate As button:").includes("Recalculando atividades padrão por RQ..."));
+    assert.ok(extractControl(s03, "s03_btnApplyBatchProfile As button:").includes("Aplicando profissional em lote..."));
+    assert.ok(extractControl(s03, "s03_btnSaveRow As button:").includes("Salvando alocação da atividade..."));
+
+    // 6. ScrSettings: fin, syncProfiles, addProfile, saveProfRow, syncRates, saveRateRow, addHoliday, seedHolidays
+    const s04 = readFx("ScrSettings");
+    assert.ok(extractControl(s04, "s04_btnSaveFin As button:").includes("Salvando premissas financeiras..."));
+    assert.ok(extractControl(s04, "s04_btnSyncOfficialProfs As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s04, "s04_btnSaveProfRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s04, "s04_btnSyncDefaultRates As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s04, "s04_btnSaveRateRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s04, "s04_btnAddHoliday As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(s04.includes("Set(varActionModalPhase, \"LOADING\")"), "ScrSettings must wrap write handlers");
+
+    // 7. ScrProposals: saveProposal and autoDraft wrapped without double-wrapping topSave
+    const s05 = readFx("ScrProposals");
+    assert.ok(extractControl(s05, "s05_btnSaveProposal As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s05, "s05_btnAutoDraft As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    const topSave05 = extractControl(s05, "s05_btnTopSave As button:");
+    const topSaveLoadingCount = (topSave05.match(/Set\(varActionModalPhase, "LOADING"\)/g) || []).length;
+    assert.equal(topSaveLoadingCount, 1, "s05_btnTopSave must NOT double-wrap fxWithActionFeedback");
+
+    // 8. ScrSchedule: button wrapped, OnVisible MUST stay silent
+    const s06 = readFx("ScrSchedule");
+    const onVisibleMatch = s06.match(/OnVisible:\s*(?:\|-\s*)?([\s\S]*?)s06_cntTopbar As groupContainer/);
+    assert.ok(onVisibleMatch, "ScrSchedule.OnVisible must exist");
+    assert.ok(
+        !onVisibleMatch[1].includes("Set(varActionModalPhase, \"LOADING\")"),
+        "ScrSchedule.OnVisible must stay silent (never show LOADING modal on tab open)"
+    );
+    assert.ok(extractControl(s06, "s06_btnRecalcSchedule As button:").includes("Recalculando cronograma Gantt..."));
+    assert.ok(extractControl(s06, "s06_btnBoostBottleneck As button:").includes("Ampliando capacidade do recurso gargalo..."));
+
+    // 9. ScrLifecycle: quick advance
+    const s07 = readFx("ScrLifecycle");
+    assert.ok(extractControl(s07, "s07_btnQuickAdvance As button:").includes("Avançando etapa comercial..."));
+
+    // 10. ScrAdminUsers: saveUser, saveParams, restore master data
+    const s10 = readFx("ScrAdminUsers");
+    assert.ok(extractControl(s10, "s10_btnSaveUser As button:").includes("Salvando cadastro e perfis do usuário..."));
+    assert.ok(extractControl(s10, "s10_btnSaveParams As button:").includes("Salvando parâmetros do ambiente..."));
+    assert.ok(s10.includes("Sincronizando dados mestres padrão..."));
+});

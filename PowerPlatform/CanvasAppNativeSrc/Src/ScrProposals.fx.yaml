@@ -9586,7 +9586,11 @@ ScrProposals As screen:
             HoverColor: =RGBA(127, 240, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
-                =Set(
+                =Set(varActionModalTitle, "Gerando rascunho executivo...");
+                Set(varActionModalDoneTitle, "Rascunho executivo gerado!");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                Set(
                     varObjective,
                     "Esta proposta apresenta o planejamento técnico e executivo para implementação e evolução da iniciativa '" &
                     If(IsBlank(Trim(varProjName)), "Transformação Digital CRM", Trim(varProjName)) &
@@ -9642,7 +9646,9 @@ ScrProposals As screen:
                 Reset(s05_txtOutOfScope);
                 Reset(s05_txtAssumptions);
                 Reset(s05_txtDeliverables);
-                Set(varStatus, "Rascunho executivo gerado automaticamente a partir dos requisitos do escopo.")
+                Set(varStatus, "Rascunho executivo gerado automaticamente a partir dos requisitos do escopo.");
+                Set(varActionModalPhase, "DONE");
+                Set(varActionDoneTick, true)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
@@ -9663,7 +9669,11 @@ ScrProposals As screen:
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
-                =If(!IsBlank(Trim(s05_txtValidityDays.Text)), Set(varValidityDays, Value(Trim(s05_txtValidityDays.Text))));
+                =Set(varActionModalTitle, "Salvando textos da proposta...");
+                Set(varActionModalDoneTitle, "Proposta salva com sucesso!");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                If(!IsBlank(Trim(s05_txtValidityDays.Text)), Set(varValidityDays, Value(Trim(s05_txtValidityDays.Text))));
                 Set(varEstimatedDuration, s05_txtEstimatedDuration.Text);
                 Set(varObjective, s05_txtObjective.Text);
                 Set(varScope, s05_txtScope.Text);
@@ -11537,7 +11547,9 @@ ScrProposals As screen:
                     !IsBlank(varCurrentProjectId),
                     Set(varStatus, "Proposta salva com sucesso."),
                     Set(varStatus, "Selecione ou crie um orçamento antes de salvar a proposta.")
-                )
+                );
+                Set(varActionModalPhase, "DONE");
+                Set(varActionDoneTick, true)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6

@@ -13,6 +13,7 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxFormatElapsedMinutes,
     fxBuildDecisionSummaryExpr,
     fxRefreshUsersAndParams,
@@ -98,7 +99,11 @@ ${yamlProp("Text", subFx, 12)}
 }
 
 function buildScrPortfolio() {
-    const createFromFormFx = `With(
+    const createFromFormFx = `Set(varActionModalTitle, "Criando novo orçamento e anexos...");
+Set(varActionModalDoneTitle, "Orçamento criado com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _codeIn: If(IsBlank(Trim(s00_txtNewCode.Text)), "PROP-" & Text(Now(), "yyyymmdd-hhmm"), Trim(s00_txtNewCode.Text)),
         _nameIn: If(IsBlank(Trim(s00_txtNewProjName.Text)), "Novo Orçamento Dynamics 365", Trim(s00_txtNewProjName.Text)),
@@ -208,6 +213,8 @@ function buildScrPortfolio() {
     Reset(s00_attNewPmFiles);
     Set(varShowNewBudgetModal, false);
     Set(varStatus, "Orçamento '" & _codeIn & " — " & _nameIn & "' criado com sucesso.");
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true);
     Navigate(ScrFitGap, ScreenTransition.Fade)
 )`;
 
@@ -294,16 +301,26 @@ Navigate(ScrFitGap, ScreenTransition.Fade)`;
     const cloneProjectFx = `If(
     !Coalesce(varCanCreateBudget, false),
     Notify("Seu perfil não possui alçada para duplicar orçamentos.", NotificationType.Warning),
+    Set(varActionModalTitle, "Duplicando orçamento completo...");
+    Set(varActionModalDoneTitle, "Orçamento duplicado com sucesso!");
+    Set(varActionDoneTick, false);
+    Set(varActionModalPhase, "LOADING");
     ${indentLines(stripSemi(fxCloneBudget("ThisItem.ProjectId")), 4)};
     Set(varShowNewBudgetModal, false);
     Set(varShowCompareModal, false);
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true);
     Navigate(ScrFitGap, ScreenTransition.Fade)
 )`;
 
     const cascadeDeleteProjectFx = `If(
     !Coalesce(varCanCreateBudget, false),
     Notify("Seu perfil não possui alçada para excluir orçamentos.", NotificationType.Warning),
-    With(
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Excluindo orçamento e itens vinculados...\"",
+            "\"Orçamento excluído com sucesso!\"",
+            `With(
         {
             _delId: ThisItem.ProjectId,
             _delName: ThisItem.Name,
@@ -336,7 +353,10 @@ Navigate(ScrFitGap, ScreenTransition.Fade)`;
         );
         ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)};
         Set(varStatus, "Orçamento '" & _delName & "' excluído com sucesso.")
-    )
+    )`
+        ),
+        4
+    )}
 )`;
 
     const toggleSlaFilterFx = `Set(varShowOnlySlaAlerts, !varShowOnlySlaAlerts);

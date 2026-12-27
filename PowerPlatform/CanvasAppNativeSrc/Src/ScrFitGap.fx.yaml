@@ -5862,6 +5862,10 @@ ScrFitGap As screen:
                     =If(
                         IsBlank(varCurrentProjectId),
                         Set(varStatus, "Selecione ou crie um orçamento antes de adicionar requisitos ao escopo."),
+                        Set(varActionModalTitle, "Adicionando requisito ao escopo...");
+                        Set(varActionModalDoneTitle, "Requisito salvo com sucesso!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
                         With(
                             {
                                 _codeIn: If(
@@ -8230,7 +8234,9 @@ ScrFitGap As screen:
                             Reset(s02_txtReqCode);
                             Reset(s02_txtReqTitle);
                             Set(varStatus, "Requisito '" & _codeIn & " — " & _titleIn & "' adicionado ao escopo.")
-                        )
+                        );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     )
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
@@ -13190,7 +13196,11 @@ ScrFitGap As screen:
                 Height: =20
                 Icon: =Icon.Trash
                 OnSelect: |-
-                    =With(
+                    =Set(varActionModalTitle, "Removendo item e atualizando cálculos...");
+                    Set(varActionModalDoneTitle, "Item removido com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
                         {
                             _delRqId: ThisItem.ReqId,
                             _delRqCode: ThisItem.Code
@@ -15639,7 +15649,9 @@ ScrFitGap As screen:
                             Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                         );
                         Set(varStatus, "Requisito " & _delRqCode & " e seus itens foram removidos do escopo.")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 Width: =20
                 X: =368
                 Y: =20
@@ -15918,6 +15930,10 @@ ScrFitGap As screen:
                     =If(
                         CountRows(colSelectedItemIds) = 0,
                         Set(varStatus, "Selecione ao menos um item Fit-Gap para aplicar a edição em lote."),
+                        Set(varActionModalTitle, "Atualizando itens em lote...");
+                        Set(varActionModalDoneTitle, "Itens atualizados em lote!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
                         With(
                             {
                                 _bCat: Coalesce(s02_ddBatchCat.Selected.Value, "Desenvolvimento"),
@@ -18297,7 +18313,9 @@ ScrFitGap As screen:
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                             Set(varStatus, _bTotal & " item(ns) atualizado(s) em lote (" & _bCat & " • " & _bComp & ").")
-                        )
+                        );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     )
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
@@ -18702,7 +18720,11 @@ ScrFitGap As screen:
                 Height: =22
                 Icon: =Icon.Trash
                 OnSelect: |-
-                    =With(
+                    =Set(varActionModalTitle, "Removendo item e atualizando cálculos...");
+                    Set(varActionModalDoneTitle, "Item removido com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
                         {
                             _itemId: ThisItem.ItemId,
                             _itemReqId: ThisItem.ReqId,
@@ -21664,7 +21686,9 @@ ScrFitGap As screen:
                             Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                         );
                         Set(varStatus, "Item Fit-Gap removido e estimativas recalculadas para " & _itemReqCode & ".")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 Width: =22
                 X: =876
                 Y: =31
@@ -22026,6 +22050,10 @@ ScrFitGap As screen:
                         Set(varStatus, "Selecione ou crie um orçamento antes de salvar um item Fit-Gap."),
                         IsBlank(s02_ddReq.Selected.ReqId),
                         Set(varStatus, "Selecione um requisito válido antes de salvar o item Fit-Gap."),
+                        Set(varActionModalTitle, "Salvando item Fit-Gap e recalculando...");
+                        Set(varActionModalDoneTitle, "Item Fit-Gap salvo com sucesso!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
                         With(
                             {
                                 _targetReqId: s02_ddReq.Selected.ReqId,
@@ -25025,7 +25053,9 @@ ScrFitGap As screen:
                             Reset(s02_txtItemDesc);
                             Set(varShowItemDrawer, false);
                             Set(varStatus, "Item Fit-Gap salvo e estimativas atualizadas para " & _targetReqCode & ".")
-                        )
+                        );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     )
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
@@ -25176,6 +25206,10 @@ ScrFitGap As screen:
                         =If(
                             IsBlank(varCurrentProjectId),
                             Set(varStatus, "Selecione ou crie um orçamento antes de inserir um pacote padrão no escopo."),
+                            Set(varActionModalTitle, "Inserindo pacote padrão de requisitos...");
+                            Set(varActionModalDoneTitle, "Pacote inserido com sucesso!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             With(
                                 {
                                     _pkId: ThisItem.PackId,
@@ -28135,7 +28169,9 @@ ScrFitGap As screen:
                                 );
                                 Set(varShowTemplatesModal, false);
                                 Set(varStatus, "Pacote '" & _pkTitle & "' inserido com sucesso.")
-                            )
+                            );
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
                         )
                     RadiusBottomLeft: =6
                     RadiusBottomRight: =6
@@ -28390,6 +28426,10 @@ ScrFitGap As screen:
                     =If(
                         CountRows(s02_attSupportUpload.Attachments) = 0,
                         Set(varStatus, "Selecione ao menos um arquivo antes de salvar os anexos de apoio."),
+                        Set(varActionModalTitle, "Enviando documentos de apoio...");
+                        Set(varActionModalDoneTitle, "Anexo(s) de apoio salvo(s)!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
                         If(
                             CountRows(s02_attSupportUpload.Attachments) > 0 && (!IsBlank(Trim(varProjGuidStr)) || !IsBlank(varCurrentProjectId)),
                             With(
@@ -28462,7 +28502,9 @@ ScrFitGap As screen:
                                 )
                             )
                         );
-                        Set(varStatus, "Anexo(s) de apoio salvo(s) com sucesso.")
+                        Set(varStatus, "Anexo(s) de apoio salvo(s) com sucesso.");
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     )
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6

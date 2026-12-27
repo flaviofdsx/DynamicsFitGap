@@ -17,6 +17,7 @@
 const { BLANK_NUMBER_FX, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep2SegmentedBar } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxReloadProjectEstimates,
     fxRecalculateMemory,
     fxSyncRequirementEstimates,
@@ -53,9 +54,14 @@ function buildScrTeam() {
     const regenerateActivitiesFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de recalcular as atividades padrão."),
-    Clear(colSelectedEstIds);
-    ${indentLines(stripSemi(fxSyncAllEstimatesToDataverse()), 4)};
-    Set(varStatus, "Atividades padrão recalculadas com sucesso.")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Recalculando atividades padrão por RQ...\"",
+            "\"Atividades recalculadas com sucesso!\"",
+            `Clear(colSelectedEstIds);\n${stripSemi(fxSyncAllEstimatesToDataverse())};\nSet(varStatus, "Atividades padrão recalculadas com sucesso.")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const galleryItemsFx = `Sort(
@@ -105,6 +111,10 @@ function buildScrTeam() {
     const applyBatchProfileFx = `If(
     CountRows(colSelectedEstIds) = 0,
     Set(varStatus, "Selecione ao menos uma atividade para aplicar o perfil em lote."),
+    Set(varActionModalTitle, "Aplicando profissional em lote...");
+    Set(varActionModalDoneTitle, "Equipe atualizada em lote!");
+    Set(varActionDoneTick, false);
+    Set(varActionModalPhase, "LOADING");
     With(
         {
             _bProfName: Coalesce(s03_ddBatchProfile.Selected.Name, "Senior AD04"),
@@ -161,7 +171,9 @@ function buildScrTeam() {
         );
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         Set(varStatus, _bEstCount & " atividade(s) atualizada(s) em lote para '" & _bProfName & "'.")
-    )
+    );
+    Set(varActionModalPhase, "DONE");
+    Set(varActionDoneTick, true)
 )`;
 
     const rowOptHoursFx = `With(
@@ -310,7 +322,11 @@ function buildScrTeam() {
     )
 )`;
 
-    const saveRowFx = `With(
+    const saveRowFx = `Set(varActionModalTitle, "Salvando alocação da atividade...");
+Set(varActionModalDoneTitle, "Linha salva com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
     {
         _selProfName: Coalesce(s03_ddRowProfile.Selected.Name, ThisItem.ProfileName, "Senior AD04"),
         _selProfCode: Coalesce(s03_ddRowProfile.Selected.Code, "ARC/AD/PM"),
@@ -366,7 +382,9 @@ function buildScrTeam() {
     Reset(s03_ddRowProfile);
     Reset(s03_txtAdjHours);
     Set(varStatus, "Alocação salva com sucesso (" & _rqCodeRow & " • " & _actNameRow & ").")
-)`;
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
 
     const clearOverrideFx = `With(
     {

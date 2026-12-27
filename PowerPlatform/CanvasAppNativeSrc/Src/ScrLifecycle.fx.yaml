@@ -6580,7 +6580,11 @@ ScrLifecycle As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =Set(varCurrentProjectId, ThisItem.ProjectId);
+                    =Set(varActionModalTitle, "Avançando etapa comercial...");
+                    Set(varActionModalDoneTitle, "Etapa avançada com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    Set(varCurrentProjectId, ThisItem.ProjectId);
                     Set(varProjGuidStr, If(!IsBlank(varCurrentProjectId), Text(varCurrentProjectId), ""));
                     Clear(colSelectedItemIds);
                     Clear(colSelectedEstIds);
@@ -16914,7 +16918,14 @@ ScrLifecycle As screen:
                                 Set(varStatus, "Etapa atualizada para 'Go' com notificação registrada.")
                             )
                         );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true);
                         Navigate(ScrOverview, ScreenTransition.Fade)
+                    );
+                    If(
+                        varActionModalPhase = "LOADING",
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     )
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6

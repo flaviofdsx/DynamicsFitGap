@@ -17,6 +17,7 @@
 const { fxBridgeUrlExpr, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell, renderStep3SegmentedBar } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxSyncRequirementEstimatesUpsertOnly,
     fxReloadProjectEstimates,
     fxReloadProjectSchedule,
@@ -164,6 +165,19 @@ Reset(s06_ddProfFilter)`;
     Set(varStatus, "Selecione ou crie um orçamento antes de recalcular o cronograma.")
 )`;
 
+    const recalcScheduleBtnFx = `If(
+    !IsBlank(varCurrentProjectId),
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Recalculando cronograma Gantt...\"",
+            "\"Cronograma atualizado com sucesso!\"",
+            recalcScheduleFx
+        ),
+        4
+    ).trimStart()},
+    Set(varStatus, "Selecione ou crie um orçamento antes de recalcular o cronograma.")
+)`;
+
     const boostBottleneckFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de simular capacidade no cronograma."),
@@ -174,6 +188,10 @@ Reset(s06_ddProfFilter)`;
         If(
             IsBlank(_crit.ProfileName),
             Set(varStatus, "Aloque horas nos requisitos antes de ampliar a capacidade do perfil gargalo."),
+            Set(varActionModalTitle, "Ampliando capacidade do recurso gargalo...");
+            Set(varActionModalDoneTitle, "Capacidade ampliada e cronograma recalculado!");
+            Set(varActionDoneTick, false);
+            Set(varActionModalPhase, "LOADING");
             With(
                 {
                     _critName: _crit.ProfileName,
@@ -222,7 +240,9 @@ Reset(s06_ddProfFilter)`;
                     varStatus,
                     "Capacidade de '" & _critName & "' ampliada para " & Text(_newCap) & " recurso(s) • ganho estimado de -" & Text(_estGainDays) & "d úteis no gargalo."
                 )
-            )
+            );
+            Set(varActionModalPhase, "DONE");
+            Set(varActionDoneTick, true)
         )
     )
 )`;
@@ -413,7 +433,7 @@ ${yamlProp("OnSelect", clearFiltersFx, 12)}
             Height: =34
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
-${yamlProp("OnSelect", recalcScheduleFx, 12)}
+${yamlProp("OnSelect", recalcScheduleBtnFx, 12)}
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6

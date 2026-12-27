@@ -7273,7 +7273,11 @@ ScrSettings As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
+                    =Set(varActionModalTitle, "Salvando premissas financeiras...");
+                    Set(varActionModalDoneTitle, "Premissas financeiras salvas!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    If(!IsBlank(Trim(s04_txtSafety.Text)), Set(varSafetyPct, Value(Trim(s04_txtSafety.Text))));
                     If(!varPrivacyMode && !IsBlank(Trim(s04_txtMargin.Text)), Set(varMarginPct, Value(Trim(s04_txtMargin.Text))));
                     If(!varPrivacyMode && !IsBlank(Trim(s04_txtAdditional.Text)), Set(varAdditionalPct, Value(Trim(s04_txtAdditional.Text))));
                     If(!IsBlank(Trim(s04_txtWorkHours.Text)), Set(varWorkHoursDay, Max(1, Value(Trim(s04_txtWorkHours.Text)))));
@@ -9141,7 +9145,9 @@ ScrSettings As screen:
                         !IsBlank(varCurrentProjectId),
                         Set(varStatus, "Premissas financeiras, atividades e impostos salvos com sucesso."),
                         Set(varStatus, "Premissas atualizadas na sessão. Selecione um orçamento para gravar.")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
@@ -11481,7 +11487,11 @@ ScrSettings As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =ForAll(
+                    =Set(varActionModalTitle, "Restaurando perfis oficiais Semantix...");
+                    Set(varActionModalDoneTitle, "Perfis oficiais restaurados!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    ForAll(
                         colOfficialProfiles As _opSync,
                         With(
                             {
@@ -14006,7 +14016,9 @@ ScrSettings As screen:
                         );
                         Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                     );
-                    Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.")
+                    Set(varStatus, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.");
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
@@ -14142,7 +14154,11 @@ ScrSettings As screen:
                 Height: =34
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =With(
+                    =Set(varActionModalTitle, "Cadastrando perfil profissional...");
+                    Set(varActionModalDoneTitle, "Perfil cadastrado com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
                         {
                             _pName: If(IsBlank(Trim(s04_txtNewProfName.Text)), "Especialista Customizado", Trim(s04_txtNewProfName.Text)),
                             _pCost: If(!varPrivacyMode && !IsBlank(Trim(s04_txtNewProfCost.Text)), Value(Trim(s04_txtNewProfCost.Text)), 115.68),
@@ -16663,7 +16679,9 @@ ScrSettings As screen:
                             Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                         );
                         Set(varStatus, "Perfil '" & _pName & "' cadastrado com sucesso.")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
@@ -16885,7 +16903,11 @@ ScrSettings As screen:
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =With(
+                        =Set(varActionModalTitle, "Salvando perfil profissional...");
+                        Set(varActionModalDoneTitle, "Perfil atualizado com sucesso!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
+                        With(
                             {
                                 _profId: ThisItem.'Perfil Profissional',
                                 _rName: If(IsBlank(Trim(s04_txtProfRowName.Text)), Coalesce(ThisItem.'Nome do perfil', "Senior AD04"), Trim(s04_txtProfRowName.Text)),
@@ -19405,7 +19427,9 @@ ScrSettings As screen:
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                             Set(varStatus, "Perfil '" & _rName & "' atualizado com sucesso.")
-                        )
+                        );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     RadiusBottomLeft: =5
                     RadiusBottomRight: =5
                     RadiusTopLeft: =5
@@ -19489,7 +19513,11 @@ ScrSettings As screen:
                 Height: =34
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =ForAll(
+                    =Set(varActionModalTitle, "Restaurando matriz padrão de complexidade...");
+                    Set(varActionModalDoneTitle, "Matriz de complexidade restaurada!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    ForAll(
                         colDefaultComplexityRates As _dr,
                         Patch(
                             'Taxas de Complexidade',
@@ -20091,7 +20119,9 @@ ScrSettings As screen:
                         );
                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
-                    Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.")
+                    Set(varStatus, "Matriz padrão de complexidade restaurada com sucesso.");
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
@@ -20294,7 +20324,11 @@ ScrSettings As screen:
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =With(
+                        =Set(varActionModalTitle, "Salvando faixa de complexidade...");
+                        Set(varActionModalDoneTitle, "Faixa atualizada com sucesso!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
+                        With(
                             {
                                 _catKey: ThisItem.Category,
                                 _compKey: ThisItem.Complexity,
@@ -20903,7 +20937,9 @@ ScrSettings As screen:
                                 Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                             );
                             Set(varStatus, "Faixa '" & _catKey & " • " & _compKey & "' atualizada com sucesso.")
-                        )
+                        );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     RadiusBottomLeft: =5
                     RadiusBottomRight: =5
                     RadiusTopLeft: =5
@@ -20995,7 +21031,11 @@ ScrSettings As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =With(
+                    =Set(varActionModalTitle, "Adicionando feriado ao calendário...");
+                    Set(varActionModalDoneTitle, "Feriado adicionado com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
                         {
                             _holName: If(IsBlank(Trim(s04_txtHolName.Text)), "Feriado Corporativo", Trim(s04_txtHolName.Text)),
                             _holDate: Coalesce(s04_dpHolDate.SelectedDate, Today())
@@ -21034,7 +21074,9 @@ ScrSettings As screen:
                             )
                         );
                         Set(varStatus, "Feriado '" & _holName & "' adicionado ao calendário útil.")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
@@ -21054,7 +21096,11 @@ ScrSettings As screen:
                 Height: =34
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =With(
+                    =Set(varActionModalTitle, "Carregando feriados nacionais...");
+                    Set(varActionModalDoneTitle, "Feriados nacionais carregados!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
                         {
                             _yr: Year(Coalesce(varProjectStartDate, Today()))
                         },
@@ -21106,7 +21152,9 @@ ScrSettings As screen:
                             )
                         );
                         Set(varStatus, "Feriados nacionais de " & Text(_yr) & " carregados no calendário útil.")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6

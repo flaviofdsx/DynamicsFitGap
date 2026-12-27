@@ -5778,8 +5778,12 @@ ScrTeam As screen:
                 =If(
                     IsBlank(varCurrentProjectId),
                     Set(varStatus, "Selecione ou crie um orçamento antes de recalcular as atividades padrão."),
+                    Set(varActionModalTitle, "Recalculando atividades padrão por RQ...");
+                    Set(varActionModalDoneTitle, "Atividades recalculadas com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
                     Clear(colSelectedEstIds);
-                        If(
+                    If(
                         !IsBlank(varCurrentProjectId),
                         Refresh('Taxas de Complexidade');
                         Refresh('Perfis Profissionais');
@@ -8437,7 +8441,9 @@ ScrTeam As screen:
                         );
                         Set(varStatus, "Atividades padrão recalculadas para todos os requisitos.")
                     );
-                    Set(varStatus, "Atividades padrão recalculadas com sucesso.")
+                    Set(varStatus, "Atividades padrão recalculadas com sucesso.");
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 )
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
@@ -8649,6 +8655,10 @@ ScrTeam As screen:
                     =If(
                         CountRows(colSelectedEstIds) = 0,
                         Set(varStatus, "Selecione ao menos uma atividade para aplicar o perfil em lote."),
+                        Set(varActionModalTitle, "Aplicando profissional em lote...");
+                        Set(varActionModalDoneTitle, "Equipe atualizada em lote!");
+                        Set(varActionDoneTick, false);
+                        Set(varActionModalPhase, "LOADING");
                         With(
                             {
                                 _bProfName: Coalesce(s03_ddBatchProfile.Selected.Name, "Senior AD04"),
@@ -11062,7 +11072,9 @@ ScrTeam As screen:
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                             Set(varStatus, _bEstCount & " atividade(s) atualizada(s) em lote para '" & _bProfName & "'.")
-                        )
+                        );
+                        Set(varActionModalPhase, "DONE");
+                        Set(varActionDoneTick, true)
                     )
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
@@ -11438,7 +11450,11 @@ ScrTeam As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
-                    =With(
+                    =Set(varActionModalTitle, "Salvando alocação da atividade...");
+                    Set(varActionModalDoneTitle, "Linha salva com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
                         {
                             _selProfName: Coalesce(s03_ddRowProfile.Selected.Name, ThisItem.ProfileName, "Senior AD04"),
                             _selProfCode: Coalesce(s03_ddRowProfile.Selected.Code, "ARC/AD/PM"),
@@ -13425,7 +13441,9 @@ ScrTeam As screen:
                         Reset(s03_ddRowProfile);
                         Reset(s03_txtAdjHours);
                         Set(varStatus, "Alocação salva com sucesso (" & _rqCodeRow & " • " & _actNameRow & ").")
-                    )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
                 RadiusTopLeft: =5

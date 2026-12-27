@@ -4583,6 +4583,10 @@ ScrAdminUsers As screen:
                         If(
                             IsBlank(_uName) || IsBlank(_uEmail),
                             Set(varAdminFeedback, "Informe obrigatoriamente o nome completo e o e-mail corporativo."),
+                            Set(varActionModalTitle, "Salvando cadastro e perfis do usuário...");
+                            Set(varActionModalDoneTitle, "Usuário salvo com sucesso!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             With(
                                 {
                                     _savedUsrId: Patch(
@@ -4693,7 +4697,9 @@ ScrAdminUsers As screen:
                                 If(!IsBlank(_savedUsrId), Set(varEditingUserGuidStr, Text(_savedUsrId)));
                                 Set(varAdminFeedback, "Usuário '" & _uName & "' salvo com sucesso (" & _uRoles & ").");
                                 Set(varStatus, "Cadastro de usuários atualizado.")
-                            )
+                            );
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
                         )
                     )
                 RadiusBottomLeft: =8
@@ -5017,7 +5023,11 @@ ScrAdminUsers As screen:
             HoverColor: =RGBA(18, 4, 42, 1)
             HoverFill: =RGBA(127, 240, 255, 1)
             OnSelect: |-
-                =With(
+                =Set(varActionModalTitle, "Salvando parâmetros do ambiente...");
+                Set(varActionModalDoneTitle, "Parâmetros salvos com sucesso!");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                With(
                     {
                         _pMode: Coalesce(s10_ddPushMode.Selected.Value, "PUSH_ATIVO"),
                         _pSdmName: If(IsBlank(Trim(s10_txtSdmDefaultName.Text)), "Fernando Guilhem", Trim(s10_txtSdmDefaultName.Text)),
@@ -5152,7 +5162,9 @@ ScrAdminUsers As screen:
                         Set(varAdminFeedback, "Parâmetros portáveis do ambiente salvos com sucesso.");
                         Set(varStatus, "Parâmetros de notificações e ambiente atualizados.")
                     )
-                )
+                );
+                Set(varActionModalPhase, "DONE");
+                Set(varActionDoneTick, true)
             RadiusBottomLeft: =8
             RadiusBottomRight: =8
             RadiusTopLeft: =8
@@ -5173,7 +5185,11 @@ ScrAdminUsers As screen:
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
-                =IfError(
+                =Set(varActionModalTitle, "Sincronizando dados mestres padrão...");
+                Set(varActionModalDoneTitle, "Dados mestres sincronizados!");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                IfError(
                     If(
                         IsEmpty(Filter('Taxas de Complexidade', !IsBlank('Taxa de Complexidade'))),
                         CountRows(
@@ -5417,7 +5433,9 @@ ScrAdminUsers As screen:
                 Reset(s10_txtEnvBaseUrl);
                 Reset(s10_txtChatWebhook);
                 Set(varAdminFeedback, "Master Data básicos verificados e provisionados com sucesso.");
-                Notify("Master Data básicos verificados e provisionados com sucesso.", NotificationType.Success)
+                Notify("Master Data básicos verificados e provisionados com sucesso.", NotificationType.Success);
+                Set(varActionModalPhase, "DONE");
+                Set(varActionDoneTick, true)
             RadiusBottomLeft: =8
             RadiusBottomRight: =8
             RadiusTopLeft: =8

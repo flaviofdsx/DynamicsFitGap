@@ -27,6 +27,7 @@ const {
 } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
+    fxWithActionFeedback,
     fxFormatElapsedMinutes,
     fxBuildDecisionSummaryExpr,
     fxEnqueuePushNotification,
@@ -277,14 +278,18 @@ function buildScrOverview() {
         `Set(varStatus, "Simulador restaurado para os parâmetros base do orçamento.")`
     ].join("\n");
 
-    const simApplyFx = [
-        `Set(varSafetyPct, varSimSafetyPct);`,
-        `Set(varMarginPct, varSimMarginPct);`,
-        `${stripSemi(fxRecalculateMemory())};`,
-        `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
-        `Set(varOverviewTab, "RESUMO");`,
-        `If(!IsBlank(varCurrentProjectId), Set(varStatus, "Segurança e margem simuladas aplicadas ao orçamento com sucesso."), Set(varStatus, "Parâmetros aplicados na sessão. Salve o orçamento para gravar."))`
-    ].join("\n");
+    const simApplyFx = fxWithActionFeedback(
+        "\"Aplicando segurança e margem simuladas...\"",
+        "\"Parâmetros simulados aplicados!\"",
+        [
+            `Set(varSafetyPct, varSimSafetyPct);`,
+            `Set(varMarginPct, varSimMarginPct);`,
+            `${stripSemi(fxRecalculateMemory())};`,
+            `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
+            `Set(varOverviewTab, "RESUMO");`,
+            `If(!IsBlank(varCurrentProjectId), Set(varStatus, "Segurança e margem simuladas aplicadas ao orçamento com sucesso."), Set(varStatus, "Parâmetros aplicados na sessão. Salve o orçamento para gravar."))`
+        ].join("\n")
+    );
 
     const simParamCardsYaml = [
         renderSimParamCard({
@@ -371,12 +376,16 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         `Set(varLcDecisionAt, Coalesce(varDecisionDate, ""))`
     ].join("\n");
 
-    const saveGovFx = [
-        `${syncGovInputsFx};`,
-        `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
-        `${stripSemi(fxRefreshFunnelSummary())};`,
-        `Set(varStatus, "Governança comercial salva com sucesso.")`
-    ].join("\n");
+    const saveGovFx = fxWithActionFeedback(
+        "\"Salvando governança comercial...\"",
+        "\"Governança comercial salva!\"",
+        [
+            `${syncGovInputsFx};`,
+            `${stripSemi(fxSaveCurrentProjectToDataverse())};`,
+            `${stripSemi(fxRefreshFunnelSummary())};`,
+            `Set(varStatus, "Governança comercial salva com sucesso.")`
+        ].join("\n")
+    );
 
     const topSaveFx = [
         `If(`,
@@ -392,60 +401,92 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     const stage1Fx = `If(
     !(If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varCanApproveTechVal, false))),
     Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode retornar o orçamento para 'Em Estimativa'."),
-    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Estimativa", activeNoteExpr)), 4).trimStart()}
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\n${stripSemi(fxTransitionStageWithGovernance("Em Estimativa", activeNoteExpr))}`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const stage2Fx = `If(
     !(Coalesce(varCanSendToTechVal, false) && (Coalesce(varCanApproveTechVal, false) || Coalesce(varStage, "Em Estimativa") = "Em Estimativa" || Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica")),
     Set(varStatus, "Acesso restrito: não é permitido alterar para 'Em Validação Técnica' sem alçada adequada."),
-    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Validação Técnica", activeNoteExpr)), 4).trimStart()}
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\n${stripSemi(fxTransitionStageWithGovernance("Em Validação Técnica", activeNoteExpr))}`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const stage3Fx = `If(
     !Coalesce(varCanApproveTechVal, false),
     Set(varStatus, "Acesso restrito: apenas Validação Técnica (ARC06/ARC05/AD05), PM ou Administrador pode aprovar para 'Em Revisão SDM'."),
-    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Revisão SDM", activeNoteExpr)), 4).trimStart()};
-    Reset(s01_dpSentSdm);
-    Reset(s01_txtSdmName)
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\n${stripSemi(fxTransitionStageWithGovernance("Em Revisão SDM", activeNoteExpr))};\nReset(s01_dpSentSdm);\nReset(s01_txtSdmName)`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const stage4Fx = `If(
     !Coalesce(varCanAdvanceSdm, false),
     Set(varStatus, "Acesso restrito: seu perfil não possui alçada para avançar para 'Enviada ao Cliente'."),
-    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
-    If(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, varSentSdmDate); Reset(s01_dpSentSdm));
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Enviada ao Cliente", activeNoteExpr)), 4).trimStart()};
-    Reset(s01_dpSentClient)
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\nIf(IsBlank(Trim(varSentSdmDate)), Set(varSentSdmDate, Text(Today(), "yyyy-mm-dd")); Set(varLcSentSdmAt, varSentSdmDate); Reset(s01_dpSentSdm));\n${stripSemi(fxTransitionStageWithGovernance("Enviada ao Cliente", activeNoteExpr))};\nReset(s01_dpSentClient)`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const stage5Fx = `If(
     !Coalesce(varCanDecideGoNoGo, false),
     Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão Go."),
-    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Go", activeNoteExpr)), 4).trimStart()};
-    Reset(s01_dpDecision);
-    Set(varOverviewTab, "APROVACAO");
-    Set(varStatus, "Decisão 'Go' registrada em " & varDecisionTimestamp & " por " & varDecisionAuthor & ". Anexe a PO (Pedido de Compra) no painel abaixo.")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\n${stripSemi(fxTransitionStageWithGovernance("Go", activeNoteExpr))};\nReset(s01_dpDecision);\nSet(varOverviewTab, "APROVACAO");\nSet(varStatus, "Decisão 'Go' registrada em " & varDecisionTimestamp & " por " & varDecisionAuthor & ". Anexe a PO (Pedido de Compra) no painel abaixo.")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const stage6Fx = `If(
     !Coalesce(varCanDecideGoNoGo, false),
     Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão No-Go."),
-    If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("No-Go", activeNoteExpr)), 4).trimStart()};
-    Reset(s01_dpDecision);
-    Set(varOverviewTab, "APROVACAO");
-    Set(varStatus, "Decisão 'No-Go' registrada em " & varDecisionTimestamp & " por " & varDecisionAuthor & ". Anexe o E-mail comprobatório no painel abaixo.")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `If(IsBlank(Trim(varEstStartDate)), Set(varEstStartDate, Text(Today(), "yyyy-mm-dd")); Reset(s01_dpEstStart));\n${stripSemi(fxTransitionStageWithGovernance("No-Go", activeNoteExpr))};\nReset(s01_dpDecision);\nSet(varOverviewTab, "APROVACAO");\nSet(varStatus, "Decisão 'No-Go' registrada em " & varDecisionTimestamp & " por " & varDecisionAuthor & ". Anexe o E-mail comprobatório no painel abaixo.")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const returnToEstFx = `If(
     !Coalesce(varCanApproveTechVal, false),
     Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode devolver o orçamento para estimativa."),
-    ${indentLines(stripSemi(fxTransitionStageWithGovernance("Em Estimativa", "s01_txtDecisionNotes.Text")), 4).trimStart()};
-    Set(varStatus, "Orçamento devolvido para 'Em Estimativa' mantendo o tempo acumulado (" & ${fxFormatElapsedMinutes("varEstElapsedMin")} & ").")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando etapa comercial...\"",
+            "\"Etapa comercial atualizada!\"",
+            `${stripSemi(fxTransitionStageWithGovernance("Em Estimativa", "s01_txtDecisionNotes.Text"))};\nSet(varStatus, "Orçamento devolvido para 'Em Estimativa' mantendo o tempo acumulado (" & ${fxFormatElapsedMinutes("varEstElapsedMin")} & ").")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const stageButtonsYaml = [
@@ -564,7 +605,11 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     !Coalesce(varCanApproveTechVal, false),
     Set(varStatus, "Acesso restrito: apenas PM, Validação Técnica ou Administrador pode reatribuir o responsável."),
     !IsBlank(varCurrentProjectId),
-    With(
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Atualizando responsável pela estimativa...\"",
+            "\"Responsável atualizado com sucesso!\"",
+            `With(
         {
             _selEstFull: If(
                 IsBlank(s01_ddEstimator.Selected.FullName) || s01_ddEstimator.Selected.FullName = "Não atribuído",
@@ -606,21 +651,36 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
             ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 12)}
         );
         Set(varStatus, If(IsBlank(_selEstFull), "Responsável pela estimativa limpo.", "Responsável reatribuído para '" & _selEstFull & "'."))
-    )
+    )`
+        ),
+        4
+    )}
 )`;
 
     const saveGoPoFx = `If(
     CountRows(s01_attGoPo.Attachments) = 0,
     Set(varStatus, "Selecione ao menos um arquivo de PO antes de clicar em 'Salvar PO (Pedido de Compra)'."),
-    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s01_attGoPo", "PO (Go)")), 4).trimStart()};
-    Set(varStatus, "PO (Pedido de Compra) anexada com sucesso ao orçamento.")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Enviando Pedido de Compra (PO)...\"",
+            "\"PO anexada com sucesso!\"",
+            `${stripSemi(fxSaveAttachmentsFromControl("s01_attGoPo", "PO (Go)"))};\nSet(varStatus, "PO (Pedido de Compra) anexada com sucesso ao orçamento.")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const saveNoGoEmailFx = `If(
     CountRows(s01_attNoGoEmail.Attachments) = 0,
     Set(varStatus, "Selecione ao menos um e-mail ou comprovante antes de clicar em 'Salvar E-mail (No-Go)'."),
-    ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s01_attNoGoEmail", "E-mail (No-Go)")), 4).trimStart()};
-    Set(varStatus, "E-mail / comprovante de No-Go anexado com sucesso ao orçamento.")
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Enviando comprovante de No-Go...\"",
+            "\"Comprovante anexado com sucesso!\"",
+            `${stripSemi(fxSaveAttachmentsFromControl("s01_attNoGoEmail", "E-mail (No-Go)"))};\nSet(varStatus, "E-mail / comprovante de No-Go anexado com sucesso ao orçamento.")`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const downloadDecAttFx = `Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=attachment&attachmentId=" & ThisItem.AttachGuidStr), {}, LaunchTarget.New)`;

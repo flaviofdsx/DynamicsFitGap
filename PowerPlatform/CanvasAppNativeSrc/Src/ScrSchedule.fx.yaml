@@ -7158,706 +7158,334 @@ ScrSchedule As screen:
             OnSelect: |-
                 =If(
                     !IsBlank(varCurrentProjectId),
-                    Set(varScheduleStartDate, Coalesce(s06_dpStartDate.SelectedDate, varScheduleStartDate, varProjectStartDate, Today()));
-                    Set(varProjectStartDate, varScheduleStartDate);
-                    ForAll(
-                        colProjReqs As _rqSyncSched,
-                                ForAll(
-                            Filter(colCalcMatrix, ReqId = _rqSyncSched.ReqId) As _cm,
-                            With(
-                                {
-                                    _exEstId: LookUp(
-                                        'Estimativas de Atividade',
-                                        Requisito.Requisito = _rqSyncSched.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                    ).'Estimativa de Atividade'
-                                },
-                                If(
-                                    !IsBlank(_exEstId),
-                                    Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                        'Código RQ': _cm.ReqCode,
-                                        Ordem: _cm.ActivityOrder,
-                                        'Tipo de atividade': _cm.ActivityName,
-                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                    }),
-                                    If(
-                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                        Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                            'Nome da atividade': _cm.ActivityName,
-                                            'Tipo de atividade': _cm.ActivityName,
-                                            'Código RQ': _cm.ReqCode,
-                                            Ordem: _cm.ActivityOrder,
-                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                            Requisito: LookUp(Requisitos, Requisito = _rqSyncSched.ReqId),
-                                            'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                        })
-                                    )
-                                )
-                            )
-                        )
-                    );
-                    Refresh('Estimativas de Atividade');
-                        If(
-                        CountRows(colProjReqs) > 0,
-                        ClearCollect(
-                            colProjEstimates,
-                            Ungroup(
-                                ForAll(
-                                    colProjReqs As _rqEstRef,
-                                    {
-                                        Items: ForAll(
-                                            Filter('Estimativas de Atividade', Requisito.Requisito = _rqEstRef.ReqId) As _ea,
-                                            {
-                                                'Estimativa de Atividade': _ea.'Estimativa de Atividade',
-                                                EstimateId: _ea.'Estimativa de Atividade',
-                                                ReqId: _rqEstRef.ReqId,
-                                                'Código RQ': Coalesce(_ea.'Código RQ', ""),
-                                                Ordem: If(!IsBlank(_ea.Ordem), Value(_ea.Ordem), 1),
-                                                'Nome da atividade': Coalesce(_ea.'Nome da atividade', ""),
-                                                'Tipo de atividade': Coalesce(_ea.'Tipo de atividade', ""),
-                                                'Esforço otimista (h)': If(!IsBlank(_ea.'Esforço otimista (h)'), Value(_ea.'Esforço otimista (h)'), 0),
-                                                'Esforço provável (h)': If(!IsBlank(_ea.'Esforço provável (h)'), Value(_ea.'Esforço provável (h)'), 0),
-                                                'Esforço pessimista (h)': If(!IsBlank(_ea.'Esforço pessimista (h)'), Value(_ea.'Esforço pessimista (h)'), 0),
-                                                'Horas ajustadas': If(!IsBlank(_ea.'Horas ajustadas'), Value(_ea.'Horas ajustadas'), If(false, 0, Blank())),
-                                                HasAdjustedHours: !IsBlank(_ea.'Horas ajustadas'),
-                                                AdjustedHoursVal: If(!IsBlank(_ea.'Horas ajustadas'), Value(_ea.'Horas ajustadas'), 0),
-                                                ProfileId: If(!IsBlank(_ea.'Perfil Profissional'), _ea.'Perfil Profissional'.'Perfil Profissional', If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
-                                                ProfileName: If(!IsBlank(_ea.'Perfil Profissional'), Coalesce(_ea.'Perfil Profissional'.'Nome do perfil', ""), ""),
-                                                ProfileSaleRate: If(!IsBlank(_ea.'Perfil Profissional') && !IsBlank(_ea.'Perfil Profissional'.'Valor de venda por hora'), Value(_ea.'Perfil Profissional'.'Valor de venda por hora'), 0),
-                                                ProfileCostRate: If(!IsBlank(_ea.'Perfil Profissional') && !IsBlank(_ea.'Perfil Profissional'.'Custo por hora'), Value(_ea.'Perfil Profissional'.'Custo por hora'), 0)
-                                            }
-                                        )
-                                    }
-                                ),
-                                Items
-                            )
-                        ),
-                        Clear(colProjEstimates)
-                    );
+                    Set(varActionModalTitle, "Recalculando cronograma Gantt...");
+                    Set(varActionModalDoneTitle, "Cronograma atualizado com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
                     If(
-                        !IsBlank(LookUp(Projetos, Projeto = varCurrentProjectId).Projeto),
-                        Patch(
-                            Projetos,
-                            LookUp(Projetos, Projeto = varCurrentProjectId),
-                            {
-                                'Data de início': varScheduleStartDate
-                            }
-                        )
-                    );
-                    Refresh('Item de Cronogramas');
-                        Set(
-                        varScheduleStartDate,
-                        Coalesce(varProjectStartDate, Today())
-                    );
-                    If(
-                        CountRows(colProjEstimates) > 0,
-                        ClearCollect(
-                            colProjSchedule,
-                            Sort(
-                                Sort(
-                                    Sort(
-                                        ForAll(
-                                            Filter(
-                                                ForAll(
-                                                    Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
-                                                    {
-                                                        ScheduleId: Text(_sc.'Item de Cronograma'),
-                                                        SchedEstimateId: If(
-                                                            !IsBlank(_sc.'Estimativa de Atividade'),
-                                                            _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
-                                                            If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())
-                                                        ),
-                                                        LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
-                                                        Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
-                                                        HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
-                                                        HasHours: !IsBlank(_sc.'Esforço (Horas)'),
-                                                        ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
-                                                        StartDateRaw: If(
-                                                            !IsBlank(_sc.'Data de Início'),
-                                                            Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
-                                                            If(false, Today(), Blank())
-                                                        ),
-                                                        EndDateRaw: If(
-                                                            !IsBlank(_sc.'Data de Término'),
-                                                            Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
-                                                            If(false, Today(), Blank())
-                                                        )
-                                                    }
-                                                ),
-                                                !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
-                                            ) As _sr,
-                                            With(
-                                                {
-                                                    _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
-                                                },
-                                                With(
-                                                    {
-                                                        _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
-                                                        _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
-                                                        _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
-                                                    },
-                                                    {
-                                                        ScheduleId: _sr.ScheduleId,
-                                                        LineIdentifier: _sr.LineIdentifier,
-                                                        ReqCode: Coalesce(
-                                                            If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
-                                                            If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
-                                                            "RQ-01"
-                                                        ),
-                                                        ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
-                                                        ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
-                                                        ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
-                                                        ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
-                                                        ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
-                                                        Hours: If(
-                                                            _sr.HasHours,
-                                                            _sr.HoursVal,
-                                                            !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
-                                                            _estMatch.AdjustedHoursVal,
-                                                            !IsBlank(_estMatch),
-                                                            _estMatch.'Esforço provável (h)',
-                                                            0
-                                                        ),
-                                                        ParallelGroup: _sr.ParallelGroup,
-                                                        StartDate: _sDate,
-                                                        EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
-                                                    }
-                                                )
-                                            )
-                                        ),
-                                        ActivityOrder,
-                                        SortOrder.Ascending
-                                    ),
-                                    ReqOrder,
-                                    SortOrder.Ascending
-                                ),
-                                StartDate,
-                                SortOrder.Ascending
-                            )
-                        ),
-                        Clear(colProjSchedule)
-                    );
-                    If(
-                        CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0,
-                        With(
-                            {
-                                _synthTasks: Sort(
-                                    Sort(
-                                        Filter(
-                                            ForAll(
-                                                colProjEstimates As _se,
-                                                With(
-                                                    {
-                                                        _rqSyn: LookUp(colProjReqs, ReqId = _se.ReqId),
-                                                        _hSyn: If(
-                                                            _se.HasAdjustedHours,
-                                                            _se.AdjustedHoursVal,
-                                                            Coalesce(_se.'Esforço provável (h)', 0)
-                                                        )
-                                                    },
-                                                    {
-                                                        EstimateIdTxt: Text(_se.EstimateId),
-                                                        ReqCode: Coalesce(
-                                                            If(!IsBlank(Trim(_se.'Código RQ')), _se.'Código RQ', Blank()),
-                                                            If(!IsBlank(_rqSyn) && !IsBlank(Trim(_rqSyn.'Código RQ')), _rqSyn.'Código RQ', Blank()),
-                                                            "RQ-01"
-                                                        ),
-                                                        ReqTitle: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Título, ""), ""),
-                                                        ReqOrder: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Ordem, 1), 1),
-                                                        ActivityOrder: Coalesce(_se.Ordem, 1),
-                                                        ActivityName: Coalesce(If(IsBlank(Trim(_se.'Nome da atividade')), Blank(), _se.'Nome da atividade'), "Atividade"),
-                                                        ProfileName: Coalesce(If(IsBlank(Trim(_se.ProfileName)), Blank(), _se.ProfileName), "Senior AD04"),
-                                                        Hours: _hSyn,
-                                                        IsPmTask: Lower(Trim(Coalesce(_se.'Nome da atividade', ""))) = "gerenciamento do projeto"
-                                                    }
-                                                )
-                                            ),
-                                            Hours > 0
-                                        ),
-                                        ActivityOrder,
-                                        SortOrder.Ascending
-                                    ),
-                                    ReqOrder,
-                                    SortOrder.Ascending
-                                ),
-                                _dayH: Max(1, Coalesce(varWorkHoursDay, 8)),
-                                _workDaysCal: Filter(
-                                    ForAll(
-                                        Sequence(730, 0, 1) As _wdIdx,
-                                        With(
-                                            {
-                                                _candDate: DateAdd(varScheduleStartDate, _wdIdx.Value, TimeUnit.Days)
-                                            },
-                                            {
-                                                CalDate: _candDate,
-                                                IsBizDay: Weekday(_candDate, StartOfWeek.Monday) <= 5 &&
-                                                    IsBlank(LookUp(colProjHolidays, Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _candDate))
-                                            }
-                                        )
-                                    ),
-                                    IsBizDay
-                                )
-                            },
-                            If(
-                                CountRows(_synthTasks) > 0 && CountRows(_workDaysCal) > 0,
-                                ClearCollect(
-                                    colProjSchedule,
-                                    ForAll(
-                                        Sequence(CountRows(_synthTasks)) As _sIdx,
-                                        With(
-                                            {
-                                                _curT: Index(_synthTasks, _sIdx.Value),
-                                                _priorNonPmHrs: Coalesce(
-                                                    Sum(
-                                                        Filter(
-                                                            FirstN(_synthTasks, _sIdx.Value - 1),
-                                                            !IsPmTask && ReqCode = Index(_synthTasks, _sIdx.Value).ReqCode
-                                                        ),
-                                                        Hours
-                                                    ),
-                                                    0
-                                                ),
-                                                _rqOffsetHrs: Coalesce(
-                                                    Sum(
-                                                        Filter(
-                                                            FirstN(_synthTasks, _sIdx.Value - 1),
-                                                            !IsPmTask && ReqCode <> Index(_synthTasks, _sIdx.Value).ReqCode &&
-                                                            Lower(Trim(ProfileName)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
-                                                        ),
-                                                        Hours
-                                                    ),
-                                                    0
-                                                ) / Max(
-                                                    1,
-                                                    Coalesce(
-                                                        LookUp(
-                                                            colEffectiveProfiles,
-                                                            Lower(Trim(Name)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
-                                                        ).Capacity,
-                                                        1
-                                                    )
-                                                )
-                                            },
-                                            With(
-                                                {
-                                                    _startWorkHours: If(_curT.IsPmTask, 0, Max(_priorNonPmHrs, _rqOffsetHrs)),
-                                                    _totalSeqNonPmDays: Max(
-                                                        1,
-                                                        RoundUp(
-                                                            Coalesce(Sum(Filter(_synthTasks, !IsPmTask), Hours), _curT.Hours) / _dayH,
-                                                            0
-                                                        )
-                                                    )
-                                                },
-                                                With(
-                                                    {
-                                                        _startDayOneBased: Min(
-                                                            CountRows(_workDaysCal),
-                                                            Max(1, RoundDown(_startWorkHours / _dayH, 0) + 1)
-                                                        ),
-                                                        _endDayOneBased: Min(
-                                                            CountRows(_workDaysCal),
-                                                            If(
-                                                                _curT.IsPmTask,
-                                                                Max(1, _totalSeqNonPmDays),
-                                                                Max(1, RoundUp((_startWorkHours + _curT.Hours) / _dayH, 0))
-                                                            )
-                                                        )
-                                                    },
-                                                    {
-                                                        ScheduleId: "LOCAL|" & _curT.EstimateIdTxt,
-                                                        LineIdentifier: "FITGAP|" & Lower(_curT.EstimateIdTxt),
-                                                        ReqCode: _curT.ReqCode,
-                                                        ReqTitle: _curT.ReqTitle,
-                                                        ReqOrder: _curT.ReqOrder,
-                                                        ActivityOrder: _curT.ActivityOrder,
-                                                        ActivityName: _curT.ActivityName,
-                                                        ProfileName: _curT.ProfileName,
-                                                        Hours: _curT.Hours,
-                                                        ParallelGroup: 1,
-                                                        StartDate: Index(_workDaysCal, _startDayOneBased).CalDate,
-                                                        EndDate: Index(_workDaysCal, Max(_startDayOneBased, _endDayOneBased)).CalDate
-                                                    }
-                                                )
-                                            )
-                                        )
-                                    )
-                                )
-                            )
-                        )
-                    );
-                    If(
-                        CountRows(colProjSchedule) > 0,
-                        Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
-                        Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
-                        Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
-                        Set(varSchedMinDate, varScheduleStartDate);
-                        Set(varSchedMaxDate, varScheduleStartDate);
-                        Set(varSchedSpanDays, 1)
-                    );
-                    With(
-                        {
-                            _rawLoads: Filter(
-                                ForAll(
-                                    colEffectiveProfiles As _epB,
-                                    With(
-                                        {
-                                            _totH: Round(
-                                                Coalesce(
-                                                    Sum(
-                                                        Filter(colCalcMatrix, Lower(Trim(ProfileName)) = Lower(Trim(_epB.Name))),
-                                                        AvgHours
-                                                    ),
-                                                    0
-                                                ),
-                                                1
-                                            ),
-                                            _capB: Max(1, RoundDown(Coalesce(_epB.Capacity, 1), 0)),
-                                            _dayHB: Max(1, Coalesce(varWorkHoursDay, _epB.DailyHours, 8))
-                                        },
-                                        With(
-                                            {
-                                                _estD: If(_totH > 0, RoundUp(_totH / (_capB * _dayHB), 0), 0),
-                                                _plusD: If(_totH > 0, RoundUp(_totH / ((_capB + 1) * _dayHB), 0), 0)
-                                            },
-                                            {
-                                                ProfileName: _epB.Name,
-                                                TotalHours: _totH,
-                                                Capacity: _capB,
-                                                DailyHours: _dayHB,
-                                                EstDays: _estD,
-                                                DaysWithPlusOne: _plusD,
-                                                DaysSaved: Max(0, _estD - _plusD)
-                                            }
-                                        )
-                                    )
-                                ),
-                                TotalHours > 0
-                            )
-                        },
-                        With(
-                            {
-                                _maxEstD: Coalesce(Max(_rawLoads, EstDays), 0)
-                            },
-                            ClearCollect(
-                                colScheduleBottlenecks,
-                                Sort(
-                                    ForAll(
-                                        _rawLoads As _rl,
-                                        {
-                                            ProfileName: _rl.ProfileName,
-                                            TotalHours: _rl.TotalHours,
-                                            Capacity: _rl.Capacity,
-                                            DailyHours: _rl.DailyHours,
-                                            EstDays: _rl.EstDays,
-                                            DaysWithPlusOne: _rl.DaysWithPlusOne,
-                                            DaysSaved: _rl.DaysSaved,
-                                            IsCritical: _maxEstD > 0 && _rl.EstDays = _maxEstD
-                                        }
-                                    ),
-                                    EstDays,
-                                    SortOrder.Descending
-                                )
-                            )
-                        )
-                    );
-                        ClearCollect(
-                        colPortfolioLive,
+                        !IsBlank(varCurrentProjectId),
+                        Set(varScheduleStartDate, Coalesce(s06_dpStartDate.SelectedDate, varScheduleStartDate, varProjectStartDate, Today()));
+                        Set(varProjectStartDate, varScheduleStartDate);
                         ForAll(
-                            Filter(Projetos, !IsBlank(Projeto)) As _p,
-                            With(
-                                {
-                                    _rawGov: Coalesce(_p.'Governança comercial', "{}"),
-                                    _rawCfg: Coalesce(_p.'Configurações da proposta', "{}"),
-                                    mVal: If(!IsBlank(_p.'Margem (%)'), Value(_p.'Margem (%)'), 35),
-                                    sVal: If(!IsBlank(_p.'Coeficiente de segurança (%)'), Value(_p.'Coeficiente de segurança (%)'), 40),
-                                    tVal: If(!IsBlank(_p.'Impostos (%)'), Value(_p.'Impostos (%)'), 11.05),
-                                    aVal: If(!IsBlank(_p.'Adicional (%)'), Value(_p.'Adicional (%)'), 5)
-                                },
+                            colProjReqs As _rqSyncSched,
+                                    ForAll(
+                                Filter(colCalcMatrix, ReqId = _rqSyncSched.ReqId) As _cm,
                                 With(
                                     {
-                                        _gov: IfError(ParseJSON(If(IsBlank(Trim(_rawGov)), "{}", _rawGov)), ParseJSON("{}")),
-                                        _cfg: IfError(ParseJSON(_rawCfg), ParseJSON("{}"))
+                                        _exEstId: LookUp(
+                                            'Estimativas de Atividade',
+                                            Requisito.Requisito = _rqSyncSched.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                        ).'Estimativa de Atividade'
                                     },
-                                    With(
+                                    If(
+                                        !IsBlank(_exEstId),
+                                        Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
+                                            'Código RQ': _cm.ReqCode,
+                                            Ordem: _cm.ActivityOrder,
+                                            'Tipo de atividade': _cm.ActivityName,
+                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                        }),
+                                        If(
+                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                            Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                'Nome da atividade': _cm.ActivityName,
+                                                'Tipo de atividade': _cm.ActivityName,
+                                                'Código RQ': _cm.ReqCode,
+                                                Ordem: _cm.ActivityOrder,
+                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                Requisito: LookUp(Requisitos, Requisito = _rqSyncSched.ReqId),
+                                                'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                            })
+                                        )
+                                    )
+                                )
+                            )
+                        );
+                        Refresh('Estimativas de Atividade');
+                            If(
+                            CountRows(colProjReqs) > 0,
+                            ClearCollect(
+                                colProjEstimates,
+                                Ungroup(
+                                    ForAll(
+                                        colProjReqs As _rqEstRef,
                                         {
-                                            _stRaw: Coalesce(
-                                                If(!IsBlank(Trim(_p.'Etapa comercial')), Trim(_p.'Etapa comercial'), Blank()),
-                                                IfError(Text(_gov.Stage), Blank()),
-                                                IfError(Text(_gov.stage), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.Stage), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.stage), Blank()),
-                                                IfError(Text(_cfg.lifecycle.Stage), Blank()),
-                                                IfError(Text(_cfg.lifecycle.stage), Blank()),
-                                                "Em Estimativa"
-                                            ),
-                                            _estAtRaw: Coalesce(
-                                                IfError(Text(_gov.EstimationStartedAt), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
-                                                IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
-                                                IfError(Text(_cfg.lifecycle.estimationStartedAt), Blank()),
-                                                If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
-                                            ),
-                                            _sdmAtRaw: Coalesce(
-                                                IfError(Text(_gov.SentToSdmAt), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
-                                                IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
-                                                IfError(Text(_cfg.lifecycle.sentToSdmAt), Blank()),
-                                                ""
-                                            ),
-                                            _cliAtRaw: Coalesce(
-                                                IfError(Text(_gov.SentToClientAt), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
-                                                IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
-                                                IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
-                                                IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
-                                                ""
-                                            ),
-                                            _estFinRaw: Coalesce(
-                                                If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
-                                                IfError(Text(_gov.EstFinishedIso), Blank()),
-                                                ""
-                                            ),
-                                            _estMinVal: If(
-                                                !IsBlank(_p.'Tempo de estimativa (min)'),
-                                                Value(_p.'Tempo de estimativa (min)'),
-                                                IfError(!IsBlank(_gov.EstElapsedMin), false),
-                                                IfError(Value(_gov.EstElapsedMin), 0),
-                                                0
-                                            ),
-                                            _valDaysRaw: If(
-                                                IfError(!IsBlank(_gov.ValidityDays), false),
-                                                Max(1, IfError(Value(_gov.ValidityDays), 30)),
-                                                IfError(!IsBlank(_cfg.ValidityDays), false),
-                                                Max(1, IfError(Value(_cfg.ValidityDays), 30)),
-                                                IfError(!IsBlank(_cfg.validityDays), false),
-                                                Max(1, IfError(Value(_cfg.validityDays), 30)),
-                                                IfError(!IsBlank(_cfg.ProposalDetails.ValidityDays), false),
-                                                Max(1, IfError(Value(_cfg.ProposalDetails.ValidityDays), 30)),
-                                                30
-                                            )
-                                        },
-                                        With(
-                                            {
-                                                _refIso: If(
-                                                    _stRaw = "Enviada ao Cliente" && !IsBlank(Trim(_cliAtRaw)),
-                                                    Trim(_cliAtRaw),
-                                                    _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
-                                                    Trim(_sdmAtRaw),
-                                                    _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
-                                                    Left(Trim(_estFinRaw), 10),
-                                                    Trim(_estAtRaw)
-                                                )
-                                            },
-                                            With(
+                                            Items: ForAll(
+                                                Filter('Estimativas de Atividade', Requisito.Requisito = _rqEstRef.ReqId) As _ea,
                                                 {
-                                                    _daysStage: If(
-                                                        _stRaw = "Go" || _stRaw = "No-Go",
-                                                        0,
-                                                        Len(_refIso) >= 10,
-                                                        Max(
-                                                            0,
-                                                            IfError(
-                                                                DateDiff(
-                                                                    Date(Value(Left(_refIso, 4)), Value(Mid(_refIso, 6, 2)), Value(Mid(_refIso, 9, 2))),
-                                                                    Today(),
-                                                                    TimeUnit.Days
-                                                                ),
-                                                                0
+                                                    'Estimativa de Atividade': _ea.'Estimativa de Atividade',
+                                                    EstimateId: _ea.'Estimativa de Atividade',
+                                                    ReqId: _rqEstRef.ReqId,
+                                                    'Código RQ': Coalesce(_ea.'Código RQ', ""),
+                                                    Ordem: If(!IsBlank(_ea.Ordem), Value(_ea.Ordem), 1),
+                                                    'Nome da atividade': Coalesce(_ea.'Nome da atividade', ""),
+                                                    'Tipo de atividade': Coalesce(_ea.'Tipo de atividade', ""),
+                                                    'Esforço otimista (h)': If(!IsBlank(_ea.'Esforço otimista (h)'), Value(_ea.'Esforço otimista (h)'), 0),
+                                                    'Esforço provável (h)': If(!IsBlank(_ea.'Esforço provável (h)'), Value(_ea.'Esforço provável (h)'), 0),
+                                                    'Esforço pessimista (h)': If(!IsBlank(_ea.'Esforço pessimista (h)'), Value(_ea.'Esforço pessimista (h)'), 0),
+                                                    'Horas ajustadas': If(!IsBlank(_ea.'Horas ajustadas'), Value(_ea.'Horas ajustadas'), If(false, 0, Blank())),
+                                                    HasAdjustedHours: !IsBlank(_ea.'Horas ajustadas'),
+                                                    AdjustedHoursVal: If(!IsBlank(_ea.'Horas ajustadas'), Value(_ea.'Horas ajustadas'), 0),
+                                                    ProfileId: If(!IsBlank(_ea.'Perfil Profissional'), _ea.'Perfil Profissional'.'Perfil Profissional', If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
+                                                    ProfileName: If(!IsBlank(_ea.'Perfil Profissional'), Coalesce(_ea.'Perfil Profissional'.'Nome do perfil', ""), ""),
+                                                    ProfileSaleRate: If(!IsBlank(_ea.'Perfil Profissional') && !IsBlank(_ea.'Perfil Profissional'.'Valor de venda por hora'), Value(_ea.'Perfil Profissional'.'Valor de venda por hora'), 0),
+                                                    ProfileCostRate: If(!IsBlank(_ea.'Perfil Profissional') && !IsBlank(_ea.'Perfil Profissional'.'Custo por hora'), Value(_ea.'Perfil Profissional'.'Custo por hora'), 0)
+                                                }
+                                            )
+                                        }
+                                    ),
+                                    Items
+                                )
+                            ),
+                            Clear(colProjEstimates)
+                        );
+                        If(
+                            !IsBlank(LookUp(Projetos, Projeto = varCurrentProjectId).Projeto),
+                            Patch(
+                                Projetos,
+                                LookUp(Projetos, Projeto = varCurrentProjectId),
+                                {
+                                    'Data de início': varScheduleStartDate
+                                }
+                            )
+                        );
+                        Refresh('Item de Cronogramas');
+                            Set(
+                            varScheduleStartDate,
+                            Coalesce(varProjectStartDate, Today())
+                        );
+                        If(
+                            CountRows(colProjEstimates) > 0,
+                            ClearCollect(
+                                colProjSchedule,
+                                Sort(
+                                    Sort(
+                                        Sort(
+                                            ForAll(
+                                                Filter(
+                                                    ForAll(
+                                                        Filter('Item de Cronogramas', StartsWith('Identificador da Linha', "FITGAP|")) As _sc,
+                                                        {
+                                                            ScheduleId: Text(_sc.'Item de Cronograma'),
+                                                            SchedEstimateId: If(
+                                                                !IsBlank(_sc.'Estimativa de Atividade'),
+                                                                _sc.'Estimativa de Atividade'.'Estimativa de Atividade',
+                                                                If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())
+                                                            ),
+                                                            LineIdentifier: Coalesce(_sc.'Identificador da Linha', ""),
+                                                            Ordem: If(!IsBlank(_sc.Ordem), Value(_sc.Ordem), 1),
+                                                            HoursVal: If(!IsBlank(_sc.'Esforço (Horas)'), Value(_sc.'Esforço (Horas)'), 0),
+                                                            HasHours: !IsBlank(_sc.'Esforço (Horas)'),
+                                                            ParallelGroup: If(!IsBlank(_sc.'Grupo de Paralelismo'), Value(_sc.'Grupo de Paralelismo'), 1),
+                                                            StartDateRaw: If(
+                                                                !IsBlank(_sc.'Data de Início'),
+                                                                Date(Year(_sc.'Data de Início'), Month(_sc.'Data de Início'), Day(_sc.'Data de Início')),
+                                                                If(false, Today(), Blank())
+                                                            ),
+                                                            EndDateRaw: If(
+                                                                !IsBlank(_sc.'Data de Término'),
+                                                                Date(Year(_sc.'Data de Término'), Month(_sc.'Data de Término'), Day(_sc.'Data de Término')),
+                                                                If(false, Today(), Blank())
                                                             )
-                                                        ),
-                                                        0
-                                                    )
-                                                },
+                                                        }
+                                                    ),
+                                                    !IsBlank(SchedEstimateId) && !IsBlank(LookUp(colProjEstimates, EstimateId = SchedEstimateId)) && StartsWith(LineIdentifier, "FITGAP|")
+                                                ) As _sr,
                                                 With(
                                                     {
-                                                        _daysExp: If(_stRaw = "Enviada ao Cliente", _valDaysRaw - _daysStage, 999)
+                                                        _estMatch: LookUp(colProjEstimates, EstimateId = _sr.SchedEstimateId)
                                                     },
                                                     With(
                                                         {
-                                                            _slaStatus: If(
-                                                                _stRaw = "Go" || _stRaw = "No-Go",
-                                                                "CONCLUIDO",
-                                                                (_stRaw = "Enviada ao Cliente" && _daysExp <= 5) || (_stRaw <> "Em Estimativa" && _daysStage >= 15) || _daysStage >= 21,
-                                                                "CRITICO",
-                                                                (_stRaw = "Enviada ao Cliente" && _daysExp <= 10) || _daysStage >= 7,
-                                                                "ATENCAO",
-                                                                "NO_PRAZO"
+                                                            _rqMatch: If(!IsBlank(_estMatch), LookUp(colProjReqs, ReqId = _estMatch.ReqId), Blank()),
+                                                            _sDate: Coalesce(_sr.StartDateRaw, varScheduleStartDate),
+                                                            _eDateRaw: Coalesce(_sr.EndDateRaw, _sr.StartDateRaw, varScheduleStartDate)
+                                                        },
+                                                        {
+                                                            ScheduleId: _sr.ScheduleId,
+                                                            LineIdentifier: _sr.LineIdentifier,
+                                                            ReqCode: Coalesce(
+                                                                If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Código RQ')), _estMatch.'Código RQ', Blank()),
+                                                                If(!IsBlank(_rqMatch) && !IsBlank(Trim(_rqMatch.'Código RQ')), _rqMatch.'Código RQ', Blank()),
+                                                                "RQ-01"
+                                                            ),
+                                                            ReqTitle: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Título, ""), ""),
+                                                            ReqOrder: If(!IsBlank(_rqMatch), Coalesce(_rqMatch.Ordem, 1), 1),
+                                                            ActivityOrder: Coalesce(_sr.Ordem, If(!IsBlank(_estMatch), _estMatch.Ordem, Blank()), 1),
+                                                            ActivityName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.'Nome da atividade')), _estMatch.'Nome da atividade', "Atividade"),
+                                                            ProfileName: If(!IsBlank(_estMatch) && !IsBlank(Trim(_estMatch.ProfileName)), _estMatch.ProfileName, "Senior AD04"),
+                                                            Hours: If(
+                                                                _sr.HasHours,
+                                                                _sr.HoursVal,
+                                                                !IsBlank(_estMatch) && _estMatch.HasAdjustedHours,
+                                                                _estMatch.AdjustedHoursVal,
+                                                                !IsBlank(_estMatch),
+                                                                _estMatch.'Esforço provável (h)',
+                                                                0
+                                                            ),
+                                                            ParallelGroup: _sr.ParallelGroup,
+                                                            StartDate: _sDate,
+                                                            EndDate: If(_eDateRaw < _sDate, _sDate, _eDateRaw)
+                                                        }
+                                                    )
+                                                )
+                                            ),
+                                            ActivityOrder,
+                                            SortOrder.Ascending
+                                        ),
+                                        ReqOrder,
+                                        SortOrder.Ascending
+                                    ),
+                                    StartDate,
+                                    SortOrder.Ascending
+                                )
+                            ),
+                            Clear(colProjSchedule)
+                        );
+                        If(
+                            CountRows(colProjEstimates) > 0 && CountRows(colProjSchedule) = 0,
+                            With(
+                                {
+                                    _synthTasks: Sort(
+                                        Sort(
+                                            Filter(
+                                                ForAll(
+                                                    colProjEstimates As _se,
+                                                    With(
+                                                        {
+                                                            _rqSyn: LookUp(colProjReqs, ReqId = _se.ReqId),
+                                                            _hSyn: If(
+                                                                _se.HasAdjustedHours,
+                                                                _se.AdjustedHoursVal,
+                                                                Coalesce(_se.'Esforço provável (h)', 0)
                                                             )
                                                         },
                                                         {
-                                                            ProjectId: _p.Projeto,
-                                                            ProposalCode: With(
-                                                                {
-                                                                    _pCode: Coalesce(
-                                                                        If(!IsBlank(Trim(_p.'Código da proposta')), Trim(_p.'Código da proposta'), Blank()),
-                                                                        IfError(Text(_gov.ProposalCode), Blank()),
-                                                                        IfError(Text(_cfg.ProposalCode), Blank()),
-                                                                        IfError(Text(_cfg.code), Blank())
-                                                                    )
-                                                                },
-                                                                If(!IsBlank(_pCode), _pCode, "S/C")
+                                                            EstimateIdTxt: Text(_se.EstimateId),
+                                                            ReqCode: Coalesce(
+                                                                If(!IsBlank(Trim(_se.'Código RQ')), _se.'Código RQ', Blank()),
+                                                                If(!IsBlank(_rqSyn) && !IsBlank(Trim(_rqSyn.'Código RQ')), _rqSyn.'Código RQ', Blank()),
+                                                                "RQ-01"
                                                             ),
-                                                            Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
-                                                            Client: Coalesce(_p.Cliente, "-"),
-                                                            StartDate: If(
-                                                                !IsBlank(_p.'Data de início'),
-                                                                Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')),
-                                                                If(false, Today(), Blank())
+                                                            ReqTitle: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Título, ""), ""),
+                                                            ReqOrder: If(!IsBlank(_rqSyn), Coalesce(_rqSyn.Ordem, 1), 1),
+                                                            ActivityOrder: Coalesce(_se.Ordem, 1),
+                                                            ActivityName: Coalesce(If(IsBlank(Trim(_se.'Nome da atividade')), Blank(), _se.'Nome da atividade'), "Atividade"),
+                                                            ProfileName: Coalesce(If(IsBlank(Trim(_se.ProfileName)), Blank(), _se.ProfileName), "Senior AD04"),
+                                                            Hours: _hSyn,
+                                                            IsPmTask: Lower(Trim(Coalesce(_se.'Nome da atividade', ""))) = "gerenciamento do projeto"
+                                                        }
+                                                    )
+                                                ),
+                                                Hours > 0
+                                            ),
+                                            ActivityOrder,
+                                            SortOrder.Ascending
+                                        ),
+                                        ReqOrder,
+                                        SortOrder.Ascending
+                                    ),
+                                    _dayH: Max(1, Coalesce(varWorkHoursDay, 8)),
+                                    _workDaysCal: Filter(
+                                        ForAll(
+                                            Sequence(730, 0, 1) As _wdIdx,
+                                            With(
+                                                {
+                                                    _candDate: DateAdd(varScheduleStartDate, _wdIdx.Value, TimeUnit.Days)
+                                                },
+                                                {
+                                                    CalDate: _candDate,
+                                                    IsBizDay: Weekday(_candDate, StartOfWeek.Monday) <= 5 &&
+                                                        IsBlank(LookUp(colProjHolidays, Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _candDate))
+                                                }
+                                            )
+                                        ),
+                                        IsBizDay
+                                    )
+                                },
+                                If(
+                                    CountRows(_synthTasks) > 0 && CountRows(_workDaysCal) > 0,
+                                    ClearCollect(
+                                        colProjSchedule,
+                                        ForAll(
+                                            Sequence(CountRows(_synthTasks)) As _sIdx,
+                                            With(
+                                                {
+                                                    _curT: Index(_synthTasks, _sIdx.Value),
+                                                    _priorNonPmHrs: Coalesce(
+                                                        Sum(
+                                                            Filter(
+                                                                FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                !IsPmTask && ReqCode = Index(_synthTasks, _sIdx.Value).ReqCode
                                                             ),
-                                                            Stage: _stRaw,
-                                                            SdmName: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'SDM responsável')), Trim(_p.'SDM responsável'), Blank()),
-                                                                IfError(Text(_gov.SdmName), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.SdmName), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.sdmName), Blank()),
-                                                                "-"
+                                                            Hours
+                                                        ),
+                                                        0
+                                                    ),
+                                                    _rqOffsetHrs: Coalesce(
+                                                        Sum(
+                                                            Filter(
+                                                                FirstN(_synthTasks, _sIdx.Value - 1),
+                                                                !IsPmTask && ReqCode <> Index(_synthTasks, _sIdx.Value).ReqCode &&
+                                                                Lower(Trim(ProfileName)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
                                                             ),
-                                                            ClientRecipientName: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Destinatário no cliente')), Trim(_p.'Destinatário no cliente'), Blank()),
-                                                                IfError(Text(_gov.ClientRecipientName), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.clientRecipientName), Blank()),
-                                                                "-"
-                                                            ),
-                                                            ClientRecipientRole: Coalesce(
-                                                                IfError(Text(_gov.ClientRecipientRole), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.clientRecipientRole), Blank()),
-                                                                ""
-                                                            ),
-                                                            ClientRecipientEmail: Coalesce(
-                                                                IfError(Text(_gov.ClientRecipientEmail), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.clientRecipientEmail), Blank()),
-                                                                ""
-                                                            ),
-                                                            EstimationStartedAt: _estAtRaw,
-                                                            SentToSdmAt: _sdmAtRaw,
-                                                            SentToClientAt: _cliAtRaw,
-                                                            DecisionAt: Coalesce(
-                                                                IfError(Text(_gov.DecisionAt), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.decisionAt), Blank()),
-                                                                ""
-                                                            ),
-                                                            DecisionNotes: Coalesce(
-                                                                IfError(Text(_gov.DecisionNotes), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
-                                                                IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
-                                                                IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
-                                                                ""
-                                                            ),
-                                                            CreatedByPm: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
-                                                                IfError(Text(_gov.CreatedByPm), Blank()),
-                                                                ""
-                                                            ),
-                                                            EstimatorName: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
-                                                                IfError(Text(_gov.EstimatorName), Blank()),
-                                                                ""
-                                                            ),
-                                                            EstimatorEmail: Lower(
-                                                                Trim(
-                                                                    Coalesce(
-                                                                        If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
-                                                                        IfError(Text(_gov.EstimatorEmail), Blank()),
-                                                                        ""
-                                                                    )
-                                                                )
-                                                            ),
-                                                            EstStartedIso: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
-                                                                IfError(Text(_gov.EstStartedIso), Blank()),
-                                                                ""
-                                                            ),
-                                                            EstFinishedIso: _estFinRaw,
-                                                            EstElapsedMin: _estMinVal,
-                                                            EstElapsedLabel: With(
-                                                                {
-                                                                    _m: Coalesce(_estMinVal, 0)
-                                                                },
-                                                                If(
-                                                                    _m <= 0,
-                                                                    "Em andamento",
-                                                                    _m < 60,
-                                                                    Text(Round(_m, 0)) & " min",
-                                                                    _m < 1440,
-                                                                    Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
-                                                                    Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
-                                                                )
-                                                            ),
-                                                            TechValidatedBy: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
-                                                                IfError(Text(_gov.TechValidatedBy), Blank()),
-                                                                ""
-                                                            ),
-                                                            DecisionTimestamp: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
-                                                                IfError(Text(_gov.DecisionTimestamp), Blank()),
-                                                                ""
-                                                            ),
-                                                            DecisionAuthor: Coalesce(
-                                                                If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
-                                                                IfError(Text(_gov.DecisionAuthor), Blank()),
-                                                                ""
-                                                            ),
-                                                            MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
-                                                            SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
-                                                            TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
-                                                            AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
-                                                            AverageHours: If(
-                                                                IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false),
-                                                                IfError(Value(_cfg.CachedSummary.AverageHours), 0),
-                                                                IfError(!IsBlank(_cfg.cachedSummary.averageHours), false),
-                                                                IfError(Value(_cfg.cachedSummary.averageHours), 0),
+                                                            Hours
+                                                        ),
+                                                        0
+                                                    ) / Max(
+                                                        1,
+                                                        Coalesce(
+                                                            LookUp(
+                                                                colEffectiveProfiles,
+                                                                Lower(Trim(Name)) = Lower(Trim(Index(_synthTasks, _sIdx.Value).ProfileName))
+                                                            ).Capacity,
+                                                            1
+                                                        )
+                                                    )
+                                                },
+                                                With(
+                                                    {
+                                                        _startWorkHours: If(_curT.IsPmTask, 0, Max(_priorNonPmHrs, _rqOffsetHrs)),
+                                                        _totalSeqNonPmDays: Max(
+                                                            1,
+                                                            RoundUp(
+                                                                Coalesce(Sum(Filter(_synthTasks, !IsPmTask), Hours), _curT.Hours) / _dayH,
                                                                 0
-                                                            ),
-                                                            EstimatedPrice: If(
-                                                                IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false),
-                                                                IfError(Value(_cfg.CachedSummary.EstimatedPrice), 0),
-                                                                IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false),
-                                                                IfError(Value(_cfg.cachedSummary.estimatedPrice), 0),
-                                                                0
-                                                            ),
-                                                            ValidityDays: _valDaysRaw,
-                                                            DaysInStage: _daysStage,
-                                                            DaysToExpire: _daysExp,
-                                                            SlaStatus: _slaStatus,
-                                                            SlaLabel: If(Len(Coalesce(_p.'Governança comercial', "")) < 0, "", "") & If(
-                                                                _slaStatus = "CONCLUIDO",
-                                                                "Concluído",
-                                                                _slaStatus = "CRITICO",
-                                                                If(
-                                                                    _stRaw = "Enviada ao Cliente" && _daysExp <= 5,
-                                                                    If(_daysExp < 0, "Expirada (" & Text(Abs(_daysExp)) & "d)", "Vence em " & Text(_daysExp) & "d"),
-                                                                    "SLA Crítico (" & Text(_daysStage) & "d)"
-                                                                ),
-                                                                _slaStatus = "ATENCAO",
-                                                                If(
-                                                                    _stRaw = "Enviada ao Cliente" && _daysExp <= 10,
-                                                                    "Validade " & Text(_daysExp) & "d",
-                                                                    "Atenção (" & Text(_daysStage) & "d)"
-                                                                ),
-                                                                "No Prazo (" & Text(_daysStage) & "d)"
                                                             )
+                                                        )
+                                                    },
+                                                    With(
+                                                        {
+                                                            _startDayOneBased: Min(
+                                                                CountRows(_workDaysCal),
+                                                                Max(1, RoundDown(_startWorkHours / _dayH, 0) + 1)
+                                                            ),
+                                                            _endDayOneBased: Min(
+                                                                CountRows(_workDaysCal),
+                                                                If(
+                                                                    _curT.IsPmTask,
+                                                                    Max(1, _totalSeqNonPmDays),
+                                                                    Max(1, RoundUp((_startWorkHours + _curT.Hours) / _dayH, 0))
+                                                                )
+                                                            )
+                                                        },
+                                                        {
+                                                            ScheduleId: "LOCAL|" & _curT.EstimateIdTxt,
+                                                            LineIdentifier: "FITGAP|" & Lower(_curT.EstimateIdTxt),
+                                                            ReqCode: _curT.ReqCode,
+                                                            ReqTitle: _curT.ReqTitle,
+                                                            ReqOrder: _curT.ReqOrder,
+                                                            ActivityOrder: _curT.ActivityOrder,
+                                                            ActivityName: _curT.ActivityName,
+                                                            ProfileName: _curT.ProfileName,
+                                                            Hours: _curT.Hours,
+                                                            ParallelGroup: 1,
+                                                            StartDate: Index(_workDaysCal, _startDayOneBased).CalDate,
+                                                            EndDate: Index(_workDaysCal, Max(_startDayOneBased, _endDayOneBased)).CalDate
                                                         }
                                                     )
                                                 )
@@ -7866,323 +7494,705 @@ ScrSchedule As screen:
                                     )
                                 )
                             )
-                        )
-                    );
-                    If(
-                        CountRows(Filter(colPortfolioLive, AverageHours <= 0 || EstimatedPrice <= 0)) > 0,
-                        Clear(colPortfolioEnriched);
-                        IfError(
-                            CountRows(
-                                ClearCollect(
-                                    colPortfolioEnriched,
-                                    With(
-                                        {
-                                            _allReqs: ForAll(
-                                                Filter(Requisitos, !IsBlank(Requisito)) As _ar,
-                                                {
-                                                    ReqId: _ar.Requisito,
-                                                    ProjId: If(!IsBlank(_ar.Projeto), _ar.Projeto.Projeto, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()))
-                                                }
-                                            ),
-                                            _allEsts: ForAll(
-                                                Filter('Estimativas de Atividade', !IsBlank('Estimativa de Atividade')) As _ae,
-                                                {
-                                                    ReqId: If(!IsBlank(_ae.Requisito), _ae.Requisito.Requisito, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
-                                                    ActName: Coalesce(_ae.'Nome da atividade', _ae.'Tipo de atividade', ""),
-                                                    HasOptPess: !IsBlank(_ae.'Esforço otimista (h)') && !IsBlank(_ae.'Esforço pessimista (h)'),
-                                                    OptHrs: If(!IsBlank(_ae.'Esforço otimista (h)'), Value(_ae.'Esforço otimista (h)'), 0),
-                                                    PessHrs: If(!IsBlank(_ae.'Esforço pessimista (h)'), Value(_ae.'Esforço pessimista (h)'), 0),
-                                                    ProbHrs: If(!IsBlank(_ae.'Esforço provável (h)'), Value(_ae.'Esforço provável (h)'), 0),
-                                                    HasAdj: !IsBlank(_ae.'Horas ajustadas'),
-                                                    AdjHrs: If(!IsBlank(_ae.'Horas ajustadas'), Value(_ae.'Horas ajustadas'), 0),
-                                                    ProfName: If(!IsBlank(_ae.'Perfil Profissional'), Coalesce(_ae.'Perfil Profissional'.'Nome do perfil', ""), ""),
-                                                    ProfSale: If(!IsBlank(_ae.'Perfil Profissional') && !IsBlank(_ae.'Perfil Profissional'.'Valor de venda por hora'), Value(_ae.'Perfil Profissional'.'Valor de venda por hora'), 0),
-                                                    ProfCost: If(!IsBlank(_ae.'Perfil Profissional') && !IsBlank(_ae.'Perfil Profissional'.'Custo por hora'), Value(_ae.'Perfil Profissional'.'Custo por hora'), 0)
-                                                }
-                                            ),
-                                            _allItems: ForAll(
-                                                Filter('FitGap Items', !IsBlank('FitGap Item (atos_fitgapitemid)')) As _ai,
-                                                {
-                                                    ReqId: If(!IsBlank(_ai.Requisito), _ai.Requisito.Requisito, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
-                                                    Cat: Coalesce(_ai.Categoria, "Desenvolvimento"),
-                                                    Comp: Coalesce(_ai.Complexidade, "Média"),
-                                                    HasMeasOpt: !IsBlank(_ai.'Horas otimistas medidas') && Value(_ai.'Horas otimistas medidas') > 0,
-                                                    MeasOpt: If(!IsBlank(_ai.'Horas otimistas medidas'), Value(_ai.'Horas otimistas medidas'), 0),
-                                                    HasMeasPess: !IsBlank(_ai.'Horas pessimistas medidas') && Value(_ai.'Horas pessimistas medidas') > 0,
-                                                    MeasPess: If(!IsBlank(_ai.'Horas pessimistas medidas'), Value(_ai.'Horas pessimistas medidas'), 0)
-                                                }
-                                            )
-                                        },
-                                        ForAll(
-                                            colPortfolioLive As _pl,
+                        );
+                        If(
+                            CountRows(colProjSchedule) > 0,
+                            Set(varSchedMinDate, Coalesce(First(Sort(colProjSchedule, StartDate, SortOrder.Ascending)).StartDate, varScheduleStartDate));
+                            Set(varSchedMaxDate, Coalesce(First(Sort(colProjSchedule, EndDate, SortOrder.Descending)).EndDate, varScheduleStartDate));
+                            Set(varSchedSpanDays, Max(1, DateDiff(varSchedMinDate, varSchedMaxDate, TimeUnit.Days) + 1)),
+                            Set(varSchedMinDate, varScheduleStartDate);
+                            Set(varSchedMaxDate, varScheduleStartDate);
+                            Set(varSchedSpanDays, 1)
+                        );
+                        With(
+                            {
+                                _rawLoads: Filter(
+                                    ForAll(
+                                        colEffectiveProfiles As _epB,
+                                        With(
+                                            {
+                                                _totH: Round(
+                                                    Coalesce(
+                                                        Sum(
+                                                            Filter(colCalcMatrix, Lower(Trim(ProfileName)) = Lower(Trim(_epB.Name))),
+                                                            AvgHours
+                                                        ),
+                                                        0
+                                                    ),
+                                                    1
+                                                ),
+                                                _capB: Max(1, RoundDown(Coalesce(_epB.Capacity, 1), 0)),
+                                                _dayHB: Max(1, Coalesce(varWorkHoursDay, _epB.DailyHours, 8))
+                                            },
                                             With(
                                                 {
-                                                    _sFracP: If(Abs(_pl.SafetyPct) > 1, _pl.SafetyPct / 100, _pl.SafetyPct),
-                                                    _mFracP: If(Abs(_pl.MarginPct) > 1, _pl.MarginPct / 100, _pl.MarginPct),
-                                                    _tFracP: If(Abs(_pl.TaxPct) > 1, _pl.TaxPct / 100, _pl.TaxPct),
-                                                    _aFracP: If(Abs(_pl.AdditionalPct) > 1, _pl.AdditionalPct / 100, _pl.AdditionalPct),
-                                                    _pReqs: Filter(_allReqs, !IsBlank(ProjId) && ProjId = _pl.ProjectId)
+                                                    _estD: If(_totH > 0, RoundUp(_totH / (_capB * _dayHB), 0), 0),
+                                                    _plusD: If(_totH > 0, RoundUp(_totH / ((_capB + 1) * _dayHB), 0), 0)
+                                                },
+                                                {
+                                                    ProfileName: _epB.Name,
+                                                    TotalHours: _totH,
+                                                    Capacity: _capB,
+                                                    DailyHours: _dayHB,
+                                                    EstDays: _estD,
+                                                    DaysWithPlusOne: _plusD,
+                                                    DaysSaved: Max(0, _estD - _plusD)
+                                                }
+                                            )
+                                        )
+                                    ),
+                                    TotalHours > 0
+                                )
+                            },
+                            With(
+                                {
+                                    _maxEstD: Coalesce(Max(_rawLoads, EstDays), 0)
+                                },
+                                ClearCollect(
+                                    colScheduleBottlenecks,
+                                    Sort(
+                                        ForAll(
+                                            _rawLoads As _rl,
+                                            {
+                                                ProfileName: _rl.ProfileName,
+                                                TotalHours: _rl.TotalHours,
+                                                Capacity: _rl.Capacity,
+                                                DailyHours: _rl.DailyHours,
+                                                EstDays: _rl.EstDays,
+                                                DaysWithPlusOne: _rl.DaysWithPlusOne,
+                                                DaysSaved: _rl.DaysSaved,
+                                                IsCritical: _maxEstD > 0 && _rl.EstDays = _maxEstD
+                                            }
+                                        ),
+                                        EstDays,
+                                        SortOrder.Descending
+                                    )
+                                )
+                            )
+                        );
+                            ClearCollect(
+                            colPortfolioLive,
+                            ForAll(
+                                Filter(Projetos, !IsBlank(Projeto)) As _p,
+                                With(
+                                    {
+                                        _rawGov: Coalesce(_p.'Governança comercial', "{}"),
+                                        _rawCfg: Coalesce(_p.'Configurações da proposta', "{}"),
+                                        mVal: If(!IsBlank(_p.'Margem (%)'), Value(_p.'Margem (%)'), 35),
+                                        sVal: If(!IsBlank(_p.'Coeficiente de segurança (%)'), Value(_p.'Coeficiente de segurança (%)'), 40),
+                                        tVal: If(!IsBlank(_p.'Impostos (%)'), Value(_p.'Impostos (%)'), 11.05),
+                                        aVal: If(!IsBlank(_p.'Adicional (%)'), Value(_p.'Adicional (%)'), 5)
+                                    },
+                                    With(
+                                        {
+                                            _gov: IfError(ParseJSON(If(IsBlank(Trim(_rawGov)), "{}", _rawGov)), ParseJSON("{}")),
+                                            _cfg: IfError(ParseJSON(_rawCfg), ParseJSON("{}"))
+                                        },
+                                        With(
+                                            {
+                                                _stRaw: Coalesce(
+                                                    If(!IsBlank(Trim(_p.'Etapa comercial')), Trim(_p.'Etapa comercial'), Blank()),
+                                                    IfError(Text(_gov.Stage), Blank()),
+                                                    IfError(Text(_gov.stage), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.Stage), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.stage), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.Stage), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.stage), Blank()),
+                                                    "Em Estimativa"
+                                                ),
+                                                _estAtRaw: Coalesce(
+                                                    IfError(Text(_gov.EstimationStartedAt), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.EstimationStartedAt), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.estimationStartedAt), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.EstimationStartedAt), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.estimationStartedAt), Blank()),
+                                                    If(!IsBlank(_p.'Data de início'), Text(_p.'Data de início', "yyyy-mm-dd"), "")
+                                                ),
+                                                _sdmAtRaw: Coalesce(
+                                                    IfError(Text(_gov.SentToSdmAt), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.SentToSdmAt), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.sentToSdmAt), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.SentToSdmAt), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.sentToSdmAt), Blank()),
+                                                    ""
+                                                ),
+                                                _cliAtRaw: Coalesce(
+                                                    IfError(Text(_gov.SentToClientAt), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.SentToClientAt), Blank()),
+                                                    IfError(Text(_cfg.Lifecycle.sentToClientAt), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.SentToClientAt), Blank()),
+                                                    IfError(Text(_cfg.lifecycle.sentToClientAt), Blank()),
+                                                    ""
+                                                ),
+                                                _estFinRaw: Coalesce(
+                                                    If(!IsBlank(Trim(_p.'Conclusão da estimativa em')), Trim(_p.'Conclusão da estimativa em'), Blank()),
+                                                    IfError(Text(_gov.EstFinishedIso), Blank()),
+                                                    ""
+                                                ),
+                                                _estMinVal: If(
+                                                    !IsBlank(_p.'Tempo de estimativa (min)'),
+                                                    Value(_p.'Tempo de estimativa (min)'),
+                                                    IfError(!IsBlank(_gov.EstElapsedMin), false),
+                                                    IfError(Value(_gov.EstElapsedMin), 0),
+                                                    0
+                                                ),
+                                                _valDaysRaw: If(
+                                                    IfError(!IsBlank(_gov.ValidityDays), false),
+                                                    Max(1, IfError(Value(_gov.ValidityDays), 30)),
+                                                    IfError(!IsBlank(_cfg.ValidityDays), false),
+                                                    Max(1, IfError(Value(_cfg.ValidityDays), 30)),
+                                                    IfError(!IsBlank(_cfg.validityDays), false),
+                                                    Max(1, IfError(Value(_cfg.validityDays), 30)),
+                                                    IfError(!IsBlank(_cfg.ProposalDetails.ValidityDays), false),
+                                                    Max(1, IfError(Value(_cfg.ProposalDetails.ValidityDays), 30)),
+                                                    30
+                                                )
+                                            },
+                                            With(
+                                                {
+                                                    _refIso: If(
+                                                        _stRaw = "Enviada ao Cliente" && !IsBlank(Trim(_cliAtRaw)),
+                                                        Trim(_cliAtRaw),
+                                                        _stRaw = "Em Revisão SDM" && !IsBlank(Trim(_sdmAtRaw)),
+                                                        Trim(_sdmAtRaw),
+                                                        _stRaw = "Em Validação Técnica" && Len(Trim(_estFinRaw)) >= 10,
+                                                        Left(Trim(_estFinRaw), 10),
+                                                        Trim(_estAtRaw)
+                                                    )
                                                 },
                                                 With(
                                                     {
-                                                        _pEsts: Ungroup(
-                                                            ForAll(
-                                                                _pReqs As _prq,
-                                                                {
-                                                                    Items: Filter(_allEsts, !IsBlank(ReqId) && ReqId = _prq.ReqId)
-                                                                }
+                                                        _daysStage: If(
+                                                            _stRaw = "Go" || _stRaw = "No-Go",
+                                                            0,
+                                                            Len(_refIso) >= 10,
+                                                            Max(
+                                                                0,
+                                                                IfError(
+                                                                    DateDiff(
+                                                                        Date(Value(Left(_refIso, 4)), Value(Mid(_refIso, 6, 2)), Value(Mid(_refIso, 9, 2))),
+                                                                        Today(),
+                                                                        TimeUnit.Days
+                                                                    ),
+                                                                    0
+                                                                )
                                                             ),
-                                                            Items
-                                                        ),
-                                                        _pItems: Ungroup(
-                                                            ForAll(
-                                                                _pReqs As _prq2,
-                                                                {
-                                                                    Items: Filter(_allItems, !IsBlank(ReqId) && ReqId = _prq2.ReqId)
-                                                                }
-                                                            ),
-                                                            Items
+                                                            0
                                                         )
                                                     },
                                                     With(
                                                         {
-                                                            _liveCalc: If(
-                                                                _pl.AverageHours > 0 && _pl.EstimatedPrice > 0,
-                                                                {
-                                                                    Hrs: _pl.AverageHours,
-                                                                    Price: _pl.EstimatedPrice
-                                                                },
-                                                                CountRows(_pEsts) > 0,
-                                                                With(
+                                                            _daysExp: If(_stRaw = "Enviada ao Cliente", _valDaysRaw - _daysStage, 999)
+                                                        },
+                                                        With(
+                                                            {
+                                                                _slaStatus: If(
+                                                                    _stRaw = "Go" || _stRaw = "No-Go",
+                                                                    "CONCLUIDO",
+                                                                    (_stRaw = "Enviada ao Cliente" && _daysExp <= 5) || (_stRaw <> "Em Estimativa" && _daysStage >= 15) || _daysStage >= 21,
+                                                                    "CRITICO",
+                                                                    (_stRaw = "Enviada ao Cliente" && _daysExp <= 10) || _daysStage >= 7,
+                                                                    "ATENCAO",
+                                                                    "NO_PRAZO"
+                                                                )
+                                                            },
+                                                            {
+                                                                ProjectId: _p.Projeto,
+                                                                ProposalCode: With(
                                                                     {
-                                                                        _estScored: ForAll(
-                                                                            _pEsts As _e,
-                                                                            With(
-                                                                                {
-                                                                                    _effH: If(_e.HasAdj, _e.AdjHrs, _e.HasOptPess, (_e.OptHrs + _e.PessHrs) / 2, _e.ProbHrs),
-                                                                                    _mpMatch: LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_e.ProfName))),
-                                                                                    _adMatch: LookUp(colDefaultActivityDefs, Lower(Trim(Name)) = Lower(Trim(_e.ActName)))
-                                                                                },
-                                                                                With(
-                                                                                    {
-                                                                                        _effR: If(
-                                                                                            !IsBlank(_mpMatch) && _mpMatch.Rate > 0,
-                                                                                            _mpMatch.Rate,
-                                                                                            _e.ProfSale > 0,
-                                                                                            _e.ProfSale,
-                                                                                            _e.ProfCost > 0,
-                                                                                            _e.ProfCost,
-                                                                                            !IsBlank(_adMatch) && _adMatch.DefaultRate > 0,
-                                                                                            _adMatch.DefaultRate,
-                                                                                            115.68
-                                                                                        )
-                                                                                    },
-                                                                                    {
-                                                                                        EffH: _effH,
-                                                                                        EffCost: _effH * _effR
-                                                                                    }
-                                                                                )
-                                                                            )
+                                                                        _pCode: Coalesce(
+                                                                            If(!IsBlank(Trim(_p.'Código da proposta')), Trim(_p.'Código da proposta'), Blank()),
+                                                                            IfError(Text(_gov.ProposalCode), Blank()),
+                                                                            IfError(Text(_cfg.ProposalCode), Blank()),
+                                                                            IfError(Text(_cfg.code), Blank())
                                                                         )
                                                                     },
-                                                                    With(
-                                                                        {
-                                                                            _subMEst: Coalesce(Sum(_estScored, EffH), 0),
-                                                                            _costMEst: Coalesce(Sum(_estScored, EffCost), 0)
-                                                                        },
-                                                                        {
-                                                                            Hrs: Round((_subMEst * (1 + _sFracP) + 0.000001) * 2, 0) / 2,
-                                                                            Price: Round((_costMEst * (1 + _sFracP) * (1 + _aFracP) * (1 + _mFracP)) / Max(0.01, 1 - _tFracP), 2)
-                                                                        }
+                                                                    If(!IsBlank(_pCode), _pCode, "S/C")
+                                                                ),
+                                                                Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
+                                                                Client: Coalesce(_p.Cliente, "-"),
+                                                                StartDate: If(
+                                                                    !IsBlank(_p.'Data de início'),
+                                                                    Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')),
+                                                                    If(false, Today(), Blank())
+                                                                ),
+                                                                Stage: _stRaw,
+                                                                SdmName: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'SDM responsável')), Trim(_p.'SDM responsável'), Blank()),
+                                                                    IfError(Text(_gov.SdmName), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.SdmName), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.sdmName), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.SdmName), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.sdmName), Blank()),
+                                                                    "-"
+                                                                ),
+                                                                ClientRecipientName: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Destinatário no cliente')), Trim(_p.'Destinatário no cliente'), Blank()),
+                                                                    IfError(Text(_gov.ClientRecipientName), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.ClientRecipientName), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.clientRecipientName), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.ClientRecipientName), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.clientRecipientName), Blank()),
+                                                                    "-"
+                                                                ),
+                                                                ClientRecipientRole: Coalesce(
+                                                                    IfError(Text(_gov.ClientRecipientRole), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.ClientRecipientRole), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.clientRecipientRole), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.ClientRecipientRole), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.clientRecipientRole), Blank()),
+                                                                    ""
+                                                                ),
+                                                                ClientRecipientEmail: Coalesce(
+                                                                    IfError(Text(_gov.ClientRecipientEmail), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.ClientRecipientEmail), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.clientRecipientEmail), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.ClientRecipientEmail), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.clientRecipientEmail), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimationStartedAt: _estAtRaw,
+                                                                SentToSdmAt: _sdmAtRaw,
+                                                                SentToClientAt: _cliAtRaw,
+                                                                DecisionAt: Coalesce(
+                                                                    IfError(Text(_gov.DecisionAt), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.DecisionAt), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.decisionAt), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.DecisionAt), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.decisionAt), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionNotes: Coalesce(
+                                                                    IfError(Text(_gov.DecisionNotes), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.DecisionNotes), Blank()),
+                                                                    IfError(Text(_cfg.Lifecycle.decisionNotes), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.DecisionNotes), Blank()),
+                                                                    IfError(Text(_cfg.lifecycle.decisionNotes), Blank()),
+                                                                    ""
+                                                                ),
+                                                                CreatedByPm: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Criado por')), Trim(_p.'Criado por'), Blank()),
+                                                                    IfError(Text(_gov.CreatedByPm), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimatorName: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Responsável pela estimativa')), Trim(_p.'Responsável pela estimativa'), Blank()),
+                                                                    IfError(Text(_gov.EstimatorName), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstimatorEmail: Lower(
+                                                                    Trim(
+                                                                        Coalesce(
+                                                                            If(!IsBlank(Trim(_p.'E-mail do responsável')), Trim(_p.'E-mail do responsável'), Blank()),
+                                                                            IfError(Text(_gov.EstimatorEmail), Blank()),
+                                                                            ""
+                                                                        )
                                                                     )
                                                                 ),
-                                                                CountRows(_pItems) > 0,
-                                                                With(
+                                                                EstStartedIso: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Início do ciclo atual')), Trim(_p.'Início do ciclo atual'), Blank()),
+                                                                    IfError(Text(_gov.EstStartedIso), Blank()),
+                                                                    ""
+                                                                ),
+                                                                EstFinishedIso: _estFinRaw,
+                                                                EstElapsedMin: _estMinVal,
+                                                                EstElapsedLabel: With(
                                                                     {
-                                                                        _itScored: ForAll(
-                                                                            _pItems As _pi,
-                                                                            With(
-                                                                                {
-                                                                                    _rtMatch: Coalesce(
-                                                                                        LookUp(
-                                                                                            colEffectiveRates,
-                                                                                            Lower(Trim(Category)) = Lower(Trim(_pi.Cat)) && Lower(Trim(Complexity)) = Lower(Trim(_pi.Comp))
-                                                                                        ),
-                                                                                        LookUp(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(_pi.Cat))),
-                                                                                        First(colEffectiveRates)
-                                                                                    ),
-                                                                                    _cLow: Lower(Trim(_pi.Cat))
-                                                                                },
-                                                                                With(
-                                                                                    {
-                                                                                        _oH: If(_pi.HasMeasOpt, (Coalesce(_rtMatch.Opt, 0) + _pi.MeasOpt) / 2, Coalesce(_rtMatch.Opt, 0)),
-                                                                                        _pH: If(_pi.HasMeasPess, (Coalesce(_rtMatch.Pess, 0) + _pi.MeasPess) / 2, Coalesce(_rtMatch.Pess, 0))
-                                                                                    },
-                                                                                    {
-                                                                                        AvgH: (_oH + _pH) / 2,
-                                                                                        Bucket: If(
-                                                                                            _cLow = "desenvolvimento",
-                                                                                            "DEV",
-                                                                                            _cLow = "instalação / manutenção" || _cLow = "instalacao / manutencao" || _cLow = "instalação" || _cLow = "instalacao",
-                                                                                            "INST",
-                                                                                            "FUNC"
-                                                                                        )
-                                                                                    }
-                                                                                )
-                                                                            )
-                                                                        )
+                                                                        _m: Coalesce(_estMinVal, 0)
                                                                     },
+                                                                    If(
+                                                                        _m <= 0,
+                                                                        "Em andamento",
+                                                                        _m < 60,
+                                                                        Text(Round(_m, 0)) & " min",
+                                                                        _m < 1440,
+                                                                        Text(RoundDown(_m / 60, 0)) & "h " & Text(Mod(Round(_m, 0), 60)) & "m",
+                                                                        Text(RoundDown(_m / 1440, 0)) & "d " & Text(Mod(RoundDown(_m / 60, 0), 24)) & "h"
+                                                                    )
+                                                                ),
+                                                                TechValidatedBy: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
+                                                                    IfError(Text(_gov.TechValidatedBy), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionTimestamp: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Data e hora da decisão')), Trim(_p.'Data e hora da decisão'), Blank()),
+                                                                    IfError(Text(_gov.DecisionTimestamp), Blank()),
+                                                                    ""
+                                                                ),
+                                                                DecisionAuthor: Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Decisão registrada por')), Trim(_p.'Decisão registrada por'), Blank()),
+                                                                    IfError(Text(_gov.DecisionAuthor), Blank()),
+                                                                    ""
+                                                                ),
+                                                                MarginPct: Round(If(Abs(mVal) > 1, mVal, mVal * 100), 2),
+                                                                SafetyPct: Round(If(Abs(sVal) > 1, sVal, sVal * 100), 2),
+                                                                TaxPct: Round(If(Abs(tVal) > 1, tVal, tVal * 100), 4),
+                                                                AdditionalPct: Round(If(Abs(aVal) > 1, aVal, aVal * 100), 2),
+                                                                AverageHours: If(
+                                                                    IfError(!IsBlank(_cfg.CachedSummary.AverageHours), false),
+                                                                    IfError(Value(_cfg.CachedSummary.AverageHours), 0),
+                                                                    IfError(!IsBlank(_cfg.cachedSummary.averageHours), false),
+                                                                    IfError(Value(_cfg.cachedSummary.averageHours), 0),
+                                                                    0
+                                                                ),
+                                                                EstimatedPrice: If(
+                                                                    IfError(!IsBlank(_cfg.CachedSummary.EstimatedPrice), false),
+                                                                    IfError(Value(_cfg.CachedSummary.EstimatedPrice), 0),
+                                                                    IfError(!IsBlank(_cfg.cachedSummary.estimatedPrice), false),
+                                                                    IfError(Value(_cfg.cachedSummary.estimatedPrice), 0),
+                                                                    0
+                                                                ),
+                                                                ValidityDays: _valDaysRaw,
+                                                                DaysInStage: _daysStage,
+                                                                DaysToExpire: _daysExp,
+                                                                SlaStatus: _slaStatus,
+                                                                SlaLabel: If(Len(Coalesce(_p.'Governança comercial', "")) < 0, "", "") & If(
+                                                                    _slaStatus = "CONCLUIDO",
+                                                                    "Concluído",
+                                                                    _slaStatus = "CRITICO",
+                                                                    If(
+                                                                        _stRaw = "Enviada ao Cliente" && _daysExp <= 5,
+                                                                        If(_daysExp < 0, "Expirada (" & Text(Abs(_daysExp)) & "d)", "Vence em " & Text(_daysExp) & "d"),
+                                                                        "SLA Crítico (" & Text(_daysStage) & "d)"
+                                                                    ),
+                                                                    _slaStatus = "ATENCAO",
+                                                                    If(
+                                                                        _stRaw = "Enviada ao Cliente" && _daysExp <= 10,
+                                                                        "Validade " & Text(_daysExp) & "d",
+                                                                        "Atenção (" & Text(_daysStage) & "d)"
+                                                                    ),
+                                                                    "No Prazo (" & Text(_daysStage) & "d)"
+                                                                )
+                                                            }
+                                                        )
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        );
+                        If(
+                            CountRows(Filter(colPortfolioLive, AverageHours <= 0 || EstimatedPrice <= 0)) > 0,
+                            Clear(colPortfolioEnriched);
+                            IfError(
+                                CountRows(
+                                    ClearCollect(
+                                        colPortfolioEnriched,
+                                        With(
+                                            {
+                                                _allReqs: ForAll(
+                                                    Filter(Requisitos, !IsBlank(Requisito)) As _ar,
+                                                    {
+                                                        ReqId: _ar.Requisito,
+                                                        ProjId: If(!IsBlank(_ar.Projeto), _ar.Projeto.Projeto, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()))
+                                                    }
+                                                ),
+                                                _allEsts: ForAll(
+                                                    Filter('Estimativas de Atividade', !IsBlank('Estimativa de Atividade')) As _ae,
+                                                    {
+                                                        ReqId: If(!IsBlank(_ae.Requisito), _ae.Requisito.Requisito, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
+                                                        ActName: Coalesce(_ae.'Nome da atividade', _ae.'Tipo de atividade', ""),
+                                                        HasOptPess: !IsBlank(_ae.'Esforço otimista (h)') && !IsBlank(_ae.'Esforço pessimista (h)'),
+                                                        OptHrs: If(!IsBlank(_ae.'Esforço otimista (h)'), Value(_ae.'Esforço otimista (h)'), 0),
+                                                        PessHrs: If(!IsBlank(_ae.'Esforço pessimista (h)'), Value(_ae.'Esforço pessimista (h)'), 0),
+                                                        ProbHrs: If(!IsBlank(_ae.'Esforço provável (h)'), Value(_ae.'Esforço provável (h)'), 0),
+                                                        HasAdj: !IsBlank(_ae.'Horas ajustadas'),
+                                                        AdjHrs: If(!IsBlank(_ae.'Horas ajustadas'), Value(_ae.'Horas ajustadas'), 0),
+                                                        ProfName: If(!IsBlank(_ae.'Perfil Profissional'), Coalesce(_ae.'Perfil Profissional'.'Nome do perfil', ""), ""),
+                                                        ProfSale: If(!IsBlank(_ae.'Perfil Profissional') && !IsBlank(_ae.'Perfil Profissional'.'Valor de venda por hora'), Value(_ae.'Perfil Profissional'.'Valor de venda por hora'), 0),
+                                                        ProfCost: If(!IsBlank(_ae.'Perfil Profissional') && !IsBlank(_ae.'Perfil Profissional'.'Custo por hora'), Value(_ae.'Perfil Profissional'.'Custo por hora'), 0)
+                                                    }
+                                                ),
+                                                _allItems: ForAll(
+                                                    Filter('FitGap Items', !IsBlank('FitGap Item (atos_fitgapitemid)')) As _ai,
+                                                    {
+                                                        ReqId: If(!IsBlank(_ai.Requisito), _ai.Requisito.Requisito, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
+                                                        Cat: Coalesce(_ai.Categoria, "Desenvolvimento"),
+                                                        Comp: Coalesce(_ai.Complexidade, "Média"),
+                                                        HasMeasOpt: !IsBlank(_ai.'Horas otimistas medidas') && Value(_ai.'Horas otimistas medidas') > 0,
+                                                        MeasOpt: If(!IsBlank(_ai.'Horas otimistas medidas'), Value(_ai.'Horas otimistas medidas'), 0),
+                                                        HasMeasPess: !IsBlank(_ai.'Horas pessimistas medidas') && Value(_ai.'Horas pessimistas medidas') > 0,
+                                                        MeasPess: If(!IsBlank(_ai.'Horas pessimistas medidas'), Value(_ai.'Horas pessimistas medidas'), 0)
+                                                    }
+                                                )
+                                            },
+                                            ForAll(
+                                                colPortfolioLive As _pl,
+                                                With(
+                                                    {
+                                                        _sFracP: If(Abs(_pl.SafetyPct) > 1, _pl.SafetyPct / 100, _pl.SafetyPct),
+                                                        _mFracP: If(Abs(_pl.MarginPct) > 1, _pl.MarginPct / 100, _pl.MarginPct),
+                                                        _tFracP: If(Abs(_pl.TaxPct) > 1, _pl.TaxPct / 100, _pl.TaxPct),
+                                                        _aFracP: If(Abs(_pl.AdditionalPct) > 1, _pl.AdditionalPct / 100, _pl.AdditionalPct),
+                                                        _pReqs: Filter(_allReqs, !IsBlank(ProjId) && ProjId = _pl.ProjectId)
+                                                    },
+                                                    With(
+                                                        {
+                                                            _pEsts: Ungroup(
+                                                                ForAll(
+                                                                    _pReqs As _prq,
+                                                                    {
+                                                                        Items: Filter(_allEsts, !IsBlank(ReqId) && ReqId = _prq.ReqId)
+                                                                    }
+                                                                ),
+                                                                Items
+                                                            ),
+                                                            _pItems: Ungroup(
+                                                                ForAll(
+                                                                    _pReqs As _prq2,
+                                                                    {
+                                                                        Items: Filter(_allItems, !IsBlank(ReqId) && ReqId = _prq2.ReqId)
+                                                                    }
+                                                                ),
+                                                                Items
+                                                            )
+                                                        },
+                                                        With(
+                                                            {
+                                                                _liveCalc: If(
+                                                                    _pl.AverageHours > 0 && _pl.EstimatedPrice > 0,
+                                                                    {
+                                                                        Hrs: _pl.AverageHours,
+                                                                        Price: _pl.EstimatedPrice
+                                                                    },
+                                                                    CountRows(_pEsts) > 0,
                                                                     With(
                                                                         {
-                                                                            _fAvg: Coalesce(Sum(Filter(_itScored, Bucket = "FUNC"), AvgH), 0),
-                                                                            _dAvg: Coalesce(Sum(Filter(_itScored, Bucket = "DEV"), AvgH), 0),
-                                                                            _iAvg: Coalesce(Sum(Filter(_itScored, Bucket = "INST"), AvgH), 0)
+                                                                            _estScored: ForAll(
+                                                                                _pEsts As _e,
+                                                                                With(
+                                                                                    {
+                                                                                        _effH: If(_e.HasAdj, _e.AdjHrs, _e.HasOptPess, (_e.OptHrs + _e.PessHrs) / 2, _e.ProbHrs),
+                                                                                        _mpMatch: LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_e.ProfName))),
+                                                                                        _adMatch: LookUp(colDefaultActivityDefs, Lower(Trim(Name)) = Lower(Trim(_e.ActName)))
+                                                                                    },
+                                                                                    With(
+                                                                                        {
+                                                                                            _effR: If(
+                                                                                                !IsBlank(_mpMatch) && _mpMatch.Rate > 0,
+                                                                                                _mpMatch.Rate,
+                                                                                                _e.ProfSale > 0,
+                                                                                                _e.ProfSale,
+                                                                                                _e.ProfCost > 0,
+                                                                                                _e.ProfCost,
+                                                                                                !IsBlank(_adMatch) && _adMatch.DefaultRate > 0,
+                                                                                                _adMatch.DefaultRate,
+                                                                                                115.68
+                                                                                            )
+                                                                                        },
+                                                                                        {
+                                                                                            EffH: _effH,
+                                                                                            EffCost: _effH * _effR
+                                                                                        }
+                                                                                    )
+                                                                                )
+                                                                            )
                                                                         },
                                                                         With(
                                                                             {
-                                                                                _actScored: ForAll(
-                                                                                    colDefaultActivityDefs As _da,
+                                                                                _subMEst: Coalesce(Sum(_estScored, EffH), 0),
+                                                                                _costMEst: Coalesce(Sum(_estScored, EffCost), 0)
+                                                                            },
+                                                                            {
+                                                                                Hrs: Round((_subMEst * (1 + _sFracP) + 0.000001) * 2, 0) / 2,
+                                                                                Price: Round((_costMEst * (1 + _sFracP) * (1 + _aFracP) * (1 + _mFracP)) / Max(0.01, 1 - _tFracP), 2)
+                                                                            }
+                                                                        )
+                                                                    ),
+                                                                    CountRows(_pItems) > 0,
+                                                                    With(
+                                                                        {
+                                                                            _itScored: ForAll(
+                                                                                _pItems As _pi,
+                                                                                With(
+                                                                                    {
+                                                                                        _rtMatch: Coalesce(
+                                                                                            LookUp(
+                                                                                                colEffectiveRates,
+                                                                                                Lower(Trim(Category)) = Lower(Trim(_pi.Cat)) && Lower(Trim(Complexity)) = Lower(Trim(_pi.Comp))
+                                                                                            ),
+                                                                                            LookUp(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(_pi.Cat))),
+                                                                                            First(colEffectiveRates)
+                                                                                        ),
+                                                                                        _cLow: Lower(Trim(_pi.Cat))
+                                                                                    },
                                                                                     With(
                                                                                         {
-                                                                                            _actH: If(
-                                                                                                _da.Kind = "FUNC",
-                                                                                                _fAvg,
-                                                                                                _da.Kind = "DEV",
-                                                                                                _dAvg,
-                                                                                                _da.Kind = "INST",
-                                                                                                _iAvg,
-                                                                                                (_fAvg + _dAvg) * _da.Coeff
-                                                                                            ),
-                                                                                            _profDefMatch: LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_da.DefaultProfile)))
+                                                                                            _oH: If(_pi.HasMeasOpt, (Coalesce(_rtMatch.Opt, 0) + _pi.MeasOpt) / 2, Coalesce(_rtMatch.Opt, 0)),
+                                                                                            _pH: If(_pi.HasMeasPess, (Coalesce(_rtMatch.Pess, 0) + _pi.MeasPess) / 2, Coalesce(_rtMatch.Pess, 0))
                                                                                         },
-                                                                                        With(
-                                                                                            {
-                                                                                                _actR: If(!IsBlank(_profDefMatch) && _profDefMatch.Rate > 0, _profDefMatch.Rate, _da.DefaultRate > 0, _da.DefaultRate, 115.68)
-                                                                                            },
-                                                                                            {
-                                                                                                ActH: _actH,
-                                                                                                ActCost: _actH * _actR
-                                                                                            }
-                                                                                        )
+                                                                                        {
+                                                                                            AvgH: (_oH + _pH) / 2,
+                                                                                            Bucket: If(
+                                                                                                _cLow = "desenvolvimento",
+                                                                                                "DEV",
+                                                                                                _cLow = "instalação / manutenção" || _cLow = "instalacao / manutencao" || _cLow = "instalação" || _cLow = "instalacao",
+                                                                                                "INST",
+                                                                                                "FUNC"
+                                                                                            )
+                                                                                        }
                                                                                     )
                                                                                 )
+                                                                            )
+                                                                        },
+                                                                        With(
+                                                                            {
+                                                                                _fAvg: Coalesce(Sum(Filter(_itScored, Bucket = "FUNC"), AvgH), 0),
+                                                                                _dAvg: Coalesce(Sum(Filter(_itScored, Bucket = "DEV"), AvgH), 0),
+                                                                                _iAvg: Coalesce(Sum(Filter(_itScored, Bucket = "INST"), AvgH), 0)
                                                                             },
                                                                             With(
                                                                                 {
-                                                                                    _subMIt: Coalesce(Sum(_actScored, ActH), 0),
-                                                                                    _costMIt: Coalesce(Sum(_actScored, ActCost), 0)
+                                                                                    _actScored: ForAll(
+                                                                                        colDefaultActivityDefs As _da,
+                                                                                        With(
+                                                                                            {
+                                                                                                _actH: If(
+                                                                                                    _da.Kind = "FUNC",
+                                                                                                    _fAvg,
+                                                                                                    _da.Kind = "DEV",
+                                                                                                    _dAvg,
+                                                                                                    _da.Kind = "INST",
+                                                                                                    _iAvg,
+                                                                                                    (_fAvg + _dAvg) * _da.Coeff
+                                                                                                ),
+                                                                                                _profDefMatch: LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_da.DefaultProfile)))
+                                                                                            },
+                                                                                            With(
+                                                                                                {
+                                                                                                    _actR: If(!IsBlank(_profDefMatch) && _profDefMatch.Rate > 0, _profDefMatch.Rate, _da.DefaultRate > 0, _da.DefaultRate, 115.68)
+                                                                                                },
+                                                                                                {
+                                                                                                    ActH: _actH,
+                                                                                                    ActCost: _actH * _actR
+                                                                                                }
+                                                                                            )
+                                                                                        )
+                                                                                    )
                                                                                 },
-                                                                                {
-                                                                                    Hrs: Round((_subMIt * (1 + _sFracP) + 0.000001) * 2, 0) / 2,
-                                                                                    Price: Round((_costMIt * (1 + _sFracP) * (1 + _aFracP) * (1 + _mFracP)) / Max(0.01, 1 - _tFracP), 2)
-                                                                                }
+                                                                                With(
+                                                                                    {
+                                                                                        _subMIt: Coalesce(Sum(_actScored, ActH), 0),
+                                                                                        _costMIt: Coalesce(Sum(_actScored, ActCost), 0)
+                                                                                    },
+                                                                                    {
+                                                                                        Hrs: Round((_subMIt * (1 + _sFracP) + 0.000001) * 2, 0) / 2,
+                                                                                        Price: Round((_costMIt * (1 + _sFracP) * (1 + _aFracP) * (1 + _mFracP)) / Max(0.01, 1 - _tFracP), 2)
+                                                                                    }
+                                                                                )
                                                                             )
                                                                         )
-                                                                    )
-                                                                ),
-                                                                {
-                                                                    Hrs: 0,
-                                                                    Price: 0
-                                                                }
-                                                            )
-                                                        },
-                                                        {
-                                                            ProjectId: _pl.ProjectId,
-                                                            ProposalCode: _pl.ProposalCode,
-                                                            Name: _pl.Name,
-                                                            Client: _pl.Client,
-                                                            StartDate: _pl.StartDate,
-                                                            Stage: _pl.Stage,
-                                                            SdmName: _pl.SdmName,
-                                                            ClientRecipientName: _pl.ClientRecipientName,
-                                                            ClientRecipientRole: _pl.ClientRecipientRole,
-                                                            ClientRecipientEmail: _pl.ClientRecipientEmail,
-                                                            EstimationStartedAt: _pl.EstimationStartedAt,
-                                                            SentToSdmAt: _pl.SentToSdmAt,
-                                                            SentToClientAt: _pl.SentToClientAt,
-                                                            DecisionAt: _pl.DecisionAt,
-                                                            DecisionNotes: _pl.DecisionNotes,
-                                                            CreatedByPm: _pl.CreatedByPm,
-                                                            EstimatorName: _pl.EstimatorName,
-                                                            EstimatorEmail: _pl.EstimatorEmail,
-                                                            EstStartedIso: _pl.EstStartedIso,
-                                                            EstFinishedIso: _pl.EstFinishedIso,
-                                                            EstElapsedMin: _pl.EstElapsedMin,
-                                                            EstElapsedLabel: _pl.EstElapsedLabel,
-                                                            TechValidatedBy: _pl.TechValidatedBy,
-                                                            DecisionTimestamp: _pl.DecisionTimestamp,
-                                                            DecisionAuthor: _pl.DecisionAuthor,
-                                                            MarginPct: _pl.MarginPct,
-                                                            SafetyPct: _pl.SafetyPct,
-                                                            TaxPct: _pl.TaxPct,
-                                                            AdditionalPct: _pl.AdditionalPct,
-                                                            AverageHours: If(_pl.AverageHours > 0, _pl.AverageHours, _liveCalc.Hrs),
-                                                            EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price),
-                                                            ValidityDays: _pl.ValidityDays,
-                                                            DaysInStage: _pl.DaysInStage,
-                                                            DaysToExpire: _pl.DaysToExpire,
-                                                            SlaStatus: _pl.SlaStatus,
-                                                            SlaLabel: _pl.SlaLabel
-                                                        }
+                                                                    ),
+                                                                    {
+                                                                        Hrs: 0,
+                                                                        Price: 0
+                                                                    }
+                                                                )
+                                                            },
+                                                            {
+                                                                ProjectId: _pl.ProjectId,
+                                                                ProposalCode: _pl.ProposalCode,
+                                                                Name: _pl.Name,
+                                                                Client: _pl.Client,
+                                                                StartDate: _pl.StartDate,
+                                                                Stage: _pl.Stage,
+                                                                SdmName: _pl.SdmName,
+                                                                ClientRecipientName: _pl.ClientRecipientName,
+                                                                ClientRecipientRole: _pl.ClientRecipientRole,
+                                                                ClientRecipientEmail: _pl.ClientRecipientEmail,
+                                                                EstimationStartedAt: _pl.EstimationStartedAt,
+                                                                SentToSdmAt: _pl.SentToSdmAt,
+                                                                SentToClientAt: _pl.SentToClientAt,
+                                                                DecisionAt: _pl.DecisionAt,
+                                                                DecisionNotes: _pl.DecisionNotes,
+                                                                CreatedByPm: _pl.CreatedByPm,
+                                                                EstimatorName: _pl.EstimatorName,
+                                                                EstimatorEmail: _pl.EstimatorEmail,
+                                                                EstStartedIso: _pl.EstStartedIso,
+                                                                EstFinishedIso: _pl.EstFinishedIso,
+                                                                EstElapsedMin: _pl.EstElapsedMin,
+                                                                EstElapsedLabel: _pl.EstElapsedLabel,
+                                                                TechValidatedBy: _pl.TechValidatedBy,
+                                                                DecisionTimestamp: _pl.DecisionTimestamp,
+                                                                DecisionAuthor: _pl.DecisionAuthor,
+                                                                MarginPct: _pl.MarginPct,
+                                                                SafetyPct: _pl.SafetyPct,
+                                                                TaxPct: _pl.TaxPct,
+                                                                AdditionalPct: _pl.AdditionalPct,
+                                                                AverageHours: If(_pl.AverageHours > 0, _pl.AverageHours, _liveCalc.Hrs),
+                                                                EstimatedPrice: If(_pl.EstimatedPrice > 0, _pl.EstimatedPrice, _liveCalc.Price),
+                                                                ValidityDays: _pl.ValidityDays,
+                                                                DaysInStage: _pl.DaysInStage,
+                                                                DaysToExpire: _pl.DaysToExpire,
+                                                                SlaStatus: _pl.SlaStatus,
+                                                                SlaLabel: _pl.SlaLabel
+                                                            }
+                                                        )
                                                     )
                                                 )
                                             )
                                         )
                                     )
-                                )
-                            ) >= 0,
-                            false
-                        );
-                        If(
-                            CountRows(colPortfolioEnriched) = CountRows(colPortfolioLive) && CountRows(colPortfolioEnriched) > 0,
-                            ClearCollect(colPortfolioLive, colPortfolioEnriched)
-                        )
-                    );
-                    With(
-                        {
-                            _totPortCnt: CountRows(colPortfolioLive),
-                            _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
-                        },
-                        ClearCollect(
-                            colFunnelStages,
-                            ForAll(
-                                Table(
-                                    { StageOrder: 1, Stage: "Em Estimativa" },
-                                    { StageOrder: 2, Stage: "Em Validação Técnica" },
-                                    { StageOrder: 3, Stage: "Em Revisão SDM" },
-                                    { StageOrder: 4, Stage: "Enviada ao Cliente" },
-                                    { StageOrder: 5, Stage: "Go" },
-                                    { StageOrder: 6, Stage: "No-Go" }
-                                ) As _fs,
-                                With(
-                                    {
-                                        _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
-                                        _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
-                                        _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
-                                    },
-                                    {
-                                        StageOrder: _fs.StageOrder,
-                                        Stage: _fs.Stage,
-                                        StageCount: _stCnt,
-                                        StageHours: _stHrs,
-                                        StageValue: _stVal,
-                                        SharePct: If(
-                                            _totPortVal > 0,
-                                            Round((_stVal / _totPortVal) * 100, 1),
-                                            _totPortCnt > 0,
-                                            Round((_stCnt / _totPortCnt) * 100, 1),
-                                            0
-                                        )
-                                    }
-                                )
+                                ) >= 0,
+                                false
+                            );
+                            If(
+                                CountRows(colPortfolioEnriched) = CountRows(colPortfolioLive) && CountRows(colPortfolioEnriched) > 0,
+                                ClearCollect(colPortfolioLive, colPortfolioEnriched)
                             )
                         );
-                        Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
+                        With(
+                            {
+                                _totPortCnt: CountRows(colPortfolioLive),
+                                _totPortVal: Coalesce(Sum(colPortfolioLive, EstimatedPrice), 0)
+                            },
+                            ClearCollect(
+                                colFunnelStages,
+                                ForAll(
+                                    Table(
+                                        { StageOrder: 1, Stage: "Em Estimativa" },
+                                        { StageOrder: 2, Stage: "Em Validação Técnica" },
+                                        { StageOrder: 3, Stage: "Em Revisão SDM" },
+                                        { StageOrder: 4, Stage: "Enviada ao Cliente" },
+                                        { StageOrder: 5, Stage: "Go" },
+                                        { StageOrder: 6, Stage: "No-Go" }
+                                    ) As _fs,
+                                    With(
+                                        {
+                                            _stCnt: CountRows(Filter(colPortfolioLive, Stage = _fs.Stage)),
+                                            _stHrs: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), AverageHours), 0), 1),
+                                            _stVal: Round(Coalesce(Sum(Filter(colPortfolioLive, Stage = _fs.Stage), EstimatedPrice), 0), 2)
+                                        },
+                                        {
+                                            StageOrder: _fs.StageOrder,
+                                            Stage: _fs.Stage,
+                                            StageCount: _stCnt,
+                                            StageHours: _stHrs,
+                                            StageValue: _stVal,
+                                            SharePct: If(
+                                                _totPortVal > 0,
+                                                Round((_stVal / _totPortVal) * 100, 1),
+                                                _totPortCnt > 0,
+                                                Round((_stCnt / _totPortCnt) * 100, 1),
+                                                0
+                                            )
+                                        }
+                                    )
+                                )
+                            );
+                            Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
+                        );
+                        Set(
+                            varStatus,
+                            "Cronograma recalculado com sucesso (" & CountRows(colProjSchedule) & " atividades planejadas)."
+                        ),
+                        Set(varStatus, "Selecione ou crie um orçamento antes de recalcular o cronograma.")
                     );
-                    Set(
-                        varStatus,
-                        "Cronograma recalculado com sucesso (" & CountRows(colProjSchedule) & " atividades planejadas)."
-                    ),
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true),
                     Set(varStatus, "Selecione ou crie um orçamento antes de recalcular o cronograma.")
                 )
             RadiusBottomLeft: =6
@@ -8463,6 +8473,10 @@ ScrSchedule As screen:
                         If(
                             IsBlank(_crit.ProfileName),
                             Set(varStatus, "Aloque horas nos requisitos antes de ampliar a capacidade do perfil gargalo."),
+                            Set(varActionModalTitle, "Ampliando capacidade do recurso gargalo...");
+                            Set(varActionModalDoneTitle, "Capacidade ampliada e cronograma recalculado!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             With(
                                 {
                                     _critName: _crit.ProfileName,
@@ -11462,7 +11476,9 @@ ScrSchedule As screen:
                                     varStatus,
                                     "Capacidade de '" & _critName & "' ampliada para " & Text(_newCap) & " recurso(s) • ganho estimado de -" & Text(_estGainDays) & "d úteis no gargalo."
                                 )
-                            )
+                            );
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
                         )
                     )
                 )

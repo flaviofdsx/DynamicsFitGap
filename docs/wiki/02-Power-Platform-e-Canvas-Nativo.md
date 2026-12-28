@@ -1,6 +1,6 @@
-# Arquitetura Power Platform, Governança RBAC (`v3.2.0`) e Guia de Instalação Multi-Tenant
+# Arquitetura Power Platform, Governança RBAC (`v4.0.0`) e Guia de Instalação Multi-Tenant
 
-O **Dynamics FitGap Studio — Nativo (`atos_fitgapnativo_b8f42`, `v3.2.0`)** opera `100%` sobre controles nativos Power Fx conectados às **12 tabelas corporativas (`atos_*`)** da solução **`DynamicsFitGapStudio` (`v3.2.0`)**, entregando login individual multiperfil, alçada técnica de arquitetura, cronômetro líquido de estimativa, gestão de documentos comprobatórios, notificações push acionáveis e instalação direta em qualquer tenant Microsoft Power Platform com carga automática de **Master Data** na primeira abertura.
+O **Dynamics FitGap Studio — Nativo (`atos_fitgapnativo_b8f42`, `v4.0.0`)** opera `100%` sobre controles nativos Power Fx conectados às **12 tabelas corporativas (`atos_*`)** da solução **`DynamicsFitGapStudio` (`v4.0.0`)**, entregando login individual multiperfil, cabeçalho executivo em 3 faixas com linha dedicada ao projeto, feedback visual animado **Cristal Semantix**, alçada técnica de arquitetura, cronômetro líquido de estimativa, armazenamento binário nativo de documentos comprobatórios (`atos_arquivo`), notificações push acionáveis e instalação direta em qualquer tenant Microsoft Power Platform com carga automática de **Master Data** na primeira abertura.
 
 > [!IMPORTANT]
 > **Confidencialidade Comercial e Trabalhista:** Tarifas horárias, custos internos, margens, alíquotas tributárias, matrículas funcionais e nomes reais de clientes constituem segredo de negócio e são parametrizados exclusivamente dentro do ambiente corporativo autenticado, nunca no código-fonte público ou nesta documentação.
@@ -9,9 +9,9 @@ O **Dynamics FitGap Studio — Nativo (`atos_fitgapnativo_b8f42`, `v3.2.0`)** op
 
 ---
 
-## 1. Modelo Corporativo de 12 Tabelas no Microsoft Dataverse (`v3.2.0`)
+## 1. Modelo Corporativo de 12 Tabelas no Microsoft Dataverse (`v4.0.0`)
 
-| Tabela (`LogicalName`) | Conjunto OData (`EntitySetName`) | Papel Funcional na Solução `v3.2.0` |
+| Tabela (`LogicalName`) | Conjunto OData (`EntitySetName`) | Papel Funcional na Solução `v4.0.0` |
 |---|---|---|
 | `atos_projeto` | `atos_projetos` | Cabeçalho do orçamento, parâmetros financeiros restritos, etapa comercial (`atos_etapacomercial`), responsável pela estimativa, cronômetro líquido (`atos_tempoestimativamin`), validador técnico (`atos_validadopor`) e registro de decisão Go/No-Go. |
 | `atos_requisito` | `atos_requisitos` | Requisitos funcionais (`RQ-01`, `RQ-02`, ...) do escopo em Microsoft Dynamics 365 & Power Platform. |
@@ -23,7 +23,7 @@ O **Dynamics FitGap Studio — Nativo (`atos_fitgapnativo_b8f42`, `v3.2.0`)** op
 | `atos_itemdecronograma` | `atos_itemdecronogramas` | Tarefas agendadas e recalculadas server-side pelo Plug-in C# `ScheduleRecalculationPlugin`. |
 | `atos_usuariofitgap` | `atos_usuariofitgaps` | Diretório próprio do estúdio com credenciais individuais, nível/cargo (`ARC06`, `ARC05`, `AD05`, `AD01..AD04`, `IN01`, `PM04..PM06`, `SDM`) e perfis cumulativos (`ADMIN;ARQUITETO`, `PM`, `ANALISTA`, `SDM`). |
 | `atos_parametrofitgap` | `atos_parametrofitgaps` | Parâmetros globais portáveis (`GLOBAL`), modo de disparo (`PUSH_ATIVO`, `PUSH_HOMOLOGACAO`, `FILA_APENAS`), conta SDM padrão, domínio corporativo e `URL Base do Ambiente`. |
-| `atos_anexoorcamento` | `atos_anexoorcamentos` | Repositório categorizado de documentos do orçamento: **`Apoio PM`**, **`PO (Go)`** e **`E-mail (No-Go)`** com download direto em 1 clique. |
+| `atos_anexoorcamento` | `atos_anexoorcamentos` | Repositório categorizado de documentos do orçamento com coluna binária nativa `atos_arquivo` (`32 MB`): **`Apoio PM`**, **`PO (Go)`** e **`E-mail (No-Go)`** com download direto em 1 clique. |
 | `atos_notificacaofitgap` | `atos_notificacaofitgaps` | Fila auditável de **Notificações Push Acionáveis** direcionadas por pessoa/perfil e vinculadas à etapa ativa do orçamento. |
 
 ---
@@ -81,7 +81,7 @@ Em todas as 10 telas autenticadas do estúdio, o sino **`Push (N)`** exibe exclu
 
 ## 5. Guia de Instalação em Outro Tenant (`Multi-Tenant`)
 
-A solução **`DynamicsFitGapStudio` (`v3.2.0`)** é distribuída em dois pacotes prontos para importação em `PowerPlatform/artifacts/`:
+A solução **`DynamicsFitGapStudio` (`v4.0.0`)** é distribuída em dois pacotes prontos para importação em `PowerPlatform/artifacts/`:
 
 - **`DynamicsFitGapStudio_managed.zip`** (*Solução Gerenciada* — recomendada para ambientes de **Homologação / UAT** e **Produção** em novos tenants).
 - **`DynamicsFitGapStudio_unmanaged.zip`** (*Solução Não Gerenciada* — indicada para ambientes de **Desenvolvimento / Customização**).
@@ -93,7 +93,7 @@ A solução **`DynamicsFitGapStudio` (`v3.2.0`)** é distribuída em dois pacote
    - Alternativamente, via **Power Platform CLI (`pac`)**:
      ```powershell
      pac auth create --environment https://<novo-ambiente>.crm2.dynamics.com/
-     pac solution import --path PowerPlatform/artifacts/DynamicsFitGapStudio_managed.zip --publish-changes --force-overwrite
+     pac solution import --path PowerPlatform/artifacts/DynamicsFitGapStudio_managed.zip --publish-changes --force-overwrite --activate-plugins
      ```
 2. **Carga Automática de Master Data na Primeira Abertura (`fxEnsureMasterDataInTenant`)**:
    - **Nenhuma carga manual de tabelas básicas é necessária para iniciar o uso!** Ao abrir o aplicativo **`Dynamics FitGap Studio — Nativo`** pela primeira vez em um tenant recém-provisionado, a rotina nativa **`fxEnsureMasterDataInTenant`** verifica cada tabela corporativa e semeia automaticamente, caso estejam vazias:

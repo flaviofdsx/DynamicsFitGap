@@ -194,7 +194,7 @@ test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>3\.\d+\.\d+<\/Version>/);
+    assert.match(solutionXml, /<Version>(?:3|4)\.\d+\.\d+<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -2032,9 +2032,9 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v3.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
+    // 1. Solution v3.x / v4.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>3\.\d+\.\d+<\/Version>/, "Solution.xml must declare Version 3.x");
+    assert.match(solutionXml, /<Version>(?:3|4)\.\d+\.\d+<\/Version>/, "Solution.xml must declare Version 3.x or 4.x");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
@@ -2926,9 +2926,9 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
     assert.equal(genResult.tables.length, 12, "generateNativeDataSources() must return 12 Dataverse tables");
     assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 11, "SCREEN_DEFINITIONS must define 11 screens with ScrLogin first");
 
-    // 2. Solution.xml version 3.2.0 + 4 new RootComponents (type=1)
+    // 2. Solution.xml version 4.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<Version>3\.2\.0<\/Version>/, "Solution.xml must declare <Version>3.2.0</Version>");
+    assert.match(solutionXml, /<Version>4\.0\.0<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version>");
     for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
         assert.match(
             solutionXml,
@@ -4549,8 +4549,8 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         appVerMatch[1] >= "2026-12-27T08:00:00Z",
         `Expected bumped <AppVersion> >= 2026-12-27T08:00:00Z for cache-free v3.2.0 load, got ${appVerMatch[1]}`
     );
-    assert.match(metaXml, /<Description>[\s\S]*?v3\.2\.0[\s\S]*?<\/Description>/);
-    assert.match(metaXml, /<CommitMessage>[\s\S]*?v3\.2\.0[\s\S]*?<\/CommitMessage>/);
+    assert.match(metaXml, /<Description>[\s\S]*?v4\.0\.0[\s\S]*?<\/Description>/);
+    assert.match(metaXml, /<CommitMessage>[\s\S]*?v4\.0\.0[\s\S]*?<\/CommitMessage>/);
 
     // 2. Ensure Unmanaged & Managed .zip packages exist (packing cleanly if run on a fresh clone where artifacts/ is gitignored)
     const artifactsDir = path.join(powerPlatformDir, "artifacts");
@@ -4584,7 +4584,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         );
 
         const solXml = zEntries["solution.xml"].toString("utf8");
-        assert.match(solXml, /<Version>3\.2\.0<\/Version>/, `${zipLabel} solution.xml must have <Version>3.2.0</Version>`);
+        assert.match(solXml, /<Version>4\.0\.0<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version>`);
         assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
 
         const custXml = zEntries["customizations.xml"].toString("utf8");
@@ -4620,7 +4620,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
     const wikiNativeText = fs.readFileSync(wikiNativePath, "utf8");
 
     for (const requiredDocTerm of [
-        "v3.2.0",
+        "v4.0.0",
         "ADMIN",
         "ARQUITETO",
         "ANALISTA",

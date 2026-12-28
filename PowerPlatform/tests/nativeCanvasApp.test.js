@@ -1310,17 +1310,17 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
         assert.ok(scrSchedule.includes(kpiLabel), `ScrSchedule must include KPI card ${kpiLabel}`);
     }
 
-    // Native Gantt gallery + 540px timeline track + zero-division guard Max(1, varSchedSpanDays)
+    // Native Gantt gallery + 524px timeline track + zero-division guard Max(1, varSchedSpanDays)
     assert.ok(scrSchedule.includes("s06_galSchedule As gallery.galleryVertical:"), "ScrSchedule must include s06_galSchedule");
-    assert.ok(scrSchedule.includes("Width: =540"), "ScrSchedule Gantt timeline track must be 540px wide");
+    assert.ok(scrSchedule.includes("Width: =524"), "ScrSchedule Gantt timeline track must be 524px wide");
     assert.match(
         scrSchedule,
-        /Max\(\s*0\s*,\s*Min\(\s*528\s*,\s*Round\(\s*540\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        /Max\(\s*0\s*,\s*Min\(\s*512\s*,\s*Round\(\s*524\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
         "Gantt bar X must use exact formula guarded by Max(1, varSchedSpanDays)"
     );
     assert.match(
         scrSchedule,
-        /Max\(\s*12\s*,\s*Min\(\s*540\s*-\s*_barX\s*,\s*Round\(\s*540\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        /Max\(\s*12\s*,\s*Min\(\s*524\s*-\s*_barX\s*,\s*Round\(\s*524\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
         "Gantt bar Width must use exact formula guarded by Max(1, varSchedSpanDays)"
     );
 
@@ -1613,8 +1613,8 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     ];
     assert.equal(
         fitGapProjectPatches.length,
-        11,
-        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + Push Approve/Reject + all RQ/Item CRUD, reorder, template insert, and batch update handlers"
+        16,
+        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + ProjMeta + Push Approve/Reject + all RQ/Item CRUD, reorder (↑/↓/Soltar aqui), template insert, and batch update handlers"
     );
 
     // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProjectId) and varScheduleStartDate (without copying Patch return record)
@@ -4896,7 +4896,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         "ScrOverview s01_ddEstimator must project Value alongside FullName and Email"
     );
     assert.ok(
-        scrFitGap.includes("Value: Coalesce(_rqOpt.'Código RQ', \"RQ-01\")") &&
+        scrFitGap.includes("Value: Coalesce(_rqOpt.'Código RQ', \"RQ-1\")") &&
         scrTeam.includes("Value: _pfOpt.Name"),
         "ScrFitGap s02_ddReq and ScrTeam s03_ddRowProfile/s03_ddBatchProfile must project explicit Value column"
     );
@@ -6228,4 +6228,677 @@ test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspac
     const s08Src = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "screenNaturalSearch.js"), "utf8");
     assert.ok(!s08Src.includes("fxFormatElapsedMinutes"), "screenNaturalSearch.js must use OpenBizLabel instead of fxFormatElapsedMinutes");
     assert.ok(s08.includes(".OpenBizLabel"), "ScrNaturalSearch.fx.yaml must project OpenBizLabel in tracking/SLA results");
+});
+
+test("v4.1.0 Task 3: Hierarchical RQ-1 / RQ-1.1.. Numbering, Dual-Grid Reordering (ScrFitGap), Schedule Scope Description & Sequential Order (ScrSchedule), and Technical Proposal (.docx) / Excel (.xlsx) Descriptions", async () => {
+    const vm = require("node:vm");
+    const { CompressionStream: NodeCS, DecompressionStream: NodeDS } = require("node:stream/web");
+    const { Blob: NodeBlob } = require("node:buffer");
+
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const s02 = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const s03 = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const s06 = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        return {
+            x: getNum("X"),
+            y: getNum("Y"),
+            w: getNum("Width"),
+            h: getNum("Height")
+        };
+    };
+
+    const assertZeroBoundingBoxOverlap = (controls, containerW, containerH, ctxName) => {
+        for (let i = 0; i < controls.length; i++) {
+            const a = controls[i];
+            assert.ok(a.x >= 0 && a.y >= 0, `${ctxName}: ${a.name} X/Y must be >= 0`);
+            assert.ok(a.x + a.w <= containerW, `${ctxName}: ${a.name} X+W (${a.x + a.w}) exceeds ${containerW}`);
+            assert.ok(a.y + a.h <= containerH, `${ctxName}: ${a.name} Y+H (${a.y + a.h}) exceeds ${containerH}`);
+            for (let j = i + 1; j < controls.length; j++) {
+                const b = controls[j];
+                const overlapsX = a.x < b.x + b.w && b.x < a.x + a.w;
+                const overlapsY = a.y < b.y + b.h && b.y < a.y + a.h;
+                assert.equal(
+                    overlapsX && overlapsY,
+                    false,
+                    `${ctxName}: sibling overlap between ${a.name} [${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}] and ${b.name} [${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h}]`
+                );
+            }
+        }
+    };
+
+    // 1. ScrFitGap: Sequential RQ-1..RQ-N Creation, Numeric Order Sort, Dual-Grid Repositioning (⇅ -> Soltar aqui + ↑ / ↓), and Hierarchical RQ-1.1 Badge
+    const txtReqCodeBlk = extractCtrl(s02, "s02_txtReqCode As text:");
+    assert.ok(
+        txtReqCodeBlk.includes("Default: =\"RQ-\" & Text(CountRows(colProjReqs) + 1)") &&
+        txtReqCodeBlk.includes("DisplayMode: =DisplayMode.View") &&
+        txtReqCodeBlk.includes("HintText: =\"RQ-1\""),
+        "s02_txtReqCode must default to unpadded 'RQ-' & Text(CountRows(colProjReqs) + 1) in DisplayMode.View with HintText 'RQ-1'"
+    );
+
+    const saveReqBlk = extractCtrl(s02, "s02_btnSaveReq As button:");
+    assert.ok(!saveReqBlk.includes("\"00\""), "s02_btnSaveReq must generate unpadded RQ-1, RQ-2, RQ-3...");
+
+    const insertPackBlk = extractCtrl(s02, "s02_btnInsertPack As button:");
+    assert.ok(!insertPackBlk.includes("\"00\""), "s02_btnInsertPack must generate unpadded RQ-1, RQ-2, RQ-3...");
+    assert.ok(
+        insertPackBlk.includes("Ordem:") && insertPackBlk.includes("'Código do Item':"),
+        "s02_btnInsertPack must populate Ordem and 'Código do Item' on newly inserted items"
+    );
+
+    const galReqsBlk = extractCtrl(s02, "s02_galReqs As gallery.galleryVertical:");
+    assert.ok(
+        galReqsBlk.includes("Sort(colReqDirectSummary, Order, SortOrder.Ascending)") &&
+        !galReqsBlk.includes("Sort(colReqDirectSummary, Code"),
+        "s02_galReqs.Items must sort strictly by numeric Order so RQ-10 never precedes RQ-2"
+    );
+
+    // Left grid controls + zero overlap
+    const reqPickBlk = extractCtrl(s02, "s02_btnReqMovePick As button:");
+    const reqDropBlk = extractCtrl(s02, "s02_btnReqDropHere As button:");
+    const reqUpBlk = extractCtrl(s02, "s02_btnReqUp As button:");
+    const reqDnBlk = extractCtrl(s02, "s02_btnReqDown As button:");
+    const reqDelBlk = extractCtrl(s02, "s02_icoTrashReq As icon.Trash:");
+
+    assert.ok(
+        reqPickBlk.includes("varMovingReqId") && reqPickBlk.includes("\"⇅\"") && reqPickBlk.includes("varMovingItemId"),
+        "s02_btnReqMovePick must toggle varMovingReqId and clear varMovingItemId"
+    );
+    assert.ok(
+        reqDropBlk.includes("Text: =\"Soltar aqui\"") &&
+        reqDropBlk.includes("Visible: =!IsBlank(varMovingReqId) && varMovingReqId <> ThisItem.ReqId") &&
+        reqDropBlk.includes("RGBA(127, 240, 255, 1)"),
+        "s02_btnReqDropHere must show 'Soltar aqui' in cyan fill when varMovingReqId is active"
+    );
+
+    for (const [fnName, blk] of [
+        ["s02_btnReqDropHere", reqDropBlk],
+        ["s02_btnReqUp", reqUpBlk],
+        ["s02_btnReqDown", reqDnBlk],
+        ["s02_icoTrashReq", reqDelBlk]
+    ]) {
+        assert.ok(blk.includes("Set(varActionModalPhase, \"LOADING\")"), `${fnName} must wrap in fxWithActionFeedback`);
+        assert.ok(blk.includes("RawCode") && blk.includes("'Código RQ': _rqNorm.'Código RQ'"), `${fnName} must invoke fxNormalizeAndSyncReqsOrder()`);
+        assert.ok(blk.includes("colProjSchedule"), `${fnName} must invoke fxReloadProjectSchedule()`);
+    }
+
+    assertZeroBoundingBoxOverlap(
+        [
+            "s02_btnSelectReq As button:",
+            "s02_lblMasterReqMeta As label:",
+            "s02_lblMasterReqTitle As label:",
+            "s02_btnReqDropHere As button:",
+            "s02_btnReqMovePick As button:",
+            "s02_btnReqUp As button:",
+            "s02_btnReqDown As button:",
+            "s02_icoTrashReq As icon.Trash:",
+            "s02_rectMasterSep As rectangle:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s02, hdr), hdr) })),
+        400,
+        60,
+        "ScrFitGap.s02_galReqs"
+    );
+
+    // Cancel Move button in header + zero overlap
+    const cancelMoveBlk = extractCtrl(s02, "s02_btnCancelMove As button:");
+    assert.ok(
+        cancelMoveBlk.includes("✕ Cancelar movimentação") &&
+        cancelMoveBlk.includes("!IsBlank(varMovingReqId) || !IsBlank(varMovingItemId)"),
+        "s02_btnCancelMove must display '✕ Cancelar movimentação' when moving RQ or Item"
+    );
+    assertZeroBoundingBoxOverlap(
+        [
+            "s02_btnToggleAllItems As button:",
+            "s02_lblDetailTitle As label:",
+            "s02_btnCancelMove As button:",
+            "s02_lblDetailHoursHdr As label:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s02, hdr), hdr) })),
+        912,
+        38,
+        "ScrFitGap.s02_cntDetailItems.Header"
+    );
+
+    // Right grid controls + hierarchical ItemCode badge + cross-requirement drop + zero overlap
+    const itemBadgeBlk = extractCtrl(s02, "s02_btnItemRqBadge As button:");
+    assert.ok(
+        itemBadgeBlk.includes("Width: =78") &&
+        itemBadgeBlk.includes("ThisItem.ItemCode") &&
+        itemBadgeBlk.includes("ThisItem.ReqCode"),
+        "s02_btnItemRqBadge must have Width=78 and display hierarchical ThisItem.ItemCode (RQ-1.1..)"
+    );
+
+    const itemPickBlk = extractCtrl(s02, "s02_btnItemMovePick As button:");
+    const itemDropBlk = extractCtrl(s02, "s02_btnItemDropHere As button:");
+    const itemUpBlk = extractCtrl(s02, "s02_btnItemUp As button:");
+    const itemDnBlk = extractCtrl(s02, "s02_btnItemDown As button:");
+    const saveItemBlk = extractCtrl(s02, "s02_btnSaveItem As button:");
+    const delItemBlk = extractCtrl(s02, "s02_icoTrashItem As icon.Trash:");
+
+    assert.ok(
+        itemPickBlk.includes("varMovingItemId") && itemPickBlk.includes("\"⇅\"") && itemPickBlk.includes("varMovingReqId"),
+        "s02_btnItemMovePick must toggle varMovingItemId and clear varMovingReqId"
+    );
+    assert.ok(
+        itemDropBlk.includes("Text: =\"Soltar aqui\"") &&
+        itemDropBlk.includes("Visible: =!IsBlank(varMovingItemId) && varMovingItemId <> ThisItem.ItemId") &&
+        itemDropBlk.includes("RGBA(127, 240, 255, 1)") &&
+        itemDropBlk.includes("Requisito: LookUp(Requisitos, Requisito =") &&
+        itemDropBlk.includes("_newItCode:") &&
+        itemDropBlk.includes("colProjSchedule"),
+        "s02_btnItemDropHere must support both same-RQ and cross-RQ dropping with normalization and schedule reload"
+    );
+    for (const [fnName, blk] of [
+        ["s02_btnItemUp", itemUpBlk],
+        ["s02_btnItemDown", itemDnBlk],
+        ["s02_btnSaveItem", saveItemBlk],
+        ["s02_icoTrashItem", delItemBlk]
+    ]) {
+        assert.ok(blk.includes("_newItCode:"), `${fnName} must invoke fxNormalizeReqItemsOrder`);
+    }
+
+    assertZeroBoundingBoxOverlap(
+        [
+            "s02_btnSelItem As button:",
+            "s02_btnItemRqBadge As button:",
+            "s02_btnItemPlatBadge As button:",
+            "s02_btnItemCatBadge As button:",
+            "s02_lblItemDescRow As label:",
+            "s02_lblItemOmp As label:",
+            "s02_btnItemDropHere As button:",
+            "s02_btnItemMovePick As button:",
+            "s02_btnItemUp As button:",
+            "s02_btnItemDown As button:",
+            "s02_icoEditItem As icon.Edit:",
+            "s02_icoTrashItem As icon.Trash:",
+            "s02_rectItemSep As rectangle:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s02, hdr), hdr) })),
+        912,
+        84,
+        "ScrFitGap.s02_galItems"
+    );
+
+    // 2. ScrTeam & ScrSchedule: Zero RQ-01 fallbacks, Numeric ReqOrder Sort, and 2-Line Scope Description in Gantt
+    assert.ok(!s03.includes("\"RQ-01\"") && !s06.includes("\"RQ-01\"") && !s02.includes("\"RQ-01\""), "ScrFitGap, ScrTeam, and ScrSchedule must use 'RQ-1' instead of legacy 'RQ-01' fallback");
+
+    const ganttCardG = parseGeom(extractCtrl(s06, "s06_cntGanttCard As groupContainer.manualLayoutContainer:"), "s06_cntGanttCard");
+    assert.deepEqual(ganttCardG, { x: 20, y: 372, w: 1326, h: 384 });
+
+    const colActBlk = extractCtrl(s06, "s06_lblColAct As label:");
+    assert.ok(colActBlk.includes("Text: =\"ATIVIDADE & ESCOPO DO REQUISITO\""), "s06_lblColAct must read 'ATIVIDADE & ESCOPO DO REQUISITO'");
+
+    const expectedHdrCoords = [
+        ["s06_lblColRq As label:", { x: 12, y: 0, w: 68, h: 40 }],
+        ["s06_lblColAct As label:", { x: 86, y: 0, w: 296, h: 40 }],
+        ["s06_lblColProf As label:", { x: 388, y: 0, w: 176, h: 40 }],
+        ["s06_lblColHrs As label:", { x: 570, y: 0, w: 62, h: 40 }],
+        ["s06_lblColWindow As label:", { x: 640, y: 0, w: 140, h: 40 }],
+        ["s06_lblColTimeline As label:", { x: 788, y: 0, w: 524, h: 40 }]
+    ];
+    for (const [hdr, expG] of expectedHdrCoords) {
+        assert.deepEqual(parseGeom(extractCtrl(s06, hdr), hdr), expG, `${hdr} geometry mismatch`);
+    }
+    assertZeroBoundingBoxOverlap(
+        expectedHdrCoords.map(([hdr]) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s06, hdr), hdr) })),
+        1326,
+        40,
+        "ScrSchedule.GanttHeader"
+    );
+
+    const galSchedBlk = extractCtrl(s06, "s06_galSchedule As gallery.galleryVertical:");
+    assert.ok(galSchedBlk.includes("TemplateSize: =58"), "s06_galSchedule must have TemplateSize: =58");
+
+    const rowScopeBlk = extractCtrl(s06, "s06_lblRowReqScope As label:");
+    assert.ok(
+        rowScopeBlk.includes("ThisItem.ReqTitle") && rowScopeBlk.includes("ThisItem.ReqItemsSummary"),
+        "s06_lblRowReqScope must display ThisItem.ReqTitle and ThisItem.ReqItemsSummary"
+    );
+
+    const ganttBarBlk = extractCtrl(s06, "s06_btnGanttBar As button:");
+    assert.ok(
+        ganttBarBlk.includes("Min(512") && ganttBarBlk.includes("524 *") && !ganttBarBlk.includes("540"),
+        "s06_btnGanttBar must clamp inside 524px track (512 / 524)"
+    );
+
+    assertZeroBoundingBoxOverlap(
+        [
+            "s06_btnRowRqBadge As button:",
+            "s06_lblRowActivity As label:",
+            "s06_lblRowReqScope As label:",
+            "s06_lblRowProfile As label:",
+            "s06_lblRowHours As label:",
+            "s06_lblRowDates As label:",
+            "s06_cntGanttTrack As groupContainer.manualLayoutContainer:",
+            "s06_rectRowSep As rectangle:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s06, hdr), hdr) })),
+        1326,
+        58,
+        "ScrSchedule.s06_galSchedule"
+    );
+
+    // 3. WebResource Exporters: Technical Proposal (.docx) + Excel (.xlsx) Schedule/Activity Descriptions & RQ-1.1 Hierarchy
+    function createMiniXmlDom() {
+        function decodeEntities(s) {
+            return String(s || "")
+                .replace(/&quot;/g, "\"")
+                .replace(/&apos;/g, "'")
+                .replace(/&lt;/g, "<")
+                .replace(/&gt;/g, ">")
+                .replace(/&amp;/g, "&");
+        }
+        function encodeEntities(s, isAttr) {
+            let out = String(s == null ? "" : s)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+            if (isAttr) out = out.replace(/"/g, "&quot;");
+            return out;
+        }
+        class XmlNode {
+            constructor(nodeType, namespaceURI, qName) {
+                this.nodeType = nodeType; // 1 = Element, 3 = Text, 9 = Document
+                this.namespaceURI = namespaceURI || null;
+                this.tagName = qName || "";
+                const colon = this.tagName.indexOf(":");
+                this.prefix = colon >= 0 ? this.tagName.slice(0, colon) : null;
+                this.localName = colon >= 0 ? this.tagName.slice(colon + 1) : this.tagName;
+                this.attributes = [];
+                this.childNodes = [];
+                this.parentNode = null;
+                this._text = "";
+            }
+            get children() {
+                return this.childNodes.filter((c) => c.nodeType === 1);
+            }
+            get firstElementChild() {
+                return this.childNodes.find((c) => c.nodeType === 1) || null;
+            }
+            get nextSibling() {
+                if (!this.parentNode) return null;
+                const idx = this.parentNode.childNodes.indexOf(this);
+                return idx >= 0 && idx + 1 < this.parentNode.childNodes.length ? this.parentNode.childNodes[idx + 1] : null;
+            }
+            get nextElementSibling() {
+                if (!this.parentNode) return null;
+                const siblings = this.parentNode.childNodes;
+                for (let i = siblings.indexOf(this) + 1; i < siblings.length; i++) {
+                    if (siblings[i].nodeType === 1) return siblings[i];
+                }
+                return null;
+            }
+            get textContent() {
+                if (this.nodeType === 3) return this._text;
+                return this.childNodes.map((c) => c.textContent).join("");
+            }
+            set textContent(val) {
+                if (this.nodeType === 3) {
+                    this._text = String(val == null ? "" : val);
+                    return;
+                }
+                this.childNodes.forEach((c) => { c.parentNode = null; });
+                this.childNodes = [];
+                if (val !== null && val !== undefined && String(val) !== "") {
+                    const tn = new XmlNode(3, null, "#text");
+                    tn._text = String(val);
+                    this.appendChild(tn);
+                }
+            }
+            appendChild(child) {
+                if (child.parentNode) child.parentNode.removeChild(child);
+                child.parentNode = this;
+                this.childNodes.push(child);
+                return child;
+            }
+            removeChild(child) {
+                const idx = this.childNodes.indexOf(child);
+                if (idx >= 0) {
+                    this.childNodes.splice(idx, 1);
+                    child.parentNode = null;
+                }
+                return child;
+            }
+            insertBefore(newNode, refNode) {
+                if (!refNode) return this.appendChild(newNode);
+                if (newNode.parentNode) newNode.parentNode.removeChild(newNode);
+                const idx = this.childNodes.indexOf(refNode);
+                newNode.parentNode = this;
+                if (idx >= 0) this.childNodes.splice(idx, 0, newNode);
+                else this.childNodes.push(newNode);
+                return newNode;
+            }
+            insertAdjacentElement(pos, el) {
+                if (pos === "afterend" && this.parentNode) {
+                    this.parentNode.insertBefore(el, this.nextSibling);
+                }
+                return el;
+            }
+            setAttribute(name, val) {
+                const ex = this.attributes.find((a) => a.name === name);
+                if (ex) ex.value = String(val);
+                else this.attributes.push({ ns: null, name, localName: name.split(":").pop(), value: String(val) });
+            }
+            setAttributeNS(ns, qName, val) {
+                const ex = this.attributes.find((a) => a.name === qName || (a.ns === ns && a.localName === qName.split(":").pop()));
+                if (ex) { ex.name = qName; ex.value = String(val); }
+                else this.attributes.push({ ns, name: qName, localName: qName.split(":").pop(), value: String(val) });
+            }
+            getAttribute(name) {
+                const ex = this.attributes.find((a) => a.name === name || a.localName === name);
+                return ex ? ex.value : null;
+            }
+            cloneNode(deep) {
+                const copy = new XmlNode(this.nodeType, this.namespaceURI, this.tagName);
+                copy._text = this._text;
+                copy.attributes = this.attributes.map((a) => ({ ...a }));
+                if (deep) {
+                    for (const ch of this.childNodes) copy.appendChild(ch.cloneNode(true));
+                }
+                return copy;
+            }
+            getElementsByTagNameNS(ns, local) {
+                const out = [];
+                const walk = (n) => {
+                    for (const ch of n.childNodes) {
+                        if (ch.nodeType === 1) {
+                            if ((ns === "*" || ch.namespaceURI === ns) && (local === "*" || ch.localName === local)) {
+                                out.push(ch);
+                            }
+                            walk(ch);
+                        }
+                    }
+                };
+                walk(this);
+                return out;
+            }
+            createElementNS(ns, qName) {
+                return new XmlNode(1, ns, qName);
+            }
+            get documentElement() {
+                return this.firstElementChild;
+            }
+        }
+
+        function parseXmlString(xmlStr) {
+            const doc = new XmlNode(9, null, "#document");
+            const nsStack = [{ xml: "http://www.w3.org/XML/1998/namespace" }];
+            const nodeStack = [doc];
+            const tokenRe = /<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<\/([A-Za-z0-9_.:-]+)\s*>|<([A-Za-z0-9_.:-]+)((?:\s+[A-Za-z0-9_.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+            let m;
+            while ((m = tokenRe.exec(xmlStr)) !== null) {
+                if (m[1]) {
+                    nodeStack.pop();
+                    nsStack.pop();
+                } else if (m[2]) {
+                    const qName = m[2];
+                    const attrPart = m[3] || "";
+                    const selfClose = m[4] === "/";
+                    const curNs = { ...nsStack[nsStack.length - 1] };
+                    const rawAttrs = [];
+                    const attrRe = /([A-Za-z0-9_.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+                    let am;
+                    while ((am = attrRe.exec(attrPart)) !== null) {
+                        const aName = am[1];
+                        const aVal = decodeEntities(am[2] !== undefined ? am[2] : am[3]);
+                        rawAttrs.push({ name: aName, value: aVal });
+                        if (aName === "xmlns") curNs[""] = aVal;
+                        else if (aName.startsWith("xmlns:")) curNs[aName.slice(6)] = aVal;
+                    }
+                    const colon = qName.indexOf(":");
+                    const prefix = colon >= 0 ? qName.slice(0, colon) : "";
+                    const elNs = curNs[prefix] || null;
+                    const el = new XmlNode(1, elNs, qName);
+                    for (const ra of rawAttrs) {
+                        const ac = ra.name.indexOf(":");
+                        const ap = ac >= 0 ? ra.name.slice(0, ac) : null;
+                        el.attributes.push({
+                            ns: ap && ap !== "xmlns" ? (curNs[ap] || null) : null,
+                            name: ra.name,
+                            localName: ac >= 0 ? ra.name.slice(ac + 1) : ra.name,
+                            value: ra.value
+                        });
+                    }
+                    nodeStack[nodeStack.length - 1].appendChild(el);
+                    if (!selfClose) {
+                        nodeStack.push(el);
+                        nsStack.push(curNs);
+                    }
+                } else if (m[5] !== undefined) {
+                    const txt = decodeEntities(m[5]);
+                    if (txt.length > 0 && nodeStack.length > 1) {
+                        const tn = new XmlNode(3, null, "#text");
+                        tn._text = txt;
+                        nodeStack[nodeStack.length - 1].appendChild(tn);
+                    }
+                }
+            }
+            return doc;
+        }
+
+        function serializeNode(node, activeNs) {
+            if (node.nodeType === 9) {
+                return node.childNodes.map((c) => serializeNode(c, { xml: "http://www.w3.org/XML/1998/namespace" })).join("");
+            }
+            if (node.nodeType === 3) {
+                return encodeEntities(node._text, false);
+            }
+            const nextNs = { ...activeNs };
+            const attrsOut = [];
+            for (const a of node.attributes) {
+                if (a.name === "xmlns") nextNs[""] = a.value;
+                else if (a.name.startsWith("xmlns:")) nextNs[a.name.slice(6)] = a.value;
+                attrsOut.push(`${a.name}="${encodeEntities(a.value, true)}"`);
+            }
+            const prefKey = node.prefix || "";
+            if (node.namespaceURI && nextNs[prefKey] !== node.namespaceURI) {
+                nextNs[prefKey] = node.namespaceURI;
+                const xmlnsAttr = prefKey ? `xmlns:${prefKey}` : "xmlns";
+                if (!node.attributes.some((a) => a.name === xmlnsAttr)) {
+                    attrsOut.unshift(`${xmlnsAttr}="${encodeEntities(node.namespaceURI, true)}"`);
+                }
+            }
+            const attrStr = attrsOut.length ? " " + attrsOut.join(" ") : "";
+            if (!node.childNodes.length) {
+                return `<${node.tagName}${attrStr}/>`;
+            }
+            const inner = node.childNodes.map((c) => serializeNode(c, nextNs)).join("");
+            return `<${node.tagName}${attrStr}>${inner}</${node.tagName}>`;
+        }
+
+        return {
+            DOMParser: class {
+                parseFromString(str) { return parseXmlString(str); }
+            },
+            XMLSerializer: class {
+                serializeToString(doc) { return serializeNode(doc, {}); }
+            }
+        };
+    }
+
+    const drawnCanvases = [];
+    const png1x1Base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const { DOMParser: MockDOMParser, XMLSerializer: MockXMLSerializer } = createMiniXmlDom();
+
+    const expSb = {
+        window: {},
+        console,
+        TextEncoder,
+        TextDecoder,
+        Uint8Array,
+        Uint32Array,
+        DataView,
+        ArrayBuffer,
+        CompressionStream: NodeCS,
+        DecompressionStream: NodeDS,
+        Blob: NodeBlob,
+        DOMParser: MockDOMParser,
+        XMLSerializer: MockXMLSerializer,
+        document: {
+            createElement(tag) {
+                if (String(tag).toLowerCase() === "canvas") {
+                    const record = { width: 0, height: 0, texts: [] };
+                    drawnCanvases.push(record);
+                    return {
+                        get width() { return record.width; },
+                        set width(v) { record.width = v; },
+                        get height() { return record.height; },
+                        set height(v) { record.height = v; },
+                        getContext() {
+                            return {
+                                fillStyle: "",
+                                strokeStyle: "",
+                                font: "",
+                                lineWidth: 1,
+                                fillRect() {},
+                                beginPath() {},
+                                moveTo() {},
+                                lineTo() {},
+                                stroke() {},
+                                roundRect() {},
+                                fill() {},
+                                fillText(txt, x, y) { record.texts.push({ txt: String(txt), x, y }); }
+                            };
+                        },
+                        toDataURL() { return "data:image/png;base64," + png1x1Base64; }
+                    };
+                }
+                return {};
+            }
+        },
+        setTimeout,
+        clearTimeout
+    };
+    expSb.window = expSb;
+    for (const wr of ["atos_TechTemplate.js", "atos_CommTemplate.js", "atos_ScheduleAutomation.js", "atos_FitGapEngine.js", "atos_SemantixDocxExporter.js"]) {
+        const code = fs.readFileSync(path.join(solutionSrcDir, "WebResources", wr), "utf8");
+        vm.runInNewContext(code, expSb, { filename: wr });
+    }
+
+    const multiRqDoc = expSb.DynamicsFitGap.Engine.ensureProjectDefaults({
+        Name: "Transformação Comercial & Atendimento",
+        Client: "Organização Alfa",
+        ProposalCode: "AOD-4100",
+        ScheduleStartDate: "2026-12-28T00:00:00",
+        Requirements: [
+            { Code: "RQ-1", Name: "Qualificação Comercial" },
+            { Code: "RQ-2", Name: "Atendimento Omnichannel" }
+        ],
+        Items: [
+            { RequirementCode: "RQ-1", Order: 2, Description: "Alçada automática de descontos", PlatformOrFeature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média" },
+            { RequirementCode: "RQ-1", Order: 1, Description: "Regra de distribuição de Leads", PlatformOrFeature: "Dynamics 365 Sales", Category: "Desenvolvimento", Complexity: "Simples" },
+            { RequirementCode: "RQ-2", Order: 1, Description: "Roteamento inteligente por SLA", PlatformOrFeature: "Dynamics 365 Customer Service", Category: "Configuração", Complexity: "Complexa" }
+        ]
+    });
+
+    const calc = expSb.DynamicsFitGap.Engine.calculateProjectScenarios(multiRqDoc);
+    const schedItems = expSb.DynamicsFitGap.SemantixDocx.buildScheduleItemsForDoc(calc.document, calc.average);
+    assert.ok(schedItems.length >= 10, "buildScheduleItemsForDoc must generate schedule tasks for RQ-1 and RQ-2");
+
+    // Verify strict (requirementOrder ASC, activityOrder ASC) ordering + requirementTitle + itemsSummary
+    for (let i = 1; i < schedItems.length; i++) {
+        const prev = schedItems[i - 1];
+        const cur = schedItems[i];
+        assert.ok(
+            prev.requirementOrder < cur.requirementOrder ||
+            (prev.requirementOrder === cur.requirementOrder && prev.activityOrder <= cur.activityOrder),
+            `Schedule items must be sorted strictly by (requirementOrder, activityOrder): got (${prev.requirementOrder},${prev.activityOrder}) before (${cur.requirementOrder},${cur.activityOrder})`
+        );
+    }
+    const firstRq1Task = schedItems.find((s) => s.requirementCode === "RQ-1");
+    assert.equal(firstRq1Task.requirementTitle, "Qualificação Comercial");
+    assert.ok(
+        firstRq1Task.itemsSummary.includes("RQ-1.1 Regra de distribuição de Leads") &&
+        firstRq1Task.itemsSummary.includes("RQ-1.2 Alçada automática de descontos"),
+        `Expected ordered RQ-1.1 / RQ-1.2 summary on schedule item, got: ${firstRq1Task.itemsSummary}`
+    );
+
+    // Verify Technical Proposal (.docx) bytes, word/document.xml tables, Detailed Gantt PNG & Macro Schedule PNG
+    drawnCanvases.length = 0;
+    const techDocxBytes = await expSb.DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(multiRqDoc);
+    assert.ok(techDocxBytes instanceof Uint8Array && techDocxBytes.byteLength > 5000);
+
+    // Inspect Detailed Gantt Canvas (drawnCanvases[0]) & Macro Schedule Canvas (drawnCanvases[1])
+    assert.equal(drawnCanvases.length, 2, "createTechnicalDocxBytes must render Detailed Gantt PNG and Macro Schedule PNG");
+    const detailedCanvas = drawnCanvases[0];
+    const macroCanvas = drawnCanvases[1];
+    assert.equal(
+        detailedCanvas.height,
+        38 + schedItems.length * 38 + 2,
+        "renderDetailedGanttPng must use rowHeight = 38"
+    );
+    assert.ok(
+        detailedCanvas.texts.some((t) => t.txt === "Requisito / Atividade e Escopo"),
+        "renderDetailedGanttPng header must read 'Requisito / Atividade e Escopo'"
+    );
+    assert.ok(
+        detailedCanvas.texts.some((t) => t.txt.includes("RQ-1 – Qualificação Comercial") && t.txt.includes("(")),
+        "renderDetailedGanttPng Line 1 must include RQ-1 – Qualificação Comercial (<ActivityName>)"
+    );
+    assert.ok(
+        detailedCanvas.texts.some((t) => t.txt.includes("RQ-1.1") && t.txt.includes("Perfil:")),
+        "renderDetailedGanttPng Line 2 must include hierarchical item summary (RQ-1.1...) and Perfil"
+    );
+    assert.ok(
+        macroCanvas.texts.some((t) => t.txt.includes("RQ-1 – Qualificação Comercial")),
+        "renderMacroSchedulePng must display 'RQ-1 – Qualificação Comercial' on row label"
+    );
+
+    // Unzip Technical .docx and inspect word/document.xml
+    const os = require("node:os");
+    const tmpDocx = path.join(os.tmpdir(), `fitgap-tech-v410-${Date.now()}.docx`);
+    const tmpXlsx = path.join(os.tmpdir(), `fitgap-xlsx-v410-${Date.now()}.xlsx`);
+    try {
+        fs.writeFileSync(tmpDocx, Buffer.from(techDocxBytes));
+        const docxEntries = readZipEntries(tmpDocx);
+        const docXmlText = docxEntries["word/document.xml"].toString("utf8");
+
+        assert.ok(docXmlText.includes("RQ-1.1") && docXmlText.includes("RQ-1.2") && docXmlText.includes("RQ-2.1"), "Technical .docx Fit-Gap tables must emit hierarchical RQ-1.1, RQ-1.2, RQ-2.1 codes");
+        const pos11 = docXmlText.indexOf("Regra de distribuição de Leads");
+        const pos12 = docXmlText.indexOf("Alçada automática de descontos");
+        assert.ok(pos11 > 0 && pos12 > pos11, "Technical .docx must sort RQ-1 items by Order (RQ-1.1 before RQ-1.2)");
+
+        // Distribuição de Horas table must include requirement title + activity name ordered RQ-1 -> RQ-2
+        assert.ok(
+            docXmlText.includes("RQ-1 – Qualificação Comercial • Desenvolvimento") &&
+            docXmlText.includes("RQ-2 – Atendimento Omnichannel • Configuração") || docXmlText.includes("RQ-2 – Atendimento Omnichannel • Funcional"),
+            "Technical .docx Distribuição de Horas must include RQ code, requirement title, and activity name"
+        );
+        assert.ok(docXmlText.includes("Coef. Segurança") && docXmlText.includes("TOTAL"), "Technical .docx Distribuição de Horas must preserve Coef. Segurança and TOTAL rows");
+
+        // Verify Excel (.xlsx) Fit-Gap & Cronograma sheets
+        const xlsxBytes = await expSb.DynamicsFitGap.SemantixDocx.createEstimationXlsxBytes(multiRqDoc);
+        fs.writeFileSync(tmpXlsx, Buffer.from(xlsxBytes));
+        const xlsxEntries = readZipEntries(tmpXlsx);
+        const fgSheetXml = xlsxEntries["xl/worksheets/sheet3.xml"].toString("utf8");
+        const schedSheetXml = xlsxEntries["xl/worksheets/sheet4.xml"].toString("utf8");
+
+        assert.ok(
+            fgSheetXml.includes("RQ-1.1") && fgSheetXml.includes("RQ-1.2") && fgSheetXml.includes("RQ-2.1"),
+            ".xlsx Fit-Gap sheet must emit hierarchical RQ-1.1, RQ-1.2, RQ-2.1 codes"
+        );
+        assert.ok(
+            schedSheetXml.includes("DESCRIÇÃO DO REQUISITO / ESCOPO") &&
+            schedSheetXml.includes("Qualificação Comercial") &&
+            schedSheetXml.includes("RQ-1.1 Regra de distribuição de Leads"),
+            ".xlsx Cronograma sheet must include 'DESCRIÇÃO DO REQUISITO / ESCOPO' column with requirement title and hierarchical item summary"
+        );
+    } finally {
+        if (fs.existsSync(tmpDocx)) fs.unlinkSync(tmpDocx);
+        if (fs.existsSync(tmpXlsx)) fs.unlinkSync(tmpXlsx);
+    }
 });

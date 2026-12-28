@@ -40,8 +40,8 @@ function buildScrTeam() {
             Items: ForAll(
                 colProjReqs As _rqFilter,
                 {
-                    Value: Coalesce(_rqFilter.'Código RQ', "RQ-01") & " — " & Coalesce(_rqFilter.Título, ""),
-                    ReqCode: Coalesce(_rqFilter.'Código RQ', "RQ-01")
+                    Value: Coalesce(_rqFilter.'Código RQ', "RQ-1") & " — " & Coalesce(_rqFilter.Título, ""),
+                    ReqCode: Coalesce(_rqFilter.'Código RQ', "RQ-1")
                 }
             )
         }
@@ -76,7 +76,7 @@ function buildScrTeam() {
         Coalesce(Ordem, 99),
         SortOrder.Ascending
     ),
-    Coalesce('Código RQ', ""),
+    Coalesce(LookUp(colProjReqs, Requisito = ReqId).Ordem, 9999),
     SortOrder.Ascending
 )`;
 
@@ -336,7 +336,7 @@ With(
         _adjHoursVal: If(!IsBlank(Trim(s03_txtAdjHours.Text)), Value(Trim(s03_txtAdjHours.Text)), ${BLANK_NUMBER_FX}),
         _estId: ThisItem.EstimateId,
         _rqIdRow: ThisItem.ReqId,
-        _rqCodeRow: Coalesce(ThisItem.'Código RQ', "RQ-01"),
+        _rqCodeRow: Coalesce(ThisItem.'Código RQ', "RQ-1"),
         _actNameRow: Coalesce(ThisItem.'Nome da atividade', "Atividade")
     },
     If(
@@ -390,7 +390,7 @@ Set(varActionDoneTick, true)`;
     {
         _estIdClr: ThisItem.EstimateId,
         _rqIdClr: ThisItem.ReqId,
-        _rqCodeClr: Coalesce(ThisItem.'Código RQ', "RQ-01"),
+        _rqCodeClr: Coalesce(ThisItem.'Código RQ', "RQ-1"),
         _actNameClr: Coalesce(ThisItem.'Nome da atividade', "Atividade")
     },
     Patch(
@@ -785,7 +785,7 @@ ${yamlProp("OnSelect", toggleRowEstFx, 16)}
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
                 Size: =7.8
-                Text: =Coalesce(ThisItem.'Código RQ', "RQ-01")
+                Text: =Coalesce(ThisItem.'Código RQ', "RQ-1")
                 Width: =62
                 X: =44
                 Y: =13

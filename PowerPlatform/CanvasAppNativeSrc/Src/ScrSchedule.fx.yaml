@@ -8378,8 +8378,8 @@ ScrSchedule As screen:
                             Items: ForAll(
                                 colProjReqs As _rqS06,
                                 {
-                                    Value: Coalesce(_rqS06.'Código RQ', "RQ-01") & " — " & Coalesce(_rqS06.Título, ""),
-                                    ReqCode: Coalesce(_rqS06.'Código RQ', "RQ-01")
+                                    Value: Coalesce(_rqS06.'Código RQ', "RQ-1") & " — " & Coalesce(_rqS06.Título, ""),
+                                    ReqCode: Coalesce(_rqS06.'Código RQ', "RQ-1")
                                 }
                             )
                         }
@@ -13701,7 +13701,7 @@ ScrSchedule As screen:
             Height: =40
             Size: =8
             Text: ="RQ"
-            Width: =72
+            Width: =68
             X: =12
             Y: =0
 
@@ -13710,9 +13710,9 @@ ScrSchedule As screen:
             FontWeight: =FontWeight.Bold
             Height: =40
             Size: =8
-            Text: ="ATIVIDADE"
-            Width: =208
-            X: =92
+            Text: ="ATIVIDADE & ESCOPO DO REQUISITO"
+            Width: =296
+            X: =86
             Y: =0
 
         s06_lblColProf As label:
@@ -13721,8 +13721,8 @@ ScrSchedule As screen:
             Height: =40
             Size: =8
             Text: ="PERFIL PROFISSIONAL"
-            Width: =216
-            X: =308
+            Width: =176
+            X: =388
             Y: =0
 
         s06_lblColHrs As label:
@@ -13732,8 +13732,8 @@ ScrSchedule As screen:
             Height: =40
             Size: =8
             Text: ="HORAS"
-            Width: =74
-            X: =532
+            Width: =62
+            X: =570
             Y: =0
 
         s06_lblColWindow As label:
@@ -13742,8 +13742,8 @@ ScrSchedule As screen:
             Height: =40
             Size: =8
             Text: ="INÍCIO → TÉRMINO"
-            Width: =148
-            X: =616
+            Width: =140
+            X: =640
             Y: =0
 
         s06_lblColTimeline As label:
@@ -13752,8 +13752,8 @@ ScrSchedule As screen:
             Height: =40
             Size: =8
             Text: ="LINHA DO TEMPO GANTT (" & Text(varSchedMinDate, "dd/mm/yyyy") & " → " & Text(varSchedMaxDate, "dd/mm/yyyy") & ")"
-            Width: =540
-            X: =772
+            Width: =524
+            X: =788
             Y: =0
 
         s06_lblEmptySchedule As label:
@@ -13802,7 +13802,7 @@ ScrSchedule As screen:
             Layout: =Layout.Vertical
             TemplateFill: =RGBA(255, 255, 255, 1)
             TemplatePadding: =0
-            TemplateSize: =48
+            TemplateSize: =58
             Visible: |-
                 =CountRows(Filter(
                     colProjSchedule,
@@ -13827,7 +13827,7 @@ ScrSchedule As screen:
                 Height: =1
                 Width: =1326
                 X: =0
-                Y: =47
+                Y: =57
 
             s06_btnRowRqBadge As button:
                 BorderThickness: =0
@@ -13842,19 +13842,29 @@ ScrSchedule As screen:
                 RadiusTopRight: =4
                 Size: =7.8
                 Text: =ThisItem.ReqCode
-                Width: =72
+                Width: =68
                 X: =12
-                Y: =12
+                Y: =17
 
             s06_lblRowActivity As label:
                 Color: =RGBA(18, 4, 42, 1)
-                FontWeight: =FontWeight.Semibold
-                Height: =36
-                Size: =8.5
+                FontWeight: =FontWeight.Bold
+                Height: =20
+                Size: =8.6
                 Text: =ThisItem.ActivityName
-                Width: =208
-                X: =92
-                Y: =6
+                Width: =296
+                X: =86
+                Y: =4
+
+            s06_lblRowReqScope As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =30
+                Size: =7.5
+                Text: =If(!IsBlank(Trim(ThisItem.ReqTitle)), ThisItem.ReqTitle, ThisItem.ReqCode) & If(!IsBlank(Trim(ThisItem.ReqItemsSummary)), " — " & ThisItem.ReqItemsSummary, "")
+                Width: =296
+                X: =86
+                Y: =24
 
             s06_lblRowProfile As label:
                 Color: =RGBA(90, 23, 154, 1)
@@ -13862,9 +13872,9 @@ ScrSchedule As screen:
                 Height: =36
                 Size: =8.2
                 Text: =ThisItem.ProfileName
-                Width: =216
-                X: =308
-                Y: =6
+                Width: =176
+                X: =388
+                Y: =11
 
             s06_lblRowHours As label:
                 Align: =Align.Right
@@ -13873,9 +13883,9 @@ ScrSchedule As screen:
                 Height: =36
                 Size: =8.5
                 Text: =Text(ThisItem.Hours, "0.0") & "h"
-                Width: =74
-                X: =532
-                Y: =6
+                Width: =62
+                X: =570
+                Y: =11
 
             s06_lblRowDates As label:
                 Color: =RGBA(58, 46, 86, 1)
@@ -13883,9 +13893,9 @@ ScrSchedule As screen:
                 Height: =36
                 Size: =8
                 Text: =Text(ThisItem.StartDate, "dd/mm/yyyy") & " → " & Text(ThisItem.EndDate, "dd/mm/yyyy")
-                Width: =148
-                X: =616
-                Y: =6
+                Width: =140
+                X: =640
+                Y: =11
 
             s06_cntGanttTrack As groupContainer.manualLayoutContainer:
                 LayoutDirection: =LayoutDirection.Horizontal
@@ -13895,9 +13905,9 @@ ScrSchedule As screen:
                 BorderThickness: =1
                 Fill: =RGBA(246, 242, 255, 1)
                 Height: =26
-                Width: =540
-                X: =772
-                Y: =11
+                Width: =524
+                X: =788
+                Y: =16
 
                 s06_btnGanttBar As button:
                     BorderThickness: =0
@@ -13932,11 +13942,11 @@ ScrSchedule As screen:
                     Width: |-
                         =With(
                             {
-                                _barX: Max(0, Min(528, Round(540 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))
+                                _barX: Max(0, Min(512, Round(524 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))
                             },
-                            Max(12, Min(540 - _barX, Round(540 * (DateDiff(ThisItem.StartDate, ThisItem.EndDate, TimeUnit.Days) + 1) / Max(1, varSchedSpanDays), 0)))
+                            Max(12, Min(524 - _barX, Round(524 * (DateDiff(ThisItem.StartDate, ThisItem.EndDate, TimeUnit.Days) + 1) / Max(1, varSchedSpanDays), 0)))
                         )
-                    X: =Max(0, Min(528, Round(540 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))
+                    X: =Max(0, Min(512, Round(524 * DateDiff(varSchedMinDate, ThisItem.StartDate, TimeUnit.Days) / Max(1, varSchedSpanDays), 0)))
                     Y: =2
 
     s06_cntProjMetaPopover As groupContainer.manualLayoutContainer:

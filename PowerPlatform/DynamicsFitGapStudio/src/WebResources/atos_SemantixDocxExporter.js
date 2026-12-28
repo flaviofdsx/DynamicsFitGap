@@ -480,6 +480,52 @@ DynamicsFitGap.SemantixDocx = (function () {
         return engine ? engine.defaultProposalText(doc, fieldName) : "";
     }
 
+    function getOrderedRequirementItems(doc, req) {
+        var rCode = String((req && req.Code) || "RQ-1");
+        var rKey = rCode.toLowerCase();
+        var rawItems = ((doc && doc.Items) || []).filter(function (it) {
+            return String(it.RequirementCode || it.requirementCode || "").toLowerCase() === rKey;
+        });
+        return rawItems
+            .map(function (it, idx) {
+                var ord = Number(it.Order !== undefined ? it.Order : it.order);
+                return {
+                    item: it,
+                    origIdx: idx,
+                    sortOrd: (Number.isFinite(ord) && ord > 0) ? ord : 999999
+                };
+            })
+            .sort(function (a, b) {
+                return a.sortOrd !== b.sortOrd ? (a.sortOrd - b.sortOrd) : (a.origIdx - b.origIdx);
+            })
+            .map(function (entry, seqIdx) {
+                var it = entry.item;
+                var seqNum = seqIdx + 1;
+                var rawItemCode = String(it.ItemCode || it.itemCode || "").trim();
+                var prefix = rCode + ".";
+                var hierCode = (rawItemCode && rawItemCode.toLowerCase().indexOf(prefix.toLowerCase()) === 0)
+                    ? rawItemCode
+                    : (prefix + String(seqNum));
+                return Object.assign({}, it, {
+                    Order: seqNum,
+                    ItemCode: hierCode
+                });
+            });
+    }
+
+    function buildRequirementItemsSummary(reqItems, maxLen) {
+        var limit = maxLen || 160;
+        var parts = (reqItems || []).map(function (it) {
+            var desc = String(it.Description || it.Topic || it.Name || "").trim();
+            return desc ? (it.ItemCode + " " + desc) : it.ItemCode;
+        }).filter(Boolean);
+        var joined = parts.join("; ");
+        if (joined.length > limit) {
+            return joined.substring(0, limit - 1).trim() + "…";
+        }
+        return joined;
+    }
+
     function buildFitGapRequirementTable(xmlDoc, req, items) {
         var tbl = xmlDoc.createElementNS(W_NS, "w:tbl");
         var tblPr = xmlDoc.createElementNS(W_NS, "w:tblPr");
@@ -571,8 +617,9 @@ DynamicsFitGap.SemantixDocx = (function () {
             var tr = xmlDoc.createElementNS(W_NS, "w:tr");
             var bg = idx % 2 === 1 ? "F2F2F2" : "FFFFFF";
             var feat = (it.PlatformOrFeature && it.PlatformOrFeature.trim()) ? it.PlatformOrFeature.trim() : it.Category;
+            var itemCode = it.ItemCode || (req.Code + "." + String(idx + 1));
             tr.appendChild(cell(String(idx + 1), 350, bg, false, "16121F"));
-            tr.appendChild(cell(req.Code, 550, bg, false, "16121F"));
+            tr.appendChild(cell(itemCode, 550, bg, true, "16121F"));
             tr.appendChild(cell(it.Description || req.Name, 2900, bg, false, "16121F"));
             tr.appendChild(cell(feat, 1200, bg, false, "16121F"));
             tbl.appendChild(tr);
@@ -702,8 +749,10 @@ DynamicsFitGap.SemantixDocx = (function () {
             if (reqActs.length) {
                 var rMin = Math.min.apply(null, reqActs.map(function (a) { return new Date(a.startAt || a.startDate).getTime(); }));
                 var rMax = Math.max.apply(null, reqActs.map(function (a) { return new Date(a.finishAt || a.endDate).getTime(); }));
+                var rawMacroLabel = req.Code + (req.Name ? " – " + req.Name : "");
+                var macroLabel = rawMacroLabel.length > 38 ? (rawMacroLabel.substring(0, 37).trim() + "…") : rawMacroLabel;
                 rows.push({
-                    label: req.Code,
+                    label: macroLabel,
                     startWeek: Math.max(1, Math.floor((rMin - minMs) / weekMs) + 1),
                     endWeek: Math.max(1, Math.ceil((rMax - minMs + 3600000) / weekMs)),
                     color: "#4B86CC"
@@ -728,7 +777,7 @@ DynamicsFitGap.SemantixDocx = (function () {
 
         if (!rows.length) return null;
 
-        var leftW = 190;
+        var leftW = 290;
         var pctW = 36;
         var weekW = Math.max(26, Math.min(38, Math.floor(660 / totalWeeks)));
         var headerH = 48;
@@ -824,9 +873,9 @@ DynamicsFitGap.SemantixDocx = (function () {
         lastDate.setHours(0, 0, 0, 0);
         var dayCount = Math.max(1, Math.round((lastDate.getTime() - firstDate.getTime()) / 86400000) + 1);
         var dayWidth = dayCount > 60 ? Math.max(16, Math.floor(2280 / dayCount)) : 38;
-        var labelWidth = 315;
+        var labelWidth = 430;
         var headerHeight = 38;
-        var rowHeight = 30;
+        var rowHeight = 38;
         var width = labelWidth + dayCount * dayWidth + 2;
         var height = headerHeight + scheduleItems.length * rowHeight + 2;
 
@@ -849,7 +898,7 @@ DynamicsFitGap.SemantixDocx = (function () {
         ctx.fillRect(0, 0, width, headerHeight);
         ctx.fillStyle = "#16121F";
         ctx.font = "bold 11.5px Segoe UI, Arial, sans-serif";
-        ctx.fillText("Requisito / atividade / perfil", 10, 23);
+        ctx.fillText("Requisito / Atividade e Escopo", 10, 23);
 
         var labelStep = dayWidth < 26 ? Math.max(1, Math.ceil(28 / dayWidth)) : 1;
         for (var d = 0; d < dayCount; d++) {
@@ -887,11 +936,29 @@ DynamicsFitGap.SemantixDocx = (function () {
         var workHours = Number((doc && doc.Settings && doc.Settings.WorkHoursPerDay) || 8);
         scheduleItems.forEach(function (item, idx) {
             var ry = headerHeight + idx * rowHeight;
-            var lbl = item.requirementCode + " | " + item.activityName + " | " + item.profileName;
-            if (lbl.length > 44) lbl = lbl.substring(0, 42) + "…";
+            var actSuffix = " (" + item.activityName + ")";
+            var rawTitlePart = item.requirementTitle || item.activityName;
+            var maxTitleLen = Math.max(14, 62 - (item.requirementCode.length + 3 + actSuffix.length));
+            var titleShort = rawTitlePart.length > maxTitleLen ? (rawTitlePart.substring(0, maxTitleLen - 1).trim() + "…") : rawTitlePart;
+            var line1 = item.requirementCode + " – " + titleShort + actSuffix;
+
+            var profPart = "Perfil: " + item.profileName;
+            var line2 = profPart;
+            if (item.itemsSummary) {
+                var maxSumLen = Math.max(16, 68 - (profPart.length + 3));
+                var sumShort = item.itemsSummary.length > maxSumLen
+                    ? (item.itemsSummary.substring(0, maxSumLen - 1).trim() + "…")
+                    : item.itemsSummary;
+                line2 = sumShort + " • " + profPart;
+            }
+
             ctx.fillStyle = "#16121F";
-            ctx.font = "11px Segoe UI, Arial, sans-serif";
-            ctx.fillText(lbl, 8, ry + 19);
+            ctx.font = "bold 10.8px Segoe UI, Arial, sans-serif";
+            ctx.fillText(line1, 8, ry + 15);
+
+            ctx.fillStyle = "#5A179A";
+            ctx.font = "9.8px Segoe UI, Arial, sans-serif";
+            ctx.fillText(line2, 8, ry + 30);
 
             var sAt = new Date(item.startAt);
             var fAt = new Date(item.finishAt);
@@ -907,16 +974,16 @@ DynamicsFitGap.SemantixDocx = (function () {
             ctx.fillStyle = barColors[idx % barColors.length];
             ctx.beginPath();
             if (typeof ctx.roundRect === "function") {
-                ctx.roundRect(bx, ry + 7, bw, rowHeight - 14, 4);
+                ctx.roundRect(bx, ry + 9, bw, rowHeight - 18, 4);
                 ctx.fill();
             } else {
-                ctx.fillRect(bx, ry + 7, bw, rowHeight - 14);
+                ctx.fillRect(bx, ry + 9, bw, rowHeight - 18);
             }
 
             if (bw > 56) {
                 ctx.fillStyle = "#FFFFFF";
                 ctx.font = "10px Segoe UI, Arial, sans-serif";
-                ctx.fillText(Number(item.hours || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " h", bx + 5, ry + 19);
+                ctx.fillText(Number(item.hours || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " h", bx + 5, ry + 23);
             }
 
             ctx.strokeStyle = "#E6DFEF";
@@ -952,6 +1019,8 @@ DynamicsFitGap.SemantixDocx = (function () {
 
         var tasks = [];
         doc.Requirements.forEach(function (req, rIdx) {
+            var reqOrderedItems = getOrderedRequirementItems(doc, req);
+            var reqSummary = buildRequirementItemsSummary(reqOrderedItems, 160);
             doc.Settings.Activities.forEach(function (act, aIdx) {
                 var hrs = scenarioResult.requirementActivityHours[req.Code + "\0" + act.Name] || 0;
                 if (hrs <= 0) return;
@@ -962,6 +1031,8 @@ DynamicsFitGap.SemantixDocx = (function () {
                     estimateId: req.Code + "-" + act.Name,
                     requirementId: req.Code,
                     requirementCode: req.Code,
+                    requirementTitle: req.Name || "",
+                    itemsSummary: reqSummary,
                     requirementOrder: rIdx + 1,
                     activityName: act.Name,
                     activityType: act.Name,
@@ -976,17 +1047,27 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         var holidayDates = (doc.Settings.Holidays || []).map(function (h) { return String(h.Date || h.date).substring(0, 10); });
-        return DynamicsFitGap.Schedule.calculateSchedule(startAt, tasks, holidayDates).map(function (it) {
-            return {
-                requirementCode: it.task.requirementCode,
-                activityName: it.task.activityName,
-                profileName: it.task.profileName,
-                hours: it.task.hours,
-                startAt: it.startAt,
-                finishAt: it.finishAt,
-                parallelGroup: it.parallelGroup
-            };
-        });
+        return DynamicsFitGap.Schedule.calculateSchedule(startAt, tasks, holidayDates)
+            .map(function (it) {
+                return {
+                    requirementCode: it.task.requirementCode,
+                    requirementTitle: it.task.requirementTitle || "",
+                    itemsSummary: it.task.itemsSummary || "",
+                    requirementOrder: it.task.requirementOrder || 1,
+                    activityOrder: it.task.activityOrder || 1,
+                    activityName: it.task.activityName,
+                    profileName: it.task.profileName,
+                    hours: it.task.hours,
+                    startAt: it.startAt,
+                    finishAt: it.finishAt,
+                    parallelGroup: it.parallelGroup
+                };
+            })
+            .sort(function (a, b) {
+                return a.requirementOrder !== b.requirementOrder
+                    ? (a.requirementOrder - b.requirementOrder)
+                    : (a.activityOrder - b.activityOrder);
+            });
     }
 
     function enableFieldUpdates(xmlDoc) {
@@ -1131,10 +1212,12 @@ DynamicsFitGap.SemantixDocx = (function () {
                 anchor.insertAdjacentElement("afterend", h);
                 anchor = h;
 
-                var reqItems = doc.Items.filter(function (it) {
-                    return String(it.RequirementCode || "").toLowerCase() === req.Code.toLowerCase();
-                });
-                var bullets = reqItems.map(function (it) { return (it.Description || "").trim(); }).filter(Boolean);
+                var reqItems = getOrderedRequirementItems(doc, req);
+                var bullets = reqItems.map(function (it, bIdx) {
+                    var desc = (it.Description || "").trim();
+                    var iCode = it.ItemCode || (req.Code + "." + String(bIdx + 1));
+                    return desc ? (iCode + " – " + desc) : "";
+                }).filter(Boolean);
                 if (!bullets.length) bullets.push(req.Name);
 
                 bullets.forEach(function (bText) {
@@ -1165,18 +1248,17 @@ DynamicsFitGap.SemantixDocx = (function () {
                     asgLookup[a.RequirementCode.toLowerCase() + "\0" + a.ActivityName.toLowerCase()] = a;
                 });
 
-                doc.Settings.Activities.forEach(function (act) {
-                    var byProfile = {};
-                    doc.Requirements.forEach(function (req) {
+                doc.Requirements.forEach(function (req) {
+                    var reqOrderedItems = getOrderedRequirementItems(doc, req);
+                    var reqSummary = buildRequirementItemsSummary(reqOrderedItems, 120);
+                    doc.Settings.Activities.forEach(function (act) {
                         var hrs = avg.requirementActivityHours[req.Code + "\0" + act.Name] || 0;
                         if (hrs <= 0) return;
                         var asg = asgLookup[req.Code.toLowerCase() + "\0" + act.Name.toLowerCase()];
                         var pName = (asg && asg.ProfessionalProfile) || "A definir";
-                        byProfile[pName] = (byProfile[pName] || 0) + hrs;
-                    });
-                    Object.keys(byProfile).sort().forEach(function (pName) {
+                        var descLabel = req.Code + " – " + (req.Name ? req.Name + " • " : "") + act.Name + (reqSummary ? " (" + reqSummary + ")" : "");
                         var tr = actRowTpl.cloneNode(true);
-                        setRowCells(xmlDoc, tr, [act.Name, formatHoursClock(byProfile[pName]), pName, "São Paulo"]);
+                        setRowCells(xmlDoc, tr, [descLabel, formatHoursClock(hrs), pName, "São Paulo"]);
                         hoursTable.appendChild(tr);
                     });
                 });
@@ -1641,14 +1723,40 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         var fgSheetRows = [
-            ["RQ", "DESCRIÇÃO FUNCIONAL / TÉCNICA", "PLATAFORMA DYNAMICS 365 / POWER PLATFORM", "CATEGORIA", "COMPLEXIDADE", "OTIMISTA (h)", "MÉDIA (h)", "PESSIMISTA (h)"]
+            ["RQ / ITEM", "DESCRIÇÃO FUNCIONAL / TÉCNICA", "PLATAFORMA DYNAMICS 365 / POWER PLATFORM", "CATEGORIA", "COMPLEXIDADE", "OTIMISTA (h)", "MÉDIA (h)", "PESSIMISTA (h)"]
         ];
-        items.forEach(function (it) {
+        var emittedItemSet = new Set();
+        (doc.Requirements || []).forEach(function (rq) {
+            var orderedRqItems = getOrderedRequirementItems(doc, rq);
+            orderedRqItems.forEach(function (it, idx) {
+                var origMatch = items.find(function (rawIt) {
+                    return String(rawIt.RequirementCode || "").toLowerCase() === String(rq.Code || "").toLowerCase() &&
+                        rawIt.Description === it.Description &&
+                        !emittedItemSet.has(rawIt);
+                });
+                if (origMatch) emittedItemSet.add(origMatch);
+                var hrs = computeDocItemHours(it);
+                var oVal = hrs.optimistic || 0;
+                var pVal = hrs.pessimistic || 0;
+                fgSheetRows.push([
+                    it.ItemCode || ((rq.Code || "RQ-1") + "." + String(idx + 1)),
+                    it.Description || it.Topic || it.Name || "",
+                    it.PlatformOrFeature || it.Platform || "Dynamics 365 & Power Platform",
+                    it.Category || "Desenvolvimento",
+                    it.Complexity || "Média",
+                    { v: Number(oVal.toFixed(2)), s: 2 },
+                    { v: Number(((oVal + pVal) / 2).toFixed(2)), s: 2 },
+                    { v: Number(pVal.toFixed(2)), s: 2 }
+                ]);
+            });
+        });
+        items.forEach(function (it, idx) {
+            if (emittedItemSet.has(it)) return;
             var hrs = computeDocItemHours(it);
             var oVal = hrs.optimistic || 0;
             var pVal = hrs.pessimistic || 0;
             fgSheetRows.push([
-                it.RequirementCode || "RQ-01",
+                it.ItemCode || ((it.RequirementCode || "RQ-1") + "." + String(idx + 1)),
                 it.Description || it.Topic || it.Name || "",
                 it.PlatformOrFeature || it.Platform || "Dynamics 365 & Power Platform",
                 it.Category || "Desenvolvimento",
@@ -1660,11 +1768,13 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         var schedSheetRows = [
-            ["RQ", "ATIVIDADE", "PERFIL PROFISSIONAL", "ESFORÇO (h)", "INÍCIO PREVISTO", "TÉRMINO PREVISTO"]
+            ["RQ", "DESCRIÇÃO DO REQUISITO / ESCOPO", "ATIVIDADE", "PERFIL PROFISSIONAL", "ESFORÇO (h)", "INÍCIO PREVISTO", "TÉRMINO PREVISTO"]
         ];
         scheduleItems.forEach(function (si) {
+            var reqScopeDesc = (si.requirementTitle || si.requirementCode || "") + (si.itemsSummary ? " — " + si.itemsSummary : "");
             schedSheetRows.push([
                 si.requirementCode || "",
+                reqScopeDesc,
                 si.activityName || "",
                 si.profileName || "",
                 { v: Number((si.hours || 0).toFixed(2)), s: 2 },
@@ -1740,8 +1850,8 @@ DynamicsFitGap.SemantixDocx = (function () {
             await makeZipEntryFromBytes("xl/styles.xml", stylesXml, true),
             await makeZipEntryFromBytes("xl/worksheets/sheet1.xml", buildWorksheetXml(resumoRows, [34, 22, 18, 18, 18, 20, 24]), true),
             await makeZipEntryFromBytes("xl/worksheets/sheet2.xml", buildWorksheetXml(reqSheetRows, [14, 48, 14, 18, 18, 18]), true),
-            await makeZipEntryFromBytes("xl/worksheets/sheet3.xml", buildWorksheetXml(fgSheetRows, [12, 58, 30, 22, 18, 14, 14, 14]), true),
-            await makeZipEntryFromBytes("xl/worksheets/sheet4.xml", buildWorksheetXml(schedSheetRows, [12, 28, 32, 14, 16, 16]), true)
+            await makeZipEntryFromBytes("xl/worksheets/sheet3.xml", buildWorksheetXml(fgSheetRows, [14, 58, 30, 22, 18, 14, 14, 14]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet4.xml", buildWorksheetXml(schedSheetRows, [12, 48, 26, 30, 14, 16, 16]), true)
         ];
 
         return writeZipPackage(xlsxEntries);

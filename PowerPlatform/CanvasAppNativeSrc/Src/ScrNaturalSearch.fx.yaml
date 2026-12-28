@@ -449,6 +449,16 @@ ScrNaturalSearch As screen:
                                                             },
                                                             If(!IsBlank(_pCode), _pCode, "S/C")
                                                         ),
+                                                        WbsCode: Trim(
+                                                            Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                ""
+                                                            )
+                                                        ),
                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                         Client: Coalesce(_p.Cliente, "-"),
                                                         StartDate: If(
@@ -817,6 +827,7 @@ ScrNaturalSearch As screen:
                                                     {
                                                         ProjectId: _pl.ProjectId,
                                                         ProposalCode: _pl.ProposalCode,
+                                                        WbsCode: _pl.WbsCode,
                                                         Name: _pl.Name,
                                                         Client: _pl.Client,
                                                         StartDate: _pl.StartDate,
@@ -1285,6 +1296,16 @@ ScrNaturalSearch As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -1653,6 +1674,7 @@ ScrNaturalSearch As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -1793,6 +1815,19 @@ ScrNaturalSearch As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -1855,6 +1890,7 @@ ScrNaturalSearch As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -1902,6 +1938,7 @@ ScrNaturalSearch As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -1931,6 +1968,7 @@ ScrNaturalSearch As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -2161,7 +2199,7 @@ ScrNaturalSearch As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -4685,6 +4723,16 @@ ScrNaturalSearch As screen:
                                                             },
                                                             If(!IsBlank(_pCode), _pCode, "S/C")
                                                         ),
+                                                        WbsCode: Trim(
+                                                            Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                ""
+                                                            )
+                                                        ),
                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                         Client: Coalesce(_p.Cliente, "-"),
                                                         StartDate: If(
@@ -5053,6 +5101,7 @@ ScrNaturalSearch As screen:
                                                     {
                                                         ProjectId: _pl.ProjectId,
                                                         ProposalCode: _pl.ProposalCode,
+                                                        WbsCode: _pl.WbsCode,
                                                         Name: _pl.Name,
                                                         Client: _pl.Client,
                                                         StartDate: _pl.StartDate,
@@ -5354,6 +5403,7 @@ ScrNaturalSearch As screen:
                                             ClientName: Coalesce(_prLoad.Cliente, ""),
                                             StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                             CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                            WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                             SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                             RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                             CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -5388,6 +5438,7 @@ ScrNaturalSearch As screen:
                                             ClientName: "",
                                             StageCol: "",
                                             CodeCol: "",
+                                            WbsCol: "",
                                             SdmCol: "",
                                             RecipCol: "",
                                             CreatedByCol: "",
@@ -5552,6 +5603,19 @@ ScrNaturalSearch As screen:
                                                 IfError(Text(_cfg.ProposalCode), Blank()),
                                                 IfError(Text(_cfg.code), Blank()),
                                                 ""
+                                            )
+                                        );
+                                        Set(
+                                            varWbsCode,
+                                            Trim(
+                                                Coalesce(
+                                                    If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                    ""
+                                                )
                                             )
                                         );
                                         Set(
@@ -6782,6 +6846,7 @@ ScrNaturalSearch As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -7298,6 +7363,7 @@ ScrNaturalSearch As screen:
                                     Set(varClientName, "");
                                     Set(varProjClient, "");
                                     Set(varProposalCode, "");
+                                    Set(varWbsCode, "");
                                     Set(varMarginPct, 35);
                                     Set(varSafetyPct, 40);
                                     Set(varTaxPct, 11.05);
@@ -15487,6 +15553,7 @@ ScrNaturalSearch As screen:
                                         ClientName: Coalesce(_prLoad.Cliente, ""),
                                         StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                         CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                        WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                         SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                         RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                         CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -15521,6 +15588,7 @@ ScrNaturalSearch As screen:
                                         ClientName: "",
                                         StageCol: "",
                                         CodeCol: "",
+                                        WbsCol: "",
                                         SdmCol: "",
                                         RecipCol: "",
                                         CreatedByCol: "",
@@ -15685,6 +15753,19 @@ ScrNaturalSearch As screen:
                                             IfError(Text(_cfg.ProposalCode), Blank()),
                                             IfError(Text(_cfg.code), Blank()),
                                             ""
+                                        )
+                                    );
+                                    Set(
+                                        varWbsCode,
+                                        Trim(
+                                            Coalesce(
+                                                If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                ""
+                                            )
                                         )
                                     );
                                     Set(
@@ -16915,6 +16996,7 @@ ScrNaturalSearch As screen:
                                                 LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                 {
                                                     ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     Name: Coalesce(varProjName, "(Sem nome)"),
                                                     Client: Coalesce(varClientName, "-"),
                                                     Stage: Coalesce(varStage, "Em Estimativa"),
@@ -17431,6 +17513,7 @@ ScrNaturalSearch As screen:
                                 Set(varClientName, "");
                                 Set(varProjClient, "");
                                 Set(varProposalCode, "");
+                                Set(varWbsCode, "");
                                 Set(varMarginPct, 35);
                                 Set(varSafetyPct, 40);
                                 Set(varTaxPct, 11.05);
@@ -17833,6 +17916,7 @@ ScrNaturalSearch As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -17867,6 +17951,7 @@ ScrNaturalSearch As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -18031,6 +18116,19 @@ ScrNaturalSearch As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -19261,6 +19359,7 @@ ScrNaturalSearch As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -19777,6 +19876,7 @@ ScrNaturalSearch As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -20495,6 +20595,7 @@ ScrNaturalSearch As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -20663,6 +20764,8 @@ ScrNaturalSearch As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -20859,6 +20962,7 @@ ScrNaturalSearch As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -20875,6 +20979,7 @@ ScrNaturalSearch As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -21306,6 +21411,16 @@ ScrNaturalSearch As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -21674,6 +21789,7 @@ ScrNaturalSearch As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -22269,6 +22385,7 @@ ScrNaturalSearch As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -24689,6 +24806,7 @@ ScrNaturalSearch As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -24723,6 +24841,7 @@ ScrNaturalSearch As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -24887,6 +25006,19 @@ ScrNaturalSearch As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -26117,6 +26249,7 @@ ScrNaturalSearch As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -26633,6 +26766,7 @@ ScrNaturalSearch As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -27273,6 +27407,7 @@ ScrNaturalSearch As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -27441,6 +27576,8 @@ ScrNaturalSearch As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -27637,6 +27774,7 @@ ScrNaturalSearch As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -27653,6 +27791,7 @@ ScrNaturalSearch As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -28084,6 +28223,16 @@ ScrNaturalSearch As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -28452,6 +28601,7 @@ ScrNaturalSearch As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -29047,6 +29197,7 @@ ScrNaturalSearch As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),

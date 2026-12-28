@@ -345,6 +345,16 @@ ScrDeliveryExec As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -713,6 +723,7 @@ ScrDeliveryExec As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -853,6 +864,19 @@ ScrDeliveryExec As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -915,6 +939,7 @@ ScrDeliveryExec As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -962,6 +987,7 @@ ScrDeliveryExec As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -991,6 +1017,7 @@ ScrDeliveryExec As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -1221,7 +1248,7 @@ ScrDeliveryExec As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -1660,6 +1687,7 @@ ScrDeliveryExec As screen:
                 ));
                 Reset(s12_ddExecStatus);
                 Reset(s12_ddExecRag);
+                Reset(s12_txtExecWbs);
                 Reset(s12_dpExecStart);
                 Reset(s12_dpExecEnd);
                 Reset(s12_txtRisks);
@@ -2824,6 +2852,16 @@ ScrDeliveryExec As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -3192,6 +3230,7 @@ ScrDeliveryExec As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -3332,6 +3371,19 @@ ScrDeliveryExec As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -3394,6 +3446,7 @@ ScrDeliveryExec As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -3441,6 +3494,7 @@ ScrDeliveryExec As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -3470,6 +3524,7 @@ ScrDeliveryExec As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -3700,7 +3755,7 @@ ScrDeliveryExec As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -4273,7 +4328,7 @@ ScrDeliveryExec As screen:
                 =Filter(
                     colGoProjectsDelivery,
                     (Coalesce(varDelivProjStatusFilter, "Todos") = "Todos" || IsBlank(Trim(varDelivProjStatusFilter)) || ExecStatus = varDelivProjStatusFilter) &&
-                    (IsBlank(Trim(s12_txtProjSearch.Text)) || (Lower(Trim(s12_txtProjSearch.Text)) in Lower(ProposalCode & " " & ProjectName & " " & ClientName)))
+                    (IsBlank(Trim(s12_txtProjSearch.Text)) || (Lower(Trim(s12_txtProjSearch.Text)) in Lower(ProposalCode & " " & WbsCode & " " & ProjectName & " " & ClientName)))
                 )
             Layout: =Layout.Vertical
             ShowScrollbar: =true
@@ -4585,6 +4640,7 @@ ScrDeliveryExec As screen:
                     );
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
+                    Reset(s12_txtExecWbs);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -4600,9 +4656,9 @@ ScrDeliveryExec As screen:
                     Reset(s12_ddActStatus);
                     Set(varActionModalPhase, "DONE");
                     Set(varActionDoneTick, true)
-                Size: =8.0
-                Text: =ThisItem.ProposalCode
-                Width: =148
+                Size: =7.6
+                Text: =ThisItem.ProposalCode & If(!IsBlank(Trim(ThisItem.WbsCode)), " • WBS: " & Trim(ThisItem.WbsCode), " • Sem WBS")
+                Width: =222
                 X: =12
                 Y: =6
 
@@ -4911,6 +4967,7 @@ ScrDeliveryExec As screen:
                     );
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
+                    Reset(s12_txtExecWbs);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5216,6 +5273,7 @@ ScrDeliveryExec As screen:
                     );
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
+                    Reset(s12_txtExecWbs);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5522,6 +5580,7 @@ ScrDeliveryExec As screen:
                     );
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
+                    Reset(s12_txtExecWbs);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5845,6 +5904,7 @@ ScrDeliveryExec As screen:
                     );
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
+                    Reset(s12_txtExecWbs);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5926,7 +5986,7 @@ ScrDeliveryExec As screen:
                         { _selGp: LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId) },
                         If(
                             !IsBlank(_selGp),
-                            "Cliente: " & _selGp.ClientName & " • SDM: " & _selGp.SdmName & " • Horas vendidas: " & Text(Round(Coalesce(Sum(colDeliveryReqs, SoldHours), _selGp.SoldHoursTotal, 0), 1), "0.0", "pt-BR") & " h",
+                            "Cliente: " & _selGp.ClientName & If(!IsBlank(Trim(_selGp.WbsCode)), " • WBS: " & Trim(_selGp.WbsCode), " • Sem WBS") & " • SDM: " & _selGp.SdmName & " • Horas vendidas: " & Text(Round(Coalesce(Sum(colDeliveryReqs, SoldHours), _selGp.SoldHoursTotal, 0), 1), "0.0", "pt-BR") & " h",
                             "Acompanhamento executivo pós-aprovação comercial em Dynamics 365 & Power Platform"
                         )
                     )
@@ -5955,7 +6015,7 @@ ScrDeliveryExec As screen:
             s12_btnSaveExecHeader As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
-                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId), DisplayMode.Edit, DisplayMode.Disabled)
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =30
@@ -5963,6 +6023,8 @@ ScrDeliveryExec As screen:
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
                     =If(
+                        !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                        Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar a execução pós-Go."),
                         IsBlank(varSelectedDeliveryProjId),
                         Notify("Selecione um projeto em Go na coluna à esquerda antes de salvar o status.", NotificationType.Warning),
                         Coalesce(s12_dpExecEnd.SelectedDate, Today()) < Coalesce(s12_dpExecStart.SelectedDate, Today()),
@@ -5971,16 +6033,33 @@ ScrDeliveryExec As screen:
                         Set(varActionModalDoneTitle, "Status executivo atualizado!");
                         Set(varActionDoneTick, false);
                         Set(varActionModalPhase, "LOADING");
-                        Patch(
-                                Projetos,
-                                LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                        With(
                                 {
-                                    'Status da execução': Coalesce(s12_ddExecStatus.Selected.Value, "Aguardando Kickoff"),
-                                    'Farol da execução': Coalesce(s12_ddExecRag.Selected.Value, "Verde"),
-                                    'Início da execução': Coalesce(s12_dpExecStart.SelectedDate, Today()),
-                                    'Término da execução': Coalesce(s12_dpExecEnd.SelectedDate, Today()),
-                                    'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
-                                }
+                                    _cleanExecWbs: Left(Trim(s12_txtExecWbs.Text), 95)
+                                },
+                                Patch(
+                                    Projetos,
+                                    LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                    {
+                                        'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95),
+                                        'Status da execução': Coalesce(s12_ddExecStatus.Selected.Value, "Aguardando Kickoff"),
+                                        'Farol da execução': Coalesce(s12_ddExecRag.Selected.Value, "Verde"),
+                                        'Início da execução': Coalesce(s12_dpExecStart.SelectedDate, Today()),
+                                        'Término da execução': Coalesce(s12_dpExecEnd.SelectedDate, Today()),
+                                        'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                    }
+                                );
+                                If(varCurrentProjectId = varSelectedDeliveryProjId, Set(varWbsCode, _cleanExecWbs));
+                                If(
+                                    !IsBlank(LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId)),
+                                    Patch(
+                                        colPortfolioLive,
+                                        LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId),
+                                        {
+                                            WbsCode: _cleanExecWbs
+                                        }
+                                    )
+                                )
                             );
                             IfError(Refresh('Usuários FitGap'), false);
                             IfError(Refresh('Alocações Nominais'), false);
@@ -6311,6 +6390,16 @@ ScrDeliveryExec As screen:
                                                                                 )
                                                                             },
                                                                             If(!IsBlank(_pCode), _pCode, "S/C")
+                                                                        ),
+                                                                        WbsCode: Trim(
+                                                                            Coalesce(
+                                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                ""
+                                                                            )
                                                                         ),
                                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                         Client: Coalesce(_p.Cliente, "-"),
@@ -6680,6 +6769,7 @@ ScrDeliveryExec As screen:
                                                                     {
                                                                         ProjectId: _pl.ProjectId,
                                                                         ProposalCode: _pl.ProposalCode,
+                                                                        WbsCode: _pl.WbsCode,
                                                                         Name: _pl.Name,
                                                                         Client: _pl.Client,
                                                                         StartDate: _pl.StartDate,
@@ -6820,6 +6910,19 @@ ScrDeliveryExec As screen:
                                         {
                                             ProjGuid: _gp.Projeto,
                                             PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                            WbsTxt: With(
+                                                {
+                                                    _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                },
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                        IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                        IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                        ""
+                                                    )
+                                                )
+                                            ),
                                             ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                             CliName: Coalesce(_gp.Cliente, "-"),
                                             SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -6882,6 +6985,7 @@ ScrDeliveryExec As screen:
                                                             ProjectId: _alProjId,
                                                             IsActiveGoProject: !IsBlank(_gpMatch),
                                                             ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                            WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                             ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                             ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                             UserId: _alUserId,
@@ -6929,6 +7033,7 @@ ScrDeliveryExec As screen:
                                                 AllocId: _naClean.AllocId,
                                                 ProjectId: _naClean.ProjectId,
                                                 ProjectCode: _naClean.ProjectCode,
+                                                WbsCode: _naClean.WbsCode,
                                                 ProjectName: _naClean.ProjectName,
                                                 ClientName: _naClean.ClientName,
                                                 UserId: _naClean.UserId,
@@ -6958,6 +7063,7 @@ ScrDeliveryExec As screen:
                                                 {
                                                     ProjectId: _gpr.ProjGuid,
                                                     ProposalCode: _gpr.PropCode,
+                                                    WbsCode: _gpr.WbsTxt,
                                                     ProjectName: _gpr.ProjTitle,
                                                     ClientName: _gpr.CliName,
                                                     SdmName: _gpr.SdmOwner,
@@ -7188,7 +7294,7 @@ ScrDeliveryExec As screen:
                                                                                 S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                 ProjectsSummary: Concat(
                                                                                     _uAllocsInMonth,
-                                                                                    ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                    ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                     ", "
                                                                                 ),
                                                                                 ReleaseDateLabel: If(
@@ -7353,7 +7459,8 @@ ScrDeliveryExec As screen:
                                     )
                                 )
                             );
-                            Set(varStatus, "Status e farol de execução salvos com sucesso.");
+                            Reset(s12_txtExecWbs);
+                            Set(varStatus, "Status, farol e Código WBS de execução salvos com sucesso.");
                         Set(varActionModalPhase, "DONE");
                         Set(varActionDoneTick, true)
                     )
@@ -7373,7 +7480,7 @@ ScrDeliveryExec As screen:
                 Height: =22
                 Size: =7.6
                 Text: ="Status:"
-                Width: =48
+                Width: =44
                 X: =14
                 Y: =52
 
@@ -7382,13 +7489,14 @@ ScrDeliveryExec As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecStatus, "Aguardando Kickoff")
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
                 Items: =["Aguardando Kickoff","Em Desenvolvimento","Em Homologação","Concluído","Suspenso"]
-                Size: =8.0
+                Size: =7.8
                 Value: =Value
-                Width: =204
-                X: =66
+                Width: =162
+                X: =60
                 Y: =48
 
             s12_lblExecRagCap As label:
@@ -7397,8 +7505,8 @@ ScrDeliveryExec As screen:
                 Height: =22
                 Size: =7.6
                 Text: ="Farol:"
-                Width: =42
-                X: =282
+                Width: =36
+                X: =230
                 Y: =52
 
             s12_ddExecRag As dropdown:
@@ -7406,13 +7514,42 @@ ScrDeliveryExec As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecRag, "Verde")
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
                 Items: =["Verde","Amarelo","Vermelho"]
-                Size: =8.0
+                Size: =7.8
                 Value: =Value
-                Width: =132
-                X: =328
+                Width: =104
+                X: =268
+                Y: =48
+
+            s12_lblExecWbsCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =7.6
+                Text: ="WBS:"
+                Width: =34
+                X: =380
+                Y: =52
+
+            s12_txtExecWbs As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).WbsCode, "")
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =28
+                HintText: ="Código WBS..."
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =7.8
+                Width: =138
+                X: =416
                 Y: =48
 
             s12_lblExecStartCap As label:
@@ -7421,8 +7558,8 @@ ScrDeliveryExec As screen:
                 Height: =22
                 Size: =7.6
                 Text: ="Início:"
-                Width: =44
-                X: =474
+                Width: =38
+                X: =562
                 Y: =52
 
             s12_dpExecStart As datepicker:
@@ -7430,11 +7567,12 @@ ScrDeliveryExec As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 DefaultDate: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecStartDate, Today())
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
-                Size: =8.0
-                Width: =172
-                X: =522
+                Size: =7.8
+                Width: =136
+                X: =602
                 Y: =48
 
             s12_lblExecEndCap As label:
@@ -7443,8 +7581,8 @@ ScrDeliveryExec As screen:
                 Height: =22
                 Size: =7.6
                 Text: ="Término:"
-                Width: =58
-                X: =706
+                Width: =52
+                X: =746
                 Y: =52
 
             s12_dpExecEnd As datepicker:
@@ -7452,11 +7590,12 @@ ScrDeliveryExec As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 DefaultDate: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecEndDate, DateAdd(Today(), 30, TimeUnit.Days))
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
-                Size: =8.0
-                Width: =174
-                X: =768
+                Size: =7.8
+                Width: =142
+                X: =800
                 Y: =48
 
         s12_cntSubTabs As groupContainer.manualLayoutContainer:
@@ -7691,6 +7830,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =If(IsBlank(Trim(ThisItem.DeliveryOwner)), "Não atribuído", Trim(ThisItem.DeliveryOwner))
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(251, 250, 253, 1)
                     Height: =30
                     Items: |-
@@ -7729,6 +7869,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Coalesce(ThisItem.DeliveryStatus, "Pendente")
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(251, 250, 253, 1)
                     Height: =30
                     Items: =["Pendente","Em Desenvolvimento","Em Teste / UAT","Concluído","Bloqueado"]
@@ -7742,87 +7883,92 @@ ScrDeliveryExec As screen:
                     BorderColor: =RGBA(198, 182, 238, 1)
                     BorderThickness: =1
                     Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(246, 242, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =26
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =Set(varActionModalTitle, "Salvando avanço do requisito...");
-                        Set(varActionModalDoneTitle, "Avanço do requisito atualizado!");
-                        Set(varActionDoneTick, false);
-                        Set(varActionModalPhase, "LOADING");
-                        With(
-                            {
-                                _targetReqId: ThisItem.ReqId,
-                                _clampedPct: Min(100, Max(0, Round(Coalesce(ThisItem.PctDone - 25, 0), 1))),
-                                _rawSt: Coalesce(s12_ddRqStatus.Selected.Value, ThisItem.DeliveryStatus, "Pendente"),
-                                _rawOwn: Coalesce(s12_ddRqOwner.Selected.Value, ThisItem.DeliveryOwner, "")
-                            },
+                        =If(
+                            !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar o avanço dos requisitos."),
+                            Set(varActionModalTitle, "Salvando avanço do requisito...");
+                            Set(varActionModalDoneTitle, "Avanço do requisito atualizado!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             With(
                                 {
-                                    _effSt: If(_clampedPct >= 100 && _rawSt = "Pendente", "Concluído", _rawSt),
-                                    _effOwn: If(_rawOwn = "Não atribuído", "", Trim(_rawOwn))
+                                    _targetReqId: ThisItem.ReqId,
+                                    _clampedPct: Min(100, Max(0, Round(Coalesce(ThisItem.PctDone - 25, 0), 1))),
+                                    _rawSt: Coalesce(s12_ddRqStatus.Selected.Value, ThisItem.DeliveryStatus, "Pendente"),
+                                    _rawOwn: Coalesce(s12_ddRqOwner.Selected.Value, ThisItem.DeliveryOwner, "")
                                 },
-                                Patch(
-                                    Requisitos,
-                                    LookUp(Requisitos, Requisito = _targetReqId),
+                                With(
                                     {
-                                        'Percentual concluído': _clampedPct,
-                                        'Status da entrega': _effSt,
-                                        'Responsável pela entrega': Left(_effOwn, 195)
-                                    }
-                                );
-                                Patch(
-                                    colDeliveryReqs,
-                                    ThisItem,
-                                    {
-                                        PctDone: _clampedPct,
-                                        DeliveryStatus: _effSt,
-                                        DeliveryOwner: _effOwn
-                                    }
-                                );
-                                Set(
-                                    varDeliveryWeightedPct,
-                                    If(
-                                        Coalesce(Sum(colDeliveryReqs, SoldHours), 0) > 0,
-                                        Round(
-                                            Coalesce(Sum(colDeliveryReqs, SoldHours * PctDone), 0) / Sum(colDeliveryReqs, SoldHours),
-                                            1
-                                        ),
-                                        If(
-                                            CountRows(colDeliveryReqs) > 0,
-                                            Round(Coalesce(Average(colDeliveryReqs, PctDone), 0), 1),
-                                            0
-                                        )
-                                    )
-                                );
-                                If(
-                                    !IsBlank(varSelectedDeliveryProjId),
+                                        _effSt: If(_clampedPct >= 100 && _rawSt = "Pendente", "Concluído", _rawSt),
+                                        _effOwn: If(_rawOwn = "Não atribuído", "", Trim(_rawOwn))
+                                    },
                                     Patch(
-                                        Projetos,
-                                        LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                        Requisitos,
+                                        LookUp(Requisitos, Requisito = _targetReqId),
                                         {
-                                            'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                            'Percentual concluído': _clampedPct,
+                                            'Status da entrega': _effSt,
+                                            'Responsável pela entrega': Left(_effOwn, 195)
                                         }
                                     );
-                                    If(
-                                        !IsBlank(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId)),
-                                        Patch(
-                                            colGoProjectsDelivery,
-                                            LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId),
-                                            {
-                                                ExecWeightedPct: Round(Coalesce(varDeliveryWeightedPct, 0), 1)
-                                            }
+                                    Patch(
+                                        colDeliveryReqs,
+                                        ThisItem,
+                                        {
+                                            PctDone: _clampedPct,
+                                            DeliveryStatus: _effSt,
+                                            DeliveryOwner: _effOwn
+                                        }
+                                    );
+                                    Set(
+                                        varDeliveryWeightedPct,
+                                        If(
+                                            Coalesce(Sum(colDeliveryReqs, SoldHours), 0) > 0,
+                                            Round(
+                                                Coalesce(Sum(colDeliveryReqs, SoldHours * PctDone), 0) / Sum(colDeliveryReqs, SoldHours),
+                                                1
+                                            ),
+                                            If(
+                                                CountRows(colDeliveryReqs) > 0,
+                                                Round(Coalesce(Average(colDeliveryReqs, PctDone), 0), 1),
+                                                0
+                                            )
                                         )
-                                    )
-                                );
-                                Reset(s12_txtRqPct);
-                                Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
-                            )
-                        );
-                        Set(varActionModalPhase, "DONE");
-                        Set(varActionDoneTick, true)
+                                    );
+                                    If(
+                                        !IsBlank(varSelectedDeliveryProjId),
+                                        Patch(
+                                            Projetos,
+                                            LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                            {
+                                                'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                            }
+                                        );
+                                        If(
+                                            !IsBlank(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId)),
+                                            Patch(
+                                                colGoProjectsDelivery,
+                                                LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId),
+                                                {
+                                                    ExecWeightedPct: Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                                }
+                                            )
+                                        )
+                                    );
+                                    Reset(s12_txtRqPct);
+                                    Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
+                                )
+                            );
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
+                        )
                     PaddingBottom: =0
                     PaddingLeft: =0
                     PaddingRight: =0
@@ -7843,6 +7989,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Text(Round(Coalesce(ThisItem.PctDone, 0), 0))
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Format: =TextFormat.Number
@@ -7860,87 +8007,92 @@ ScrDeliveryExec As screen:
                     BorderColor: =RGBA(198, 182, 238, 1)
                     BorderThickness: =1
                     Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(246, 242, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =26
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =Set(varActionModalTitle, "Salvando avanço do requisito...");
-                        Set(varActionModalDoneTitle, "Avanço do requisito atualizado!");
-                        Set(varActionDoneTick, false);
-                        Set(varActionModalPhase, "LOADING");
-                        With(
-                            {
-                                _targetReqId: ThisItem.ReqId,
-                                _clampedPct: Min(100, Max(0, Round(Coalesce(ThisItem.PctDone + 25, 0), 1))),
-                                _rawSt: Coalesce(s12_ddRqStatus.Selected.Value, ThisItem.DeliveryStatus, "Pendente"),
-                                _rawOwn: Coalesce(s12_ddRqOwner.Selected.Value, ThisItem.DeliveryOwner, "")
-                            },
+                        =If(
+                            !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar o avanço dos requisitos."),
+                            Set(varActionModalTitle, "Salvando avanço do requisito...");
+                            Set(varActionModalDoneTitle, "Avanço do requisito atualizado!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             With(
                                 {
-                                    _effSt: If(_clampedPct >= 100 && _rawSt = "Pendente", "Concluído", _rawSt),
-                                    _effOwn: If(_rawOwn = "Não atribuído", "", Trim(_rawOwn))
+                                    _targetReqId: ThisItem.ReqId,
+                                    _clampedPct: Min(100, Max(0, Round(Coalesce(ThisItem.PctDone + 25, 0), 1))),
+                                    _rawSt: Coalesce(s12_ddRqStatus.Selected.Value, ThisItem.DeliveryStatus, "Pendente"),
+                                    _rawOwn: Coalesce(s12_ddRqOwner.Selected.Value, ThisItem.DeliveryOwner, "")
                                 },
-                                Patch(
-                                    Requisitos,
-                                    LookUp(Requisitos, Requisito = _targetReqId),
+                                With(
                                     {
-                                        'Percentual concluído': _clampedPct,
-                                        'Status da entrega': _effSt,
-                                        'Responsável pela entrega': Left(_effOwn, 195)
-                                    }
-                                );
-                                Patch(
-                                    colDeliveryReqs,
-                                    ThisItem,
-                                    {
-                                        PctDone: _clampedPct,
-                                        DeliveryStatus: _effSt,
-                                        DeliveryOwner: _effOwn
-                                    }
-                                );
-                                Set(
-                                    varDeliveryWeightedPct,
-                                    If(
-                                        Coalesce(Sum(colDeliveryReqs, SoldHours), 0) > 0,
-                                        Round(
-                                            Coalesce(Sum(colDeliveryReqs, SoldHours * PctDone), 0) / Sum(colDeliveryReqs, SoldHours),
-                                            1
-                                        ),
-                                        If(
-                                            CountRows(colDeliveryReqs) > 0,
-                                            Round(Coalesce(Average(colDeliveryReqs, PctDone), 0), 1),
-                                            0
-                                        )
-                                    )
-                                );
-                                If(
-                                    !IsBlank(varSelectedDeliveryProjId),
+                                        _effSt: If(_clampedPct >= 100 && _rawSt = "Pendente", "Concluído", _rawSt),
+                                        _effOwn: If(_rawOwn = "Não atribuído", "", Trim(_rawOwn))
+                                    },
                                     Patch(
-                                        Projetos,
-                                        LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                        Requisitos,
+                                        LookUp(Requisitos, Requisito = _targetReqId),
                                         {
-                                            'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                            'Percentual concluído': _clampedPct,
+                                            'Status da entrega': _effSt,
+                                            'Responsável pela entrega': Left(_effOwn, 195)
                                         }
                                     );
-                                    If(
-                                        !IsBlank(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId)),
-                                        Patch(
-                                            colGoProjectsDelivery,
-                                            LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId),
-                                            {
-                                                ExecWeightedPct: Round(Coalesce(varDeliveryWeightedPct, 0), 1)
-                                            }
+                                    Patch(
+                                        colDeliveryReqs,
+                                        ThisItem,
+                                        {
+                                            PctDone: _clampedPct,
+                                            DeliveryStatus: _effSt,
+                                            DeliveryOwner: _effOwn
+                                        }
+                                    );
+                                    Set(
+                                        varDeliveryWeightedPct,
+                                        If(
+                                            Coalesce(Sum(colDeliveryReqs, SoldHours), 0) > 0,
+                                            Round(
+                                                Coalesce(Sum(colDeliveryReqs, SoldHours * PctDone), 0) / Sum(colDeliveryReqs, SoldHours),
+                                                1
+                                            ),
+                                            If(
+                                                CountRows(colDeliveryReqs) > 0,
+                                                Round(Coalesce(Average(colDeliveryReqs, PctDone), 0), 1),
+                                                0
+                                            )
                                         )
-                                    )
-                                );
-                                Reset(s12_txtRqPct);
-                                Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
-                            )
-                        );
-                        Set(varActionModalPhase, "DONE");
-                        Set(varActionDoneTick, true)
+                                    );
+                                    If(
+                                        !IsBlank(varSelectedDeliveryProjId),
+                                        Patch(
+                                            Projetos,
+                                            LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                            {
+                                                'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                            }
+                                        );
+                                        If(
+                                            !IsBlank(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId)),
+                                            Patch(
+                                                colGoProjectsDelivery,
+                                                LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId),
+                                                {
+                                                    ExecWeightedPct: Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                                }
+                                            )
+                                        )
+                                    );
+                                    Reset(s12_txtRqPct);
+                                    Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
+                                )
+                            );
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
+                        )
                     PaddingBottom: =0
                     PaddingLeft: =0
                     PaddingRight: =0
@@ -7972,87 +8124,92 @@ ScrDeliveryExec As screen:
                 s12_btnSaveRqRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =34
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =Set(varActionModalTitle, "Salvando avanço do requisito...");
-                        Set(varActionModalDoneTitle, "Avanço do requisito atualizado!");
-                        Set(varActionDoneTick, false);
-                        Set(varActionModalPhase, "LOADING");
-                        With(
-                            {
-                                _targetReqId: ThisItem.ReqId,
-                                _clampedPct: Min(100, Max(0, Round(Coalesce(If(!IsBlank(Trim(s12_txtRqPct.Text)), Value(Trim(s12_txtRqPct.Text)), ThisItem.PctDone), 0), 1))),
-                                _rawSt: Coalesce(s12_ddRqStatus.Selected.Value, ThisItem.DeliveryStatus, "Pendente"),
-                                _rawOwn: Coalesce(s12_ddRqOwner.Selected.Value, ThisItem.DeliveryOwner, "")
-                            },
+                        =If(
+                            !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar o avanço dos requisitos."),
+                            Set(varActionModalTitle, "Salvando avanço do requisito...");
+                            Set(varActionModalDoneTitle, "Avanço do requisito atualizado!");
+                            Set(varActionDoneTick, false);
+                            Set(varActionModalPhase, "LOADING");
                             With(
                                 {
-                                    _effSt: If(_clampedPct >= 100 && _rawSt = "Pendente", "Concluído", _rawSt),
-                                    _effOwn: If(_rawOwn = "Não atribuído", "", Trim(_rawOwn))
+                                    _targetReqId: ThisItem.ReqId,
+                                    _clampedPct: Min(100, Max(0, Round(Coalesce(If(!IsBlank(Trim(s12_txtRqPct.Text)), Value(Trim(s12_txtRqPct.Text)), ThisItem.PctDone), 0), 1))),
+                                    _rawSt: Coalesce(s12_ddRqStatus.Selected.Value, ThisItem.DeliveryStatus, "Pendente"),
+                                    _rawOwn: Coalesce(s12_ddRqOwner.Selected.Value, ThisItem.DeliveryOwner, "")
                                 },
-                                Patch(
-                                    Requisitos,
-                                    LookUp(Requisitos, Requisito = _targetReqId),
+                                With(
                                     {
-                                        'Percentual concluído': _clampedPct,
-                                        'Status da entrega': _effSt,
-                                        'Responsável pela entrega': Left(_effOwn, 195)
-                                    }
-                                );
-                                Patch(
-                                    colDeliveryReqs,
-                                    ThisItem,
-                                    {
-                                        PctDone: _clampedPct,
-                                        DeliveryStatus: _effSt,
-                                        DeliveryOwner: _effOwn
-                                    }
-                                );
-                                Set(
-                                    varDeliveryWeightedPct,
-                                    If(
-                                        Coalesce(Sum(colDeliveryReqs, SoldHours), 0) > 0,
-                                        Round(
-                                            Coalesce(Sum(colDeliveryReqs, SoldHours * PctDone), 0) / Sum(colDeliveryReqs, SoldHours),
-                                            1
-                                        ),
-                                        If(
-                                            CountRows(colDeliveryReqs) > 0,
-                                            Round(Coalesce(Average(colDeliveryReqs, PctDone), 0), 1),
-                                            0
-                                        )
-                                    )
-                                );
-                                If(
-                                    !IsBlank(varSelectedDeliveryProjId),
+                                        _effSt: If(_clampedPct >= 100 && _rawSt = "Pendente", "Concluído", _rawSt),
+                                        _effOwn: If(_rawOwn = "Não atribuído", "", Trim(_rawOwn))
+                                    },
                                     Patch(
-                                        Projetos,
-                                        LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                        Requisitos,
+                                        LookUp(Requisitos, Requisito = _targetReqId),
                                         {
-                                            'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                            'Percentual concluído': _clampedPct,
+                                            'Status da entrega': _effSt,
+                                            'Responsável pela entrega': Left(_effOwn, 195)
                                         }
                                     );
-                                    If(
-                                        !IsBlank(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId)),
-                                        Patch(
-                                            colGoProjectsDelivery,
-                                            LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId),
-                                            {
-                                                ExecWeightedPct: Round(Coalesce(varDeliveryWeightedPct, 0), 1)
-                                            }
+                                    Patch(
+                                        colDeliveryReqs,
+                                        ThisItem,
+                                        {
+                                            PctDone: _clampedPct,
+                                            DeliveryStatus: _effSt,
+                                            DeliveryOwner: _effOwn
+                                        }
+                                    );
+                                    Set(
+                                        varDeliveryWeightedPct,
+                                        If(
+                                            Coalesce(Sum(colDeliveryReqs, SoldHours), 0) > 0,
+                                            Round(
+                                                Coalesce(Sum(colDeliveryReqs, SoldHours * PctDone), 0) / Sum(colDeliveryReqs, SoldHours),
+                                                1
+                                            ),
+                                            If(
+                                                CountRows(colDeliveryReqs) > 0,
+                                                Round(Coalesce(Average(colDeliveryReqs, PctDone), 0), 1),
+                                                0
+                                            )
                                         )
-                                    )
-                                );
-                                Reset(s12_txtRqPct);
-                                Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
-                            )
-                        );
-                        Set(varActionModalPhase, "DONE");
-                        Set(varActionDoneTick, true)
+                                    );
+                                    If(
+                                        !IsBlank(varSelectedDeliveryProjId),
+                                        Patch(
+                                            Projetos,
+                                            LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+                                            {
+                                                'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                            }
+                                        );
+                                        If(
+                                            !IsBlank(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId)),
+                                            Patch(
+                                                colGoProjectsDelivery,
+                                                LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId),
+                                                {
+                                                    ExecWeightedPct: Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                                }
+                                            )
+                                        )
+                                    );
+                                    Reset(s12_txtRqPct);
+                                    Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
+                                )
+                            );
+                            Set(varActionModalPhase, "DONE");
+                            Set(varActionDoneTick, true)
+                        )
                     RadiusBottomLeft: =6
                     RadiusBottomRight: =6
                     RadiusTopLeft: =6
@@ -8156,6 +8313,7 @@ ScrDeliveryExec As screen:
                                 If(!IsBlank(_mU), _mU.UserName & If(!IsBlank(Trim(_mU.Tier)), " (" & _mU.Tier & ")", ""), "")
                             )
                         )
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Items: |-
@@ -8184,6 +8342,7 @@ ScrDeliveryExec As screen:
                             { _edAlR: If(!IsBlank(varEditingDelivAllocId), LookUp(colNominalAllocations, AllocId = varEditingDelivAllocId), Blank()) },
                             If(!IsBlank(_edAlR) && !IsBlank(Trim(_edAlR.RoleInProject)), _edAlR.RoleInProject, "Consultor Dynamics 365 & Power Platform")
                         )
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     HintText: ="Papel no projeto..."
@@ -8209,6 +8368,7 @@ ScrDeliveryExec As screen:
                                 Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecStartDate, Today())
                             )
                         )
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Size: =8.0
@@ -8229,6 +8389,7 @@ ScrDeliveryExec As screen:
                                 Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecEndDate, DateAdd(Today(), 30, TimeUnit.Days))
                             )
                         )
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Size: =8.0
@@ -8245,6 +8406,7 @@ ScrDeliveryExec As screen:
                             { _edAlP: If(!IsBlank(varEditingDelivAllocId), LookUp(colNominalAllocations, AllocId = varEditingDelivAllocId), Blank()) },
                             If(!IsBlank(_edAlP) && _edAlP.AllocPct > 0, Text(Round(_edAlP.AllocPct, 0)) & "%", "100%")
                         )
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Items: |-
@@ -8271,14 +8433,17 @@ ScrDeliveryExec As screen:
                 s12_btnSaveTeamAlloc As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
-                    DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId), DisplayMode.Edit, DisplayMode.Disabled)
+                    DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =With(
+                        =If(
+                            !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode alterar o time nominal do projeto."),
+                            With(
                             {
                                 _tUserId: s12_ddTeamUser.Selected.UserId,
                                 _tUserMail: Lower(Trim(Coalesce(s12_ddTeamUser.Selected.UserEmail, ""))),
@@ -8671,6 +8836,16 @@ ScrDeliveryExec As screen:
                                                                                         },
                                                                                         If(!IsBlank(_pCode), _pCode, "S/C")
                                                                                     ),
+                                                                                    WbsCode: Trim(
+                                                                                        Coalesce(
+                                                                                            If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                            IfError(Text(_gov.WbsCode), Blank()),
+                                                                                            IfError(Text(_gov.wbsCode), Blank()),
+                                                                                            IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                            IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                            ""
+                                                                                        )
+                                                                                    ),
                                                                                     Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                                     Client: Coalesce(_p.Cliente, "-"),
                                                                                     StartDate: If(
@@ -9039,6 +9214,7 @@ ScrDeliveryExec As screen:
                                                                                 {
                                                                                     ProjectId: _pl.ProjectId,
                                                                                     ProposalCode: _pl.ProposalCode,
+                                                                                    WbsCode: _pl.WbsCode,
                                                                                     Name: _pl.Name,
                                                                                     Client: _pl.Client,
                                                                                     StartDate: _pl.StartDate,
@@ -9179,6 +9355,19 @@ ScrDeliveryExec As screen:
                                                     {
                                                         ProjGuid: _gp.Projeto,
                                                         PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                                        WbsTxt: With(
+                                                            {
+                                                                _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                            },
+                                                            Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                                    IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            )
+                                                        ),
                                                         ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                                         CliName: Coalesce(_gp.Cliente, "-"),
                                                         SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -9241,6 +9430,7 @@ ScrDeliveryExec As screen:
                                                                         ProjectId: _alProjId,
                                                                         IsActiveGoProject: !IsBlank(_gpMatch),
                                                                         ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                                        WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                                         ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                                         ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                                         UserId: _alUserId,
@@ -9288,6 +9478,7 @@ ScrDeliveryExec As screen:
                                                             AllocId: _naClean.AllocId,
                                                             ProjectId: _naClean.ProjectId,
                                                             ProjectCode: _naClean.ProjectCode,
+                                                            WbsCode: _naClean.WbsCode,
                                                             ProjectName: _naClean.ProjectName,
                                                             ClientName: _naClean.ClientName,
                                                             UserId: _naClean.UserId,
@@ -9317,6 +9508,7 @@ ScrDeliveryExec As screen:
                                                             {
                                                                 ProjectId: _gpr.ProjGuid,
                                                                 ProposalCode: _gpr.PropCode,
+                                                                WbsCode: _gpr.WbsTxt,
                                                                 ProjectName: _gpr.ProjTitle,
                                                                 ClientName: _gpr.CliName,
                                                                 SdmName: _gpr.SdmOwner,
@@ -9547,7 +9739,7 @@ ScrDeliveryExec As screen:
                                                                                             S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                             ProjectsSummary: Concat(
                                                                                                 _uAllocsInMonth,
-                                                                                                ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                                ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                                 ", "
                                                                                             ),
                                                                                             ReleaseDateLabel: If(
@@ -9721,6 +9913,7 @@ ScrDeliveryExec As screen:
                                 Set(varActionModalPhase, "DONE");
                                 Set(varActionDoneTick, true)
                             )
+                        )
                         )
                     PaddingBottom: =0
                     PaddingLeft: =4
@@ -9930,7 +10123,7 @@ ScrDeliveryExec As screen:
                     FontWeight: =FontWeight.Semibold
                     Height: =36
                     Size: =8.0
-                    Text: =ThisItem.RoleInProject
+                    Text: =ThisItem.RoleInProject & If(!IsBlank(Trim(ThisItem.WbsCode)), " • WBS: " & Trim(ThisItem.WbsCode), "")
                     Width: =216
                     X: =256
                     Y: =8
@@ -9959,18 +10152,23 @@ ScrDeliveryExec As screen:
                     BorderColor: =RGBA(127, 53, 253, 1)
                     BorderThickness: =1
                     Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(246, 242, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(127, 53, 253, 1)
                     OnSelect: |-
-                        =Set(varEditingDelivAllocId, ThisItem.AllocId);
-                        Reset(s12_ddTeamUser);
-                        Reset(s12_txtTeamRole);
-                        Reset(s12_dpTeamStart);
-                        Reset(s12_dpTeamEnd);
-                        Reset(s12_ddTeamPct)
+                        =If(
+                            (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)),
+                            Set(varEditingDelivAllocId, ThisItem.AllocId);
+                            Reset(s12_ddTeamUser);
+                            Reset(s12_txtTeamRole);
+                            Reset(s12_dpTeamStart);
+                            Reset(s12_dpTeamEnd);
+                            Reset(s12_ddTeamPct),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar alocações nominais.")
+                        )
                     RadiusBottomLeft: =5
                     RadiusBottomRight: =5
                     RadiusTopLeft: =5
@@ -9984,13 +10182,17 @@ ScrDeliveryExec As screen:
                 s12_btnDelProjAlloc As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(197, 48, 48, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(153, 27, 27, 1)
                     OnSelect: |-
-                        =With(
+                        =If(
+                            !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode remover alocações nominais."),
+                            With(
                             {
                                 _rmAlId: ThisItem.AllocId,
                                 _rmAlUser: ThisItem.UserName
@@ -10330,6 +10532,16 @@ ScrDeliveryExec As screen:
                                                                                 )
                                                                             },
                                                                             If(!IsBlank(_pCode), _pCode, "S/C")
+                                                                        ),
+                                                                        WbsCode: Trim(
+                                                                            Coalesce(
+                                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                ""
+                                                                            )
                                                                         ),
                                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                         Client: Coalesce(_p.Cliente, "-"),
@@ -10699,6 +10911,7 @@ ScrDeliveryExec As screen:
                                                                     {
                                                                         ProjectId: _pl.ProjectId,
                                                                         ProposalCode: _pl.ProposalCode,
+                                                                        WbsCode: _pl.WbsCode,
                                                                         Name: _pl.Name,
                                                                         Client: _pl.Client,
                                                                         StartDate: _pl.StartDate,
@@ -10839,6 +11052,19 @@ ScrDeliveryExec As screen:
                                         {
                                             ProjGuid: _gp.Projeto,
                                             PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                            WbsTxt: With(
+                                                {
+                                                    _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                },
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                        IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                        IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                        ""
+                                                    )
+                                                )
+                                            ),
                                             ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                             CliName: Coalesce(_gp.Cliente, "-"),
                                             SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -10901,6 +11127,7 @@ ScrDeliveryExec As screen:
                                                             ProjectId: _alProjId,
                                                             IsActiveGoProject: !IsBlank(_gpMatch),
                                                             ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                            WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                             ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                             ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                             UserId: _alUserId,
@@ -10948,6 +11175,7 @@ ScrDeliveryExec As screen:
                                                 AllocId: _naClean.AllocId,
                                                 ProjectId: _naClean.ProjectId,
                                                 ProjectCode: _naClean.ProjectCode,
+                                                WbsCode: _naClean.WbsCode,
                                                 ProjectName: _naClean.ProjectName,
                                                 ClientName: _naClean.ClientName,
                                                 UserId: _naClean.UserId,
@@ -10977,6 +11205,7 @@ ScrDeliveryExec As screen:
                                                 {
                                                     ProjectId: _gpr.ProjGuid,
                                                     ProposalCode: _gpr.PropCode,
+                                                    WbsCode: _gpr.WbsTxt,
                                                     ProjectName: _gpr.ProjTitle,
                                                     ClientName: _gpr.CliName,
                                                     SdmName: _gpr.SdmOwner,
@@ -11207,7 +11436,7 @@ ScrDeliveryExec As screen:
                                                                                 S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                 ProjectsSummary: Concat(
                                                                                     _uAllocsInMonth,
-                                                                                    ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                    ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                     ", "
                                                                                 ),
                                                                                 ReleaseDateLabel: If(
@@ -11376,6 +11605,7 @@ ScrDeliveryExec As screen:
                             Set(varActionModalPhase, "DONE");
                             Set(varActionDoneTick, true)
                         )
+                        )
                     RadiusBottomLeft: =5
                     RadiusBottomRight: =5
                     RadiusTopLeft: =5
@@ -11424,11 +11654,12 @@ ScrDeliveryExec As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDelivRisksText
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =148
                 HintText: ="Registre riscos técnicos, dependências externas ou impedimentos ativos..."
                 Mode: =TextMode.MultiLine
-                OnChange: =Set(varDelivRisksText, Self.Text)
+                OnChange: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), Set(varDelivRisksText, Self.Text))
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
                 RadiusTopLeft: =5
@@ -11443,11 +11674,12 @@ ScrDeliveryExec As screen:
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDelivDecisionsText
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =148
                 HintText: ="Registre decisões de escopo, arquitetura e governança acordadas em comitê..."
                 Mode: =TextMode.MultiLine
-                OnChange: =Set(varDelivDecisionsText, Self.Text)
+                OnChange: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), Set(varDelivDecisionsText, Self.Text))
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
                 RadiusTopLeft: =5
@@ -11514,6 +11746,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =""
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     HintText: ="Descreva a ação executiva..."
@@ -11531,6 +11764,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =""
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     HintText: ="Responsável..."
@@ -11548,6 +11782,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     DefaultDate: =DateAdd(Today(), 7, TimeUnit.Days)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Size: =8.0
@@ -11560,6 +11795,7 @@ ScrDeliveryExec As screen:
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: ="Aberto"
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Items: =["Aberto","Em Andamento","Concluído"]
@@ -11569,9 +11805,10 @@ ScrDeliveryExec As screen:
                     X: =680
                     Y: =24
 
-                s12_btnAddAction As button:
+                s12_btnAddActItem As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(90, 23, 154, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -11579,6 +11816,8 @@ ScrDeliveryExec As screen:
                     HoverFill: =RGBA(127, 240, 255, 1)
                     OnSelect: |-
                         =If(
+                            !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                            Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode alterar o plano de ação."),
                             IsBlank(Trim(s12_txtActItem.Text)),
                             Notify("Informe a descrição do item da ação antes de adicionar.", NotificationType.Warning),
                             With(
@@ -11732,23 +11971,27 @@ ScrDeliveryExec As screen:
                 s12_btnToggleApStatus As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =Switch(ThisItem.StatusText, "Concluído", RGBA(16, 124, 65, 1), "Em Andamento", RGBA(2, 132, 199, 1), RGBA(90, 23, 154, 1))
                     FontWeight: =FontWeight.Bold
                     Height: =28
                     HoverColor: =RGBA(18, 4, 42, 1)
                     HoverFill: =RGBA(127, 240, 255, 1)
                     OnSelect: |-
-                        =Patch(
-                            colDeliveryActionPlan,
-                            ThisItem,
-                            {
-                                StatusText: Switch(
-                                    ThisItem.StatusText,
-                                    "Aberto", "Em Andamento",
-                                    "Em Andamento", "Concluído",
-                                    "Aberto"
-                                )
-                            }
+                        =If(
+                            (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)),
+                            Patch(
+                                colDeliveryActionPlan,
+                                ThisItem,
+                                {
+                                    StatusText: Switch(
+                                        ThisItem.StatusText,
+                                        "Aberto", "Em Andamento",
+                                        "Em Andamento", "Concluído",
+                                        "Aberto"
+                                    )
+                                }
+                            )
                         )
                     RadiusBottomLeft: =14
                     RadiusBottomRight: =14
@@ -11763,12 +12006,13 @@ ScrDeliveryExec As screen:
                 s12_btnDelApRow As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(197, 48, 48, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =28
                     HoverColor: =RGBA(255, 255, 255, 1)
                     HoverFill: =RGBA(153, 27, 27, 1)
-                    OnSelect: =RemoveIf(colDeliveryActionPlan, ActionId = ThisItem.ActionId)
+                    OnSelect: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), RemoveIf(colDeliveryActionPlan, ActionId = ThisItem.ActionId))
                     RadiusBottomLeft: =5
                     RadiusBottomRight: =5
                     RadiusTopLeft: =5
@@ -11792,7 +12036,7 @@ ScrDeliveryExec As screen:
             s12_btnSaveGovNotes As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
-                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId), DisplayMode.Edit, DisplayMode.Disabled)
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =36
@@ -11800,6 +12044,8 @@ ScrDeliveryExec As screen:
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
                     =If(
+                        !((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))),
+                        Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode salvar o acompanhamento executivo."),
                         IsBlank(varSelectedDeliveryProjId),
                         Notify("Selecione um projeto em Go na coluna à esquerda antes de salvar o acompanhamento.", NotificationType.Warning),
                         Set(varActionModalTitle, "Salvando acompanhamento executivo...");
@@ -12483,6 +12729,7 @@ ScrDeliveryExec As screen:
                                         ClientName: Coalesce(_prLoad.Cliente, ""),
                                         StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                         CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                        WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                         SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                         RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                         CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -12517,6 +12764,7 @@ ScrDeliveryExec As screen:
                                         ClientName: "",
                                         StageCol: "",
                                         CodeCol: "",
+                                        WbsCol: "",
                                         SdmCol: "",
                                         RecipCol: "",
                                         CreatedByCol: "",
@@ -12681,6 +12929,19 @@ ScrDeliveryExec As screen:
                                             IfError(Text(_cfg.ProposalCode), Blank()),
                                             IfError(Text(_cfg.code), Blank()),
                                             ""
+                                        )
+                                    );
+                                    Set(
+                                        varWbsCode,
+                                        Trim(
+                                            Coalesce(
+                                                If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                ""
+                                            )
                                         )
                                     );
                                     Set(
@@ -13911,6 +14172,7 @@ ScrDeliveryExec As screen:
                                                 LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                 {
                                                     ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     Name: Coalesce(varProjName, "(Sem nome)"),
                                                     Client: Coalesce(varClientName, "-"),
                                                     Stage: Coalesce(varStage, "Em Estimativa"),
@@ -14427,6 +14689,7 @@ ScrDeliveryExec As screen:
                                 Set(varClientName, "");
                                 Set(varProjClient, "");
                                 Set(varProposalCode, "");
+                                Set(varWbsCode, "");
                                 Set(varMarginPct, 35);
                                 Set(varSafetyPct, 40);
                                 Set(varTaxPct, 11.05);
@@ -14829,6 +15092,7 @@ ScrDeliveryExec As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -14863,6 +15127,7 @@ ScrDeliveryExec As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -15027,6 +15292,19 @@ ScrDeliveryExec As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -16257,6 +16535,7 @@ ScrDeliveryExec As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -16773,6 +17052,7 @@ ScrDeliveryExec As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -17491,6 +17771,7 @@ ScrDeliveryExec As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -17659,6 +17940,8 @@ ScrDeliveryExec As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -17855,6 +18138,7 @@ ScrDeliveryExec As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -17871,6 +18155,7 @@ ScrDeliveryExec As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -18302,6 +18587,16 @@ ScrDeliveryExec As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -18670,6 +18965,7 @@ ScrDeliveryExec As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -19265,6 +19561,7 @@ ScrDeliveryExec As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -21685,6 +21982,7 @@ ScrDeliveryExec As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -21719,6 +22017,7 @@ ScrDeliveryExec As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -21883,6 +22182,19 @@ ScrDeliveryExec As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -23113,6 +23425,7 @@ ScrDeliveryExec As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -23629,6 +23942,7 @@ ScrDeliveryExec As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -24269,6 +24583,7 @@ ScrDeliveryExec As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -24437,6 +24752,8 @@ ScrDeliveryExec As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -24633,6 +24950,7 @@ ScrDeliveryExec As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -24649,6 +24967,7 @@ ScrDeliveryExec As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -25080,6 +25399,16 @@ ScrDeliveryExec As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -25448,6 +25777,7 @@ ScrDeliveryExec As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -26043,6 +26373,7 @@ ScrDeliveryExec As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),

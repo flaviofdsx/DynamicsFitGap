@@ -8416,3 +8416,305 @@ test("v5.1.0 Task 1: Perfis & Tarifas e Matriz de Complexidade exclusivos em Scr
     }
 });
 
+test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleções, trava pós-Go AD05 em ScrDeliveryExec e botão Exportar Capacity (.xlsx)", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const engineMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+
+    // 1. Dataverse Schema (atos_Projeto/Entity.xml), DefaultPublicView, DataSources/Projetos.json & MIN_APP_VERSION
+    const projEntityXml = fs.readFileSync(path.join(solutionSrcDir, "Entities", "atos_Projeto", "Entity.xml"), "utf8");
+    const wbsAttrMatch = projEntityXml.match(/<attribute PhysicalName="atos_CodigoWbs">([\s\S]*?)<\/attribute>/);
+    assert.ok(wbsAttrMatch, "atos_Projeto/Entity.xml must define <attribute PhysicalName=\"atos_CodigoWbs\">");
+    assert.match(wbsAttrMatch[1], /<Type>nvarchar<\/Type>/);
+    assert.match(wbsAttrMatch[1], /<LogicalName>atos_codigowbs<\/LogicalName>/);
+    assert.match(wbsAttrMatch[1], /<MaxLength>100<\/MaxLength>/);
+    assert.match(wbsAttrMatch[1], /<Length>200<\/Length>/);
+    assert.match(wbsAttrMatch[1], /<IntroducedVersion>5\.1\.0\.0<\/IntroducedVersion>/);
+    assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1046"\s*\/>/);
+    assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1033"\s*\/>/);
+
+    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T21:00:00Z");
+
+    const projDs = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "DataSources", "Projetos.json"), "utf8"));
+    const nativeProjDs = projDs.find((d) => d.Type === "NativeCDSDataSourceInfo");
+    assert.ok(nativeProjDs && nativeProjDs.NativeCDSDataSourceInfoNameMapping);
+    assert.equal(nativeProjDs.NativeCDSDataSourceInfoNameMapping.atos_codigowbs, "Código WBS");
+
+    const projTd = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "pkgs", "TableDefinitions", "Projetos.json"), "utf8"));
+    const projMeta = JSON.parse(projTd.TableDefinition.EntityMetadata);
+    assert.ok(
+        Array.isArray(projMeta.Attributes) && projMeta.Attributes.some((a) => a.LogicalName === "atos_codigowbs"),
+        "pkgs/TableDefinitions/Projetos.json EntityMetadata.Attributes must include atos_codigowbs"
+    );
+    const projDefView = JSON.parse(projTd.TableDefinition.DefaultPublicView);
+    assert.ok(
+        projDefView.value[0].layoutxml.includes("name=\"atos_codigowbs\""),
+        "Projetos DefaultPublicView layoutxml must include atos_codigowbs"
+    );
+    const projDefSqXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_Projeto", "SavedQueries", `{${projDefView.value[0].savedqueryid}}.xml`),
+        "utf8"
+    );
+    assert.ok(
+        projDefSqXml.includes("<attribute name=\"atos_codigowbs\" />"),
+        "Projetos DefaultPublicView SavedQuery fetchxml must include atos_codigowbs"
+    );
+
+    // Verify all Card Forms across Entities/*/FormXml/card/*.xml retain exactly 4 <section> elements
+    const entitiesDir = path.join(solutionSrcDir, "Entities");
+    for (const entDir of fs.readdirSync(entitiesDir)) {
+        const cardDir = path.join(entitiesDir, entDir, "FormXml", "card");
+        if (!fs.existsSync(cardDir)) continue;
+        for (const cf of fs.readdirSync(cardDir).filter((x) => x.endsWith(".xml"))) {
+            const cardXml = fs.readFileSync(path.join(cardDir, cf), "utf8");
+            const sections = [...cardXml.matchAll(/<section\b/g)];
+            assert.equal(sections.length, 4, `${entDir}/FormXml/card/${cf} must retain exactly 4 <section> elements`);
+            for (const secName of ["ColorStrip", "CardHeader", "CardDetails", "CardFooter"]) {
+                assert.match(cardXml, new RegExp(`<section[^>]*\\bname="${secName}"`));
+            }
+        }
+    }
+
+    // 2. constants.js exports fxCanEditPostGoExpr()
+    assert.equal(typeof constantsMod.fxCanEditPostGoExpr, "function");
+    assert.equal(
+        constantsMod.fxCanEditPostGoExpr(),
+        "(Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))"
+    );
+
+    // 3. App.fx.yaml & engineFormulas.js propagate varWbsCode and WbsCode across collections and clone/blank resets
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    assert.ok(appFx.includes("Set(varWbsCode, \"\");"), "App.OnStart must initialize Set(varWbsCode, \"\")");
+    for (const colName of ["colPortfolioLive", "colGoProjectsDelivery", "colNominalAllocations"]) {
+        const colMatch = appFx.match(new RegExp(`ClearCollect\\(\\s*${colName}\\s*,\\s*\\{([\\s\\S]*?)\\}\\s*\\)`));
+        assert.ok(colMatch, `App.OnStart must declare ${colName}`);
+        assert.match(colMatch[1], /\bWbsCode:\s*""/, `${colName} schema in App.OnStart must declare WbsCode: ""`);
+    }
+
+    const cloneFx = engineMod.fxCloneBudget("varCurrentProjectId");
+    assert.ok(cloneFx.includes("Set(varWbsCode, \"\")"), "fxCloneBudget must reset Set(varWbsCode, \"\")");
+    assert.match(cloneFx, /'Código WBS':\s*""/, "fxCloneBudget Patch(Projetos, Defaults(Projetos), ...) must clear 'Código WBS'");
+
+    const loadFx = engineMod.fxLoadProjectAndRecalc("varCurrentProjectId");
+    assert.ok(loadFx.includes("'Código WBS'") && loadFx.includes("Set(varWbsCode, \"\");"), "fxLoadProjectAndRecalc must read 'Código WBS' and reset varWbsCode to \"\" on blank project");
+
+    const saveFx = engineMod.fxSaveCurrentProjectToDataverse();
+    assert.match(saveFx, /'Código WBS':/, "fxSaveCurrentProjectToDataverse must persist 'Código WBS'");
+    assert.ok(saveFx.includes("WbsCode:") && saveFx.includes("wbsCode:"), "fxSaveCurrentProjectToDataverse must persist WbsCode/wbsCode in JSON");
+
+    const capRefreshFx = engineMod.fxRefreshCapacityAndKpis();
+    assert.ok(
+        capRefreshFx.includes("[WBS: ") && capRefreshFx.includes("WbsCode"),
+        "fxRefreshCapacityAndKpis must populate WbsCode and display [WBS: <WbsCode>] in ProjectsSummary when non-blank"
+    );
+
+    // Helper to extract control block and audit recursive bounds/overlaps
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    function auditBoundsAndNoOverlap(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+        for (const ln of lines) {
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) stack.pop();
+                const node = { name: hdrM[2], type: hdrM[3], indent: ind, x: 0, y: 0, w: 0, h: 0, templateSize: null, visibleExpr: "true", children: [] };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) cur.visibleExpr = visM[1].trim();
+        }
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            if (aVis === "!" + bVis || bVis === "!" + aVis) return true;
+            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowProjMetaModal", "varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            if (modalVars.some((mv) => aVis.includes(mv)) || modalVars.some((mv) => bVis.includes(mv))) return true;
+            return false;
+        }
+        function walk(parent, maxW, maxH) {
+            const siblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    walk(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) siblings.push(ch);
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    walk(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < siblings.length; i++) {
+                for (let j = i + 1; j < siblings.length; j++) {
+                    const a = siblings[i];
+                    const b = siblings[j];
+                    if (areMutuallyExclusive(aVisOf(a), aVisOf(b))) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+        function aVisOf(node) { return node.visibleExpr; }
+        walk(root, 1366, 768);
+    }
+
+    // 4. ScrOverview.fx.yaml: s01_cntGoPoPanel WBS field + Save WBS button + No-Go non-Admin lock + summary WBS
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const goPoBlk = extractCtrl(scrOverview, "s01_cntGoPoPanel As groupContainer.manualLayoutContainer:");
+    assert.match(goPoBlk, /Height:\s*=168/);
+    assert.match(goPoBlk, /Width:\s*=436/);
+    assert.match(goPoBlk, /X:\s*=420/);
+    assert.match(goPoBlk, /Y:\s*=228/);
+    for (const reqToken of ["s01_lblWbsCap As label:", "s01_txtWbsCode As text:", "s01_btnSaveWbs As button:", "\"Salvar WBS\"", "Default: =varWbsCode"]) {
+        assert.ok(goPoBlk.includes(reqToken), `s01_cntGoPoPanel missing '${reqToken}'`);
+    }
+    const wbsGateExpr = `If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), (Coalesce(varCanDecideGoNoGo, false) || Coalesce(varAuthIsStrictArchitect, false) || Coalesce(varAuthIsAdmin, false)))`;
+    assert.ok(goPoBlk.includes(wbsGateExpr), "s01_txtWbsCode and s01_btnSaveWbs must enforce exact RBAC gate (locked on No-Go for non-Admins)");
+    assert.ok(
+        goPoBlk.includes("'Código WBS'") && goPoBlk.includes("'Governança comercial'") && goPoBlk.includes("'Configurações da proposta'") && goPoBlk.includes("colPortfolioLive"),
+        "s01_btnSaveWbs must patch 'Código WBS', 'Governança comercial', 'Configurações da proposta', and colPortfolioLive"
+    );
+    assert.ok(scrOverview.includes("Reset(s01_txtWbsCode)"), "ScrOverview extraResetFx must include Reset(s01_txtWbsCode)");
+    assert.ok(scrOverview.includes("\" • WBS: \" & Trim(varWbsCode)"), "ScrOverview summary must display '\" • WBS: \" & Trim(varWbsCode)' when non-blank");
+
+    // 5. ScrDeliveryExec.fx.yaml: s12_txtExecWbs, WBS on cards/header/allocations, and fxCanEditPostGoExpr() write lock
+    const scrDeliv = fs.readFileSync(path.join(srcDir, "ScrDeliveryExec.fx.yaml"), "utf8");
+    const execHdrBlk = extractCtrl(scrDeliv, "s12_cntExecHeader As groupContainer.manualLayoutContainer:");
+    for (const reqHdrToken of [
+        "s12_lblExecWbsCap As label:",
+        "s12_txtExecWbs As text:",
+        "Text: =\"WBS:\"",
+        "HintText: =\"Código WBS...\"",
+        "LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).WbsCode"
+    ]) {
+        assert.ok(execHdrBlk.includes(reqHdrToken), `s12_cntExecHeader missing '${reqHdrToken}'`);
+    }
+    assert.ok(
+        execHdrBlk.includes("'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95)") &&
+        execHdrBlk.includes("varCurrentProjectId = varSelectedDeliveryProjId"),
+        "s12_btnSaveExecHeader must persist 'Código WBS' and sync varWbsCode when varCurrentProjectId = varSelectedDeliveryProjId"
+    );
+    assert.ok(scrDeliv.includes("Reset(s12_txtExecWbs)"), "ScrDeliveryExec buildResetWorkspaceControlsFx must include Reset(s12_txtExecWbs)");
+    assert.ok(
+        scrDeliv.includes("ThisItem.ProposalCode & If(!IsBlank(Trim(ThisItem.WbsCode)), \" • WBS: \" & Trim(ThisItem.WbsCode), \" • Sem WBS\")"),
+        "s12_galDeliveryProjs cards must display WbsCode or '• Sem WBS'"
+    );
+
+    const postGoLockExpr = constantsMod.fxCanEditPostGoExpr();
+    for (const writeCtrl of [
+        "s12_ddExecStatus As dropdown:",
+        "s12_ddExecRag As dropdown:",
+        "s12_txtExecWbs As text:",
+        "s12_dpExecStart As datepicker:",
+        "s12_dpExecEnd As datepicker:",
+        "s12_btnSaveExecHeader As button:",
+        "s12_ddRqOwner As dropdown:",
+        "s12_ddRqStatus As dropdown:",
+        "s12_btnRqMinus25 As button:",
+        "s12_txtRqPct As text:",
+        "s12_btnRqPlus25 As button:",
+        "s12_btnSaveRqRow As button:",
+        "s12_btnSaveTeamAlloc As button:",
+        "s12_btnEditProjAlloc As button:",
+        "s12_btnDelProjAlloc As button:",
+        "s12_txtRisks As text:",
+        "s12_txtDecisions As text:",
+        "s12_btnAddActItem As button:",
+        "s12_btnToggleApStatus As button:",
+        "s12_btnDelApRow As button:",
+        "s12_btnSaveGovNotes As button:"
+    ]) {
+        const ctrlBlk = extractCtrl(scrDeliv, writeCtrl);
+        assert.ok(
+            ctrlBlk.includes(postGoLockExpr),
+            `Write control '${writeCtrl}' on ScrDeliveryExec must enforce fxCanEditPostGoExpr() so Especialista AD05 is read-only`
+        );
+    }
+
+    // 6. ScrCapacityKpis.fx.yaml: s11_btnExportCapXlsx + WBS in s11_ddAllocProj & s11_galModalAllocs
+    const scrCap = fs.readFileSync(path.join(srcDir, "ScrCapacityKpis.fx.yaml"), "utf8");
+    const subTabBlk = extractCtrl(scrCap, "s11_cntSubTabBar As groupContainer.manualLayoutContainer:");
+    assert.ok(subTabBlk.includes("s11_btnExportCapXlsx As button:"), "s11_cntSubTabBar must include s11_btnExportCapXlsx");
+    const exportBtnBlk = extractCtrl(scrCap, "s11_btnExportCapXlsx As button:");
+    assert.ok(exportBtnBlk.includes("Text: =\"Exportar Capacity (.xlsx)\""));
+    assert.ok(
+        exportBtnBlk.includes("atos_DocxExportBridge.html") &&
+        exportBtnBlk.includes("\"mode=capacity&year=\" & Text(varCapRefYear) & \"&month=\" & Text(varCapRefMonth)") &&
+        exportBtnBlk.includes("LaunchTarget.New") &&
+        exportBtnBlk.includes("Set(varStatus,"),
+        "s11_btnExportCapXlsx must launch atos_DocxExportBridge.html with mode=capacity&year=...&month=... and update varStatus"
+    );
+    const ddAllocProjBlk = extractCtrl(scrCap, "s11_ddAllocProj As dropdown:");
+    assert.ok(ddAllocProjBlk.includes("[WBS: ") && ddAllocProjBlk.includes("WbsCode"), "s11_ddAllocProj must show [WBS: <WbsCode>] when non-blank");
+    const modalRowProjBlk = extractCtrl(scrCap, "s11_lblModalRowProj As label:");
+    assert.ok(modalRowProjBlk.includes("WbsCode"), "s11_galModalAllocs s11_lblModalRowProj must display WbsCode when non-blank");
+
+    // 7. Full recursive 1366x768 bounds & zero-overlap check on ScrOverview, ScrDeliveryExec, and ScrCapacityKpis
+    for (const [scrLbl, scrTxt] of [
+        ["ScrOverview", scrOverview],
+        ["ScrDeliveryExec", scrDeliv],
+        ["ScrCapacityKpis", scrCap]
+    ]) {
+        auditBoundsAndNoOverlap(scrTxt, scrLbl);
+        for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+            assert.ok(!scrTxt.toLowerCase().includes(personaToken), `${scrLbl} must not expose persona '${personaToken}'`);
+        }
+        const uiTextProps = [...scrTxt.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+        for (const tp of uiTextProps) {
+            assert.ok(!/\b(Dataverse|SQL|Oracle|atos_)\b/i.test(tp), `${scrLbl} visible UI text must not expose DB jargon: ${tp}`);
+        }
+    }
+});
+
+

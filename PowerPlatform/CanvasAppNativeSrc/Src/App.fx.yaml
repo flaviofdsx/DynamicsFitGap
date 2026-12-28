@@ -108,6 +108,7 @@ App As appinfo:
         Set(varClientName, "");
         Set(varProjClient, "");
         Set(varProposalCode, "");
+        Set(varWbsCode, "");
         Set(varStage, "Em Estimativa");
         Set(varLcStage, "Em Estimativa");
         Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
@@ -421,6 +422,7 @@ App As appinfo:
                     {
                         ProjectId: GUID("00000000-0000-0000-0000-000000000000"),
                         ProposalCode: "",
+                        WbsCode: "",
                         Name: "",
                         Client: "",
                         StartDate: Today(),
@@ -731,7 +733,7 @@ App As appinfo:
         Clear(colTeamUsersCapacity);
         ClearCollect(
                     colNominalAllocations,
-                    { AllocId: GUID("00000000-0000-0000-0000-000000000000"), ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProjectCode: "", ProjectName: "", ClientName: "", UserId: GUID("00000000-0000-0000-0000-000000000000"), UserEmail: "", UserName: "", CargoSigla: "", RoleInProject: "", StartDate: Today(), EndDate: Today(), AllocPct: 0, PlannedHrs: 0, Notes: "" }
+                    { AllocId: GUID("00000000-0000-0000-0000-000000000000"), ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProjectCode: "", WbsCode: "", ProjectName: "", ClientName: "", UserId: GUID("00000000-0000-0000-0000-000000000000"), UserEmail: "", UserName: "", CargoSigla: "", RoleInProject: "", StartDate: Today(), EndDate: Today(), AllocPct: 0, PlannedHrs: 0, Notes: "" }
                 );
         Clear(colNominalAllocations);
         ClearCollect(
@@ -751,7 +753,7 @@ App As appinfo:
         Clear(colAnalystKpisGrid);
         ClearCollect(
                     colGoProjectsDelivery,
-                    { ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProposalCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0 }
+                    { ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProposalCode: "", WbsCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0 }
                 );
         Clear(colGoProjectsDelivery);
         ClearCollect(

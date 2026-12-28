@@ -349,7 +349,8 @@ function buildScrOverview() {
     "A definir",
     Trim(varClientRecipientName)
 ) &
-If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Decisão: " & varDecisionDate)`;
+If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Decisão: " & varDecisionDate) &
+If(!IsBlank(Trim(varWbsCode)), " • WBS: " & Trim(varWbsCode), "")`;
 
     const stageBadgeFillFx = `Switch(
     Coalesce(varStage, "Em Estimativa"),
@@ -361,9 +362,12 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
     RGBA(90, 23, 154, 1)
 )`;
 
+    const canEditWbsExpr = `If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), (Coalesce(varCanDecideGoNoGo, false) || Coalesce(varAuthIsStrictArchitect, false) || Coalesce(varAuthIsAdmin, false)))`;
+
     const syncGovInputsFx = [
         `If(!IsBlank(s01_dpEstStart.SelectedDate), Set(varEstStartDate, Text(s01_dpEstStart.SelectedDate, "yyyy-mm-dd")));`,
         `If((Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false)) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));`,
+        `If(${canEditWbsExpr}, Set(varWbsCode, Left(Trim(s01_txtWbsCode.Text), 95)));`,
         `Set(varSdmName, Trim(s01_txtSdmName.Text));`,
         `Set(varClientRecipientName, Trim(s01_txtClientRecName.Text));`,
         `Set(varClientRecipientRole, Trim(s01_txtClientRecRole.Text));`,
@@ -641,6 +645,250 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         ),
         4
     )}
+)`;
+
+    const saveWbsFx = `If(
+    IsBlank(varCurrentProjectId),
+    Set(varStatus, "Selecione ou salve o orçamento antes de registrar o Código WBS."),
+    !(${canEditWbsExpr}),
+    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para editar o Código WBS nesta etapa."),
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Salvando Código WBS...\"",
+            "\"Código WBS salvo com sucesso!\"",
+            `Set(varWbsCode, Left(Trim(s01_txtWbsCode.Text), 95));
+    Patch(
+        Projetos,
+        LookUp(Projetos, Projeto = varCurrentProjectId),
+        {
+            'Código WBS': Left(Trim(varWbsCode), 95),
+            'Governança comercial': Left(
+                JSON(
+                    {
+                        Stage: Coalesce(varStage, "Em Estimativa"),
+                        ProposalCode: Trim(varProposalCode),
+                        WbsCode: Trim(varWbsCode),
+                        ValidityDays: Coalesce(varValidityDays, 30),
+                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                        SdmName: Trim(varSdmName),
+                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                        ClientRecipientName: Trim(varClientRecipientName),
+                        ClientRecipientRole: Trim(varClientRecipientRole),
+                        ClientRecipientEmail: Trim(varClientRecipientEmail),
+                        DecisionAt: Coalesce(varDecisionDate, ""),
+                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                        CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                        DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                    },
+                    JSONFormat.Compact
+                ),
+                3990
+            ),
+            'Configurações da proposta': JSON(
+                {
+                    schemaVersion: 3,
+                    code: Trim(varProposalCode),
+                    ProposalCode: Trim(varProposalCode),
+                    wbsCode: Trim(varWbsCode),
+                    WbsCode: Trim(varWbsCode),
+                    validityDays: Coalesce(varValidityDays, 30),
+                    ValidityDays: Coalesce(varValidityDays, 30),
+                    workHoursPerDay: Coalesce(varWorkHoursDay, 8),
+                    WorkHoursPerDay: Coalesce(varWorkHoursDay, 8),
+                    additionalChargePercent: If(Abs(varAdditionalPct) > 1, varAdditionalPct / 100, varAdditionalPct),
+                    lifecycle: {
+                        Stage: Coalesce(varStage, "Em Estimativa"),
+                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                        SdmName: Coalesce(varSdmName, ""),
+                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                        ClientRecipientName: Coalesce(varClientRecipientName, ""),
+                        ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                        ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                        DecisionAt: Coalesce(varDecisionDate, ""),
+                        DecisionNotes: Coalesce(varDecisionNotes, "")
+                    },
+                    Lifecycle: {
+                        Stage: Coalesce(varStage, "Em Estimativa"),
+                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                        SdmName: Coalesce(varSdmName, ""),
+                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                        ClientRecipientName: Coalesce(varClientRecipientName, ""),
+                        ClientRecipientRole: Coalesce(varClientRecipientRole, ""),
+                        ClientRecipientEmail: Coalesce(varClientRecipientEmail, ""),
+                        DecisionAt: Coalesce(varDecisionDate, ""),
+                        DecisionNotes: Coalesce(varDecisionNotes, "")
+                    },
+                    cachedSummary: {
+                        averageHours: varAvgRoundedHours,
+                        optimisticHours: varOptRoundedHours,
+                        pessimisticHours: varPessRoundedHours,
+                        estimatedPrice: Round(varAvgEstimatedPrice, 2),
+                        requirementsCount: CountRows(colProjReqs),
+                        itemsCount: CountRows(colProjItems)
+                    },
+                    CachedSummary: {
+                        AverageHours: varAvgRoundedHours,
+                        OptimisticHours: varOptRoundedHours,
+                        PessimisticHours: varPessRoundedHours,
+                        EstimatedPrice: Round(varAvgEstimatedPrice, 2),
+                        RequirementsCount: CountRows(colProjReqs),
+                        ItemsCount: CountRows(colProjItems)
+                    },
+                    activities: ForAll(
+                        colActivityDefs As _actWbs,
+                        {
+                            Name: _actWbs.Name,
+                            Coefficient: _actWbs.Coeff,
+                            HourlyRate: _actWbs.DefaultRate
+                        }
+                    ),
+                    CustomActivities: ForAll(
+                        colActivityDefs As _actWbs2,
+                        {
+                            Name: _actWbs2.Name,
+                            Coefficient: _actWbs2.Coeff,
+                            HourlyRate: _actWbs2.DefaultRate
+                        }
+                    ),
+                    profiles: ForAll(
+                        colEffectiveProfiles As _profWbs,
+                        {
+                            Name: _profWbs.Name,
+                            HourlyRate: _profWbs.Rate,
+                            ParallelCapacity: _profWbs.Capacity
+                        }
+                    ),
+                    ProfessionalProfiles: ForAll(
+                        colEffectiveProfiles As _profWbs2,
+                        {
+                            Name: _profWbs2.Name,
+                            HourlyRate: _profWbs2.Rate,
+                            ParallelCapacity: _profWbs2.Capacity
+                        }
+                    ),
+                    CustomProfiles: ForAll(
+                        colEffectiveProfiles As _profWbs3,
+                        {
+                            Name: _profWbs3.Name,
+                            HourlyRate: _profWbs3.Rate,
+                            ParallelCapacity: _profWbs3.Capacity
+                        }
+                    ),
+                    assignments: If(
+                        CountRows(colCalcMatrix) > 0,
+                        ForAll(
+                            colCalcMatrix As _cmWbs,
+                            {
+                                RequirementCode: _cmWbs.ReqCode,
+                                ActivityName: _cmWbs.ActivityName,
+                                ProfessionalProfile: _cmWbs.ProfileName,
+                                HoursOverride: If(_cmWbs.HasOverride, _cmWbs.AvgHours, If(false, 0, Blank()))
+                            }
+                        ),
+                        ForAll(
+                            colSavedAssignments As _saWbs,
+                            {
+                                RequirementCode: _saWbs.RequirementCode,
+                                ActivityName: _saWbs.ActivityName,
+                                ProfessionalProfile: _saWbs.ProfessionalProfile,
+                                HoursOverride: If(_saWbs.HasOverride, _saWbs.HoursOverride, If(false, 0, Blank()))
+                            }
+                        )
+                    ),
+                    ActivityAssignments: If(
+                        CountRows(colCalcMatrix) > 0,
+                        ForAll(
+                            colCalcMatrix As _cmWbs2,
+                            {
+                                RequirementCode: _cmWbs2.ReqCode,
+                                ActivityName: _cmWbs2.ActivityName,
+                                ProfessionalProfile: _cmWbs2.ProfileName,
+                                HoursOverride: If(_cmWbs2.HasOverride, _cmWbs2.AvgHours, If(false, 0, Blank()))
+                            }
+                        ),
+                        ForAll(
+                            colSavedAssignments As _saWbs2,
+                            {
+                                RequirementCode: _saWbs2.RequirementCode,
+                                ActivityName: _saWbs2.ActivityName,
+                                ProfessionalProfile: _saWbs2.ProfessionalProfile,
+                                HoursOverride: If(_saWbs2.HasOverride, _saWbs2.HoursOverride, If(false, 0, Blank()))
+                            }
+                        )
+                    ),
+                    taxes: ForAll(
+                        colProjectTaxes As _taxWbs,
+                        {
+                            name: _taxWbs.Name,
+                            percent: _taxWbs.Percent
+                        }
+                    ),
+                    Taxes: ForAll(
+                        colProjectTaxes As _taxWbs2,
+                        {
+                            Name: _taxWbs2.Name,
+                            Percent: _taxWbs2.Percent
+                        }
+                    ),
+                    details: {
+                        objective: Coalesce(varObjective, ""),
+                        scope: Coalesce(varScope, ""),
+                        outOfScope: Coalesce(varOutOfScope, ""),
+                        assumptions: Coalesce(varAssumptions, ""),
+                        responsibilities: Coalesce(varResponsibilities, ""),
+                        deliverables: Coalesce(varDeliverables, ""),
+                        risks: Coalesce(varRisks, ""),
+                        estimatedDuration: Coalesce(varEstimatedDuration, ""),
+                        paymentTerms: Coalesce(varPaymentTerms, ""),
+                        billingMilestones: Coalesce(varBillingMilestones, "")
+                    },
+                    ProposalDetails: {
+                        Objective: Coalesce(varObjective, ""),
+                        Scope: Coalesce(varScope, ""),
+                        OutOfScope: Coalesce(varOutOfScope, ""),
+                        Assumptions: Coalesce(varAssumptions, ""),
+                        Responsibilities: Coalesce(varResponsibilities, ""),
+                        Deliverables: Coalesce(varDeliverables, ""),
+                        Risks: Coalesce(varRisks, ""),
+                        EstimatedDuration: Coalesce(varEstimatedDuration, ""),
+                        PaymentTerms: Coalesce(varPaymentTerms, ""),
+                        BillingMilestones: Coalesce(varBillingMilestones, ""),
+                        ValidityDays: Coalesce(varValidityDays, 30)
+                    }
+                },
+                JSONFormat.Compact
+            )
+        }
+    );
+    Refresh(Projetos);
+    If(
+        !IsBlank(LookUp(colPortfolioLive, ProjectId = varCurrentProjectId)),
+        Patch(
+            colPortfolioLive,
+            LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
+            {
+                WbsCode: Trim(varWbsCode)
+            }
+        )
+    );
+    Reset(s01_txtWbsCode);
+    Set(varStatus, If(IsBlank(Trim(varWbsCode)), "Código WBS limpo no projeto.", "Código WBS '" & Trim(varWbsCode) & "' salvo com sucesso."))`
+        ),
+        4
+    ).trimStart()}
 )`;
 
     const saveGoPoFx = `If(
@@ -1989,7 +2237,7 @@ ${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =If(Coalesce(varStage, "Em Estimativa") = "Go", 2, 1)
             Fill: =If(Coalesce(varStage, "Em Estimativa") = "Go", RGBA(242, 253, 247, 1), RGBA(251, 250, 253, 1))
-            Height: =164
+            Height: =168
             Width: =436
             X: =420
             Y: =228
@@ -1997,12 +2245,12 @@ ${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
             s01_lblGoPoTitle As label:
                 Color: =RGBA(16, 124, 65, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =22
+                Height: =20
                 Size: =8.2
                 Text: ="Comprovante Go — Pedido de Compra (PO)"
                 Width: =254
                 X: =12
-                Y: =6
+                Y: =5
 
             s01_btnGoPoBadge As button:
                 BorderThickness: =0
@@ -2010,16 +2258,65 @@ ${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
                 DisplayMode: =DisplayMode.View
                 Fill: =If(CountRows(Filter(colProjectAttachments, Category = "PO (Go)")) > 0, RGBA(16, 124, 65, 1), RGBA(180, 83, 9, 1))
                 FontWeight: =FontWeight.Bold
-                Height: =22
-                RadiusBottomLeft: =11
-                RadiusBottomRight: =11
-                RadiusTopLeft: =11
-                RadiusTopRight: =11
+                Height: =20
+                RadiusBottomLeft: =10
+                RadiusBottomRight: =10
+                RadiusTopLeft: =10
+                RadiusTopRight: =10
                 Size: =7.2
                 Text: =If(CountRows(Filter(colProjectAttachments, Category = "PO (Go)")) > 0, "PO Anexada (" & Text(CountRows(Filter(colProjectAttachments, Category = "PO (Go)"))) & ")", "PO Pendente")
                 Width: =154
                 X: =270
-                Y: =6
+                Y: =5
+
+            s01_lblWbsCap As label:
+                Color: =RGBA(16, 124, 65, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =7.6
+                Text: ="Código WBS:"
+                Width: =76
+                X: =12
+                Y: =32
+
+            s01_txtWbsCode As text:
+                BorderColor: =RGBA(183, 228, 199, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varWbsCode
+                DisplayMode: =If(${canEditWbsExpr}, DisplayMode.Edit, DisplayMode.View)
+                Fill: =RGBA(255, 255, 255, 1)
+                Height: =28
+                HintText: ="Ex.: WBS-2026-001"
+                OnChange: =If(${canEditWbsExpr}, Set(varWbsCode, Left(Trim(Self.Text), 95)))
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =8.2
+                Width: =216
+                X: =92
+                Y: =29
+
+            s01_btnSaveWbs As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If(!IsBlank(varCurrentProjectId) && ${canEditWbsExpr}, DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =28
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", saveWbsFx, 16)}
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =7.8
+                Text: ="Salvar WBS"
+                Width: =110
+                X: =314
+                Y: =29
 
             s01_attGoPo As attachments:
                 AddAttachmentText: ="Anexar PO (Pedido de Compra)"
@@ -2028,14 +2325,14 @@ ${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
                 Color: =RGBA(18, 4, 42, 1)
                 DisplayMode: =If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(255, 255, 255, 1)
-                Height: =88
+                Height: =68
                 MaxAttachments: =6
                 MaxAttachmentSize: =7
                 NoAttachmentsText: ="Nenhuma PO selecionada"
                 Size: =8
                 Width: =412
                 X: =12
-                Y: =33
+                Y: =62
 
             s01_btnSaveGoPo As button:
                 BorderThickness: =0
@@ -2043,7 +2340,7 @@ ${yamlProp("DefaultDate", sentClientDefaultDateFx, 12)}
                 DisplayMode: =If(Coalesce(varCanDecideGoNoGo, false), DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(16, 124, 65, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =30
+                Height: =28
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(13, 102, 53, 1)
 ${yamlProp("OnSelect", saveGoPoFx, 16)}
@@ -2051,11 +2348,11 @@ ${yamlProp("OnSelect", saveGoPoFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.2
+                Size: =8.0
                 Text: ="Salvar PO (Pedido de Compra)"
                 Width: =412
                 X: =12
-                Y: =126
+                Y: =134
 
         s01_cntNoGoPanel As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -2724,6 +3021,7 @@ ${yamlProp("OnSelect", simApplyFx, 12)}
         `Reset(s01_dpSentClient);`,
         `Reset(s01_dpDecision);`,
         `Reset(s01_txtDecisionNotes);`,
+        `Reset(s01_txtWbsCode);`,
         `Reset(s01_attGoPo);`,
         `Reset(s01_attNoGoEmail);`,
         `Reset(s01_txtSimScope);`,

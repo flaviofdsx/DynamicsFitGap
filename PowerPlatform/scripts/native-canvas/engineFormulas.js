@@ -2497,6 +2497,16 @@ ClearCollect(
                                             },
                                             If(!IsBlank(_pCode), _pCode, "S/C")
                                         ),
+                                        WbsCode: Trim(
+                                            Coalesce(
+                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                ""
+                                            )
+                                        ),
                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                         Client: Coalesce(_p.Cliente, "-"),
                                         StartDate: If(
@@ -2865,6 +2875,7 @@ If(
                                     {
                                         ProjectId: _pl.ProjectId,
                                         ProposalCode: _pl.ProposalCode,
+                                        WbsCode: _pl.WbsCode,
                                         Name: _pl.Name,
                                         Client: _pl.Client,
                                         StartDate: _pl.StartDate,
@@ -3312,6 +3323,7 @@ With(
                 LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                 {
                     ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                     Name: Coalesce(varProjName, "(Sem nome)"),
                     Client: Coalesce(varClientName, "-"),
                     Stage: Coalesce(varStage, "Em Estimativa"),
@@ -3391,6 +3403,7 @@ With(
                     ClientName: Coalesce(_prLoad.Cliente, ""),
                     StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                     CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                    WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                     SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                     RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                     CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -3425,6 +3438,7 @@ With(
                     ClientName: "",
                     StageCol: "",
                     CodeCol: "",
+                    WbsCol: "",
                     SdmCol: "",
                     RecipCol: "",
                     CreatedByCol: "",
@@ -3589,6 +3603,19 @@ With(
                         IfError(Text(_cfg.ProposalCode), Blank()),
                         IfError(Text(_cfg.code), Blank()),
                         ""
+                    )
+                );
+                Set(
+                    varWbsCode,
+                    Trim(
+                        Coalesce(
+                            If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                            IfError(Text(_gov.WbsCode), Blank()),
+                            IfError(Text(_gov.wbsCode), Blank()),
+                            IfError(Text(_cfg.WbsCode), Blank()),
+                            IfError(Text(_cfg.wbsCode), Blank()),
+                            ""
+                        )
                     )
                 );
                 Set(
@@ -4129,6 +4156,7 @@ With(
             Set(varClientName, "");
             Set(varProjClient, "");
             Set(varProposalCode, "");
+            Set(varWbsCode, "");
             Set(varMarginPct, 35);
             Set(varSafetyPct, 40);
             Set(varTaxPct, 11.05);
@@ -4395,6 +4423,8 @@ function fxSaveCurrentProjectToDataverse() {
                     schemaVersion: 3,
                     code: Trim(varProposalCode),
                     ProposalCode: Trim(varProposalCode),
+                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                     validityDays: Coalesce(varValidityDays, 30),
                     ValidityDays: Coalesce(varValidityDays, 30),
                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -4591,6 +4621,7 @@ function fxSaveCurrentProjectToDataverse() {
                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                 ),
                 'Código da proposta': Trim(varProposalCode),
+                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                 'SDM responsável': Trim(varSdmName),
                 'Destinatário no cliente': Trim(varClientRecipientName),
                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -4607,6 +4638,7 @@ function fxSaveCurrentProjectToDataverse() {
                         {
                             Stage: Coalesce(varStage, "Em Estimativa"),
                             ProposalCode: Trim(varProposalCode),
+                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                             ValidityDays: Coalesce(varValidityDays, 30),
                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -4953,6 +4985,7 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
                 'Adicional (%)': 5,
                 'Etapa comercial': "Em Estimativa",
                 'Código da proposta': _newCode,
+                'Código WBS': "",
                 'SDM responsável': "",
                 'Destinatário no cliente': "",
                 'Criado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
@@ -4962,6 +4995,7 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
                     {
                         Stage: "Em Estimativa",
                         ProposalCode: _newCode,
+                        WbsCode: "",
                         ValidityDays: 30,
                         EstimationStartedAt: _todayIso,
                         CreatedByPm: Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
@@ -4977,6 +5011,8 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
                         schemaVersion: 3,
                         code: _newCode,
                         ProposalCode: _newCode,
+                        wbsCode: "",
+                        WbsCode: "",
                         validityDays: 30,
                         workHoursPerDay: 8,
                         additionalChargePercent: 0.05,
@@ -5040,6 +5076,7 @@ If(
         )
     );
     Set(varProjName, Trim(Coalesce(varProjName, "Orçamento")) & " (Revisão)");
+    Set(varWbsCode, "");
     Set(varStage, "Em Estimativa");
     Set(varLcStage, "Em Estimativa");
     Set(varCreatedByPm, Coalesce(varCurrentUserName, User().FullName));
@@ -5078,6 +5115,7 @@ If(
                 'Adicional (%)': Round(varAdditionalPct, 2),
                 'Etapa comercial': "Em Estimativa",
                 'Código da proposta': varProposalCode,
+                'Código WBS': "",
                 'SDM responsável': Trim(varSdmName),
                 'Destinatário no cliente': Trim(varClientRecipientName),
                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -5093,6 +5131,7 @@ If(
                     {
                         Stage: "Em Estimativa",
                         ProposalCode: varProposalCode,
+                        WbsCode: "",
                         ValidityDays: Coalesce(varValidityDays, 30),
                         EstimationStartedAt: Text(Today(), "yyyy-mm-dd"),
                         CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
@@ -5108,6 +5147,8 @@ If(
                         schemaVersion: 3,
                         code: varProposalCode,
                         ProposalCode: varProposalCode,
+                        wbsCode: "",
+                        WbsCode: "",
                         validityDays: Coalesce(varValidityDays, 30),
                         workHoursPerDay: Coalesce(varWorkHoursDay, 8)
                     },
@@ -5595,6 +5636,19 @@ With(
             {
                 ProjGuid: _gp.Projeto,
                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                WbsTxt: With(
+                    {
+                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                    },
+                    Trim(
+                        Coalesce(
+                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                            ""
+                        )
+                    )
+                ),
                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                 CliName: Coalesce(_gp.Cliente, "-"),
                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -5657,6 +5711,7 @@ With(
                                 ProjectId: _alProjId,
                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                 UserId: _alUserId,
@@ -5704,6 +5759,7 @@ With(
                     AllocId: _naClean.AllocId,
                     ProjectId: _naClean.ProjectId,
                     ProjectCode: _naClean.ProjectCode,
+                    WbsCode: _naClean.WbsCode,
                     ProjectName: _naClean.ProjectName,
                     ClientName: _naClean.ClientName,
                     UserId: _naClean.UserId,
@@ -5733,6 +5789,7 @@ With(
                     {
                         ProjectId: _gpr.ProjGuid,
                         ProposalCode: _gpr.PropCode,
+                        WbsCode: _gpr.WbsTxt,
                         ProjectName: _gpr.ProjTitle,
                         ClientName: _gpr.CliName,
                         SdmName: _gpr.SdmOwner,
@@ -5963,7 +6020,7 @@ With(
                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                     ProjectsSummary: Concat(
                                                         _uAllocsInMonth,
-                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                         ", "
                                                     ),
                                                     ReleaseDateLabel: If(
@@ -6266,6 +6323,7 @@ function buildAppFxYaml() {
         `Set(varClientName, "");`,
         `Set(varProjClient, "");`,
         `Set(varProposalCode, "");`,
+        `Set(varWbsCode, "");`,
         `Set(varStage, "Em Estimativa");`,
         `Set(varLcStage, "Em Estimativa");`,
         `Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));`,
@@ -6378,7 +6436,7 @@ function buildAppFxYaml() {
         `ClearCollect(colPrevProjectOnlyProfiles, Filter(colMasterProfiles, false));`,
         `ClearCollect(\n            colFunnelStages,\n            ForAll(\n                Table(\n${funnelStagesInitLines}\n                ) As _fsInit,\n                {\n                    StageOrder: _fsInit.StageOrder,\n                    Stage: _fsInit.Stage,\n                    StageCount: 0,\n                    StageHours: 0,\n                    StageValue: 0,\n                    SharePct: 0\n                }\n            )\n        );`,
         `Set(varFunnelMaxStageValue, 1);`,
-        `ClearCollect(\n            colPortfolioLive,\n            {\n                ProjectId: ${zeroGuid},\n                ProposalCode: "",\n                Name: "",\n                Client: "",\n                StartDate: Today(),\n                Stage: "",\n                SdmName: "",\n                ClientRecipientName: "",\n                ClientRecipientRole: "",\n                ClientRecipientEmail: "",\n                EstimationStartedAt: "",\n                SentToSdmAt: "",\n                SentToClientAt: "",\n                DecisionAt: "",\n                DecisionNotes: "",\n                CreatedByPm: "",\n                EstimatorName: "",\n                EstimatorEmail: "",\n                CreatedAtIso: "",\n                DecisionIso: "",\n                OpenBizMinutes: 0,\n                OpenBizLabel: "",\n                EstStartedIso: "",\n                EstFinishedIso: "",\n                EstElapsedMin: 0,\n                EstElapsedLabel: "",\n                TechValidatedBy: "",\n                DecisionTimestamp: "",\n                DecisionAuthor: "",\n                MarginPct: 0,\n                SafetyPct: 0,\n                TaxPct: 0,\n                AdditionalPct: 0,\n                AverageHours: 0,\n                EstimatedPrice: 0,\n                ValidityDays: 30,\n                DaysInStage: 0,\n                DaysToExpire: 999,\n                SlaStatus: "NO_PRAZO",\n                SlaLabel: ""\n            }\n        );`,
+        `ClearCollect(\n            colPortfolioLive,\n            {\n                ProjectId: ${zeroGuid},\n                ProposalCode: "",\n                WbsCode: "",\n                Name: "",\n                Client: "",\n                StartDate: Today(),\n                Stage: "",\n                SdmName: "",\n                ClientRecipientName: "",\n                ClientRecipientRole: "",\n                ClientRecipientEmail: "",\n                EstimationStartedAt: "",\n                SentToSdmAt: "",\n                SentToClientAt: "",\n                DecisionAt: "",\n                DecisionNotes: "",\n                CreatedByPm: "",\n                EstimatorName: "",\n                EstimatorEmail: "",\n                CreatedAtIso: "",\n                DecisionIso: "",\n                OpenBizMinutes: 0,\n                OpenBizLabel: "",\n                EstStartedIso: "",\n                EstFinishedIso: "",\n                EstElapsedMin: 0,\n                EstElapsedLabel: "",\n                TechValidatedBy: "",\n                DecisionTimestamp: "",\n                DecisionAuthor: "",\n                MarginPct: 0,\n                SafetyPct: 0,\n                TaxPct: 0,\n                AdditionalPct: 0,\n                AverageHours: 0,\n                EstimatedPrice: 0,\n                ValidityDays: 30,\n                DaysInStage: 0,\n                DaysToExpire: 999,\n                SlaStatus: "NO_PRAZO",\n                SlaLabel: ""\n            }\n        );`,
         `Clear(colPortfolioLive);`,
         `ClearCollect(colPortfolioEnriched, Filter(colPortfolioLive, false));`,
         `ClearCollect(\n            colFitGapUsers,\n            {\n                UserGuidStr: "",\n                FullName: "",\n                Email: "",\n                Tier: "",\n                Roles: "",\n                BaseCapPct: 100,\n                AccessPass: "",\n                ActiveFlag: "Sim",\n                GoogleChatId: "",\n                DisplayLabel: ""\n            }\n        );`,
@@ -6421,7 +6479,7 @@ function buildAppFxYaml() {
         `Clear(colNlqRows);`,
         `ClearCollect(\n            colTeamUsersCapacity,\n            { UserId: ${zeroGuid}, UserName: "", UserEmail: "", Tier: "", Roles: "", BaseCapPct: 0, Active: "Sim" }\n        );`,
         `Clear(colTeamUsersCapacity);`,
-        `ClearCollect(\n            colNominalAllocations,\n            { AllocId: ${zeroGuid}, ProjectId: ${zeroGuid}, ProjectCode: "", ProjectName: "", ClientName: "", UserId: ${zeroGuid}, UserEmail: "", UserName: "", CargoSigla: "", RoleInProject: "", StartDate: Today(), EndDate: Today(), AllocPct: 0, PlannedHrs: 0, Notes: "" }\n        );`,
+        `ClearCollect(\n            colNominalAllocations,\n            { AllocId: ${zeroGuid}, ProjectId: ${zeroGuid}, ProjectCode: "", WbsCode: "", ProjectName: "", ClientName: "", UserId: ${zeroGuid}, UserEmail: "", UserName: "", CargoSigla: "", RoleInProject: "", StartDate: Today(), EndDate: Today(), AllocPct: 0, PlannedHrs: 0, Notes: "" }\n        );`,
         `Clear(colNominalAllocations);`,
         `ClearCollect(\n            colTeamVacations,\n            { VacId: ${zeroGuid}, UserId: ${zeroGuid}, UserEmail: "", UserName: "", AbsenceType: "", StartDate: Today(), EndDate: Today(), Notes: "" }\n        );`,
         `Clear(colTeamVacations);`,
@@ -6429,7 +6487,7 @@ function buildAppFxYaml() {
         `Clear(colCapacityMonthlyGrid);`,
         `ClearCollect(\n            colAnalystKpisGrid,\n            { UserEmail: "", UserName: "", Tier: "", ActiveInEstCount: 0, DeliveredCount: 0, TotalQuotedHrs: 0, AvgEstBizMin: 0, AvgEstBizLabel: "", FirstTimeRightPct: 0, GoCount: 0, NoGoCount: 0, WinRatePct: 0 }\n        );`,
         `Clear(colAnalystKpisGrid);`,
-        `ClearCollect(\n            colGoProjectsDelivery,\n            { ProjectId: ${zeroGuid}, ProposalCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0 }\n        );`,
+        `ClearCollect(\n            colGoProjectsDelivery,\n            { ProjectId: ${zeroGuid}, ProposalCode: "", WbsCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0 }\n        );`,
         `Clear(colGoProjectsDelivery);`,
         `ClearCollect(\n            colDeliveryReqs,\n            { ReqId: ${zeroGuid}, Order: 0, ReqCode: "", ReqTitle: "", SoldHours: 0, PctDone: 0, DeliveryStatus: "", DeliveryOwner: "" }\n        );`,
         `Clear(colDeliveryReqs);`,

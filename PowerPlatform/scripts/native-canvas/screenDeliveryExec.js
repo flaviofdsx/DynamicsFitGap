@@ -8,7 +8,7 @@
 //     2. TEAM_ALLOC: Time Nominal Alocado com alerta de férias e sobrecarga >100%
 //     3. GOVERNANCE_NOTES: Riscos, Decisões & Plano de Ação
 
-const { BLANK_GUID_FX, indentLines, yamlProp } = require("./constants");
+const { BLANK_GUID_FX, fxCanEditPostGoExpr, indentLines, yamlProp } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
     fxWithActionFeedback,
@@ -25,6 +25,7 @@ function buildResetWorkspaceControlsFx() {
     return [
         "Reset(s12_ddExecStatus)",
         "Reset(s12_ddExecRag)",
+        "Reset(s12_txtExecWbs)",
         "Reset(s12_dpExecStart)",
         "Reset(s12_dpExecEnd)",
         "Reset(s12_txtRisks)",
@@ -57,7 +58,7 @@ function renderLeftProjList() {
     const projItemsFx = `Filter(
     colGoProjectsDelivery,
     (Coalesce(varDelivProjStatusFilter, "Todos") = "Todos" || IsBlank(Trim(varDelivProjStatusFilter)) || ExecStatus = varDelivProjStatusFilter) &&
-    (IsBlank(Trim(s12_txtProjSearch.Text)) || (Lower(Trim(s12_txtProjSearch.Text)) in Lower(ProposalCode & " " & ProjectName & " " & ClientName)))
+    (IsBlank(Trim(s12_txtProjSearch.Text)) || (Lower(Trim(s12_txtProjSearch.Text)) in Lower(ProposalCode & " " & WbsCode & " " & ProjectName & " " & ClientName)))
 )`;
 
     const ragFillFx = `Switch(ThisItem.ExecRag, "Vermelho", RGBA(197, 48, 48, 1), "Amarelo", RGBA(180, 83, 9, 1), RGBA(16, 124, 65, 1))`;
@@ -192,9 +193,9 @@ ${yamlProp("Fill", cardBgFx, 16)}
                 FontWeight: =FontWeight.Bold
                 Height: =18
 ${yamlProp("OnSelect", selectProjFx, 16)}
-                Size: =8.0
-                Text: =ThisItem.ProposalCode
-                Width: =148
+                Size: =7.6
+                Text: =ThisItem.ProposalCode & If(!IsBlank(Trim(ThisItem.WbsCode)), " • WBS: " & Trim(ThisItem.WbsCode), " • Sem WBS")
+                Width: =222
                 X: =12
                 Y: =6
 
@@ -292,8 +293,11 @@ ${yamlProp("OnSelect", selectProjFx, 16)}
 }
 
 function renderExecHeaderAndSubTabs() {
+    const canEditPostGoFx = fxCanEditPostGoExpr();
     const refreshCapFx = stripSemi(fxRefreshCapacityAndKpis());
     const saveHeaderFx = `If(
+    !(${canEditPostGoFx}),
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar a execução pós-Go."),
     IsBlank(varSelectedDeliveryProjId),
     Notify("Selecione um projeto em Go na coluna à esquerda antes de salvar o status.", NotificationType.Warning),
     Coalesce(s12_dpExecEnd.SelectedDate, Today()) < Coalesce(s12_dpExecStart.SelectedDate, Today()),
@@ -302,19 +306,37 @@ function renderExecHeaderAndSubTabs() {
         fxWithActionFeedback(
             "\"Salvando status executivo do projeto...\"",
             "\"Status executivo atualizado!\"",
-            `Patch(
-        Projetos,
-        LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+            `With(
         {
-            'Status da execução': Coalesce(s12_ddExecStatus.Selected.Value, "Aguardando Kickoff"),
-            'Farol da execução': Coalesce(s12_ddExecRag.Selected.Value, "Verde"),
-            'Início da execução': Coalesce(s12_dpExecStart.SelectedDate, Today()),
-            'Término da execução': Coalesce(s12_dpExecEnd.SelectedDate, Today()),
-            'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
-        }
+            _cleanExecWbs: Left(Trim(s12_txtExecWbs.Text), 95)
+        },
+        Patch(
+            Projetos,
+            LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+            {
+                'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95),
+                'Status da execução': Coalesce(s12_ddExecStatus.Selected.Value, "Aguardando Kickoff"),
+                'Farol da execução': Coalesce(s12_ddExecRag.Selected.Value, "Verde"),
+                'Início da execução': Coalesce(s12_dpExecStart.SelectedDate, Today()),
+                'Término da execução': Coalesce(s12_dpExecEnd.SelectedDate, Today()),
+                'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+            }
+        );
+        If(varCurrentProjectId = varSelectedDeliveryProjId, Set(varWbsCode, _cleanExecWbs));
+        If(
+            !IsBlank(LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId)),
+            Patch(
+                colPortfolioLive,
+                LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId),
+                {
+                    WbsCode: _cleanExecWbs
+                }
+            )
+        )
     );
     ${indentLines(refreshCapFx, 4).trimStart()};
-    Set(varStatus, "Status e farol de execução salvos com sucesso.")`
+    Reset(s12_txtExecWbs);
+    Set(varStatus, "Status, farol e Código WBS de execução salvos com sucesso.")`
         ),
         4
     ).trimStart()}
@@ -328,7 +350,7 @@ function renderExecHeaderAndSubTabs() {
     { _selGp: LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId) },
     If(
         !IsBlank(_selGp),
-        "Cliente: " & _selGp.ClientName & " • SDM: " & _selGp.SdmName & " • Horas vendidas: " & Text(Round(Coalesce(Sum(colDeliveryReqs, SoldHours), _selGp.SoldHoursTotal, 0), 1), "0.0", "pt-BR") & " h",
+        "Cliente: " & _selGp.ClientName & If(!IsBlank(Trim(_selGp.WbsCode)), " • WBS: " & Trim(_selGp.WbsCode), " • Sem WBS") & " • SDM: " & _selGp.SdmName & " • Horas vendidas: " & Text(Round(Coalesce(Sum(colDeliveryReqs, SoldHours), _selGp.SoldHoursTotal, 0), 1), "0.0", "pt-BR") & " h",
         "Acompanhamento executivo pós-aprovação comercial em Dynamics 365 & Power Platform"
     )
 )`;
@@ -393,7 +415,7 @@ ${yamlProp("Text", projSubFx, 16)}
             s12_btnSaveExecHeader As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
-                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId), DisplayMode.Edit, DisplayMode.Disabled)
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =30
@@ -416,7 +438,7 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 Height: =22
                 Size: =7.6
                 Text: ="Status:"
-                Width: =48
+                Width: =44
                 X: =14
                 Y: =52
 
@@ -425,13 +447,14 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecStatus, "Aguardando Kickoff")
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
                 Items: =["Aguardando Kickoff","Em Desenvolvimento","Em Homologação","Concluído","Suspenso"]
-                Size: =8.0
+                Size: =7.8
                 Value: =Value
-                Width: =204
-                X: =66
+                Width: =162
+                X: =60
                 Y: =48
 
             s12_lblExecRagCap As label:
@@ -440,8 +463,8 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 Height: =22
                 Size: =7.6
                 Text: ="Farol:"
-                Width: =42
-                X: =282
+                Width: =36
+                X: =230
                 Y: =52
 
             s12_ddExecRag As dropdown:
@@ -449,13 +472,42 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecRag, "Verde")
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
                 Items: =["Verde","Amarelo","Vermelho"]
-                Size: =8.0
+                Size: =7.8
                 Value: =Value
-                Width: =132
-                X: =328
+                Width: =104
+                X: =268
+                Y: =48
+
+            s12_lblExecWbsCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =22
+                Size: =7.6
+                Text: ="WBS:"
+                Width: =34
+                X: =380
+                Y: =52
+
+            s12_txtExecWbs As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).WbsCode, "")
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =28
+                HintText: ="Código WBS..."
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =7.8
+                Width: =138
+                X: =416
                 Y: =48
 
             s12_lblExecStartCap As label:
@@ -464,8 +516,8 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 Height: =22
                 Size: =7.6
                 Text: ="Início:"
-                Width: =44
-                X: =474
+                Width: =38
+                X: =562
                 Y: =52
 
             s12_dpExecStart As datepicker:
@@ -473,11 +525,12 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 DefaultDate: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecStartDate, Today())
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
-                Size: =8.0
-                Width: =172
-                X: =522
+                Size: =7.8
+                Width: =136
+                X: =602
                 Y: =48
 
             s12_lblExecEndCap As label:
@@ -486,8 +539,8 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 Height: =22
                 Size: =7.6
                 Text: ="Término:"
-                Width: =58
-                X: =706
+                Width: =52
+                X: =746
                 Y: =52
 
             s12_dpExecEnd As datepicker:
@@ -495,11 +548,12 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 DefaultDate: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).ExecEndDate, DateAdd(Today(), 30, TimeUnit.Days))
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =28
-                Size: =8.0
-                Width: =174
-                X: =768
+                Size: =7.8
+                Width: =142
+                X: =800
                 Y: =48
 
         s12_cntSubTabs As groupContainer.manualLayoutContainer:
@@ -576,6 +630,7 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
 }
 
 function renderRqProgressTab() {
+    const canEditPostGoFx = fxCanEditPostGoExpr();
     const recalcWeightedFx = stripSemi(fxRecalcDeliveryWeightedPct());
 
     const rqOwnerItemsFx = `Ungroup(
@@ -603,10 +658,14 @@ function renderRqProgressTab() {
     Items
 )`;
 
-    const buildPersistRqRowFx = (pctExpr) => fxWithActionFeedback(
-        "\"Salvando avanço do requisito...\"",
-        "\"Avanço do requisito atualizado!\"",
-        `With(
+    const buildPersistRqRowFx = (pctExpr) => `If(
+    !(${canEditPostGoFx}),
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar o avanço dos requisitos."),
+    ${indentLines(
+        fxWithActionFeedback(
+            "\"Salvando avanço do requisito...\"",
+            "\"Avanço do requisito atualizado!\"",
+            `With(
     {
         _targetReqId: ThisItem.ReqId,
         _clampedPct: Min(100, Max(0, Round(Coalesce(${pctExpr}, 0), 1))),
@@ -661,7 +720,10 @@ function renderRqProgressTab() {
         Set(varStatus, ThisItem.ReqCode & " salvo (" & Text(_clampedPct) & "% • " & _effSt & ").")
     )
 )`
-    );
+        ),
+        4
+    ).trimStart()}
+)`;
 
     const minus25Fx = buildPersistRqRowFx("ThisItem.PctDone - 25");
     const plus25Fx = buildPersistRqRowFx("ThisItem.PctDone + 25");
@@ -827,6 +889,7 @@ function renderRqProgressTab() {
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =If(IsBlank(Trim(ThisItem.DeliveryOwner)), "Não atribuído", Trim(ThisItem.DeliveryOwner))
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(251, 250, 253, 1)
                     Height: =30
 ${yamlProp("Items", rqOwnerItemsFx, 20)}
@@ -841,6 +904,7 @@ ${yamlProp("Items", rqOwnerItemsFx, 20)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Coalesce(ThisItem.DeliveryStatus, "Pendente")
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(251, 250, 253, 1)
                     Height: =30
                     Items: =["Pendente","Em Desenvolvimento","Em Teste / UAT","Concluído","Bloqueado"]
@@ -854,6 +918,7 @@ ${yamlProp("Items", rqOwnerItemsFx, 20)}
                     BorderColor: =RGBA(198, 182, 238, 1)
                     BorderThickness: =1
                     Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(246, 242, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =26
@@ -880,6 +945,7 @@ ${yamlProp("OnSelect", minus25Fx, 20)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =Text(Round(Coalesce(ThisItem.PctDone, 0), 0))
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Format: =TextFormat.Number
@@ -897,6 +963,7 @@ ${yamlProp("OnSelect", minus25Fx, 20)}
                     BorderColor: =RGBA(198, 182, 238, 1)
                     BorderThickness: =1
                     Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(246, 242, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =26
@@ -934,6 +1001,7 @@ ${yamlProp("OnSelect", plus25Fx, 20)}
                 s12_btnSaveRqRow As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =34
@@ -952,6 +1020,7 @@ ${yamlProp("OnSelect", saveRowFx, 20)}
 }
 
 function renderTeamAllocTab() {
+    const canEditPostGoFx = fxCanEditPostGoExpr();
     const refreshCapFx = stripSemi(fxRefreshCapacityAndKpis());
 
     const resetTeamInputsFx = [
@@ -1064,7 +1133,10 @@ function renderTeamAllocTab() {
     )
 )`;
 
-    const saveTeamAllocFx = `With(
+    const saveTeamAllocFx = `If(
+    !(${canEditPostGoFx}),
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode alterar o time nominal do projeto."),
+    With(
     {
         _tUserId: s12_ddTeamUser.Selected.UserId,
         _tUserMail: Lower(Trim(Coalesce(s12_ddTeamUser.Selected.UserEmail, ""))),
@@ -1134,19 +1206,25 @@ function renderTeamAllocTab() {
             8
         ).trimStart()}
     )
+)
 )`;
 
-    const editProjAllocFx = [
-        "Set(varEditingDelivAllocId, ThisItem.AllocId)",
-        resetTeamInputsFx
-    ].join(";\n");
+    const editProjAllocFx = `If(
+    ${canEditPostGoFx},
+    Set(varEditingDelivAllocId, ThisItem.AllocId);
+    ${indentLines(resetTeamInputsFx, 4).trimStart()},
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode editar alocações nominais.")
+)`;
 
     const cancelEditAllocFx = [
         `Set(varEditingDelivAllocId, ${BLANK_GUID_FX})`,
         resetTeamInputsFx
     ].join(";\n");
 
-    const delProjAllocFx = `With(
+    const delProjAllocFx = `If(
+    !(${canEditPostGoFx}),
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode remover alocações nominais."),
+    With(
     {
         _rmAlId: ThisItem.AllocId,
         _rmAlUser: ThisItem.UserName
@@ -1162,6 +1240,7 @@ Set(varStatus, "Alocação nominal removida de " & _rmAlUser & ".")`
         ),
         4
     ).trimStart()}
+)
 )`;
 
     return `        s12_cntTabTeam As groupContainer.manualLayoutContainer:
@@ -1244,6 +1323,7 @@ Set(varStatus, "Alocação nominal removida de " & _rmAlUser & ".")`
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("Default", teamUserDefaultFx, 20)}
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
 ${yamlProp("Items", teamUserItemsFx, 20)}
@@ -1258,6 +1338,7 @@ ${yamlProp("Items", teamUserItemsFx, 20)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("Default", teamRoleDefaultFx, 20)}
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     HintText: ="Papel no projeto..."
@@ -1275,6 +1356,7 @@ ${yamlProp("Default", teamRoleDefaultFx, 20)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("DefaultDate", teamStartDefaultFx, 20)}
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Size: =8.0
@@ -1287,6 +1369,7 @@ ${yamlProp("DefaultDate", teamStartDefaultFx, 20)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("DefaultDate", teamEndDefaultFx, 20)}
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Size: =8.0
@@ -1299,6 +1382,7 @@ ${yamlProp("DefaultDate", teamEndDefaultFx, 20)}
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
 ${yamlProp("Default", teamPctDefaultFx, 20)}
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
 ${yamlProp("Items", teamPctItemsFx, 20)}
@@ -1311,7 +1395,7 @@ ${yamlProp("Items", teamPctItemsFx, 20)}
                 s12_btnSaveTeamAlloc As button:
                     BorderThickness: =0
                     Color: =RGBA(18, 4, 42, 1)
-                    DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId), DisplayMode.Edit, DisplayMode.Disabled)
+                    DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(127, 240, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -1488,7 +1572,7 @@ ${yamlProp("OnSelect", cancelEditAllocFx, 20)}
                     FontWeight: =FontWeight.Semibold
                     Height: =36
                     Size: =8.0
-                    Text: =ThisItem.RoleInProject
+                    Text: =ThisItem.RoleInProject & If(!IsBlank(Trim(ThisItem.WbsCode)), " • WBS: " & Trim(ThisItem.WbsCode), "")
                     Width: =216
                     X: =256
                     Y: =8
@@ -1517,6 +1601,7 @@ ${yamlProp("OnSelect", cancelEditAllocFx, 20)}
                     BorderColor: =RGBA(127, 53, 253, 1)
                     BorderThickness: =1
                     Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(246, 242, 255, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -1536,6 +1621,7 @@ ${yamlProp("OnSelect", editProjAllocFx, 20)}
                 s12_btnDelProjAlloc As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(197, 48, 48, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -1554,7 +1640,10 @@ ${yamlProp("OnSelect", delProjAllocFx, 20)}
 }
 
 function renderGovernanceNotesTab() {
+    const canEditPostGoFx = fxCanEditPostGoExpr();
     const addActionFx = `If(
+    !(${canEditPostGoFx}),
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode alterar o plano de ação."),
     IsBlank(Trim(s12_txtActItem.Text)),
     Notify("Informe a descrição do item da ação antes de adicionar.", NotificationType.Warning),
     With(
@@ -1586,22 +1675,27 @@ function renderGovernanceNotesTab() {
     Set(varStatus, "Item adicionado ao plano de ação. Clique em Salvar Acompanhamento Executivo para gravar.")
 )`;
 
-    const toggleApStatusFx = `Patch(
-    colDeliveryActionPlan,
-    ThisItem,
-    {
-        StatusText: Switch(
-            ThisItem.StatusText,
-            "Aberto", "Em Andamento",
-            "Em Andamento", "Concluído",
-            "Aberto"
-        )
-    }
+    const toggleApStatusFx = `If(
+    ${canEditPostGoFx},
+    Patch(
+        colDeliveryActionPlan,
+        ThisItem,
+        {
+            StatusText: Switch(
+                ThisItem.StatusText,
+                "Aberto", "Em Andamento",
+                "Em Andamento", "Concluído",
+                "Aberto"
+            )
+        }
+    )
 )`;
 
-    const delApRowFx = `RemoveIf(colDeliveryActionPlan, ActionId = ThisItem.ActionId)`;
+    const delApRowFx = `If(${canEditPostGoFx}, RemoveIf(colDeliveryActionPlan, ActionId = ThisItem.ActionId))`;
 
     const saveGovNotesFx = `If(
+    !(${canEditPostGoFx}),
+    Set(varStatus, "Acesso somente leitura: apenas PM, Arquiteto ou Administrador pode salvar o acompanhamento executivo."),
     IsBlank(varSelectedDeliveryProjId),
     Notify("Selecione um projeto em Go na coluna à esquerda antes de salvar o acompanhamento.", NotificationType.Warning),
     ${indentLines(
@@ -1683,11 +1777,12 @@ function renderGovernanceNotesTab() {
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDelivRisksText
+                DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =148
                 HintText: ="Registre riscos técnicos, dependências externas ou impedimentos ativos..."
                 Mode: =TextMode.MultiLine
-                OnChange: =Set(varDelivRisksText, Self.Text)
+                OnChange: =If(${canEditPostGoFx}, Set(varDelivRisksText, Self.Text))
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
                 RadiusTopLeft: =5
@@ -1702,11 +1797,12 @@ function renderGovernanceNotesTab() {
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
                 Default: =varDelivDecisionsText
+                DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =148
                 HintText: ="Registre decisões de escopo, arquitetura e governança acordadas em comitê..."
                 Mode: =TextMode.MultiLine
-                OnChange: =Set(varDelivDecisionsText, Self.Text)
+                OnChange: =If(${canEditPostGoFx}, Set(varDelivDecisionsText, Self.Text))
                 RadiusBottomLeft: =5
                 RadiusBottomRight: =5
                 RadiusTopLeft: =5
@@ -1773,6 +1869,7 @@ function renderGovernanceNotesTab() {
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =""
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     HintText: ="Descreva a ação executiva..."
@@ -1790,6 +1887,7 @@ function renderGovernanceNotesTab() {
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: =""
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     HintText: ="Responsável..."
@@ -1807,6 +1905,7 @@ function renderGovernanceNotesTab() {
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     DefaultDate: =DateAdd(Today(), 7, TimeUnit.Days)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Size: =8.0
@@ -1819,6 +1918,7 @@ function renderGovernanceNotesTab() {
                     BorderThickness: =1
                     Color: =RGBA(18, 4, 42, 1)
                     Default: ="Aberto"
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(255, 255, 255, 1)
                     Height: =30
                     Items: =["Aberto","Em Andamento","Concluído"]
@@ -1828,9 +1928,10 @@ function renderGovernanceNotesTab() {
                     X: =680
                     Y: =24
 
-                s12_btnAddAction As button:
+                s12_btnAddActItem As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(90, 23, 154, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =30
@@ -1960,6 +2061,7 @@ ${yamlProp("OnSelect", addActionFx, 20)}
                 s12_btnToggleApStatus As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
 ${yamlProp("Fill", apStatusFillFx, 20)}
                     FontWeight: =FontWeight.Bold
                     Height: =28
@@ -1979,6 +2081,7 @@ ${yamlProp("OnSelect", toggleApStatusFx, 20)}
                 s12_btnDelApRow As button:
                     BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
+                    DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                     Fill: =RGBA(197, 48, 48, 1)
                     FontWeight: =FontWeight.Bold
                     Height: =28
@@ -2008,7 +2111,7 @@ ${yamlProp("OnSelect", delApRowFx, 20)}
             s12_btnSaveGovNotes As button:
                 BorderThickness: =0
                 Color: =RGBA(18, 4, 42, 1)
-                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId), DisplayMode.Edit, DisplayMode.Disabled)
+                DisplayMode: =If(!IsBlank(varSelectedDeliveryProjId) && ${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
                 Height: =36

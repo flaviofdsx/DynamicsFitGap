@@ -358,6 +358,16 @@ ScrCapacityKpis As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -726,6 +736,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -866,6 +877,19 @@ ScrCapacityKpis As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -928,6 +952,7 @@ ScrCapacityKpis As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -975,6 +1000,7 @@ ScrCapacityKpis As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -1004,6 +1030,7 @@ ScrCapacityKpis As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -1234,7 +1261,7 @@ ScrCapacityKpis As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -2550,6 +2577,16 @@ ScrCapacityKpis As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -2918,6 +2955,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -3058,6 +3096,19 @@ ScrCapacityKpis As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -3120,6 +3171,7 @@ ScrCapacityKpis As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -3167,6 +3219,7 @@ ScrCapacityKpis As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -3196,6 +3249,7 @@ ScrCapacityKpis As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -3426,7 +3480,7 @@ ScrCapacityKpis As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -3651,9 +3705,9 @@ ScrCapacityKpis As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.2
+            Size: =8.0
             Text: ="Calendário de Capacity (Time)"
-            Width: =248
+            Width: =226
             X: =8
             Y: =5
 
@@ -3671,10 +3725,10 @@ ScrCapacityKpis As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.2
+            Size: =8.0
             Text: ="KPIs de Analistas (Orçamentos)"
-            Width: =256
-            X: =264
+            Width: =234
+            X: =240
             Y: =5
 
         s11_btnTabVacations As button:
@@ -3691,10 +3745,32 @@ ScrCapacityKpis As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.2
+            Size: =8.0
             Text: ="Férias & Ausências"
-            Width: =188
-            X: =528
+            Width: =162
+            X: =480
+            Y: =5
+
+        s11_btnExportCapXlsx As button:
+            BorderColor: =RGBA(16, 124, 65, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(16, 124, 65, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =Set(varStatus, "Gerando planilha mensal de Capacity (.xlsx) para " & Right("0" & Text(varCapRefMonth), 2) & "/" & Text(varCapRefYear) & "...");
+                Launch(If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html") & "?data=" & EncodeUrl("mode=capacity&year=" & Text(varCapRefYear) & "&month=" & Text(varCapRefMonth)), {}, LaunchTarget.New)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.0
+            Text: ="Exportar Capacity (.xlsx)"
+            Width: =194
+            X: =650
             Y: =5
 
         s11_lblMonthRefCap As label:
@@ -3702,10 +3778,10 @@ ScrCapacityKpis As screen:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
             Height: =22
-            Size: =8
+            Size: =7.8
             Text: ="Competência Mensal:"
-            Width: =156
-            X: =836
+            Width: =140
+            X: =852
             Y: =9
 
         s11_btnPrevMonth As button:
@@ -4058,6 +4134,16 @@ ScrCapacityKpis As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -4426,6 +4512,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -4566,6 +4653,19 @@ ScrCapacityKpis As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -4628,6 +4728,7 @@ ScrCapacityKpis As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -4675,6 +4776,7 @@ ScrCapacityKpis As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -4704,6 +4806,7 @@ ScrCapacityKpis As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -4934,7 +5037,7 @@ ScrCapacityKpis As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -5492,6 +5595,16 @@ ScrCapacityKpis As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -5860,6 +5973,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -6000,6 +6114,19 @@ ScrCapacityKpis As screen:
                             {
                                 ProjGuid: _gp.Projeto,
                                 PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                WbsTxt: With(
+                                    {
+                                        _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                    },
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                            IfError(Text(_gpGovW.WbsCode), Blank()),
+                                            IfError(Text(_gpGovW.wbsCode), Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
                                 ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                 CliName: Coalesce(_gp.Cliente, "-"),
                                 SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -6062,6 +6189,7 @@ ScrCapacityKpis As screen:
                                                 ProjectId: _alProjId,
                                                 IsActiveGoProject: !IsBlank(_gpMatch),
                                                 ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                 ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                 ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                 UserId: _alUserId,
@@ -6109,6 +6237,7 @@ ScrCapacityKpis As screen:
                                     AllocId: _naClean.AllocId,
                                     ProjectId: _naClean.ProjectId,
                                     ProjectCode: _naClean.ProjectCode,
+                                    WbsCode: _naClean.WbsCode,
                                     ProjectName: _naClean.ProjectName,
                                     ClientName: _naClean.ClientName,
                                     UserId: _naClean.UserId,
@@ -6138,6 +6267,7 @@ ScrCapacityKpis As screen:
                                     {
                                         ProjectId: _gpr.ProjGuid,
                                         ProposalCode: _gpr.PropCode,
+                                        WbsCode: _gpr.WbsTxt,
                                         ProjectName: _gpr.ProjTitle,
                                         ClientName: _gpr.CliName,
                                         SdmName: _gpr.SdmOwner,
@@ -6368,7 +6498,7 @@ ScrCapacityKpis As screen:
                                                                     S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                     ProjectsSummary: Concat(
                                                                         _uAllocsInMonth,
-                                                                        ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                        ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                         ", "
                                                                     ),
                                                                     ReleaseDateLabel: If(
@@ -8344,6 +8474,16 @@ ScrCapacityKpis As screen:
                                                                                     },
                                                                                     If(!IsBlank(_pCode), _pCode, "S/C")
                                                                                 ),
+                                                                                WbsCode: Trim(
+                                                                                    Coalesce(
+                                                                                        If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                        ""
+                                                                                    )
+                                                                                ),
                                                                                 Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                                 Client: Coalesce(_p.Cliente, "-"),
                                                                                 StartDate: If(
@@ -8712,6 +8852,7 @@ ScrCapacityKpis As screen:
                                                                             {
                                                                                 ProjectId: _pl.ProjectId,
                                                                                 ProposalCode: _pl.ProposalCode,
+                                                                                WbsCode: _pl.WbsCode,
                                                                                 Name: _pl.Name,
                                                                                 Client: _pl.Client,
                                                                                 StartDate: _pl.StartDate,
@@ -8852,6 +8993,19 @@ ScrCapacityKpis As screen:
                                                 {
                                                     ProjGuid: _gp.Projeto,
                                                     PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                                    WbsTxt: With(
+                                                        {
+                                                            _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                        },
+                                                        Trim(
+                                                            Coalesce(
+                                                                If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                                IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                                IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                                ""
+                                                            )
+                                                        )
+                                                    ),
                                                     ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                                     CliName: Coalesce(_gp.Cliente, "-"),
                                                     SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -8914,6 +9068,7 @@ ScrCapacityKpis As screen:
                                                                     ProjectId: _alProjId,
                                                                     IsActiveGoProject: !IsBlank(_gpMatch),
                                                                     ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                                    WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                                     ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                                     ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                                     UserId: _alUserId,
@@ -8961,6 +9116,7 @@ ScrCapacityKpis As screen:
                                                         AllocId: _naClean.AllocId,
                                                         ProjectId: _naClean.ProjectId,
                                                         ProjectCode: _naClean.ProjectCode,
+                                                        WbsCode: _naClean.WbsCode,
                                                         ProjectName: _naClean.ProjectName,
                                                         ClientName: _naClean.ClientName,
                                                         UserId: _naClean.UserId,
@@ -8990,6 +9146,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             ProjectId: _gpr.ProjGuid,
                                                             ProposalCode: _gpr.PropCode,
+                                                            WbsCode: _gpr.WbsTxt,
                                                             ProjectName: _gpr.ProjTitle,
                                                             ClientName: _gpr.CliName,
                                                             SdmName: _gpr.SdmOwner,
@@ -9220,7 +9377,7 @@ ScrCapacityKpis As screen:
                                                                                         S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                         ProjectsSummary: Concat(
                                                                                             _uAllocsInMonth,
-                                                                                            ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                            ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                             ", "
                                                                                         ),
                                                                                         ReleaseDateLabel: If(
@@ -9918,6 +10075,16 @@ ScrCapacityKpis As screen:
                                                                             },
                                                                             If(!IsBlank(_pCode), _pCode, "S/C")
                                                                         ),
+                                                                        WbsCode: Trim(
+                                                                            Coalesce(
+                                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                ""
+                                                                            )
+                                                                        ),
                                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                         Client: Coalesce(_p.Cliente, "-"),
                                                                         StartDate: If(
@@ -10286,6 +10453,7 @@ ScrCapacityKpis As screen:
                                                                     {
                                                                         ProjectId: _pl.ProjectId,
                                                                         ProposalCode: _pl.ProposalCode,
+                                                                        WbsCode: _pl.WbsCode,
                                                                         Name: _pl.Name,
                                                                         Client: _pl.Client,
                                                                         StartDate: _pl.StartDate,
@@ -10426,6 +10594,19 @@ ScrCapacityKpis As screen:
                                         {
                                             ProjGuid: _gp.Projeto,
                                             PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                            WbsTxt: With(
+                                                {
+                                                    _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                },
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                        IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                        IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                        ""
+                                                    )
+                                                )
+                                            ),
                                             ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                             CliName: Coalesce(_gp.Cliente, "-"),
                                             SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -10488,6 +10669,7 @@ ScrCapacityKpis As screen:
                                                             ProjectId: _alProjId,
                                                             IsActiveGoProject: !IsBlank(_gpMatch),
                                                             ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                            WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                             ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                             ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                             UserId: _alUserId,
@@ -10535,6 +10717,7 @@ ScrCapacityKpis As screen:
                                                 AllocId: _naClean.AllocId,
                                                 ProjectId: _naClean.ProjectId,
                                                 ProjectCode: _naClean.ProjectCode,
+                                                WbsCode: _naClean.WbsCode,
                                                 ProjectName: _naClean.ProjectName,
                                                 ClientName: _naClean.ClientName,
                                                 UserId: _naClean.UserId,
@@ -10564,6 +10747,7 @@ ScrCapacityKpis As screen:
                                                 {
                                                     ProjectId: _gpr.ProjGuid,
                                                     ProposalCode: _gpr.PropCode,
+                                                    WbsCode: _gpr.WbsTxt,
                                                     ProjectName: _gpr.ProjTitle,
                                                     ClientName: _gpr.CliName,
                                                     SdmName: _gpr.SdmOwner,
@@ -10794,7 +10978,7 @@ ScrCapacityKpis As screen:
                                                                                 S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                 ProjectsSummary: Concat(
                                                                                     _uAllocsInMonth,
-                                                                                    ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                    ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                     ", "
                                                                                 ),
                                                                                 ReleaseDateLabel: If(
@@ -11105,7 +11289,7 @@ ScrCapacityKpis As screen:
                             {
                                 _matchP: If(!IsBlank(_editRowP), LookUp(colGoProjectsDelivery, ProjectId = _editRowP.ProjectId), First(colGoProjectsDelivery))
                             },
-                            If(!IsBlank(_matchP), _matchP.ProposalCode & " — " & _matchP.ProjectName & " (" & _matchP.ClientName & ")", "")
+                            If(!IsBlank(_matchP), _matchP.ProposalCode & If(!IsBlank(Trim(_matchP.WbsCode)), " [WBS: " & Trim(_matchP.WbsCode) & "]", "") & " — " & _matchP.ProjectName & " (" & _matchP.ClientName & ")", "")
                         )
                     )
                 Fill: =RGBA(255, 255, 255, 1)
@@ -11114,9 +11298,10 @@ ScrCapacityKpis As screen:
                     =ForAll(
                         colGoProjectsDelivery As _gpOpt,
                         {
-                            Value: _gpOpt.ProposalCode & " — " & _gpOpt.ProjectName & " (" & _gpOpt.ClientName & ")",
+                            Value: _gpOpt.ProposalCode & If(!IsBlank(Trim(_gpOpt.WbsCode)), " [WBS: " & Trim(_gpOpt.WbsCode) & "]", "") & " — " & _gpOpt.ProjectName & " (" & _gpOpt.ClientName & ")",
                             ProjectId: _gpOpt.ProjectId,
                             ProposalCode: _gpOpt.ProposalCode,
+                            WbsCode: _gpOpt.WbsCode,
                             ProjectName: _gpOpt.ProjectName,
                             ClientName: _gpOpt.ClientName
                         }
@@ -11771,6 +11956,16 @@ ScrCapacityKpis As screen:
                                                                                     },
                                                                                     If(!IsBlank(_pCode), _pCode, "S/C")
                                                                                 ),
+                                                                                WbsCode: Trim(
+                                                                                    Coalesce(
+                                                                                        If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                        ""
+                                                                                    )
+                                                                                ),
                                                                                 Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                                 Client: Coalesce(_p.Cliente, "-"),
                                                                                 StartDate: If(
@@ -12139,6 +12334,7 @@ ScrCapacityKpis As screen:
                                                                             {
                                                                                 ProjectId: _pl.ProjectId,
                                                                                 ProposalCode: _pl.ProposalCode,
+                                                                                WbsCode: _pl.WbsCode,
                                                                                 Name: _pl.Name,
                                                                                 Client: _pl.Client,
                                                                                 StartDate: _pl.StartDate,
@@ -12279,6 +12475,19 @@ ScrCapacityKpis As screen:
                                                 {
                                                     ProjGuid: _gp.Projeto,
                                                     PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                                    WbsTxt: With(
+                                                        {
+                                                            _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                        },
+                                                        Trim(
+                                                            Coalesce(
+                                                                If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                                IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                                IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                                ""
+                                                            )
+                                                        )
+                                                    ),
                                                     ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                                     CliName: Coalesce(_gp.Cliente, "-"),
                                                     SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -12341,6 +12550,7 @@ ScrCapacityKpis As screen:
                                                                     ProjectId: _alProjId,
                                                                     IsActiveGoProject: !IsBlank(_gpMatch),
                                                                     ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                                    WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                                     ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                                     ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                                     UserId: _alUserId,
@@ -12388,6 +12598,7 @@ ScrCapacityKpis As screen:
                                                         AllocId: _naClean.AllocId,
                                                         ProjectId: _naClean.ProjectId,
                                                         ProjectCode: _naClean.ProjectCode,
+                                                        WbsCode: _naClean.WbsCode,
                                                         ProjectName: _naClean.ProjectName,
                                                         ClientName: _naClean.ClientName,
                                                         UserId: _naClean.UserId,
@@ -12417,6 +12628,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             ProjectId: _gpr.ProjGuid,
                                                             ProposalCode: _gpr.PropCode,
+                                                            WbsCode: _gpr.WbsTxt,
                                                             ProjectName: _gpr.ProjTitle,
                                                             ClientName: _gpr.CliName,
                                                             SdmName: _gpr.SdmOwner,
@@ -12647,7 +12859,7 @@ ScrCapacityKpis As screen:
                                                                                         S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                         ProjectsSummary: Concat(
                                                                                             _uAllocsInMonth,
-                                                                                            ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                            ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                             ", "
                                                                                         ),
                                                                                         ReleaseDateLabel: If(
@@ -12892,7 +13104,7 @@ ScrCapacityKpis As screen:
                     FontWeight: =FontWeight.Semibold
                     Height: =30
                     Size: =8
-                    Text: =ThisItem.ProjectCode & " — " & ThisItem.ProjectName & " • " & ThisItem.RoleInProject
+                    Text: =ThisItem.ProjectCode & If(!IsBlank(Trim(ThisItem.WbsCode)), " [WBS: " & Trim(ThisItem.WbsCode) & "]", "") & " — " & ThisItem.ProjectName & " • " & ThisItem.RoleInProject
                     Width: =248
                     X: =228
                     Y: =8
@@ -13303,6 +13515,16 @@ ScrCapacityKpis As screen:
                                                                             },
                                                                             If(!IsBlank(_pCode), _pCode, "S/C")
                                                                         ),
+                                                                        WbsCode: Trim(
+                                                                            Coalesce(
+                                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                ""
+                                                                            )
+                                                                        ),
                                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                         Client: Coalesce(_p.Cliente, "-"),
                                                                         StartDate: If(
@@ -13671,6 +13893,7 @@ ScrCapacityKpis As screen:
                                                                     {
                                                                         ProjectId: _pl.ProjectId,
                                                                         ProposalCode: _pl.ProposalCode,
+                                                                        WbsCode: _pl.WbsCode,
                                                                         Name: _pl.Name,
                                                                         Client: _pl.Client,
                                                                         StartDate: _pl.StartDate,
@@ -13811,6 +14034,19 @@ ScrCapacityKpis As screen:
                                         {
                                             ProjGuid: _gp.Projeto,
                                             PropCode: If(!IsBlank(Trim(Coalesce(_gp.'Código da proposta', ""))), Trim(_gp.'Código da proposta'), "S/C"),
+                                            WbsTxt: With(
+                                                {
+                                                    _gpGovW: IfError(ParseJSON(If(IsBlank(Trim(Coalesce(_gp.'Governança comercial', ""))), "{}", _gp.'Governança comercial')), ParseJSON("{}"))
+                                                },
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(Coalesce(_gp.'Código WBS', ""))), Trim(_gp.'Código WBS'), Blank()),
+                                                        IfError(Text(_gpGovW.WbsCode), Blank()),
+                                                        IfError(Text(_gpGovW.wbsCode), Blank()),
+                                                        ""
+                                                    )
+                                                )
+                                            ),
                                             ProjTitle: Coalesce(_gp.'Nome do projeto', "(Sem nome)"),
                                             CliName: Coalesce(_gp.Cliente, "-"),
                                             SdmOwner: If(!IsBlank(Trim(Coalesce(_gp.'SDM responsável', ""))), Trim(_gp.'SDM responsável'), "-"),
@@ -13873,6 +14109,7 @@ ScrCapacityKpis As screen:
                                                             ProjectId: _alProjId,
                                                             IsActiveGoProject: !IsBlank(_gpMatch),
                                                             ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                            WbsCode: If(!IsBlank(_gpMatch), _gpMatch.WbsTxt, ""),
                                                             ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
                                                             ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
                                                             UserId: _alUserId,
@@ -13920,6 +14157,7 @@ ScrCapacityKpis As screen:
                                                 AllocId: _naClean.AllocId,
                                                 ProjectId: _naClean.ProjectId,
                                                 ProjectCode: _naClean.ProjectCode,
+                                                WbsCode: _naClean.WbsCode,
                                                 ProjectName: _naClean.ProjectName,
                                                 ClientName: _naClean.ClientName,
                                                 UserId: _naClean.UserId,
@@ -13949,6 +14187,7 @@ ScrCapacityKpis As screen:
                                                 {
                                                     ProjectId: _gpr.ProjGuid,
                                                     ProposalCode: _gpr.PropCode,
+                                                    WbsCode: _gpr.WbsTxt,
                                                     ProjectName: _gpr.ProjTitle,
                                                     ClientName: _gpr.CliName,
                                                     SdmName: _gpr.SdmOwner,
@@ -14179,7 +14418,7 @@ ScrCapacityKpis As screen:
                                                                                 S5HasVac: CountRows(Filter(_uDayCalc, WeekSlot = 5 && VacBiz > 0)) > 0,
                                                                                 ProjectsSummary: Concat(
                                                                                     _uAllocsInMonth,
-                                                                                    ProjectCode & " (" & Text(Round(AllocPct, 0)) & "%)",
+                                                                                    ProjectCode & If(!IsBlank(Trim(WbsCode)), " [WBS: " & Trim(WbsCode) & "]", "") & " (" & Text(Round(AllocPct, 0)) & "%)",
                                                                                     ", "
                                                                                 ),
                                                                                 ReleaseDateLabel: If(
@@ -14992,6 +15231,7 @@ ScrCapacityKpis As screen:
                                         ClientName: Coalesce(_prLoad.Cliente, ""),
                                         StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                         CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                        WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                         SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                         RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                         CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -15026,6 +15266,7 @@ ScrCapacityKpis As screen:
                                         ClientName: "",
                                         StageCol: "",
                                         CodeCol: "",
+                                        WbsCol: "",
                                         SdmCol: "",
                                         RecipCol: "",
                                         CreatedByCol: "",
@@ -15190,6 +15431,19 @@ ScrCapacityKpis As screen:
                                             IfError(Text(_cfg.ProposalCode), Blank()),
                                             IfError(Text(_cfg.code), Blank()),
                                             ""
+                                        )
+                                    );
+                                    Set(
+                                        varWbsCode,
+                                        Trim(
+                                            Coalesce(
+                                                If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                ""
+                                            )
                                         )
                                     );
                                     Set(
@@ -16420,6 +16674,7 @@ ScrCapacityKpis As screen:
                                                 LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                 {
                                                     ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     Name: Coalesce(varProjName, "(Sem nome)"),
                                                     Client: Coalesce(varClientName, "-"),
                                                     Stage: Coalesce(varStage, "Em Estimativa"),
@@ -16936,6 +17191,7 @@ ScrCapacityKpis As screen:
                                 Set(varClientName, "");
                                 Set(varProjClient, "");
                                 Set(varProposalCode, "");
+                                Set(varWbsCode, "");
                                 Set(varMarginPct, 35);
                                 Set(varSafetyPct, 40);
                                 Set(varTaxPct, 11.05);
@@ -17338,6 +17594,7 @@ ScrCapacityKpis As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -17372,6 +17629,7 @@ ScrCapacityKpis As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -17536,6 +17794,19 @@ ScrCapacityKpis As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -18766,6 +19037,7 @@ ScrCapacityKpis As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -19282,6 +19554,7 @@ ScrCapacityKpis As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -20000,6 +20273,7 @@ ScrCapacityKpis As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -20168,6 +20442,8 @@ ScrCapacityKpis As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -20364,6 +20640,7 @@ ScrCapacityKpis As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -20380,6 +20657,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -20811,6 +21089,16 @@ ScrCapacityKpis As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -21179,6 +21467,7 @@ ScrCapacityKpis As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -21774,6 +22063,7 @@ ScrCapacityKpis As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -24194,6 +24484,7 @@ ScrCapacityKpis As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -24228,6 +24519,7 @@ ScrCapacityKpis As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -24392,6 +24684,19 @@ ScrCapacityKpis As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -25622,6 +25927,7 @@ ScrCapacityKpis As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -26138,6 +26444,7 @@ ScrCapacityKpis As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -26778,6 +27085,7 @@ ScrCapacityKpis As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -26946,6 +27254,8 @@ ScrCapacityKpis As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -27142,6 +27452,7 @@ ScrCapacityKpis As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -27158,6 +27469,7 @@ ScrCapacityKpis As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -27589,6 +27901,16 @@ ScrCapacityKpis As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -27957,6 +28279,7 @@ ScrCapacityKpis As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -28552,6 +28875,7 @@ ScrCapacityKpis As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),

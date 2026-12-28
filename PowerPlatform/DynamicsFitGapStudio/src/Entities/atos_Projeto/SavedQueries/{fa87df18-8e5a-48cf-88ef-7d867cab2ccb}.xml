@@ -19,6 +19,7 @@
           <cell name="atos_adicional" width="120" />
           <cell name="atos_etapacomercial" width="140" />
           <cell name="atos_codigoproposta" width="120" />
+          <cell name="atos_codigowbs" width="120" />
           <cell name="atos_sdmresponsavel" width="160" />
           <cell name="atos_destinatariocliente" width="160" />
           <cell name="atos_governancacomercial" width="160" />
@@ -60,6 +61,7 @@
           <attribute name="atos_adicional" />
           <attribute name="atos_etapacomercial" />
           <attribute name="atos_codigoproposta" />
+          <attribute name="atos_codigowbs" />
           <attribute name="atos_sdmresponsavel" />
           <attribute name="atos_destinatariocliente" />
           <attribute name="atos_governancacomercial" />

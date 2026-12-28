@@ -6,7 +6,7 @@
 //   - Sub-aba 2 (ANALISTAS): 4 KPIs globais de pré-vendas e grade analítica de produtividade em horas úteis (8h/dia)
 //   - Sub-aba 3 (FERIAS): Cadastro inline e listagem/exclusão de Férias & Ausências com recálculo imediato
 
-const { BLANK_GUID_FX, indentLines, yamlProp } = require("./constants");
+const { BLANK_GUID_FX, fxBridgeUrlExpr, indentLines, yamlProp } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
     fxWithActionFeedback,
@@ -162,6 +162,9 @@ ${refreshCapFx}`
 ${refreshCapFx}`
     );
 
+    const exportCapXlsxFx = `Set(varStatus, "Gerando planilha mensal de Capacity (.xlsx) para " & Right("0" & Text(varCapRefMonth), 2) & "/" & Text(varCapRefYear) & "...");
+Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=capacity&year=" & Text(varCapRefYear) & "&month=" & Text(varCapRefMonth)), {}, LaunchTarget.New)`;
+
     const monthTitleFx = `Switch(
     varCapRefMonth,
     1, "Janeiro",
@@ -243,9 +246,10 @@ ${refreshCapFx}`
     const allocProjItemsFx = `ForAll(
     colGoProjectsDelivery As _gpOpt,
     {
-        Value: _gpOpt.ProposalCode & " — " & _gpOpt.ProjectName & " (" & _gpOpt.ClientName & ")",
+        Value: _gpOpt.ProposalCode & If(!IsBlank(Trim(_gpOpt.WbsCode)), " [WBS: " & Trim(_gpOpt.WbsCode) & "]", "") & " — " & _gpOpt.ProjectName & " (" & _gpOpt.ClientName & ")",
         ProjectId: _gpOpt.ProjectId,
         ProposalCode: _gpOpt.ProposalCode,
+        WbsCode: _gpOpt.WbsCode,
         ProjectName: _gpOpt.ProjectName,
         ClientName: _gpOpt.ClientName
     }
@@ -259,7 +263,7 @@ ${refreshCapFx}`
         {
             _matchP: If(!IsBlank(_editRowP), LookUp(colGoProjectsDelivery, ProjectId = _editRowP.ProjectId), First(colGoProjectsDelivery))
         },
-        If(!IsBlank(_matchP), _matchP.ProposalCode & " — " & _matchP.ProjectName & " (" & _matchP.ClientName & ")", "")
+        If(!IsBlank(_matchP), _matchP.ProposalCode & If(!IsBlank(Trim(_matchP.WbsCode)), " [WBS: " & Trim(_matchP.WbsCode) & "]", "") & " — " & _matchP.ProjectName & " (" & _matchP.ClientName & ")", "")
     )
 )`;
 
@@ -618,9 +622,9 @@ Set(varStatus, "Período de ausência removido para " & _delVacUser & ".")`
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.2
+            Size: =8.0
             Text: ="Calendário de Capacity (Time)"
-            Width: =248
+            Width: =226
             X: =8
             Y: =5
 
@@ -638,10 +642,10 @@ Set(varStatus, "Período de ausência removido para " & _delVacUser & ".")`
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.2
+            Size: =8.0
             Text: ="KPIs de Analistas (Orçamentos)"
-            Width: =256
-            X: =264
+            Width: =234
+            X: =240
             Y: =5
 
         s11_btnTabVacations As button:
@@ -658,10 +662,30 @@ Set(varStatus, "Período de ausência removido para " & _delVacUser & ".")`
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.2
+            Size: =8.0
             Text: ="Férias & Ausências"
-            Width: =188
-            X: =528
+            Width: =162
+            X: =480
+            Y: =5
+
+        s11_btnExportCapXlsx As button:
+            BorderColor: =RGBA(16, 124, 65, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(16, 124, 65, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", exportCapXlsxFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.0
+            Text: ="Exportar Capacity (.xlsx)"
+            Width: =194
+            X: =650
             Y: =5
 
         s11_lblMonthRefCap As label:
@@ -669,10 +693,10 @@ Set(varStatus, "Período de ausência removido para " & _delVacUser & ".")`
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Semibold
             Height: =22
-            Size: =8
+            Size: =7.8
             Text: ="Competência Mensal:"
-            Width: =156
-            X: =836
+            Width: =140
+            X: =852
             Y: =9
 
         s11_btnPrevMonth As button:
@@ -2136,7 +2160,7 @@ ${yamlProp("Items", modalAllocsItemsFx, 16)}
                     FontWeight: =FontWeight.Semibold
                     Height: =30
                     Size: =8
-                    Text: =ThisItem.ProjectCode & " — " & ThisItem.ProjectName & " • " & ThisItem.RoleInProject
+                    Text: =ThisItem.ProjectCode & If(!IsBlank(Trim(ThisItem.WbsCode)), " [WBS: " & Trim(ThisItem.WbsCode) & "]", "") & " — " & ThisItem.ProjectName & " • " & ThisItem.RoleInProject
                     Width: =248
                     X: =228
                     Y: =8

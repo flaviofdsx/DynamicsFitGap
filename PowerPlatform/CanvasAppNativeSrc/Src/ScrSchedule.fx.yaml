@@ -1107,6 +1107,16 @@ ScrSchedule As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -1475,6 +1485,7 @@ ScrSchedule As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -2923,6 +2934,16 @@ ScrSchedule As screen:
                                                             },
                                                             If(!IsBlank(_pCode), _pCode, "S/C")
                                                         ),
+                                                        WbsCode: Trim(
+                                                            Coalesce(
+                                                                If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                                ""
+                                                            )
+                                                        ),
                                                         Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                         Client: Coalesce(_p.Cliente, "-"),
                                                         StartDate: If(
@@ -3291,6 +3312,7 @@ ScrSchedule As screen:
                                                     {
                                                         ProjectId: _pl.ProjectId,
                                                         ProposalCode: _pl.ProposalCode,
+                                                        WbsCode: _pl.WbsCode,
                                                         Name: _pl.Name,
                                                         Client: _pl.Client,
                                                         StartDate: _pl.StartDate,
@@ -3592,6 +3614,7 @@ ScrSchedule As screen:
                                             ClientName: Coalesce(_prLoad.Cliente, ""),
                                             StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                             CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                            WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                             SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                             RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                             CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -3626,6 +3649,7 @@ ScrSchedule As screen:
                                             ClientName: "",
                                             StageCol: "",
                                             CodeCol: "",
+                                            WbsCol: "",
                                             SdmCol: "",
                                             RecipCol: "",
                                             CreatedByCol: "",
@@ -3790,6 +3814,19 @@ ScrSchedule As screen:
                                                 IfError(Text(_cfg.ProposalCode), Blank()),
                                                 IfError(Text(_cfg.code), Blank()),
                                                 ""
+                                            )
+                                        );
+                                        Set(
+                                            varWbsCode,
+                                            Trim(
+                                                Coalesce(
+                                                    If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                    ""
+                                                )
                                             )
                                         );
                                         Set(
@@ -5020,6 +5057,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -5536,6 +5574,7 @@ ScrSchedule As screen:
                                     Set(varClientName, "");
                                     Set(varProjClient, "");
                                     Set(varProposalCode, "");
+                                    Set(varWbsCode, "");
                                     Set(varMarginPct, 35);
                                     Set(varSafetyPct, 40);
                                     Set(varTaxPct, 11.05);
@@ -6192,6 +6231,7 @@ ScrSchedule As screen:
                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                     {
                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                         Client: Coalesce(varClientName, "-"),
                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -6360,6 +6400,8 @@ ScrSchedule As screen:
                                     schemaVersion: 3,
                                     code: Trim(varProposalCode),
                                     ProposalCode: Trim(varProposalCode),
+                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                     validityDays: Coalesce(varValidityDays, 30),
                                     ValidityDays: Coalesce(varValidityDays, 30),
                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -6556,6 +6598,7 @@ ScrSchedule As screen:
                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                 ),
                                 'Código da proposta': Trim(varProposalCode),
+                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                 'SDM responsável': Trim(varSdmName),
                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -6572,6 +6615,7 @@ ScrSchedule As screen:
                                         {
                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                             ProposalCode: Trim(varProposalCode),
+                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                             ValidityDays: Coalesce(varValidityDays, 30),
                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -7003,6 +7047,16 @@ ScrSchedule As screen:
                                                                 },
                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                             ),
+                                                            WbsCode: Trim(
+                                                                Coalesce(
+                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                    ""
+                                                                )
+                                                            ),
                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                             Client: Coalesce(_p.Cliente, "-"),
                                                             StartDate: If(
@@ -7371,6 +7425,7 @@ ScrSchedule As screen:
                                                         {
                                                             ProjectId: _pl.ProjectId,
                                                             ProposalCode: _pl.ProposalCode,
+                                                            WbsCode: _pl.WbsCode,
                                                             Name: _pl.Name,
                                                             Client: _pl.Client,
                                                             StartDate: _pl.StartDate,
@@ -7966,6 +8021,7 @@ ScrSchedule As screen:
                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                     {
                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                         Client: Coalesce(varClientName, "-"),
                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -9309,6 +9365,16 @@ ScrSchedule As screen:
                                                                     },
                                                                     If(!IsBlank(_pCode), _pCode, "S/C")
                                                                 ),
+                                                                WbsCode: Trim(
+                                                                    Coalesce(
+                                                                        If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                                        ""
+                                                                    )
+                                                                ),
                                                                 Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                 Client: Coalesce(_p.Cliente, "-"),
                                                                 StartDate: If(
@@ -9677,6 +9743,7 @@ ScrSchedule As screen:
                                                             {
                                                                 ProjectId: _pl.ProjectId,
                                                                 ProposalCode: _pl.ProposalCode,
+                                                                WbsCode: _pl.WbsCode,
                                                                 Name: _pl.Name,
                                                                 Client: _pl.Client,
                                                                 StartDate: _pl.StartDate,
@@ -10673,6 +10740,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -10841,6 +10909,8 @@ ScrSchedule As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -11037,6 +11107,7 @@ ScrSchedule As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -11053,6 +11124,7 @@ ScrSchedule As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -11484,6 +11556,16 @@ ScrSchedule As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -11852,6 +11934,7 @@ ScrSchedule As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -12447,6 +12530,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -13346,6 +13430,16 @@ ScrSchedule As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -13714,6 +13808,7 @@ ScrSchedule As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -14894,6 +14989,7 @@ ScrSchedule As screen:
                                         ClientName: Coalesce(_prLoad.Cliente, ""),
                                         StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                         CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                        WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                         SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                         RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                         CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -14928,6 +15024,7 @@ ScrSchedule As screen:
                                         ClientName: "",
                                         StageCol: "",
                                         CodeCol: "",
+                                        WbsCol: "",
                                         SdmCol: "",
                                         RecipCol: "",
                                         CreatedByCol: "",
@@ -15092,6 +15189,19 @@ ScrSchedule As screen:
                                             IfError(Text(_cfg.ProposalCode), Blank()),
                                             IfError(Text(_cfg.code), Blank()),
                                             ""
+                                        )
+                                    );
+                                    Set(
+                                        varWbsCode,
+                                        Trim(
+                                            Coalesce(
+                                                If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                IfError(Text(_gov.WbsCode), Blank()),
+                                                IfError(Text(_gov.wbsCode), Blank()),
+                                                IfError(Text(_cfg.WbsCode), Blank()),
+                                                IfError(Text(_cfg.wbsCode), Blank()),
+                                                ""
+                                            )
                                         )
                                     );
                                     Set(
@@ -16322,6 +16432,7 @@ ScrSchedule As screen:
                                                 LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                 {
                                                     ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     Name: Coalesce(varProjName, "(Sem nome)"),
                                                     Client: Coalesce(varClientName, "-"),
                                                     Stage: Coalesce(varStage, "Em Estimativa"),
@@ -16838,6 +16949,7 @@ ScrSchedule As screen:
                                 Set(varClientName, "");
                                 Set(varProjClient, "");
                                 Set(varProposalCode, "");
+                                Set(varWbsCode, "");
                                 Set(varMarginPct, 35);
                                 Set(varSafetyPct, 40);
                                 Set(varTaxPct, 11.05);
@@ -17240,6 +17352,7 @@ ScrSchedule As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -17274,6 +17387,7 @@ ScrSchedule As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -17438,6 +17552,19 @@ ScrSchedule As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -18668,6 +18795,7 @@ ScrSchedule As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -19184,6 +19312,7 @@ ScrSchedule As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -19902,6 +20031,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -20070,6 +20200,8 @@ ScrSchedule As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -20266,6 +20398,7 @@ ScrSchedule As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -20282,6 +20415,7 @@ ScrSchedule As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -20713,6 +20847,16 @@ ScrSchedule As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -21081,6 +21225,7 @@ ScrSchedule As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -21676,6 +21821,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -24096,6 +24242,7 @@ ScrSchedule As screen:
                                                 ClientName: Coalesce(_prLoad.Cliente, ""),
                                                 StageCol: Coalesce(_prLoad.'Etapa comercial', ""),
                                                 CodeCol: Coalesce(_prLoad.'Código da proposta', ""),
+                                                WbsCol: Coalesce(_prLoad.'Código WBS', ""),
                                                 SdmCol: Coalesce(_prLoad.'SDM responsável', ""),
                                                 RecipCol: Coalesce(_prLoad.'Destinatário no cliente', ""),
                                                 CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
@@ -24130,6 +24277,7 @@ ScrSchedule As screen:
                                                 ClientName: "",
                                                 StageCol: "",
                                                 CodeCol: "",
+                                                WbsCol: "",
                                                 SdmCol: "",
                                                 RecipCol: "",
                                                 CreatedByCol: "",
@@ -24294,6 +24442,19 @@ ScrSchedule As screen:
                                                     IfError(Text(_cfg.ProposalCode), Blank()),
                                                     IfError(Text(_cfg.code), Blank()),
                                                     ""
+                                                )
+                                            );
+                                            Set(
+                                                varWbsCode,
+                                                Trim(
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.WbsCol)), Trim(_projRec.WbsCol), Blank()),
+                                                        IfError(Text(_gov.WbsCode), Blank()),
+                                                        IfError(Text(_gov.wbsCode), Blank()),
+                                                        IfError(Text(_cfg.WbsCode), Blank()),
+                                                        IfError(Text(_cfg.wbsCode), Blank()),
+                                                        ""
+                                                    )
                                                 )
                                             );
                                             Set(
@@ -25524,6 +25685,7 @@ ScrSchedule As screen:
                                                         LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                         {
                                                             ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             Name: Coalesce(varProjName, "(Sem nome)"),
                                                             Client: Coalesce(varClientName, "-"),
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
@@ -26040,6 +26202,7 @@ ScrSchedule As screen:
                                         Set(varClientName, "");
                                         Set(varProjClient, "");
                                         Set(varProposalCode, "");
+                                        Set(varWbsCode, "");
                                         Set(varMarginPct, 35);
                                         Set(varSafetyPct, 40);
                                         Set(varTaxPct, 11.05);
@@ -26680,6 +26843,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),
@@ -26848,6 +27012,8 @@ ScrSchedule As screen:
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
                                                     ProposalCode: Trim(varProposalCode),
+                                                    wbsCode: Trim(Coalesce(varWbsCode, "")),
+                                                    WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                     validityDays: Coalesce(varValidityDays, 30),
                                                     ValidityDays: Coalesce(varValidityDays, 30),
                                                     workHoursPerDay: Coalesce(varWorkHoursDay, 8),
@@ -27044,6 +27210,7 @@ ScrSchedule As screen:
                                                     If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
                                                 ),
                                                 'Código da proposta': Trim(varProposalCode),
+                                                'Código WBS': Left(Trim(Coalesce(varWbsCode, "")), 95),
                                                 'SDM responsável': Trim(varSdmName),
                                                 'Destinatário no cliente': Trim(varClientRecipientName),
                                                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -27060,6 +27227,7 @@ ScrSchedule As screen:
                                                         {
                                                             Stage: Coalesce(varStage, "Em Estimativa"),
                                                             ProposalCode: Trim(varProposalCode),
+                                                            WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                             ValidityDays: Coalesce(varValidityDays, 30),
                                                             EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
                                                             SentToSdmAt: Coalesce(varSentSdmDate, ""),
@@ -27491,6 +27659,16 @@ ScrSchedule As screen:
                                                                                 },
                                                                                 If(!IsBlank(_pCode), _pCode, "S/C")
                                                                             ),
+                                                                            WbsCode: Trim(
+                                                                                Coalesce(
+                                                                                    If(!IsBlank(Trim(_p.'Código WBS')), Trim(_p.'Código WBS'), Blank()),
+                                                                                    IfError(Text(_gov.WbsCode), Blank()),
+                                                                                    IfError(Text(_gov.wbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.WbsCode), Blank()),
+                                                                                    IfError(Text(_cfg.wbsCode), Blank()),
+                                                                                    ""
+                                                                                )
+                                                                            ),
                                                                             Name: Coalesce(_p.'Nome do projeto', "(Sem nome)"),
                                                                             Client: Coalesce(_p.Cliente, "-"),
                                                                             StartDate: If(
@@ -27859,6 +28037,7 @@ ScrSchedule As screen:
                                                                         {
                                                                             ProjectId: _pl.ProjectId,
                                                                             ProposalCode: _pl.ProposalCode,
+                                                                            WbsCode: _pl.WbsCode,
                                                                             Name: _pl.Name,
                                                                             Client: _pl.Client,
                                                                             StartDate: _pl.StartDate,
@@ -28454,6 +28633,7 @@ ScrSchedule As screen:
                                                     LookUp(colPortfolioLive, ProjectId = varCurrentProjectId),
                                                     {
                                                         ProposalCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                                        WbsCode: Trim(Coalesce(varWbsCode, "")),
                                                         Name: Coalesce(varProjName, "(Sem nome)"),
                                                         Client: Coalesce(varClientName, "-"),
                                                         Stage: Coalesce(varStage, "Em Estimativa"),

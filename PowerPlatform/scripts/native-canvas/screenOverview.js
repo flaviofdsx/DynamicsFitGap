@@ -248,7 +248,7 @@ function buildScrOverview() {
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Planilha (.xlsx)."),
     Set(varStatus, "Gerando Planilha de Estimativa (.xlsx)...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     const openSimulatorTabFx = [

@@ -5322,3 +5322,238 @@ test("v3.2.3 Task 2: Complete Semantix Crystal coverage on all screen mutations 
     assert.ok(extractControl(s10, "s10_btnSaveParams As button:").includes("Salvando parâmetros do ambiente..."));
     assert.ok(s10.includes("Sincronizando dados mestres padrão..."));
 });
+
+test("v4.0.1 Technical & Commercial Proposal (.docx) + Excel (.xlsx) Export Bridge: strict WebIDL BufferSource streams, valid ZIP CRC32/UTF-8 sizes, priority mode isolation, no premature window.close, and LaunchTarget.New", async () => {
+    const vm = require("node:vm");
+    const zlib = require("node:zlib");
+    const { CompressionStream: NodeCS, DecompressionStream: NodeDS } = require("node:stream/web");
+    const { Blob: NodeBlob } = require("node:buffer");
+
+    function assertBlinkBufferSource(val, apiName) {
+        if (!(val instanceof ArrayBuffer || ArrayBuffer.isView(val))) {
+            throw new TypeError(`The provided value is not of type '(ArrayBuffer or ArrayBufferView)'. [${apiName}]`);
+        }
+    }
+
+    class StrictBlinkCompressionStream extends NodeCS {
+        constructor(fmt) {
+            super(fmt);
+            const origGetWriter = this.writable.getWriter.bind(this.writable);
+            this.writable.getWriter = () => {
+                const writer = origGetWriter();
+                const origWrite = writer.write.bind(writer);
+                writer.write = (chunk) => {
+                    assertBlinkBufferSource(chunk, "CompressionStream.write");
+                    return origWrite(chunk);
+                };
+                return writer;
+            };
+        }
+    }
+
+    class StrictBlinkDecompressionStream extends NodeDS {
+        constructor(fmt) {
+            super(fmt);
+            const origGetWriter = this.writable.getWriter.bind(this.writable);
+            this.writable.getWriter = () => {
+                const writer = origGetWriter();
+                const origWrite = writer.write.bind(writer);
+                writer.write = (chunk) => {
+                    assertBlinkBufferSource(chunk, "DecompressionStream.write");
+                    return origWrite(chunk);
+                };
+                return writer;
+            };
+        }
+    }
+
+    class StrictBlinkTextDecoder extends TextDecoder {
+        decode(input, options) {
+            if (input !== undefined) assertBlinkBufferSource(input, "TextDecoder.decode");
+            return super.decode(input, options);
+        }
+    }
+
+    // 1. Verify createEstimationXlsxBytes under StrictBlinkCompressionStream + validate CRC32, UTF-8 uncompSize, activity rows, roundedTotalHours, and PlatformOrFeature
+    const expSandbox = {
+        window: {},
+        console,
+        TextEncoder,
+        TextDecoder: StrictBlinkTextDecoder,
+        Uint8Array,
+        Uint32Array,
+        DataView,
+        ArrayBuffer,
+        CompressionStream: StrictBlinkCompressionStream,
+        DecompressionStream: StrictBlinkDecompressionStream,
+        Blob: NodeBlob,
+        setTimeout,
+        clearTimeout
+    };
+    expSandbox.window = expSandbox;
+    for (const wr of ["atos_TechTemplate.js", "atos_CommTemplate.js", "atos_ScheduleAutomation.js", "atos_FitGapEngine.js", "atos_SemantixDocxExporter.js"]) {
+        const code = fs.readFileSync(path.join(solutionSrcDir, "WebResources", wr), "utf8");
+        vm.runInNewContext(code, expSandbox, { filename: wr });
+    }
+
+    const sampleDoc = expSandbox.DynamicsFitGap.Engine.ensureProjectDefaults({
+        Name: "Orçamento Transformação Comercial",
+        Client: "Organização Corporativa",
+        ProposalCode: "AOD-4001",
+        Requirements: [{ Code: "RQ-01", Name: "Gestão de Oportunidades" }],
+        Items: [{
+            RequirementCode: "RQ-01",
+            Description: "Configuração de regra de aprovação",
+            PlatformOrFeature: "Dynamics 365 Customer Service",
+            Category: "Desenvolvimento",
+            Complexity: "Média"
+        }]
+    });
+
+    const xlsxBytes = await expSandbox.DynamicsFitGap.SemantixDocx.createEstimationXlsxBytes(sampleDoc);
+    assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.byteLength > 1000, "createEstimationXlsxBytes must return Uint8Array under StrictBlinkCompressionStream");
+
+    // Inspect ZIP central directory & verify CRC32 + UTF-8 uncompressed byte length on all entries
+    const dv = new DataView(xlsxBytes.buffer, xlsxBytes.byteOffset, xlsxBytes.byteLength);
+    let eocd = -1;
+    for (let p = xlsxBytes.length - 22; p >= 0; p--) {
+        if (dv.getUint32(p, true) === 0x06054b50) { eocd = p; break; }
+    }
+    assert.ok(eocd >= 0, "Generated .xlsx must contain valid ZIP EOCD");
+    const totalEntries = dv.getUint16(eocd + 10, true);
+    let ptr = dv.getUint32(eocd + 16, true);
+    const decodedSheets = {};
+    for (let i = 0; i < totalEntries; i++) {
+        const method = dv.getUint16(ptr + 10, true);
+        const storedCrc = dv.getUint32(ptr + 16, true);
+        const compSz = dv.getUint32(ptr + 20, true);
+        const uncompSz = dv.getUint32(ptr + 24, true);
+        const nameLen = dv.getUint16(ptr + 28, true);
+        const extraLen = dv.getUint16(ptr + 30, true);
+        const commentLen = dv.getUint16(ptr + 32, true);
+        const localOff = dv.getUint32(ptr + 42, true);
+        const entryName = Buffer.from(xlsxBytes.subarray(ptr + 46, ptr + 46 + nameLen)).toString("utf8");
+        const lNameLen = dv.getUint16(localOff + 26, true);
+        const lExtraLen = dv.getUint16(localOff + 28, true);
+        const compSlice = xlsxBytes.subarray(localOff + 30 + lNameLen + lExtraLen, localOff + 30 + lNameLen + lExtraLen + compSz);
+        const rawEntry = method === 8 ? zlib.inflateRawSync(Buffer.from(compSlice)) : Buffer.from(compSlice);
+        const expectedCrc = zlib.crc32(rawEntry) >>> 0;
+        assert.equal(storedCrc, expectedCrc, `CRC32 mismatch on .xlsx entry ${entryName}`);
+        assert.equal(uncompSz, rawEntry.length, `UTF-8 uncompressed size mismatch on .xlsx entry ${entryName}`);
+        decodedSheets[entryName] = rawEntry.toString("utf8");
+        ptr += 46 + nameLen + extraLen + commentLen;
+    }
+    assert.ok(decodedSheets["xl/worksheets/sheet1.xml"].includes("Desenvolvimento"), "sheet1.xml must include activity rows from summaryActivities");
+    const totalRowMatch = decodedSheets["xl/worksheets/sheet1.xml"].match(/<row r="\d+">[^]*?TOTAL FINAL ARREDONDADO[^]*?<\/row>/);
+    assert.ok(totalRowMatch && /<c r="C\d+" s="2"><v>(?!0<\/v>)\d+(?:\.\d+)?<\/v><\/c>/.test(totalRowMatch[0]), "sheet1.xml total rounded hours row must use roundedTotalHours (> 0)");
+    assert.ok(decodedSheets["xl/worksheets/sheet3.xml"].includes("Dynamics 365 Customer Service"), "sheet3.xml must preserve PlatformOrFeature");
+
+    // 2. Verify atos_DocxExportBridge.html (< 15,360 bytes) prioritizes requested mode, never calls window.close(), retains Blob >= 60s, and isolates secondary generators
+    const bridgeHtmlPath = path.join(solutionSrcDir, "WebResources", "atos_DocxExportBridge.html");
+    const bridgeStat = fs.statSync(bridgeHtmlPath);
+    assert.ok(bridgeStat.size < 15360, `atos_DocxExportBridge.html must stay < 15360 bytes (got ${bridgeStat.size})`);
+    const bridgeHtml = fs.readFileSync(bridgeHtmlPath, "utf8");
+    assert.ok(!bridgeHtml.includes("window.close()"), "atos_DocxExportBridge.html must not prematurely call window.close() while browser handles Blob download");
+    const inlineScriptMatch = bridgeHtml.match(/<script>\s*(\(function\s*\(\)\s*\{[\s\S]*?\}\(\)\);)\s*<\/script>/);
+    assert.ok(inlineScriptMatch, "Inline script IIFE must exist in atos_DocxExportBridge.html");
+
+    async function runDocxBridgeMode(mode, throwOnXlsx) {
+        const downloads = [];
+        const callOrder = [];
+        let windowClosed = false;
+        const timeoutDelays = [];
+        const elements = {
+            btnDlTech: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlComm: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlXlsx: { disabled: true, style: {}, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            btnDlAttachment: { disabled: true, style: { display: "none" }, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+            projectMeta: { textContent: "" },
+            statusBox: { textContent: "", className: "" }
+        };
+        const projGuid = "11111111-2222-4333-8444-555555555555";
+        const bridgeSb = {
+            URLSearchParams,
+            Uint8Array,
+            Blob: class StrictBlob {
+                constructor(parts, opts) {
+                    assertBlinkBufferSource(parts[0], "Blob");
+                    this.bytes = parts[0];
+                    this.type = opts && opts.type;
+                }
+            },
+            URL: { createObjectURL: (blob) => ({ blob }), revokeObjectURL: () => {} },
+            setTimeout: (fn, ms) => {
+                timeoutDelays.push(ms);
+                if (ms < 1000) setImmediate(fn);
+                return 1;
+            },
+            DynamicsFitGap: {
+                getXrm: () => ({ WebApi: {} }),
+                Engine: {
+                    exportProjectToDesktopJson: async () => ({ Name: "Projeto Teste", Client: "Cliente", ProposalCode: "AOD-4001" }),
+                    ensureProjectDefaults: (d) => d
+                },
+                SemantixDocx: {
+                    createTechnicalDocxBytes: async () => { callOrder.push("tech"); return new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1]); },
+                    createCommercialDocxBytes: async () => { callOrder.push("comm"); return new Uint8Array([0x50, 0x4b, 0x03, 0x04, 2]); },
+                    createEstimationXlsxBytes: async () => {
+                        callOrder.push("xlsx");
+                        if (throwOnXlsx) throw new Error("XLSX secundario falhou");
+                        return new Uint8Array([0x50, 0x4b, 0x03, 0x04, 3]);
+                    }
+                }
+            },
+            window: {
+                location: { search: `?data=${encodeURIComponent(`mode=${mode}&projectId=${projGuid}`)}`, hash: "" },
+                close: () => { windowClosed = true; }
+            },
+            document: {
+                readyState: "complete",
+                title: "",
+                getElementById: (id) => elements[id] || null,
+                querySelector: () => ({ textContent: "" }),
+                createElement: () => ({
+                    href: null,
+                    download: "",
+                    parentNode: { removeChild() {} },
+                    click() {
+                        downloads.push({ filename: this.download, bytes: this.href.blob.bytes, mimeType: this.href.blob.type });
+                    }
+                }),
+                body: { appendChild() {} }
+            }
+        };
+        bridgeSb.window.document = bridgeSb.document;
+        vm.runInNewContext(inlineScriptMatch[1], bridgeSb);
+        for (let k = 0; k < 8; k++) await new Promise((r) => setImmediate(r));
+        return { downloads, callOrder, windowClosed, timeoutDelays, elements };
+    }
+
+    const resTech = await runDocxBridgeMode("tech", true);
+    assert.equal(resTech.callOrder[0], "tech", "mode=tech must generate Technical Proposal (.docx) first");
+    assert.equal(resTech.downloads.length, 1, "mode=tech must download 1 file even if secondary xlsx generator fails");
+    assert.match(resTech.downloads[0].filename, /Proposta Técnica\.docx$/);
+    assert.equal(resTech.windowClosed, false);
+    assert.ok(!resTech.elements.statusBox.className.includes("error"), "mode=tech status must be done, not error");
+
+    const resComm = await runDocxBridgeMode("comm", true);
+    assert.equal(resComm.callOrder[0], "comm", "mode=comm must generate Commercial Proposal (.docx) first");
+    assert.equal(resComm.downloads.length, 1, "mode=comm must download 1 file even if secondary xlsx generator fails");
+    assert.match(resComm.downloads[0].filename, /Proposta Comercial\.docx$/);
+    assert.equal(resComm.windowClosed, false);
+
+    const resBoth = await runDocxBridgeMode("both", true);
+    assert.deepEqual(resBoth.callOrder.slice(0, 2), ["tech", "comm"], "mode=both must generate Technical and Commercial (.docx) before secondary xlsx");
+    assert.equal(resBoth.downloads.length, 2, "mode=both must download both Technical and Commercial (.docx) files");
+    assert.ok(resBoth.timeoutDelays.some((ms) => ms >= 60000), "Blob revoke timeout must be >= 60000ms so Save-As dialogs never lose the blob URL");
+
+    // 3. Verify all .docx / .xlsx Launch(...) calls in Native Canvas App Workspace screens explicitly pass LaunchTarget.New
+    for (const scr of ["ScrOverview", "ScrFitGap", "ScrTeam", "ScrSettings", "ScrProposals", "ScrSchedule"]) {
+        const fx = fs.readFileSync(path.join(nativeSrcDir, "Src", `${scr}.fx.yaml`), "utf8");
+        const bridgeLaunches = fx.match(/Launch\([^\n]*atos_DocxExportBridge\.html[^\n]*/g) || [];
+        assert.ok(bridgeLaunches.length >= 1, `${scr}.fx.yaml must contain at least one Launch(...atos_DocxExportBridge.html...)`);
+        for (const ln of bridgeLaunches) {
+            assert.ok(ln.includes("LaunchTarget.New"), `${scr}.fx.yaml Launch must specify LaunchTarget.New: ${ln.trim()}`);
+        }
+    }
+});

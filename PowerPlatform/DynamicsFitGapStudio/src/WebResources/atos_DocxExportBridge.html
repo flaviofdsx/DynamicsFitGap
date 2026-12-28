@@ -101,9 +101,10 @@
     box.className = "status-box" + (k ? " " + k : "");
   }
   function triggerBrowserDownload(bytes, filename, mimeType) {
-    var url = URL.createObjectURL(new Blob([bytes], { type: mimeType || DOCX_MIME })), a = document.createElement("a");
+    var view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    var url = URL.createObjectURL(new Blob([view], { type: mimeType || DOCX_MIME })), a = document.createElement("a");
     a.href = url; a.download = filename; document.body.appendChild(a); a.click();
-    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 60000);
   }
   function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function resolveTargetProjectId(xrm, req) {
@@ -171,33 +172,25 @@
       cachedPrefix = makeSafeFileName(doc.ProposalCode || doc.Name || "Semantix");
       metaEl.textContent = (doc.ProposalCode ? doc.ProposalCode + " • " : "") + (doc.Name || "Orçamento") + (doc.Client ? " (" + doc.Client + ")" : "");
       setStatus("Gerando entregáveis oficiais Semantix (.docx / .xlsx)...", "");
-      cachedXlsxBytes = await DynamicsFitGap.SemantixDocx.createEstimationXlsxBytes(doc);
-      btnXlsx.disabled = false;
-      if (req.mode === "xlsx") {
-        triggerBrowserDownload(cachedXlsxBytes, cachedPrefix + " - Memória de Cálculo Fit-Gap.xlsx", XLSX_MIME);
-        cachedTechBytes = await DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(doc);
-        cachedCommBytes = await DynamicsFitGap.SemantixDocx.createCommercialDocxBytes(doc);
-        btnTech.disabled = btnComm.disabled = false;
-        setStatus("Planilha Excel (.xlsx) baixada! Você pode fechar esta guia.", "done");
-        setTimeout(function () { try { window.close(); } catch (_e) {} }, 1800);
-        return;
-      }
-      cachedTechBytes = await DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(doc);
-      cachedCommBytes = await DynamicsFitGap.SemantixDocx.createCommercialDocxBytes(doc);
-      btnTech.disabled = btnComm.disabled = false;
+      var S = DynamicsFitGap.SemantixDocx;
+      async function gT() { cachedTechBytes = await S.createTechnicalDocxBytes(doc); btnTech.disabled = false; return cachedTechBytes; }
+      async function gC() { cachedCommBytes = await S.createCommercialDocxBytes(doc); btnComm.disabled = false; return cachedCommBytes; }
+      async function gX() { cachedXlsxBytes = await S.createEstimationXlsxBytes(doc); btnXlsx.disabled = false; return cachedXlsxBytes; }
+      async function bg(fns) { for (var k = 0; k < fns.length; k++) { try { await fns[k](); } catch (_e) {} } }
       if (req.mode === "tech") {
-        triggerBrowserDownload(cachedTechBytes, cachedPrefix + " - Proposta Técnica.docx");
-        setStatus("Download concluído! Você pode fechar esta guia.", "done");
-        setTimeout(function () { try { window.close(); } catch (_e) {} }, 1800);
+        triggerBrowserDownload(await gT(), cachedPrefix + " - Proposta Técnica.docx", DOCX_MIME);
+        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gC, gX]);
       } else if (req.mode === "comm") {
-        triggerBrowserDownload(cachedCommBytes, cachedPrefix + " - Proposta Comercial.docx");
-        setStatus("Download concluído! Você pode fechar esta guia.", "done");
-        setTimeout(function () { try { window.close(); } catch (_e) {} }, 1800);
+        triggerBrowserDownload(await gC(), cachedPrefix + " - Proposta Comercial.docx", DOCX_MIME);
+        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gT, gX]);
+      } else if (req.mode === "xlsx") {
+        triggerBrowserDownload(await gX(), cachedPrefix + " - Memória de Cálculo Fit-Gap.xlsx", XLSX_MIME);
+        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gT, gC]);
       } else {
-        triggerBrowserDownload(cachedTechBytes, cachedPrefix + " - Proposta Técnica.docx");
-        await waitMs(450);
-        triggerBrowserDownload(cachedCommBytes, cachedPrefix + " - Proposta Comercial.docx");
-        setStatus("Download concluído! Você pode fechar esta guia.", "done");
+        triggerBrowserDownload(await gT(), cachedPrefix + " - Proposta Técnica.docx", DOCX_MIME);
+        await gC(); await waitMs(450);
+        triggerBrowserDownload(cachedCommBytes, cachedPrefix + " - Proposta Comercial.docx", DOCX_MIME);
+        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gX]);
       }
     } catch (err) {
       metaEl.textContent = req.mode === "attachment" ? "Falha no download" : "Falha na exportação";

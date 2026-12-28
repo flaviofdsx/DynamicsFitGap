@@ -35,7 +35,20 @@ DynamicsFitGap.SemantixDocx = (function () {
         return table;
     }
 
-    function crc32(bytes) {
+    function toUint8Array(input) {
+        if (input instanceof Uint8Array) return input;
+        if (typeof input === "string") return new TextEncoder().encode(input);
+        if (typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView(input)) {
+            return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+        }
+        if (typeof ArrayBuffer !== "undefined" && input instanceof ArrayBuffer) {
+            return new Uint8Array(input);
+        }
+        return new Uint8Array(input || 0);
+    }
+
+    function crc32(rawInput) {
+        var bytes = toUint8Array(rawInput);
         var crc = 0xFFFFFFFF;
         for (var i = 0; i < bytes.length; i++) {
             crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
@@ -137,6 +150,7 @@ DynamicsFitGap.SemantixDocx = (function () {
     }
 
     async function inflateRawBytes(compressedBytes) {
+        var inputBytes = toUint8Array(compressedBytes);
         var DS = (typeof DecompressionStream !== "undefined")
             ? DecompressionStream
             : (typeof window !== "undefined" && window.DecompressionStream ? window.DecompressionStream : null);
@@ -145,7 +159,7 @@ DynamicsFitGap.SemantixDocx = (function () {
         }
         var ds = new DS("deflate-raw");
         var writer = ds.writable.getWriter();
-        writer.write(compressedBytes);
+        writer.write(inputBytes);
         writer.close();
         var reader = ds.readable.getReader();
         var chunks = [];
@@ -153,8 +167,9 @@ DynamicsFitGap.SemantixDocx = (function () {
         while (true) {
             var step = await reader.read();
             if (step.done) break;
-            chunks.push(step.value);
-            total += step.value.length;
+            var chunk = toUint8Array(step.value);
+            chunks.push(chunk);
+            total += chunk.length;
         }
         var out = new Uint8Array(total);
         var offset = 0;
@@ -165,7 +180,8 @@ DynamicsFitGap.SemantixDocx = (function () {
         return out;
     }
 
-    async function deflateRawBytes(rawBytes) {
+    async function deflateRawBytes(rawInput) {
+        var rawBytes = toUint8Array(rawInput);
         var CS = (typeof CompressionStream !== "undefined")
             ? CompressionStream
             : (typeof window !== "undefined" && window.CompressionStream ? window.CompressionStream : null);
@@ -182,8 +198,9 @@ DynamicsFitGap.SemantixDocx = (function () {
         while (true) {
             var step = await reader.read();
             if (step.done) break;
-            chunks.push(step.value);
-            total += step.value.length;
+            var chunk = toUint8Array(step.value);
+            chunks.push(chunk);
+            total += chunk.length;
         }
         var out = new Uint8Array(total);
         var offset = 0;
@@ -271,7 +288,8 @@ DynamicsFitGap.SemantixDocx = (function () {
         return output;
     }
 
-    async function makeZipEntryFromBytes(name, rawBytes, compress) {
+    async function makeZipEntryFromBytes(name, rawInput, compress) {
+        var rawBytes = toUint8Array(rawInput);
         var entryCrc = crc32(rawBytes);
         if (compress) {
             var deflated = await deflateRawBytes(rawBytes);
@@ -279,8 +297,8 @@ DynamicsFitGap.SemantixDocx = (function () {
                 name: name,
                 method: deflated.method,
                 crc: entryCrc,
-                compSize: deflated.data.length,
-                uncompSize: rawBytes.length,
+                compSize: deflated.data.byteLength,
+                uncompSize: rawBytes.byteLength,
                 compressedData: deflated.data
             };
         }
@@ -288,8 +306,8 @@ DynamicsFitGap.SemantixDocx = (function () {
             name: name,
             method: 0,
             crc: entryCrc,
-            compSize: rawBytes.length,
-            uncompSize: rawBytes.length,
+            compSize: rawBytes.byteLength,
+            uncompSize: rawBytes.byteLength,
             compressedData: rawBytes
         };
     }
@@ -1547,19 +1565,17 @@ DynamicsFitGap.SemantixDocx = (function () {
             [{ v: "ESFORÇO E CUSTO POR ATIVIDADE", s: 1 }, { v: "OTIMISTA (h)", s: 1 }, { v: "MÉDIA (h)", s: 1 }, { v: "PESSIMISTA (h)", s: 1 }, { v: "TARIFA/H", s: 1 }, { v: "CUSTO MÉDIO", s: 1 }, { v: "INVESTIMENTO", s: 1 }]
         ];
 
-        var optRows = (calc.optimistic && calc.optimistic.activityRows) || [];
-        var avgRows = (calc.average && calc.average.activityRows) || [];
-        var pessRows = (calc.pessimistic && calc.pessimistic.activityRows) || [];
-        avgRows.forEach(function (ar, idx) {
-            var orow = optRows[idx] || {};
-            var prow = pessRows[idx] || {};
+        var summaryActRows = (calc.summaryActivities || []).filter(function (sa) {
+            return !sa.isTotal && String(sa.name || "").toLowerCase() !== "coeficiente de segurança";
+        });
+        summaryActRows.forEach(function (sa) {
             resumoRows.push([
-                ar.activityName || "",
-                { v: Number((orow.hours || 0).toFixed(2)), s: 2 },
-                { v: Number((ar.hours || 0).toFixed(2)), s: 2 },
-                { v: Number((prow.hours || 0).toFixed(2)), s: 2 },
-                { v: Number((ar.hourlyRate || 0).toFixed(2)), s: 3 },
-                { v: Number((ar.cost || 0).toFixed(2)), s: 3 },
+                sa.name || "",
+                { v: Number((sa.optimisticHours || 0).toFixed(2)), s: 2 },
+                { v: Number((sa.averageHours || 0).toFixed(2)), s: 2 },
+                { v: Number((sa.pessimisticHours || 0).toFixed(2)), s: 2 },
+                { v: Number((sa.hourlyRate || 0).toFixed(2)), s: 3 },
+                { v: Number((sa.averageCost || 0).toFixed(2)), s: 3 },
                 ""
             ]);
         });
@@ -1574,9 +1590,9 @@ DynamicsFitGap.SemantixDocx = (function () {
         ]);
         resumoRows.push([
             { v: "TOTAL FINAL ARREDONDADO (0,5h)", s: 1 },
-            { v: Number(((calc.optimistic && calc.optimistic.roundedHours) || 0).toFixed(2)), s: 2 },
-            { v: Number(((calc.average && calc.average.roundedHours) || 0).toFixed(2)), s: 2 },
-            { v: Number(((calc.pessimistic && calc.pessimistic.roundedHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.optimistic && calc.optimistic.roundedTotalHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.average && calc.average.roundedTotalHours) || 0).toFixed(2)), s: 2 },
+            { v: Number(((calc.pessimistic && calc.pessimistic.roundedTotalHours) || 0).toFixed(2)), s: 2 },
             "",
             { v: Number(((calc.average && calc.average.adjustedCost) || 0).toFixed(2)), s: 3 },
             { v: Number(((calc.average && calc.average.estimatedPrice) || 0).toFixed(2)), s: 3 }
@@ -1634,7 +1650,7 @@ DynamicsFitGap.SemantixDocx = (function () {
             fgSheetRows.push([
                 it.RequirementCode || "RQ-01",
                 it.Description || it.Topic || it.Name || "",
-                it.Platform || "Dynamics 365 Sales",
+                it.PlatformOrFeature || it.Platform || "Dynamics 365 & Power Platform",
                 it.Category || "Desenvolvimento",
                 it.Complexity || "Média",
                 { v: Number(oVal.toFixed(2)), s: 2 },

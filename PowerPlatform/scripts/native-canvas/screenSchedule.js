@@ -89,14 +89,14 @@ function buildScrSchedule() {
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Técnica (.docx)."),
     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     const exportCommFx = `If(
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Proposta Comercial (.docx)."),
     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     const reqFilterItemsFx = `Ungroup(

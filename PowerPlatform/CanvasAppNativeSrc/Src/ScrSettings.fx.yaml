@@ -3394,7 +3394,7 @@ ScrSettings As screen:
                     IsBlank(varCurrentProjectId),
                     Set(varStatus, "Selecione ou crie um orçamento antes de exportar para Word (.docx)."),
                     Set(varStatus, "Gerando propostas Word (.docx) do orçamento ativo...");
-                    Launch(If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html") & "?data=" & EncodeUrl("mode=both&projectId=" & Lower(Text(varCurrentProjectId))))
+                    Launch(If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html") & "?data=" & EncodeUrl("mode=both&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
                 )
             RadiusBottomLeft: =6
             RadiusBottomRight: =6

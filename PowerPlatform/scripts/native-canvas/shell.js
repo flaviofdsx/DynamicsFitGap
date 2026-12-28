@@ -807,7 +807,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar para Word (.docx)."),
     Set(varStatus, "Gerando propostas Word (.docx) do orçamento ativo...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=both&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=both&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     const scenarioPillsYaml = [
@@ -1386,7 +1386,7 @@ function renderStep3SegmentedBar(prefix, activeScreen, exportTechFx, exportCommF
     IsBlank(varCurrentProjectId),
     Set(varStatus, "Selecione ou crie um orçamento antes de exportar a Planilha (.xlsx)."),
     Set(varStatus, "Gerando Planilha de Estimativa (.xlsx)...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=xlsx&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     return `    ${prefix}_cntStep3Bar As groupContainer.manualLayoutContainer:

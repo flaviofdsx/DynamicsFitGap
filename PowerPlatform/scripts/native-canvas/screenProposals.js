@@ -104,7 +104,7 @@ If(
         ${indentLines(stripSemi(saveProposalCoreFx), 8).trimStart()}
     );
     Set(varStatus, "Gerando Proposta Técnica (.docx) no modelo oficial Semantix...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=tech&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     const saveAndExportCommFx = `If(
@@ -115,7 +115,7 @@ If(
         ${indentLines(stripSemi(saveProposalCoreFx), 8).trimStart()}
     );
     Set(varStatus, "Gerando Proposta Comercial (.docx) no modelo oficial Semantix...");
-    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))))
+    Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=comm&projectId=" & Lower(Text(varCurrentProjectId))), {}, LaunchTarget.New)
 )`;
 
     const autoDraftFx = `Set(varActionModalTitle, "Gerando rascunho executivo...");

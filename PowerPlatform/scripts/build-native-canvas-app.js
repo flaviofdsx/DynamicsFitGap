@@ -44,6 +44,7 @@ const { buildScrLifecycle } = require("./native-canvas/screenLifecycle");
 const { buildScrNaturalSearch } = require("./native-canvas/screenNaturalSearch");
 const { buildScrLogin } = require("./native-canvas/screenLogin");
 const { buildScrAdminUsers } = require("./native-canvas/screenAdminUsers");
+const { buildScrCapacityKpis } = require("./native-canvas/screenCapacityKpis");
 
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 
@@ -173,6 +174,7 @@ function buildNativeCanvasApp(options = {}) {
         ScrLifecycle: buildScrLifecycle,
         ScrNaturalSearch: buildScrNaturalSearch,
         ScrAdminUsers: buildScrAdminUsers,
+        ScrCapacityKpis: buildScrCapacityKpis,
         ...(options.screenBuilders || {})
     };
 

@@ -189,7 +189,9 @@ const ALL_SCREEN_NAMES = [
     "ScrSchedule",
     "ScrLifecycle",
     "ScrNaturalSearch",
-    "ScrAdminUsers"
+    "ScrAdminUsers",
+    "ScrCapacityKpis",
+    "ScrDeliveryExec"
 ];
 
 const FIXED_SCREEN_CONTROL_IDS = {
@@ -203,7 +205,9 @@ const FIXED_SCREEN_CONTROL_IDS = {
     ScrLifecycle: 11,
     ScrNaturalSearch: 12,
     ScrLogin: 13,
-    ScrAdminUsers: 14
+    ScrAdminUsers: 14,
+    ScrCapacityKpis: 15,
+    ScrDeliveryExec: 16
 };
 
 const SCREEN_IDENTITY_GUIDS = {
@@ -217,7 +221,9 @@ const SCREEN_IDENTITY_GUIDS = {
     ScrSchedule: "ec2f906a-53b5-449a-b18d-e56022a374f9",
     ScrLifecycle: "fd30a17b-64c6-45ab-829e-f67133b4850a",
     ScrNaturalSearch: "0e41b28c-75d7-46bc-93af-078244c5961b",
-    ScrAdminUsers: "2063d4ae-97f9-48de-b5c0-29a466e7b83d"
+    ScrAdminUsers: "2063d4ae-97f9-48de-b5c0-29a466e7b83d",
+    ScrCapacityKpis: "3174e5bf-a80a-49ef-c6d1-3ab577f8494e",
+    ScrDeliveryExec: "4285f6c0-b91b-4af0-d7e2-4bc688095a5f"
 };
 
 function deterministicGuid(seed) {

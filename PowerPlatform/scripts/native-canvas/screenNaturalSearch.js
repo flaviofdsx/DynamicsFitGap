@@ -14,7 +14,8 @@ const { renderHubShell } = require("./shell");
 const {
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
-    fxRefreshFunnelSummary
+    fxRefreshFunnelSummary,
+    fxRefreshCapacityAndKpis
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -84,6 +85,29 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
         },
         With(
             {
+                _isVacationsIntent: (
+                    "ferias" in _q ||
+                    "ausencia" in _q ||
+                    "ausencias" in _q ||
+                    "licenca" in _q
+                ),
+                _isCapacityIntent: (
+                    "capacity" in _q ||
+                    "alocacao" in _q ||
+                    "alocacoes" in _q ||
+                    "bench" in _q ||
+                    "disponibilidade" in _q ||
+                    "saldo livre" in _q ||
+                    "sobrecarga" in _q ||
+                    "ocupacao" in _q
+                ),
+                _isAnalystKpiIntent: (
+                    "produtividade" in _q ||
+                    "analistas" in _q ||
+                    "kpi de analista" in _q ||
+                    "kpis de analista" in _q ||
+                    "sem regressao" in _q
+                ),
                 _isTrackingIntent: (
                     "quem estimou" in _q ||
                     "quem elaborou" in _q ||
@@ -194,6 +218,168 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                 )
             },
             If(
+                _isVacationsIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — Férias & Ausências da Equipe");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "A consulta consolidada de férias e ausências da equipe é restrita a PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    Set(varNlqIntentTitle, "Programação de Férias e Ausências da Equipe");
+                    Set(varNlqHdrBadge, "MODALIDADE");
+                    Set(varNlqHdr1, "FUNCIONÁRIO");
+                    Set(varNlqHdr2, "PERÍODO");
+                    Set(varNlqHdr3, "DURAÇÃO");
+                    Set(varNlqHdr4, "OBSERVAÇÃO");
+                    Set(varNlqHdr5, "IMPACTO");
+                    If(
+                        CountRows(colTeamVacations) = 0,
+                        Set(varNlqAnswer, "Não há períodos de férias ou ausências registrados para a equipe neste momento.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Identifiquei " & Text(CountRows(colTeamVacations)) & " período(s) de férias/ausência programado(s), já descontados automaticamente do calendário mensal de capacity."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(colTeamVacations)) As _idxVc,
+                                With(
+                                    { _vcNlq: Index(colTeamVacations, _idxVc.Value) },
+                                    {
+                                        RowOrder: _idxVc.Value,
+                                        Badge: _vcNlq.AbsenceType,
+                                        Col1: _vcNlq.UserName & " (" & _vcNlq.UserEmail & ")",
+                                        Col2: Text(_vcNlq.StartDate, "dd/mm/yyyy") & " → " & Text(_vcNlq.EndDate, "dd/mm/yyyy"),
+                                        Col3: Text(Max(1, DateDiff(_vcNlq.StartDate, _vcNlq.EndDate, TimeUnit.Days) + 1)) & " dia(s)",
+                                        Col4: If(IsBlank(Trim(_vcNlq.Notes)), "Programado", _vcNlq.Notes),
+                                        Col5: "Descontado",
+                                        Highlight: _vcNlq.AbsenceType = "Férias"
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isCapacityIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — Capacity & Alocação Nominal");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "Os indicadores mensais de capacity, bench e alocação nominal estão disponíveis para PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    With(
+                        {
+                            _capTargetRows: If(
+                                "sobrecarga" in _q,
+                                Filter(colCapacityMonthlyGrid, UtilPct > 100 || HasDailyConflict),
+                                "bench" in _q || "disponibilidade" in _q || "saldo livre" in _q,
+                                Filter(colCapacityMonthlyGrid, UtilPct < 85 && FreeHrs > 0),
+                                colCapacityMonthlyGrid
+                            )
+                        },
+                        Set(varNlqIntentTitle, "Planejamento Mensal de Capacity, Bench & Alocação Nominal (" & Text(varCapRefMonth, "00") & "/" & Text(varCapRefYear) & ")");
+                        Set(varNlqHdrBadge, "OCUPAÇÃO");
+                        Set(varNlqHdr1, "PROFISSIONAL • CARGO");
+                        Set(varNlqHdr2, "DISP. LÍQUIDA");
+                        Set(varNlqHdr3, "ALOCADO / LIVRE");
+                        Set(varNlqHdr4, "PROJETOS GO ATIVOS");
+                        Set(varNlqHdr5, "LIBERAÇÃO");
+                        If(
+                            CountRows(_capTargetRows) = 0,
+                            Set(varNlqAnswer, "Nenhum profissional enquadrado neste filtro de capacity para " & Text(varCapRefMonth, "00") & "/" & Text(varCapRefYear) & ".");
+                            Clear(colNlqRows),
+                            Set(
+                                varNlqAnswer,
+                                "Capacity " & Text(varCapRefMonth, "00") & "/" & Text(varCapRefYear) & ": " &
+                                Text(CountRows(_capTargetRows)) & " profissional(is) listado(s) • Disponibilidade líquida: " &
+                                Text(Round(Coalesce(Sum(_capTargetRows, NetAvailHrs), 0), 1), "0.0", "pt-BR") & "h • Alocado em Go: " &
+                                Text(Round(Coalesce(Sum(_capTargetRows, AllocHrs), 0), 1), "0.0", "pt-BR") & "h • Saldo livre/bench: " &
+                                Text(Round(Coalesce(Sum(_capTargetRows, FreeHrs), 0), 1), "0.0", "pt-BR") & "h."
+                            );
+                            ClearCollect(
+                                colNlqRows,
+                                ForAll(
+                                    Sequence(CountRows(_capTargetRows)) As _idxCp,
+                                    With(
+                                        { _cpRow: Index(_capTargetRows, _idxCp.Value) },
+                                        {
+                                            RowOrder: _idxCp.Value,
+                                            Badge: Text(_cpRow.UtilPct) & "%",
+                                            Col1: _cpRow.UserName & " (" & _cpRow.Tier & ")",
+                                            Col2: Text(_cpRow.NetAvailHrs) & "h" & If(_cpRow.VacDaysInMonth > 0, " • " & Text(_cpRow.VacDaysInMonth) & "d férias", ""),
+                                            Col3: Text(_cpRow.AllocHrs) & "h aloc / " & Text(_cpRow.FreeHrs) & "h livre",
+                                            Col4: If(IsBlank(Trim(_cpRow.ProjectsSummary)), "Disponível no mês", _cpRow.ProjectsSummary),
+                                            Col5: _cpRow.ReleaseDateLabel,
+                                            Highlight: _cpRow.UtilPct > 100 || _cpRow.HasDailyConflict
+                                        }
+                                    )
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isAnalystKpiIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — KPIs de Produtividade de Analistas");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "Os indicadores gerenciais de produtividade de analistas são restritos a PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    Set(varNlqIntentTitle, "KPIs de Produtividade dos Analistas em Orçamentos (Jornada 8h/dia útil)");
+                    Set(varNlqHdrBadge, "CARGO");
+                    Set(varNlqHdr1, "ANALISTA / ESPECIALISTA");
+                    Set(varNlqHdr2, "CARGA & ENTREGAS");
+                    Set(varNlqHdr3, "TEMPO MÉDIO ÚTIL");
+                    Set(varNlqHdr4, "% SEM REGRESSÃO");
+                    Set(varNlqHdr5, "GO / NO-GO (% WIN)");
+                    If(
+                        CountRows(colAnalystKpisGrid) = 0,
+                        Set(varNlqAnswer, "Nenhum indicador de analista consolidado na carteira atual.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Produtividade consolidada de " & Text(CountRows(colAnalystKpisGrid)) & " analista(s)/especialista(s) • Em estimativa agora: " &
+                            Text(Coalesce(Sum(colAnalystKpisGrid, ActiveInEstCount), 0)) & " • Entregues p/ validação: " &
+                            Text(Coalesce(Sum(colAnalystKpisGrid, DeliveredCount), 0)) & " • Horas orçadas: " &
+                            Text(Round(Coalesce(Sum(colAnalystKpisGrid, TotalQuotedHrs), 0), 1), "#,##0.0", "pt-BR") & "h."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(colAnalystKpisGrid)) As _idxAk,
+                                With(
+                                    { _akRow: Index(colAnalystKpisGrid, _idxAk.Value) },
+                                    {
+                                        RowOrder: _idxAk.Value,
+                                        Badge: If(IsBlank(Trim(_akRow.Tier)), "ANALISTA", _akRow.Tier),
+                                        Col1: _akRow.UserName,
+                                        Col2: Text(_akRow.ActiveInEstCount) & " ativa(s) • " & Text(_akRow.DeliveredCount) & " entregue(s)",
+                                        Col3: _akRow.AvgEstBizLabel,
+                                        Col4: Text(_akRow.FirstTimeRightPct) & "% aprovação direta",
+                                        Col5: Text(_akRow.GoCount) & " Go / " & Text(_akRow.NoGoCount) & " No-Go (" & Text(_akRow.WinRatePct) & "%)",
+                                        Highlight: _akRow.ActiveInEstCount > 0 || _akRow.WinRatePct >= 50
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
                 _isSlaIntent,
                 With(
                     {
@@ -933,6 +1119,10 @@ ${chipsYaml}
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)},
     ${indentLines(stripSemi(fxRefreshFunnelSummary()), 4)}
+);
+If(
+    Coalesce(varCanAccessGovernanceAndDelivery, false) && CountRows(colCapacityMonthlyGrid) = 0,
+    ${indentLines(stripSemi(fxRefreshCapacityAndKpis()), 4).trimStart()}
 );
 ${fxEvaluateNaturalQuery('If(IsBlank(Trim(varNlqQuery)), "Resumo do funil", varNlqQuery)')}`;
 

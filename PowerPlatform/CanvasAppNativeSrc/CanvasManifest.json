@@ -144,6 +144,8 @@
     "ScrSchedule",
     "ScrLifecycle",
     "ScrNaturalSearch",
-    "ScrAdminUsers"
+    "ScrAdminUsers",
+    "ScrCapacityKpis",
+    "ScrDeliveryExec"
   ]
 }

@@ -130,6 +130,30 @@ const SCREEN_DEFINITIONS = [
         shortTitle: "Administração & Parâmetros",
         subtitle: "Gestão de usuários multiperfil, parâmetros portáveis de ambiente e auditoria push",
         identityGuid: "2063d4ae-97f9-48de-b5c0-29a466e7b83d"
+    },
+    {
+        index: 11,
+        name: "ScrCapacityKpis",
+        prefix: "s11",
+        kind: "hub",
+        hubKey: "capacity",
+        title: "Capacity & KPIs",
+        tabLabel: "Capacity & KPIs",
+        shortTitle: "Capacity & KPIs",
+        subtitle: "Calendário mensal de capacity do time, alocação nominal, férias e KPIs de analistas em Dynamics 365 & Power Platform",
+        identityGuid: "3174e5bf-a80a-49ef-c6d1-3ab577f8494e"
+    },
+    {
+        index: 12,
+        name: "ScrDeliveryExec",
+        prefix: "s12",
+        kind: "hub",
+        hubKey: "delivery",
+        title: "Execução Pós-Go",
+        tabLabel: "Execução Pós-Go",
+        shortTitle: "Execução Pós-Go",
+        subtitle: "Governança executiva pós-Go por requisito, time nominal alocado, riscos, decisões e plano de ação",
+        identityGuid: "4285f6c0-b91b-4af0-d7e2-4bc688095a5f"
     }
 ];
 

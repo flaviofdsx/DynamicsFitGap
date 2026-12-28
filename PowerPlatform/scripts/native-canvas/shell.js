@@ -30,7 +30,8 @@ const {
     fxRespondPushDecision,
     fxLoadProjectAndRecalc,
     fxSaveCurrentProjectToDataverse,
-    fxRefreshAllFromDataverse
+    fxRefreshAllFromDataverse,
+    fxRefreshCapacityAndKpis
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -51,11 +52,15 @@ function renderHubNavButton(name, labelText, x, width, isActive, targetScreen, t
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(${targetScreen}, ${transition})
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.2
+                Size: =8.0
                 Text: ="${labelText}"${extraBlock}
                 Width: =${width}
                 X: =${x}
@@ -612,15 +617,19 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     innerOnVisibleParts.push(stripSemi(fxRefreshMyPushNotifications()));
     const innerOnVisibleFx = innerOnVisibleParts.join(";\n");
 
-    const adminGuardedFx = normalizedTab === "ADMIN"
+    const roleGuardedFx = normalizedTab === "ADMIN"
         ? `If(\n    !varAuthIsAdmin,\n    Set(varStatus, "Acesso restrito ao perfil Administrador.");\n    Navigate(ScrPortfolio, ScreenTransition.None),\n${indentLines(innerOnVisibleFx, 4)}\n)`
-        : innerOnVisibleFx;
+        : (normalizedTab === "CAPACITY" || normalizedTab === "DELIVERY")
+            ? `If(\n    !varCanAccessGovernanceAndDelivery,\n    Set(varStatus, "Acesso restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.");\n    Notify("Acesso restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.", NotificationType.Warning);\n    Navigate(ScrPortfolio, ScreenTransition.None),\n${indentLines(innerOnVisibleFx, 4)}\n)`
+            : innerOnVisibleFx;
 
-    const onVisibleFx = `If(\n    !varIsAuthenticated,\n    Navigate(ScrLogin, ScreenTransition.None),\n${indentLines(adminGuardedFx, 4)}\n)`;
+    const onVisibleFx = `If(\n    !varIsAuthenticated,\n    Navigate(ScrLogin, ScreenTransition.None),\n${indentLines(roleGuardedFx, 4)}\n)`;
 
     const rawHubRefreshFx = options.hubRefreshFx
         ? stripSemi(options.hubRefreshFx)
-        : stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, false));
+        : normalizedTab === "CAPACITY"
+            ? stripSemi(fxRefreshCapacityAndKpis())
+            : stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, false));
     const hubRefreshFx = fxWithActionFeedback(
         "\"Atualizando carteira de orçamentos...\"",
         "\"Carteira atualizada com sucesso!\"",
@@ -647,18 +656,38 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     const logoutActionFx = `Set(varShowPushCenter, false);\nSet(varShowLogoutConfirm, true)`;
 
     const navButtonsYaml = [
-        renderHubNavButton(`${screenPrefix}_btnHubPort`, "Meus Orçamentos", 4, 126, normalizedTab === "PORTFOLIO", "ScrPortfolio", "ScreenTransition.Fade"),
-        renderHubNavButton(`${screenPrefix}_btnHubFunnel`, "Funil Executivo", 134, 118, normalizedTab === "FUNNEL", "ScrLifecycle", "ScreenTransition.Fade"),
-        renderHubNavButton(`${screenPrefix}_btnHubSearch`, "Assistente IA / Busca", 256, 144, normalizedTab === "SEARCH", "ScrNaturalSearch", "ScreenTransition.Fade"),
+        renderHubNavButton(`${screenPrefix}_btnHubNavPortfolio`, "Orçamentos", 4, 104, normalizedTab === "PORTFOLIO", "ScrPortfolio", "ScreenTransition.Fade"),
+        renderHubNavButton(`${screenPrefix}_btnHubNavFunnel`, "Funil", 112, 78, normalizedTab === "FUNNEL", "ScrLifecycle", "ScreenTransition.Fade"),
+        renderHubNavButton(`${screenPrefix}_btnHubNavSearch`, "Assistente IA", 194, 106, normalizedTab === "SEARCH", "ScrNaturalSearch", "ScreenTransition.Fade"),
         renderHubNavButton(
-            `${screenPrefix}_btnHubAdmin`,
-            "Administração",
-            404,
-            116,
+            `${screenPrefix}_btnHubNavCapacity`,
+            "Capacity & KPIs",
+            304,
+            122,
+            normalizedTab === "CAPACITY",
+            "ScrCapacityKpis",
+            "ScreenTransition.None",
+            "                Visible: =varCanAccessGovernanceAndDelivery"
+        ),
+        renderHubNavButton(
+            `${screenPrefix}_btnHubNavDelivery`,
+            "Execução Pós-Go",
+            430,
+            126,
+            normalizedTab === "DELIVERY",
+            "ScrDeliveryExec",
+            "ScreenTransition.None",
+            "                Visible: =varCanAccessGovernanceAndDelivery"
+        ),
+        renderHubNavButton(
+            `${screenPrefix}_btnHubNavAdmin`,
+            "Admin",
+            560,
+            108,
             normalizedTab === "ADMIN",
             "ScrAdminUsers",
             "ScreenTransition.None",
-            "                Visible: =Coalesce(varAuthIsAdmin, false)"
+            "                Visible: =varAuthIsAdmin"
         )
     ].join("\n\n");
 
@@ -692,11 +721,11 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =10.8
+            Size: =9.8
             Text: ="Semantix | FitGap Studio"
-            Width: =196
+            Width: =176
             X: =54
-            Y: =5
+            Y: =4
 
         ${screenPrefix}_lblBrandSub As label:
             Color: =RGBA(127, 240, 255, 1)
@@ -704,7 +733,7 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             Height: =16
             Size: =6.8
             Text: ="DYNAMICS 365 & POWER PLATFORM"
-            Width: =196
+            Width: =176
             X: =54
             Y: =24
 
@@ -716,8 +745,8 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             BorderThickness: =1
             Fill: =RGBA(37, 8, 74, 1)
             Height: =34
-            Width: =524
-            X: =258
+            Width: =674
+            X: =238
             Y: =6
 
 ${navButtonsYaml}
@@ -729,8 +758,8 @@ ${navButtonsYaml}
             Height: =26
             Size: =8.6
             Text: =Coalesce(varCurrentUserName, "Usuário") & "  •  " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =480
-            X: =796
+            Width: =358
+            X: =920
             Y: =10
 
         ${screenPrefix}_btnLogout As button:
@@ -1674,6 +1703,8 @@ function renderShell(screenPrefix, activeTabIndex, options = {}) {
     if (screenPrefix === "s07") return renderHubShell(screenPrefix, "FUNNEL", options);
     if (screenPrefix === "s08") return renderHubShell(screenPrefix, "SEARCH", options);
     if (screenPrefix === "s10") return renderHubShell(screenPrefix, "ADMIN", options);
+    if (screenPrefix === "s11") return renderHubShell(screenPrefix, "CAPACITY", options);
+    if (screenPrefix === "s12") return renderHubShell(screenPrefix, "DELIVERY", options);
     const stepByPrefix = { s02: 1, s03: 2, s04: 2, s06: 3, s05: 3, s01: 4 };
     return renderWorkspaceShell(screenPrefix, stepByPrefix[screenPrefix] || 1, options);
 }

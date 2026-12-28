@@ -3755,11 +3755,11 @@ ScrPortfolio As screen:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =20
-            Size: =10.8
+            Size: =9.8
             Text: ="Semantix | FitGap Studio"
-            Width: =196
+            Width: =176
             X: =54
-            Y: =5
+            Y: =4
 
         s00_lblBrandSub As label:
             Color: =RGBA(127, 240, 255, 1)
@@ -3767,7 +3767,7 @@ ScrPortfolio As screen:
             Height: =16
             Size: =6.8
             Text: ="DYNAMICS 365 & POWER PLATFORM"
-            Width: =196
+            Width: =176
             X: =54
             Y: =24
 
@@ -3779,11 +3779,11 @@ ScrPortfolio As screen:
             BorderThickness: =1
             Fill: =RGBA(37, 8, 74, 1)
             Height: =34
-            Width: =524
-            X: =258
+            Width: =674
+            X: =238
             Y: =6
 
-            s00_btnHubPort As button:
+            s00_btnHubNavPortfolio As button:
                 BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(127, 53, 253, 1)
@@ -3792,17 +3792,21 @@ ScrPortfolio As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrPortfolio, ScreenTransition.Fade)
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.2
-                Text: ="Meus Orçamentos"
-                Width: =126
+                Size: =8.0
+                Text: ="Orçamentos"
+                Width: =104
                 X: =4
                 Y: =4
 
-            s00_btnHubFunnel As button:
+            s00_btnHubNavFunnel As button:
                 BorderThickness: =0
                 Color: =RGBA(218, 206, 248, 1)
                 Fill: =RGBA(37, 8, 74, 1)
@@ -3811,17 +3815,21 @@ ScrPortfolio As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.2
-                Text: ="Funil Executivo"
-                Width: =118
-                X: =134
+                Size: =8.0
+                Text: ="Funil"
+                Width: =78
+                X: =112
                 Y: =4
 
-            s00_btnHubSearch As button:
+            s00_btnHubNavSearch As button:
                 BorderThickness: =0
                 Color: =RGBA(218, 206, 248, 1)
                 Fill: =RGBA(37, 8, 74, 1)
@@ -3830,17 +3838,69 @@ ScrPortfolio As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrNaturalSearch, ScreenTransition.Fade)
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.2
-                Text: ="Assistente IA / Busca"
-                Width: =144
-                X: =256
+                Size: =8.0
+                Text: ="Assistente IA"
+                Width: =106
+                X: =194
                 Y: =4
 
-            s00_btnHubAdmin As button:
+            s00_btnHubNavCapacity As button:
+                BorderThickness: =0
+                Color: =RGBA(218, 206, 248, 1)
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =26
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Navigate(ScrCapacityKpis, ScreenTransition.None)
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.0
+                Text: ="Capacity & KPIs"
+                Visible: =varCanAccessGovernanceAndDelivery
+                Width: =122
+                X: =304
+                Y: =4
+
+            s00_btnHubNavDelivery As button:
+                BorderThickness: =0
+                Color: =RGBA(218, 206, 248, 1)
+                Fill: =RGBA(37, 8, 74, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =26
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Navigate(ScrDeliveryExec, ScreenTransition.None)
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.0
+                Text: ="Execução Pós-Go"
+                Visible: =varCanAccessGovernanceAndDelivery
+                Width: =126
+                X: =430
+                Y: =4
+
+            s00_btnHubNavAdmin As button:
                 BorderThickness: =0
                 Color: =RGBA(218, 206, 248, 1)
                 Fill: =RGBA(37, 8, 74, 1)
@@ -3849,15 +3909,19 @@ ScrPortfolio As screen:
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrAdminUsers, ScreenTransition.None)
+                PaddingBottom: =0
+                PaddingLeft: =4
+                PaddingRight: =4
+                PaddingTop: =0
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.2
-                Text: ="Administração"
-                Visible: =Coalesce(varAuthIsAdmin, false)
-                Width: =116
-                X: =404
+                Size: =8.0
+                Text: ="Admin"
+                Visible: =varAuthIsAdmin
+                Width: =108
+                X: =560
                 Y: =4
 
         s00_lblUserPill As label:
@@ -3867,8 +3931,8 @@ ScrPortfolio As screen:
             Height: =26
             Size: =8.6
             Text: =Coalesce(varCurrentUserName, "Usuário") & "  •  " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =480
-            X: =796
+            Width: =358
+            X: =920
             Y: =10
 
         s00_btnLogout As button:

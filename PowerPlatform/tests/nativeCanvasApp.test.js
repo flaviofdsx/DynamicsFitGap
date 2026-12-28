@@ -301,7 +301,7 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
     assert.equal(typeof builder.renderHubShell, "function");
     assert.equal(typeof builder.renderWorkspaceShell, "function");
     assert.equal(typeof builder.renderShell, "function");
-    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 11);
+    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 13);
 
     const expectedScreenSpecs = [
         { name: "ScrLogin", prefix: "s09_", kind: "auth" },
@@ -314,7 +314,9 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
         { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
         { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
         { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
-        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" },
+        { name: "ScrCapacityKpis", prefix: "s11_", kind: "hub" },
+        { name: "ScrDeliveryExec", prefix: "s12_", kind: "hub" }
     ];
     const expectedScreens = expectedScreenSpecs.map((s) => s.name);
 
@@ -345,10 +347,12 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
         } else if (spec.kind === "hub") {
             assert.ok(fxContent.includes(`${prefix}cntHubHeader As groupContainer.manualLayoutContainer:`));
             assert.ok(fxContent.includes(`${prefix}cntHubNav As groupContainer.manualLayoutContainer:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubPort As button:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubFunnel As button:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubSearch As button:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubAdmin As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavPortfolio As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavFunnel As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavSearch As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavCapacity As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavDelivery As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavAdmin As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubRefresh As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubNewBudget As button:`));
             assert.ok(fxContent.includes("\"Semantix | FitGap Studio\""));
@@ -670,7 +674,7 @@ function readZipEntries(zipPath) {
 test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 8 Dataverse tables and single galleryTemplate per gallery", () => {
     const srcDir = path.join(nativeSrcDir, "Src");
     const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
-    assert.equal(yamlFiles.length, 12, "Expected App.fx.yaml + 11 screen .fx.yaml files");
+    assert.equal(yamlFiles.length, 14, "Expected App.fx.yaml + 13 screen .fx.yaml files");
 
     let checkedFormulas = 0;
     for (const yml of yamlFiles) {
@@ -694,7 +698,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 14);
 
     const controlFiles = Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"));
-    assert.equal(controlFiles.length, 12, "Expected 12 top-level control JSON files (App + 11 screens) inside .msapp");
+    assert.equal(controlFiles.length, 14, "Expected 14 top-level control JSON files (App + 13 screens) inside .msapp");
 
     const foundGalleries = {};
     function walkControlNode(node) {
@@ -745,7 +749,13 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s09_galQuickUsers: 1,
         s10_galUsers: 1,
         s10_galPushAudit: 1,
-        s10_galMyPushes: 1
+        s10_galMyPushes: 1,
+        s11_galCapacity: 1,
+        s11_galModalAllocs: 1,
+        s11_galAnalystKpis: 1,
+        s11_galVacations: 1,
+        s11_galMyPushes: 1,
+        s12_galMyPushes: 1
     });
 });
 
@@ -1249,7 +1259,9 @@ test("Task 4: All 9 screens in ScreenOrder are full native implementations (zero
         "ScrSchedule",
         "ScrLifecycle",
         "ScrNaturalSearch",
-        "ScrAdminUsers"
+        "ScrAdminUsers",
+        "ScrCapacityKpis",
+        "ScrDeliveryExec"
     ];
     assert.deepEqual(manifest.ScreenOrder, expectedScreens);
 
@@ -1592,12 +1604,18 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s06_ddProfFilter",
         "s10_ddUserTier",
         "s10_ddUserActive",
-        "s10_ddPushMode"
+        "s10_ddPushMode",
+        "s11_ddTierFilter",
+        "s11_ddVacUser",
+        "s11_ddVacType",
+        "s11_ddAllocUser",
+        "s11_ddAllocProj",
+        "s11_ddAllocPct"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 23 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 29 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -1690,14 +1708,16 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
         { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
         { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
         { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
-        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" },
+        { name: "ScrCapacityKpis", prefix: "s11_", kind: "hub" },
+        { name: "ScrDeliveryExec", prefix: "s12_", kind: "hub" }
     ];
     const expectedScreens = expectedScreenSpecs.map((s) => s.name);
     for (const spec of expectedScreenSpecs) {
         const scrName = spec.name;
         const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
         if (spec.kind === "hub") {
-            assert.ok(fx.includes(`${spec.prefix}btnHubFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
+            assert.ok(fx.includes(`${spec.prefix}btnHubNavFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
         } else if (spec.kind === "workspace") {
             assert.ok(fx.includes(`${spec.prefix}lblTopProjMeta As label:`) && fx.includes("Coalesce(varStage, \"Em Estimativa\")"), `${scrName} topbar must display live commercial stage`);
             assert.ok(fx.includes(`${spec.prefix}cntTopAvg As groupContainer.manualLayoutContainer:`), `${scrName} topbar must display live scenario pills`);
@@ -2923,10 +2943,10 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
     const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
 
-    // 1. 11 screens in SCREEN_DEFINITIONS (Task 3) & 14 Dataverse tables in generator
+    // 1. 13 screens in SCREEN_DEFINITIONS & 14 Dataverse tables in generator
     const genResult = dsMod.generateNativeDataSources();
     assert.equal(genResult.tables.length, 14, "generateNativeDataSources() must return 14 Dataverse tables");
-    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 11, "SCREEN_DEFINITIONS must define 11 screens with ScrLogin first");
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13, "SCREEN_DEFINITIONS must define 13 screens with ScrLogin first");
 
     // 2. Solution.xml version 4.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
@@ -3566,12 +3586,14 @@ test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, a
     const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
     const shellSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "shell.js"), "utf8");
 
-    // 1. 11 screens in ScreenOrder (ScrLogin first, ScrAdminUsers 11th), StartScreen: =ScrLogin, and deterministic GUIDs in identity.json
+    // 1. 13 screens in ScreenOrder (ScrLogin first, ScrAdminUsers 11th, ScrCapacityKpis 12th, ScrDeliveryExec 13th), StartScreen: =ScrLogin, and deterministic GUIDs in identity.json
     assert.match(appFx, /StartScreen:\s*=ScrLogin/, "App.fx.yaml must set StartScreen: =ScrLogin");
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
-    assert.equal(manifest.ScreenOrder.length, 11);
+    assert.equal(manifest.ScreenOrder.length, 13);
     assert.equal(manifest.ScreenOrder[0], "ScrLogin");
     assert.equal(manifest.ScreenOrder[10], "ScrAdminUsers");
+    assert.equal(manifest.ScreenOrder[11], "ScrCapacityKpis");
+    assert.equal(manifest.ScreenOrder[12], "ScrDeliveryExec");
 
     const identity = JSON.parse(fs.readFileSync(identityPath, "utf8"));
     assert.match(String(identity.ScrLogin || ""), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -4872,7 +4894,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         const parsed = JSON.parse(entries[cf].toString("utf8"));
         collectDropdowns(parsed.TopParent);
     }
-    assert.equal(dropdownControls.length, 23, "Expected all 23 dropdown controls inside packed .msapp");
+    assert.equal(dropdownControls.length, 29, "Expected all 29 dropdown controls inside packed .msapp");
     for (const dd of dropdownControls) {
         assert.equal(
             dd.valueScript,
@@ -5952,12 +5974,14 @@ test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspac
         }
     };
 
-    // 1. Breathable 2-Band Hub Header (0..86px) across all 4 Hub screens
+    // 1. Breathable 2-Band Hub Header (0..86px) across all 6 Hub screens
     const hubScreens = [
         { name: "ScrPortfolio", prefix: "s00" },
         { name: "ScrLifecycle", prefix: "s07" },
         { name: "ScrNaturalSearch", prefix: "s08" },
-        { name: "ScrAdminUsers", prefix: "s10" }
+        { name: "ScrAdminUsers", prefix: "s10" },
+        { name: "ScrCapacityKpis", prefix: "s11" },
+        { name: "ScrDeliveryExec", prefix: "s12" }
     ];
 
     for (const { name, prefix: p } of hubScreens) {
@@ -5976,10 +6000,10 @@ test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspac
         const logoutG = parseGeom(extractCtrl(fx, `${p}_btnLogout As button:`), `${name}.btnLogout`);
 
         assert.deepEqual({ x: logoG.x, y: logoG.y, w: logoG.w, h: logoG.h }, { x: 16, y: 8, w: 30, h: 30 });
-        assert.deepEqual({ x: titleG.x, y: titleG.y, w: titleG.w, h: titleG.h, size: titleG.size }, { x: 54, y: 5, w: 196, h: 20, size: 10.8 });
-        assert.deepEqual({ x: subG.x, y: subG.y, w: subG.w, h: subG.h, size: subG.size }, { x: 54, y: 24, w: 196, h: 16, size: 6.8 });
-        assert.deepEqual({ x: navG.x, y: navG.y, w: navG.w, h: navG.h }, { x: 258, y: 6, w: 524, h: 34 });
-        assert.deepEqual({ x: userG.x, y: userG.y, w: userG.w, h: userG.h, size: userG.size }, { x: 796, y: 10, w: 480, h: 26, size: 8.6 });
+        assert.deepEqual({ x: titleG.x, y: titleG.y, w: titleG.w, h: titleG.h }, { x: 54, y: 4, w: 176, h: 20 });
+        assert.deepEqual({ x: subG.x, y: subG.y, w: subG.w, h: subG.h, size: subG.size }, { x: 54, y: 24, w: 176, h: 16, size: 6.8 });
+        assert.deepEqual({ x: navG.x, y: navG.y, w: navG.w, h: navG.h }, { x: 238, y: 6, w: 674, h: 34 });
+        assert.deepEqual({ x: userG.x, y: userG.y, w: userG.w, h: userG.h, size: userG.size }, { x: 920, y: 10, w: 358, h: 26, size: 8.6 });
         assert.ok(userBlk.includes("Align: =Align.Right"), `${name}.lblUserPill must be right-aligned`);
         assert.deepEqual({ x: logoutG.x, y: logoutG.y, w: logoutG.w, h: logoutG.h, size: logoutG.size }, { x: 1288, y: 7, w: 62, h: 32, size: 8.2 });
 
@@ -7217,4 +7241,320 @@ test("v5.0.0 Task 1: 14-table Relational Dataverse Schema (Alocações Nominais 
     } finally {
         fs.rmSync(probeTmpDir, { recursive: true, force: true });
     }
+});
+
+test("v5.0.0 Task 2: Hub 6 abas sem sobreposição em 1366x768, tela ScrCapacityKpis (Calendário Mensal, KPIs Analistas e Férias) e intenções NLQ", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
+
+    // 1. Verify ScrCapacityKpis (s11) & ScrDeliveryExec (s12) registration + identity GUIDs
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13);
+    const capDef = constantsMod.SCREEN_DEFINITIONS.find((d) => d.name === "ScrCapacityKpis");
+    const delivDef = constantsMod.SCREEN_DEFINITIONS.find((d) => d.name === "ScrDeliveryExec");
+    assert.ok(capDef, "SCREEN_DEFINITIONS must register ScrCapacityKpis");
+    assert.ok(delivDef, "SCREEN_DEFINITIONS must register ScrDeliveryExec");
+    assert.deepEqual(
+        { index: capDef.index, prefix: capDef.prefix, kind: capDef.kind, hubKey: capDef.hubKey, title: capDef.title, tabLabel: capDef.tabLabel, shortTitle: capDef.shortTitle, identityGuid: capDef.identityGuid },
+        { index: 11, prefix: "s11", kind: "hub", hubKey: "capacity", title: "Capacity & KPIs", tabLabel: "Capacity & KPIs", shortTitle: "Capacity & KPIs", identityGuid: "3174e5bf-a80a-49ef-c6d1-3ab577f8494e" }
+    );
+    assert.deepEqual(
+        { index: delivDef.index, prefix: delivDef.prefix, kind: delivDef.kind, hubKey: delivDef.hubKey, title: delivDef.title, tabLabel: delivDef.tabLabel, shortTitle: delivDef.shortTitle, identityGuid: delivDef.identityGuid },
+        { index: 12, prefix: "s12", kind: "hub", hubKey: "delivery", title: "Execução Pós-Go", tabLabel: "Execução Pós-Go", shortTitle: "Execução Pós-Go", identityGuid: "4285f6c0-b91b-4af0-d7e2-4bc688095a5f" }
+    );
+
+    const identity = JSON.parse(fs.readFileSync(identityPath, "utf8"));
+    assert.equal(identity.ScrCapacityKpis, "3174e5bf-a80a-49ef-c6d1-3ab577f8494e");
+    assert.equal(identity.ScrDeliveryExec, "4285f6c0-b91b-4af0-d7e2-4bc688095a5f");
+
+    // 2. Verify 6-Tab Hub Header exact coordinates, labels, >=4px gaps, Size=8.0, and RBAC visibility across all Hub screens
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        const sizeM = blk.match(/^\s*Size:\s*=(\d+(?:\.\d+)?)\s*$/m);
+        return { x: getNum("X"), y: getNum("Y"), w: getNum("Width"), h: getNum("Height"), size: sizeM ? Number(sizeM[1]) : null };
+    };
+
+    const expectedHubNavBtns = [
+        { suffix: "btnHubNavPortfolio", text: "\"Orçamentos\"", x: 4, w: 104, vis: null },
+        { suffix: "btnHubNavFunnel", text: "\"Funil\"", x: 112, w: 78, vis: null },
+        { suffix: "btnHubNavSearch", text: "\"Assistente IA\"", x: 194, w: 106, vis: null },
+        { suffix: "btnHubNavCapacity", text: "\"Capacity & KPIs\"", x: 304, w: 122, vis: "varCanAccessGovernanceAndDelivery" },
+        { suffix: "btnHubNavDelivery", text: "\"Execução Pós-Go\"", x: 430, w: 126, vis: "varCanAccessGovernanceAndDelivery" },
+        { suffix: "btnHubNavAdmin", text: "\"Admin\"", x: 560, w: 108, vis: "varAuthIsAdmin" }
+    ];
+
+    for (const [scrName, p] of [
+        ["ScrPortfolio", "s00"],
+        ["ScrLifecycle", "s07"],
+        ["ScrNaturalSearch", "s08"],
+        ["ScrAdminUsers", "s10"],
+        ["ScrCapacityKpis", "s11"],
+        ["ScrDeliveryExec", "s12"]
+    ]) {
+        const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
+        assert.ok(fx.includes("\"Semantix | FitGap Studio\""), `${scrName} must preserve brand title until Task 4`);
+        for (let i = 0; i < expectedHubNavBtns.length; i++) {
+            const spec = expectedHubNavBtns[i];
+            const blk = extractCtrl(fx, `${p}_${spec.suffix} As button:`);
+            const g = parseGeom(blk, `${scrName}.${p}_${spec.suffix}`);
+            assert.equal(g.x, spec.x, `${scrName}.${spec.suffix} X`);
+            assert.equal(g.w, spec.w, `${scrName}.${spec.suffix} Width`);
+            assert.equal(g.size, 8, `${scrName}.${spec.suffix} Size must be 8.0`);
+            assert.ok(blk.includes(`Text: =${spec.text}`), `${scrName}.${spec.suffix} Text must be ${spec.text}`);
+            if (spec.vis) {
+                assert.ok(blk.includes("Visible:") && blk.includes(spec.vis), `${scrName}.${spec.suffix} must bind Visible to ${spec.vis}`);
+            }
+            if (i > 0) {
+                const prev = expectedHubNavBtns[i - 1];
+                assert.ok(spec.x - (prev.x + prev.w) >= 4, `${scrName} gap between ${prev.suffix} and ${spec.suffix} must be >= 4px`);
+            }
+            assert.ok(g.x + g.w <= 674, `${scrName}.${spec.suffix} must fit inside cntHubNav (Width=674)`);
+        }
+    }
+
+    // 3. Verify ScrCapacityKpis.fx.yaml OnVisible RBAC guard, btnHubRefresh, 3 subtabs, month selector, KPIs, calendar, modal, analysts & vacations
+    const scrCapPath = path.join(srcDir, "ScrCapacityKpis.fx.yaml");
+    assert.ok(fs.existsSync(scrCapPath), "ScrCapacityKpis.fx.yaml must exist");
+    const scrCap = fs.readFileSync(scrCapPath, "utf8");
+
+    assert.ok(
+        scrCap.includes("!varIsAuthenticated") &&
+        scrCap.includes("Navigate(ScrLogin, ScreenTransition.None)") &&
+        scrCap.includes("!varCanAccessGovernanceAndDelivery") &&
+        scrCap.includes("\"Acesso restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.\"") &&
+        scrCap.includes("Navigate(ScrPortfolio, ScreenTransition.None)") &&
+        scrCap.includes("colCapacityMonthlyGrid") &&
+        scrCap.includes("colAnalystKpisGrid"),
+        "ScrCapacityKpis.OnVisible must enforce auth + varCanAccessGovernanceAndDelivery guard and run fxRefreshCapacityAndKpis()"
+    );
+
+    const s11RefreshBlk = extractCtrl(scrCap, "s11_btnHubRefresh As button:");
+    assert.ok(
+        s11RefreshBlk.includes("colCapacityMonthlyGrid") && s11RefreshBlk.includes("colAnalystKpisGrid"),
+        "s11_btnHubRefresh on ScrCapacityKpis must invoke fxRefreshCapacityAndKpis()"
+    );
+
+    for (const requiredCtrl of [
+        "s11_cntSubTabBar As groupContainer.manualLayoutContainer:",
+        "s11_btnTabCal As button:",
+        "s11_btnTabAnalysts As button:",
+        "s11_btnTabVacations As button:",
+        "s11_btnPrevMonth As button:",
+        "s11_lblMonthTitle As label:",
+        "s11_btnNextMonth As button:",
+        "s11_cntCalTab As groupContainer.manualLayoutContainer:",
+        "s11_ddTierFilter As dropdown:",
+        "s11_btnFltAll As button:",
+        "s11_btnFltOver As button:",
+        "s11_btnFltFree As button:",
+        "s11_btnNewAlloc As button:",
+        "s11_galCapacity As gallery.galleryVertical:",
+        "s11_cntAnalystsTab As groupContainer.manualLayoutContainer:",
+        "s11_galAnalystKpis As gallery.galleryVertical:",
+        "s11_cntVacationsTab As groupContainer.manualLayoutContainer:",
+        "s11_ddVacUser As dropdown:",
+        "s11_ddVacType As dropdown:",
+        "s11_dpVacStart As datepicker:",
+        "s11_dpVacEnd As datepicker:",
+        "s11_txtVacNotes As text:",
+        "s11_btnAddVacation As button:",
+        "s11_galVacations As gallery.galleryVertical:",
+        "s11_cntAllocModalOverlay As groupContainer.manualLayoutContainer:",
+        "s11_cntAllocModalCard As groupContainer.manualLayoutContainer:",
+        "s11_galModalAllocs As gallery.galleryVertical:",
+        "s11_btnSaveAlloc As button:"
+    ]) {
+        assert.ok(scrCap.includes(requiredCtrl), `ScrCapacityKpis.fx.yaml missing '${requiredCtrl}'`);
+    }
+
+    const subTabBarG = parseGeom(extractCtrl(scrCap, "s11_cntSubTabBar As groupContainer.manualLayoutContainer:"), "s11_cntSubTabBar");
+    assert.deepEqual({ x: subTabBarG.x, y: subTabBarG.y, w: subTabBarG.w, h: subTabBarG.h }, { x: 20, y: 94, w: 1326, h: 40 });
+
+    for (const expectedText of [
+        "\"Calendário de Capacity (Time)\"",
+        "\"KPIs de Analistas (Orçamentos)\"",
+        "\"Férias & Ausências\"",
+        "\"◀\"",
+        "\"▶\"",
+        "\"CAPACIDADE LÍQUIDA NO MÊS\"",
+        "\"HORAS ALOCADAS (PROJETOS GO)\"",
+        "\"SALDO LIVRE / BENCH DISPONÍVEL\"",
+        "\"ALERTAS DE SOBRECARGA\"",
+        "\"+ Nova Alocação Nominal\"",
+        "\"Sobrecarga (>100%)\"",
+        "\"Com Saldo Livre (<85%)\"",
+        "\"Gerenciar\"",
+        "\"+ Registrar Período\"",
+        "\"Excluir\""
+    ]) {
+        assert.ok(scrCap.includes(expectedText), `ScrCapacityKpis.fx.yaml missing text ${expectedText}`);
+    }
+
+    // Verify S1..S5 weekly heat blocks, CRUD on 'Alocações Nominais' & 'Férias e Ausências', and zero forbidden constructs
+    for (const wk of ["S1Pct", "S2Pct", "S3Pct", "S4Pct", "S5Pct", "S1HasVac", "S2HasVac", "S3HasVac", "S4HasVac", "S5HasVac"]) {
+        assert.ok(scrCap.includes(`ThisItem.${wk}`), `s11_galCapacity must render weekly heat-block metric ThisItem.${wk}`);
+    }
+    assert.ok(
+        scrCap.includes("Patch(\n") &&
+        scrCap.includes("'Alocações Nominais'") &&
+        scrCap.includes("RemoveIf('Alocações Nominais'") &&
+        scrCap.includes("'Férias e Ausências'") &&
+        scrCap.includes("RemoveIf('Férias e Ausências'"),
+        "ScrCapacityKpis must support full CRUD on 'Alocações Nominais' and 'Férias e Ausências'"
+    );
+
+    // Zero persona leakage & zero DB jargon in user-facing quoted UI literals
+    for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+        assert.ok(!scrCap.toLowerCase().includes(personaToken), `ScrCapacityKpis must not expose persona '${personaToken}'`);
+    }
+    const uiTextProps = [...scrCap.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+    for (const tp of uiTextProps) {
+        assert.ok(!/\b(Dataverse|OData|atos_)\b/i.test(tp), `User-facing text property must not expose DB jargon: ${tp}`);
+    }
+
+    // 4. Full recursive 1366x768 viewport bounds & zero sibling overlap audit across ScrCapacityKpis.fx.yaml
+    function parseTreeAndVerifyBounds(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+
+        for (let idx = 0; idx < lines.length; idx++) {
+            const ln = lines[idx];
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) {
+                    stack.pop();
+                }
+                const node = {
+                    name: hdrM[2],
+                    type: hdrM[3],
+                    indent: ind,
+                    x: 0,
+                    y: 0,
+                    w: 0,
+                    h: 0,
+                    templateSize: null,
+                    visibleExpr: "true",
+                    children: []
+                };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) {
+                cur.visibleExpr = visM[1].trim();
+            }
+        }
+
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            const aIsModal = modalVars.some((mv) => aVis.includes(mv));
+            const bIsModal = modalVars.some((mv) => bVis.includes(mv));
+            if (aIsModal || bIsModal) return true;
+            return false;
+        }
+
+        function auditContainer(parent, maxW, maxH) {
+            const activeSiblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    auditContainer(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) {
+                    activeSiblings.push(ch);
+                }
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    auditContainer(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < activeSiblings.length; i++) {
+                for (let j = i + 1; j < activeSiblings.length; j++) {
+                    const a = activeSiblings[i];
+                    const b = activeSiblings[j];
+                    if (areMutuallyExclusive(a.visibleExpr, b.visibleExpr)) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+
+        auditContainer(root, 1366, 768);
+    }
+
+    parseTreeAndVerifyBounds(scrCap, "ScrCapacityKpis");
+
+    // 5. Verify ScrNaturalSearch NLQ intents for capacity, bench, sobrecarga, férias, and produtividade/analistas with RBAC guard
+    const scrNlq = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+    for (const kw of ["\"capacity\"", "\"alocacao\"", "\"bench\"", "\"disponibilidade\"", "\"sobrecarga\"", "\"ferias\"", "\"produtividade\"", "\"analistas\""]) {
+        assert.ok(scrNlq.includes(kw), `ScrNaturalSearch missing NLQ keyword ${kw}`);
+    }
+    assert.ok(
+        scrNlq.includes("varCanAccessGovernanceAndDelivery") &&
+        scrNlq.includes("colCapacityMonthlyGrid") &&
+        scrNlq.includes("colTeamVacations") &&
+        scrNlq.includes("colAnalystKpisGrid"),
+        "ScrNaturalSearch must gate Capacity/Vacations/Analyst KPI answers on varCanAccessGovernanceAndDelivery and read live collections"
+    );
+
+    // 6. Packed .msapp must compile cleanly with ParserErrorCount === 0 and BindingErrorCount === 0
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
 });

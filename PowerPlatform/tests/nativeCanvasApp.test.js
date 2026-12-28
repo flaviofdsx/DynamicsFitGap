@@ -3957,6 +3957,7 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
     ]) {
         assert.ok(scrFitGap.includes(fgCtrl), `ScrFitGap.fx.yaml missing '${fgCtrl}'`);
     }
+    const { fxCanEditActiveProjectExpr } = require("../scripts/native-canvas/constants");
     assert.ok(
         scrFitGap.includes("\"Anexos de Apoio (\" & Text(CountRows(Filter(colProjectAttachments, Category = \"Apoio PM\"))) & \")\"") &&
         scrFitGap.includes("Set(varShowSupportDocs, true)") &&
@@ -3965,7 +3966,7 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
         scrFitGap.includes("EncodeUrl(\"mode=attachment&attachmentId=\" & ThisItem.AttachGuidStr)") &&
         scrFitGap.includes("LaunchTarget.New") &&
         scrFitGap.includes("\"Salvar Anexos de Apoio\"") &&
-        scrFitGap.includes("If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, \"Em Estimativa\") = \"Em Estimativa\"), DisplayMode.Edit, DisplayMode.Disabled)"),
+        scrFitGap.includes(`If((varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && (${fxCanEditActiveProjectExpr()}), DisplayMode.Edit, DisplayMode.Disabled)`),
         "ScrFitGap support attachments modal must wire filter, download LaunchTarget.New, and upload RBAC DisplayMode"
     );
 
@@ -7992,4 +7993,60 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
         assert.match(zipSolXml, /<Version>5\.0\.0\.0<\/Version>/, `${zipName} must pack Version 5.0.0.0`);
         assert.match(zipSolXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     }
+});
+
+test("Final Review Fix: ScrFitGap support attachment upload/save controls enforce strict post-Go edit lock (fxCanEditActiveProjectExpr)", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const { fxCanEditActiveProjectExpr } = require("../scripts/native-canvas/constants");
+    const lockExpr = fxCanEditActiveProjectExpr();
+
+    // Verify s02_attSupportUpload DisplayMode enforces fxCanEditActiveProjectExpr()
+    const attBlockMatch = scrFitGap.match(/s02_attSupportUpload As attachments:([\s\S]*?)s02_lblSupUploadHint As label:/);
+    assert.ok(attBlockMatch, "s02_attSupportUpload block must exist in ScrFitGap.fx.yaml");
+    assert.ok(
+        attBlockMatch[1].includes(lockExpr),
+        "s02_attSupportUpload DisplayMode must intersect fxCanEditActiveProjectExpr() to enforce post-Go/No-Go lock"
+    );
+
+    // Verify s02_btnSaveSupportUpload DisplayMode AND OnSelect guard enforce fxCanEditActiveProjectExpr()
+    const saveBtnMatch = scrFitGap.match(/s02_btnSaveSupportUpload As button:([\s\S]*?)$/);
+    assert.ok(saveBtnMatch, "s02_btnSaveSupportUpload block must exist in ScrFitGap.fx.yaml");
+    assert.ok(
+        saveBtnMatch[1].includes(`DisplayMode: =If(`) && saveBtnMatch[1].includes(lockExpr),
+        "s02_btnSaveSupportUpload DisplayMode must intersect fxCanEditActiveProjectExpr()"
+    );
+    const saveOnSelectMatch = saveBtnMatch[1].match(/OnSelect:\s*\|-\s*([\s\S]*?)\n\s{16}RadiusBottomLeft:/);
+    assert.ok(saveOnSelectMatch, "s02_btnSaveSupportUpload OnSelect block must exist");
+    assert.ok(
+        saveOnSelectMatch[1].includes(lockExpr),
+        "s02_btnSaveSupportUpload OnSelect must guard against post-Go/No-Go bypass via fxCanEditActiveProjectExpr()"
+    );
+
+    // Verify hint label also reflects the post-Go lock
+    const hintBlockMatch = scrFitGap.match(/s02_lblSupUploadHint As label:([\s\S]*?)s02_btnSaveSupportUpload As button:/);
+    assert.ok(hintBlockMatch, "s02_lblSupUploadHint block must exist in ScrFitGap.fx.yaml");
+    assert.ok(
+        hintBlockMatch[1].includes(lockExpr),
+        "s02_lblSupUploadHint Text must evaluate fxCanEditActiveProjectExpr()"
+    );
+
+    // If any support attachment delete button exists, it must also enforce the post-Go lock
+    const delBtnMatch = scrFitGap.match(/s02_btnDelSupportAtt As button:([\s\S]*?)(?:\n\s{16,20}s02_|\n$)/);
+    if (delBtnMatch) {
+        assert.ok(
+            delBtnMatch[1].includes(lockExpr),
+            "s02_btnDelSupportAtt DisplayMode must intersect fxCanEditActiveProjectExpr()"
+        );
+    }
+
+    // Verify post-Go lock expression restricts Go strictly to Admin, PM, or Strict Architect (excludes pure Analyst, pure SDM, pure AD05)
+    assert.ok(
+        lockExpr.includes(`Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))`),
+        "fxCanEditActiveProjectExpr must restrict Go stage strictly to Admin, PM, or Strict Architect"
+    );
+    assert.ok(
+        lockExpr.includes(`Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false)`),
+        "fxCanEditActiveProjectExpr must restrict No-Go stage strictly to Admin"
+    );
 });

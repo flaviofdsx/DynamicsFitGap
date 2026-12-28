@@ -44,7 +44,8 @@ function buildScrFitGap() {
     const canEditScopeExpr = `varCanEditEstimate && (${fxCanEditActiveProjectExpr()}) && (Coalesce(varAuthIsPm, false) || !(!varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa"))`;
     const editScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const viewOrEditScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.View)`;
-    const supportUploadDisplayModeFx = `If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), DisplayMode.Edit, DisplayMode.Disabled)`;
+    const canUploadSupportExpr = `(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && (${fxCanEditActiveProjectExpr()})`;
+    const supportUploadDisplayModeFx = `If(${canUploadSupportExpr}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const openSupportDocsFx = `Set(varShowProjMetaModal, false);
 Set(varShowItemDrawer, false);
 Set(varShowTemplatesModal, false);
@@ -52,6 +53,8 @@ ${stripSemi(fxReloadProjectAttachments())};
 Set(varShowSupportDocs, true)`;
     const downloadSupportDocFx = `Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=attachment&attachmentId=" & ThisItem.AttachGuidStr), {}, LaunchTarget.New)`;
     const saveSupportUploadFx = `If(
+    !(${canUploadSupportExpr}),
+    Set(varStatus, "Envio de anexos bloqueado: orçamento travado neste estágio para o seu perfil."),
     CountRows(s02_attSupportUpload.Attachments) = 0,
     Set(varStatus, "Selecione ao menos um arquivo antes de salvar os anexos de apoio."),
     ${indentLines(
@@ -2731,7 +2734,7 @@ ${yamlProp("OnSelect", downloadSupportDocFx, 20)}
                 FontWeight: =FontWeight.Semibold
                 Height: =36
                 Size: =7.8
-                Text: =If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), "Selecione os arquivos acima e clique em 'Salvar Anexos de Apoio'.", "Envio de novos anexos habilitado para PM/Arquitetura ou para o Analista na etapa Em Estimativa.")
+                Text: =If(${canUploadSupportExpr}, "Selecione os arquivos acima e clique em 'Salvar Anexos de Apoio'.", If(Coalesce(varStage, "Em Estimativa") = "Go", "Orçamento congelado no Go: anexos de apoio somente leitura para este perfil.", Coalesce(varStage, "Em Estimativa") = "No-Go", "Orçamento encerrado (No-Go): anexos de apoio somente leitura.", "Envio de novos anexos habilitado para PM/Arquitetura ou para o Analista na etapa Em Estimativa."))
                 Width: =590
                 X: =20
                 Y: =524

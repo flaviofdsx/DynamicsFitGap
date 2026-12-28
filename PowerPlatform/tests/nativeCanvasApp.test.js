@@ -5557,3 +5557,66 @@ test("v4.0.1 Technical & Commercial Proposal (.docx) + Excel (.xlsx) Export Brid
         }
     }
 });
+
+test("v4.0.2 Logout Confirmation Modal: clicking Sair opens confirmation dialog across all 10 Hub and Workspace screens instead of immediate logout", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    assert.ok(appFx.includes("Set(varShowLogoutConfirm, false)"), "App.OnStart must initialize varShowLogoutConfirm to false");
+
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const logoutFx = engineFx.fxLogoutSession();
+    assert.ok(logoutFx.includes("Set(varShowLogoutConfirm, false)"), "fxLogoutSession must reset varShowLogoutConfirm to false");
+
+    const screens = [
+        { name: "ScrPortfolio", prefix: "s00" },
+        { name: "ScrOverview", prefix: "s01" },
+        { name: "ScrFitGap", prefix: "s02" },
+        { name: "ScrTeam", prefix: "s03" },
+        { name: "ScrSettings", prefix: "s04" },
+        { name: "ScrProposals", prefix: "s05" },
+        { name: "ScrSchedule", prefix: "s06" },
+        { name: "ScrLifecycle", prefix: "s07" },
+        { name: "ScrNaturalSearch", prefix: "s08" },
+        { name: "ScrAdminUsers", prefix: "s10" }
+    ];
+
+    for (const { name, prefix } of screens) {
+        const fx = fs.readFileSync(path.join(srcDir, `${name}.fx.yaml`), "utf8");
+
+        // 1. _btnLogout must open confirmation modal and NEVER immediately call Navigate(ScrLogin, ...) or Set(varIsAuthenticated, false)
+        const btnLogoutMatch = fx.match(new RegExp(`\\b${prefix}_btnLogout As button:([\\s\\S]*?)(?:\\n {4,8}[A-Za-z0-9_]+ As |\\n$)`));
+        assert.ok(btnLogoutMatch, `${name} must contain ${prefix}_btnLogout`);
+        const btnLogoutBlock = btnLogoutMatch[1];
+        assert.ok(
+            btnLogoutBlock.includes("Set(varShowLogoutConfirm, true)"),
+            `${name}: ${prefix}_btnLogout must set varShowLogoutConfirm to true`
+        );
+        assert.ok(
+            !btnLogoutBlock.includes("Navigate(ScrLogin") && !btnLogoutBlock.includes("Set(varIsAuthenticated, false)"),
+            `${name}: ${prefix}_btnLogout must NOT immediately log out without confirmation`
+        );
+
+        // 2. Confirmation modal controls must exist with Cancel ("Continuar trabalhando") and Confirm ("Sim, sair agora")
+        for (const ctrl of [
+            `${prefix}_cntLogoutConfirmOverlay As groupContainer.manualLayoutContainer:`,
+            `${prefix}_cntLogoutConfirmCard As groupContainer.manualLayoutContainer:`,
+            `${prefix}_lblLogoutConfirmTitle As label:`,
+            `${prefix}_lblLogoutConfirmMsg As label:`,
+            `${prefix}_btnCancelLogout As button:`,
+            `${prefix}_btnConfirmLogout As button:`
+        ]) {
+            assert.ok(fx.includes(ctrl), `${name} missing logout confirmation control '${ctrl}'`);
+        }
+
+        const btnCancelMatch = fx.match(new RegExp(`\\b${prefix}_btnCancelLogout As button:([\\s\\S]*?)(?:\\n {12}[A-Za-z0-9_]+ As |\\n$)`));
+        assert.ok(btnCancelMatch && btnCancelMatch[1].includes("Set(varShowLogoutConfirm, false)"), `${name}: ${prefix}_btnCancelLogout must dismiss confirmation modal`);
+
+        const btnConfirmMatch = fx.match(new RegExp(`\\b${prefix}_btnConfirmLogout As button:([\\s\\S]*?)(?:\\n {4,12}[A-Za-z0-9_]+ As |\\n$)`));
+        assert.ok(
+            btnConfirmMatch &&
+            btnConfirmMatch[1].includes("Set(varIsAuthenticated, false)") &&
+            btnConfirmMatch[1].includes("Navigate(ScrLogin, ScreenTransition.None)"),
+            `${name}: ${prefix}_btnConfirmLogout must execute fxLogoutSession and Navigate(ScrLogin)`
+        );
+    }
+});

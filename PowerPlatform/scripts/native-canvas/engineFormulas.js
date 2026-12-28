@@ -619,6 +619,7 @@ Set(varCanDecideGoNoGo, false);
 Clear(colMyPendingPushes);
 Set(varMyPendingPushCount, 0);
 Set(varShowPushCenter, false);
+Set(varShowLogoutConfirm, false);
 Set(varStatus, "Sessão encerrada com segurança.");`;
 }
 
@@ -4307,6 +4308,7 @@ function buildAppFxYaml() {
         `Set(varParamEnvBaseUrl, "");`,
         `Set(varParamGoogleChatWebhook, "");`,
         `Set(varShowPushCenter, false);`,
+        `Set(varShowLogoutConfirm, false);`,
         `Set(varMyPendingPushCount, 0);`,
         `Set(varLoginPickedEmail, "");`,
         `Set(varShowChangePass, false);`,

@@ -440,6 +440,103 @@ ${yamlProp("OnSelect", rejectFx, 16)}
                 Y: =158`;
 }
 
+function renderLogoutConfirmModal(prefix, isWorkspace) {
+    const confirmLogoutFx = `${stripSemi(fxLogoutSession())};\nNavigate(ScrLogin, ScreenTransition.None)`;
+    const msgFx = isWorkspace
+        ? `"Deseja realmente encerrar a sessão de " & Coalesce(varCurrentUserName, "usuário") & "? Certifique-se de ter salvo eventuais alterações do orçamento aberto antes de sair."`
+        : `"Deseja realmente encerrar a sessão de " & Coalesce(varCurrentUserName, "usuário") & " e retornar para a tela de identificação?"`;
+
+    return `    ${prefix}_cntLogoutConfirmOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.62)
+        Height: =768
+        Visible: =Coalesce(varShowLogoutConfirm, false)
+        Width: =1366
+        X: =0
+        Y: =0
+
+        ${prefix}_cntLogoutConfirmCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =220
+            Width: =440
+            X: =463
+            Y: =274
+
+            ${prefix}_rectLogoutHdr As rectangle:
+                Fill: =RGBA(248, 113, 113, 1)
+                Height: =4
+                Width: =440
+                X: =0
+                Y: =0
+
+            ${prefix}_lblLogoutConfirmTitle As label:
+                Align: =Align.Center
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =28
+                Size: =11.5
+                Text: ="Confirmar saída da sessão?"
+                Width: =392
+                X: =24
+                Y: =22
+
+            ${prefix}_lblLogoutConfirmMsg As label:
+                Align: =Align.Center
+                Color: =RGBA(218, 206, 248, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =64
+                Size: =8.6
+${yamlProp("Text", msgFx, 16)}
+                Width: =392
+                X: =24
+                Y: =56
+
+            ${prefix}_btnCancelLogout As button:
+                BorderColor: =RGBA(127, 240, 255, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =38
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Set(varShowLogoutConfirm, false)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Continuar trabalhando"
+                Width: =176
+                X: =36
+                Y: =152
+
+            ${prefix}_btnConfirmLogout As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(197, 48, 48, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =38
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(166, 36, 36, 1)
+${yamlProp("OnSelect", confirmLogoutFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Sim, sair agora"
+                Width: =176
+                X: =228
+                Y: =152`;
+}
+
 function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     const normalizedTab = String(activeHubTab || "PORTFOLIO").toUpperCase();
     const screenName = options.screenName || "ScrPortfolio";
@@ -448,7 +545,8 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     const logoSvgFormula = `"data:image/svg+xml;utf8," & EncodeUrl("${SEMANTIX_LOGO_SVG}")`;
 
     const innerOnVisibleParts = [
-        `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`
+        `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`,
+        "Set(varShowLogoutConfirm, false)"
     ];
     if (options.extraResetFx) innerOnVisibleParts.push(stripSemi(options.extraResetFx));
     if (options.extraOnVisibleFx) innerOnVisibleParts.push(stripSemi(options.extraOnVisibleFx));
@@ -487,7 +585,7 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
         ].join("\n");
 
     const pushBellToggleFx = `${stripSemi(fxRefreshMyPushNotifications())};\nSet(varShowPushCenter, !varShowPushCenter)`;
-    const logoutActionFx = `${stripSemi(fxLogoutSession())};\nNavigate(ScrLogin, ScreenTransition.None)`;
+    const logoutActionFx = `Set(varShowPushCenter, false);\nSet(varShowLogoutConfirm, true)`;
 
     const navButtonsYaml = [
         renderHubNavButton(`${screenPrefix}_btnHubPort`, "Meus Orçamentos", 4, 124, normalizedTab === "PORTFOLIO", "ScrPortfolio", "ScreenTransition.Fade"),
@@ -699,6 +797,8 @@ ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 
 ${renderPushCenterModal(screenPrefix)}
 
+${renderLogoutConfirmModal(screenPrefix, false)}
+
 ${renderActionFeedbackOverlay(screenPrefix)}
 `;
 }
@@ -777,6 +877,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
     const innerOnVisibleParts = [
         `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`,
         "Set(varShowProjMetaModal, false)",
+        "Set(varShowLogoutConfirm, false)",
         `Reset(${screenPrefix}_txtHdrProject)`,
         `Reset(${screenPrefix}_txtHdrClient)`,
         `Reset(${screenPrefix}_txtHdrCode)`
@@ -801,7 +902,7 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, true))
     );
     const pushBellToggleFx = `${stripSemi(fxRefreshMyPushNotifications())};\nSet(varShowPushCenter, !varShowPushCenter)`;
-    const logoutActionFx = `${stripSemi(fxLogoutSession())};\nNavigate(ScrLogin, ScreenTransition.None)`;
+    const logoutActionFx = `Set(varShowPushCenter, false);\nSet(varShowProjMetaModal, false);\nSet(varShowLogoutConfirm, true)`;
 
     const exportWordFx = `If(
     IsBlank(varCurrentProjectId),
@@ -1309,6 +1410,8 @@ ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 ${projMetaPopoverYaml}
 
 ${renderPushCenterModal(screenPrefix)}
+
+${renderLogoutConfirmModal(screenPrefix, true)}
 
 ${renderActionFeedbackOverlay(screenPrefix)}
 `;

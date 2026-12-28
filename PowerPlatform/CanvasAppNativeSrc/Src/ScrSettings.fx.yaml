@@ -7,6 +7,7 @@ ScrSettings As screen:
             Navigate(ScrLogin, ScreenTransition.None),
             If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true));
             Set(varShowProjMetaModal, false);
+            Set(varShowLogoutConfirm, false);
             Reset(s04_txtHdrProject);
             Reset(s04_txtHdrClient);
             Reset(s04_txtHdrCode);
@@ -3416,29 +3417,9 @@ ScrSettings As screen:
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(185, 28, 28, 1)
             OnSelect: |-
-                =Set(varIsAuthenticated, false);
-                Set(varLoginError, "");
-                Set(varCurrentUserGuidStr, "");
-                Set(varCurrentUserName, "");
-                Set(varCurrentUserEmail, "");
-                Set(varCurrentUserTier, "");
-                Set(varCurrentUserRoles, "");
-                Set(varAuthIsAdmin, false);
-                Set(varAuthIsPm, false);
-                Set(varAuthIsAnalyst, false);
-                Set(varAuthIsArchitect, false);
-                Set(varAuthIsSdm, false);
-                Set(varCanCreateBudget, false);
-                Set(varCanEditEstimate, false);
-                Set(varCanSendToTechVal, false);
-                Set(varCanApproveTechVal, false);
-                Set(varCanAdvanceSdm, false);
-                Set(varCanDecideGoNoGo, false);
-                Clear(colMyPendingPushes);
-                Set(varMyPendingPushCount, 0);
-                Set(varShowPushCenter, false);
-                Set(varStatus, "Sessão encerrada com segurança.");
-                Navigate(ScrLogin, ScreenTransition.None)
+                =Set(varShowPushCenter, false);
+                Set(varShowProjMetaModal, false);
+                Set(varShowLogoutConfirm, true)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
             RadiusTopLeft: =6
@@ -32061,6 +32042,120 @@ ScrSettings As screen:
                 Width: =148
                 X: =724
                 Y: =158
+
+    s04_cntLogoutConfirmOverlay As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(18, 4, 42, 0.62)
+        Height: =768
+        Visible: =Coalesce(varShowLogoutConfirm, false)
+        Width: =1366
+        X: =0
+        Y: =0
+
+        s04_cntLogoutConfirmCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =2
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =220
+            Width: =440
+            X: =463
+            Y: =274
+
+            s04_rectLogoutHdr As rectangle:
+                Fill: =RGBA(248, 113, 113, 1)
+                Height: =4
+                Width: =440
+                X: =0
+                Y: =0
+
+            s04_lblLogoutConfirmTitle As label:
+                Align: =Align.Center
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =28
+                Size: =11.5
+                Text: ="Confirmar saída da sessão?"
+                Width: =392
+                X: =24
+                Y: =22
+
+            s04_lblLogoutConfirmMsg As label:
+                Align: =Align.Center
+                Color: =RGBA(218, 206, 248, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =64
+                Size: =8.6
+                Text: ="Deseja realmente encerrar a sessão de " & Coalesce(varCurrentUserName, "usuário") & "? Certifique-se de ter salvo eventuais alterações do orçamento aberto antes de sair."
+                Width: =392
+                X: =24
+                Y: =56
+
+            s04_btnCancelLogout As button:
+                BorderColor: =RGBA(127, 240, 255, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =38
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Set(varShowLogoutConfirm, false)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Continuar trabalhando"
+                Width: =176
+                X: =36
+                Y: =152
+
+            s04_btnConfirmLogout As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(197, 48, 48, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =38
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(166, 36, 36, 1)
+                OnSelect: |-
+                    =Set(varIsAuthenticated, false);
+                    Set(varLoginError, "");
+                    Set(varCurrentUserGuidStr, "");
+                    Set(varCurrentUserName, "");
+                    Set(varCurrentUserEmail, "");
+                    Set(varCurrentUserTier, "");
+                    Set(varCurrentUserRoles, "");
+                    Set(varAuthIsAdmin, false);
+                    Set(varAuthIsPm, false);
+                    Set(varAuthIsAnalyst, false);
+                    Set(varAuthIsArchitect, false);
+                    Set(varAuthIsSdm, false);
+                    Set(varCanCreateBudget, false);
+                    Set(varCanEditEstimate, false);
+                    Set(varCanSendToTechVal, false);
+                    Set(varCanApproveTechVal, false);
+                    Set(varCanAdvanceSdm, false);
+                    Set(varCanDecideGoNoGo, false);
+                    Clear(colMyPendingPushes);
+                    Set(varMyPendingPushCount, 0);
+                    Set(varShowPushCenter, false);
+                    Set(varShowLogoutConfirm, false);
+                    Set(varStatus, "Sessão encerrada com segurança.");
+                    Navigate(ScrLogin, ScreenTransition.None)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Sim, sair agora"
+                Width: =176
+                X: =228
+                Y: =152
 
     s04_cntActionOverlay As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal

@@ -308,35 +308,168 @@ function renderExecHeaderAndSubTabs() {
             "\"Status executivo atualizado!\"",
             `With(
         {
-            _cleanExecWbs: Left(Trim(s12_txtExecWbs.Text), 95)
+            _wbsExecIn: Left(Trim(s12_txtExecWbs.Text), 95),
+            _targetProj: LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+            _prevDelivWbs: Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).WbsCode, "")
         },
-        Patch(
-            Projetos,
-            LookUp(Projetos, Projeto = varSelectedDeliveryProjId),
+        With(
             {
-                'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95),
-                'Status da execução': Coalesce(s12_ddExecStatus.Selected.Value, "Aguardando Kickoff"),
-                'Farol da execução': Coalesce(s12_ddExecRag.Selected.Value, "Verde"),
-                'Início da execução': Coalesce(s12_dpExecStart.SelectedDate, Today()),
-                'Término da execução': Coalesce(s12_dpExecEnd.SelectedDate, Today()),
-                'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
-            }
-        );
-        If(varCurrentProjectId = varSelectedDeliveryProjId, Set(varWbsCode, _cleanExecWbs));
-        If(
-            !IsBlank(LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId)),
-            Patch(
-                colPortfolioLive,
-                LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId),
+                _rawGovOrig: Trim(Coalesce(_targetProj.'Governança comercial', "")),
+                _rawCfgOrig: Trim(Coalesce(_targetProj.'Configurações da proposta', "")),
+                _q: Char(34),
+                _newWbsJsonVal: JSON(_wbsExecIn, JSONFormat.Compact),
+                _prevWbsJsonVal: JSON(_prevDelivWbs, JSONFormat.Compact)
+            },
+            With(
                 {
-                    WbsCode: _cleanExecWbs
-                }
+                    _govObj: IfError(ParseJSON(If(IsBlank(_rawGovOrig), "{}", _rawGovOrig)), ParseJSON("{}")),
+                    _cfgObj: IfError(ParseJSON(If(IsBlank(_rawCfgOrig), "{}", _rawCfgOrig)), ParseJSON("{}")),
+                    _kWbsU: _q & "WbsCode" & _q & ":",
+                    _kWbsL: _q & "wbsCode" & _q & ":"
+                },
+                With(
+                    {
+                        _oldGovUVal: JSON(Coalesce(IfError(Text(_govObj.WbsCode), Blank()), ""), JSONFormat.Compact),
+                        _oldGovLVal: JSON(Coalesce(IfError(Text(_govObj.wbsCode), Blank()), ""), JSONFormat.Compact),
+                        _oldCfgUVal: JSON(Coalesce(IfError(Text(_cfgObj.WbsCode), Blank()), ""), JSONFormat.Compact),
+                        _oldCfgLVal: JSON(Coalesce(IfError(Text(_cfgObj.wbsCode), Blank()), ""), JSONFormat.Compact)
+                    },
+                    With(
+                        {
+                            _govSub: Substitute(
+                                Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            _rawGovOrig,
+                                                            _kWbsU & _oldGovUVal,
+                                                            _kWbsU & _newWbsJsonVal
+                                                        ),
+                                                        _kWbsU & " " & _oldGovUVal,
+                                                        _kWbsU & _newWbsJsonVal
+                                                    ),
+                                                    _kWbsU & _prevWbsJsonVal,
+                                                    _kWbsU & _newWbsJsonVal
+                                                ),
+                                                _kWbsU & "null",
+                                                _kWbsU & _newWbsJsonVal
+                                            ),
+                                            _kWbsL & _oldGovLVal,
+                                            _kWbsL & _newWbsJsonVal
+                                        ),
+                                        _kWbsL & " " & _oldGovLVal,
+                                        _kWbsL & _newWbsJsonVal
+                                    ),
+                                    _kWbsL & _prevWbsJsonVal,
+                                    _kWbsL & _newWbsJsonVal
+                                ),
+                                _kWbsL & "null",
+                                _kWbsL & _newWbsJsonVal
+                            ),
+                            _cfgSub: Substitute(
+                                Substitute(
+                                    Substitute(
+                                        Substitute(
+                                            Substitute(
+                                                Substitute(
+                                                    Substitute(
+                                                        Substitute(
+                                                            _rawCfgOrig,
+                                                            _kWbsU & _oldCfgUVal,
+                                                            _kWbsU & _newWbsJsonVal
+                                                        ),
+                                                        _kWbsU & " " & _oldCfgUVal,
+                                                        _kWbsU & _newWbsJsonVal
+                                                    ),
+                                                    _kWbsU & _prevWbsJsonVal,
+                                                    _kWbsU & _newWbsJsonVal
+                                                ),
+                                                _kWbsU & "null",
+                                                _kWbsU & _newWbsJsonVal
+                                            ),
+                                            _kWbsL & _oldCfgLVal,
+                                            _kWbsL & _newWbsJsonVal
+                                        ),
+                                        _kWbsL & " " & _oldCfgLVal,
+                                        _kWbsL & _newWbsJsonVal
+                                    ),
+                                    _kWbsL & _prevWbsJsonVal,
+                                    _kWbsL & _newWbsJsonVal
+                                ),
+                                _kWbsL & "null",
+                                _kWbsL & _newWbsJsonVal
+                            )
+                        },
+                        With(
+                            {
+                                _nextGovJson: Left(
+                                    If(
+                                        IsBlank(_govSub) || _govSub = "{}",
+                                        JSON(
+                                            {
+                                                Stage: Coalesce(If(!IsBlank(Trim(_targetProj.'Etapa comercial')), Trim(_targetProj.'Etapa comercial'), Blank()), "Go"),
+                                                ProposalCode: Coalesce(If(!IsBlank(Trim(_targetProj.'Código da proposta')), Trim(_targetProj.'Código da proposta'), Blank()), ""),
+                                                WbsCode: _wbsExecIn
+                                            },
+                                            JSONFormat.Compact
+                                        ),
+                                        StartsWith(_govSub, "{") && !(_kWbsU in _govSub) && !((_kWbsU & " ") in _govSub),
+                                        "{" & _kWbsU & _newWbsJsonVal & "," & Mid(_govSub, 2),
+                                        _govSub
+                                    ),
+                                    3990
+                                ),
+                                _nextCfgJson: If(
+                                    IsBlank(_cfgSub) || _cfgSub = "{}",
+                                    JSON(
+                                        {
+                                            wbsCode: _wbsExecIn,
+                                            WbsCode: _wbsExecIn
+                                        },
+                                        JSONFormat.Compact
+                                    ),
+                                    StartsWith(_cfgSub, "{") && !(_kWbsU in _cfgSub) && !((_kWbsU & " ") in _cfgSub) && !(_kWbsL in _cfgSub) && !((_kWbsL & " ") in _cfgSub),
+                                    "{" & _kWbsL & _newWbsJsonVal & "," & _kWbsU & _newWbsJsonVal & "," & Mid(_cfgSub, 2),
+                                    _cfgSub
+                                )
+                            },
+                            Patch(
+                                Projetos,
+                                _targetProj,
+                                {
+                                    'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95),
+                                    'Governança comercial': _nextGovJson,
+                                    'Configurações da proposta': _nextCfgJson,
+                                    'Status da execução': Coalesce(s12_ddExecStatus.Selected.Value, "Aguardando Kickoff"),
+                                    'Farol da execução': Coalesce(s12_ddExecRag.Selected.Value, "Verde"),
+                                    'Início da execução': Coalesce(s12_dpExecStart.SelectedDate, Today()),
+                                    'Término da execução': Coalesce(s12_dpExecEnd.SelectedDate, Today()),
+                                    'Percentual de execução': Round(Coalesce(varDeliveryWeightedPct, 0), 1)
+                                }
+                            );
+                            If(varCurrentProjectId = varSelectedDeliveryProjId, Set(varWbsCode, _wbsExecIn));
+                            If(
+                                !IsBlank(LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId)),
+                                Patch(
+                                    colPortfolioLive,
+                                    LookUp(colPortfolioLive, ProjectId = varSelectedDeliveryProjId),
+                                    {
+                                        WbsCode: _wbsExecIn
+                                    }
+                                )
+                            )
+                        )
+                    )
+                )
             )
         )
     );
     ${indentLines(refreshCapFx, 4).trimStart()};
     Reset(s12_txtExecWbs);
-    Set(varStatus, "Status, farol e Código WBS de execução salvos com sucesso.")`
+    Set(varStatus, If(IsBlank(Left(Trim(s12_txtExecWbs.Text), 95)), "Status, farol salvos e Código WBS limpo com sucesso.", "Status, farol e Código WBS de execução salvos com sucesso."))`
         ),
         4
     ).trimStart()}

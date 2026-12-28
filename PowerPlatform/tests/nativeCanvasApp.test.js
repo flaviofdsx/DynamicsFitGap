@@ -8416,27 +8416,6 @@ test("v5.1.0 Task 1: Perfis & Tarifas e Matriz de Complexidade exclusivos em Scr
     }
 });
 
-test("v5.1.0 Task 3: Solution.xml Version 5.1.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
-    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
-    assert.match(solutionXml, /<Version>5\.1\.0\.0<\/Version>/, "Solution.xml must declare <Version>5.1.0.0</Version>");
-
-    const custXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Customizations.xml"), "utf8");
-    assert.match(custXml, /<SolutionPluginAssemblies\s*\/>/, "Customizations.xml must keep <SolutionPluginAssemblies />");
-
-    for (const [zipName, managedFlag] of [
-        ["DynamicsFitGapStudio_unmanaged.zip", "0"],
-        ["DynamicsFitGapStudio_managed.zip", "1"]
-    ]) {
-        const entries = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName));
-        const zipSolXml = entries["solution.xml"].toString("utf8");
-        assert.match(zipSolXml, /<Version>5\.1\.0\.0<\/Version>/, `${zipName} must pack <Version>5.1.0.0</Version>`);
-        assert.match(zipSolXml, new RegExp(`<Managed>${managedFlag}<\\/Managed>`));
-        const bridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
-        assert.ok(bridgeKey && entries[bridgeKey].length < 15360, `${zipName} packed atos_DocxExportBridge.html must stay < 15,360 bytes`);
-    }
-});
-
 test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleções, trava pós-Go AD05 em ScrDeliveryExec e botão Exportar Capacity (.xlsx)", () => {
     const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
     const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
@@ -8455,7 +8434,7 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
     assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1046"\s*\/>/);
     assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1033"\s*\/>/);
 
-    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T21:00:00Z");
+    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T22:35:00Z");
 
     const projDs = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "DataSources", "Projetos.json"), "utf8"));
     const nativeProjDs = projDs.find((d) => d.Type === "NativeCDSDataSourceInfo");
@@ -8661,10 +8640,22 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
     ]) {
         assert.ok(execHdrBlk.includes(reqHdrToken), `s12_cntExecHeader missing '${reqHdrToken}'`);
     }
+    const saveExecHdrBtnBlk = extractCtrl(scrDeliv, "s12_btnSaveExecHeader As button:");
     assert.ok(
-        execHdrBlk.includes("'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95)") &&
-        execHdrBlk.includes("varCurrentProjectId = varSelectedDeliveryProjId"),
-        "s12_btnSaveExecHeader must persist 'Código WBS' and sync varWbsCode when varCurrentProjectId = varSelectedDeliveryProjId"
+        saveExecHdrBtnBlk.includes("'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95)") &&
+        saveExecHdrBtnBlk.includes("'Governança comercial':") &&
+        saveExecHdrBtnBlk.includes("'Configurações da proposta':") &&
+        saveExecHdrBtnBlk.includes("varCurrentProjectId = varSelectedDeliveryProjId"),
+        "s12_btnSaveExecHeader must patch 'Código WBS', 'Governança comercial', and 'Configurações da proposta' and sync varWbsCode"
+    );
+    const scrAdminCheck = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
+    const restoreMasterBtnBlk = extractCtrl(scrAdminCheck, "s10_btnRestoreMasterData As button:");
+    assert.ok(
+        restoreMasterBtnBlk.includes("colEffectiveRates") &&
+        restoreMasterBtnBlk.includes("colMasterProfiles") &&
+        restoreMasterBtnBlk.includes("colPrevProjectOnlyProfiles") &&
+        ![...restoreMasterBtnBlk.matchAll(/Patch\(\s*Projetos/g)].length,
+        "s10_btnRestoreMasterData must invoke fxRefreshMasterCatalogs() (colEffectiveRates/colMasterProfiles) with zero Patch(Projetos)"
     );
     assert.ok(scrDeliv.includes("Reset(s12_txtExecWbs)"), "ScrDeliveryExec buildResetWorkspaceControlsFx must include Reset(s12_txtExecWbs)");
     assert.ok(

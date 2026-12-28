@@ -717,6 +717,83 @@ test("v5.1.0 Review Focus #2: createMonthlyCapacityXlsxBytes generates 3-sheet T
         "01/2027", "Colaborador Alfa", "alfa@semantix.demo", "Férias",
         "11/01/2027", "15/01/2027", 5, "Recesso programado"
     ]);
+
+    // Verify matchesPerson fallback to userId when employee corporate e-mail changed after allocation/vacation creation
+    const emailChangedXrm = {
+        WebApi: {
+            retrieveMultipleRecords: async (entityName) => {
+                if (entityName === "atos_usuariofitgap") {
+                    return {
+                        entities: [{
+                            atos_usuariofitgapid: "u7777777-7777-7777-7777-777777777777",
+                            atos_nomecompleto: "Colaboradora Gama",
+                            atos_email: "gama.novo@semantix.demo",
+                            atos_cargosigla: "AD04",
+                            atos_perfisacesso: "ANALISTA",
+                            atos_capacidadebase: 100,
+                            atos_ativo: "Sim"
+                        }]
+                    };
+                }
+                if (entityName === "atos_projeto") {
+                    return {
+                        entities: [{
+                            atos_projetoid: "p7777777-7777-7777-7777-777777777777",
+                            atos_codigoproposta: "AOD-7799.26",
+                            atos_codigowbs: "WBS-GAMA-01",
+                            atos_nomedoprojeto: "Atendimento Inteligente",
+                            atos_cliente: "Cliente Gama",
+                            atos_etapacomercial: "Go",
+                            atos_statusexecucao: "Em Execução",
+                            atos_governancacomercial: "{}",
+                            atos_detalhesproposta: "{}"
+                        }]
+                    };
+                }
+                if (entityName === "atos_alocacaonominal") {
+                    return {
+                        entities: [{
+                            atos_alocacaonominalid: "a7777777-7777-7777-7777-777777777777",
+                            _atos_projeto_value: "p7777777-7777-7777-7777-777777777777",
+                            _atos_usuario_value: "u7777777-7777-7777-7777-777777777777",
+                            atos_emailprofissional: "gama.antigo@semantix.demo",
+                            atos_nomeprofissional: "Colaboradora Gama",
+                            atos_cargosigla: "AD04",
+                            atos_papelprojeto: "Analista Funcional",
+                            atos_datainicio: "2027-01-01",
+                            atos_datatermino: "2027-01-31",
+                            atos_percentualalocacao: 100
+                        }]
+                    };
+                }
+                if (entityName === "atos_feriasausencia") {
+                    return {
+                        entities: [{
+                            atos_feriasausenciaid: "v7777777-7777-7777-7777-777777777777",
+                            _atos_usuario_value: "u7777777-7777-7777-7777-777777777777",
+                            atos_emailprofissional: "gama.antigo@semantix.demo",
+                            atos_nomeprofissional: "Colaboradora Gama",
+                            atos_tipoausencia: "Férias",
+                            atos_datainicio: "2027-01-11",
+                            atos_datatermino: "2027-01-15",
+                            atos_observacao: "Férias anuais"
+                        }]
+                    };
+                }
+                return { entities: [] };
+            }
+        }
+    };
+    const fallbackBytes = await SemantixDocx.createMonthlyCapacityXlsxBytes(emailChangedXrm, 2027, 1);
+    const fbXml = unzipXmlEntries(fallbackBytes);
+    const fbS1 = parseWorksheetMatrix(fbXml["xl/worksheets/sheet1.xml"]);
+    const fbS2 = parseWorksheetMatrix(fbXml["xl/worksheets/sheet2.xml"]);
+    // Jan 2027 without local holidays = 20 Mon-Fri biz days minus 5 vacation days = 15 net biz days = 120 h
+    assert.equal(fbS1.length, 2, "User matched via userId fallback must not produce a duplicate bench row on Sheet 1");
+    assert.equal(fbS1[1][12], 15, "Vacation with old e-mail must match allocation via userId fallback (15 net biz days)");
+    assert.equal(fbS1[1][13], 120, "Sheet 1 planned hours must be 120 h");
+    assert.equal(fbS2[1][6], 5, "Sheet 2 vacation days must match Collaborator via userId fallback");
+    assert.equal(fbS2[1][8], 120, "Sheet 2 allocated hours must match Collaborator via userId fallback (120 h)");
 });
 
 test("v5.1.0 Review Focus #5: atos_DocxExportBridge.html stays strictly < 15,360 bytes (< 14,900 target) and executes mode=capacity in VM", async () => {

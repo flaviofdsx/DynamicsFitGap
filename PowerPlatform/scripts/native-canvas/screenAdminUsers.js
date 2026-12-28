@@ -296,24 +296,6 @@ function buildScrAdminUsers() {
 )`
     );
 
-    const restoreMasterDataFx = fxWithActionFeedback(
-        "\"Sincronizando dados mestres padrão...\"",
-        "\"Dados mestres sincronizados!\"",
-        `${stripSemi(fxEnsureMasterDataInTenant())};
-${stripSemi(fxRefreshUsersAndParams())};
-${resetParamControlsFx};
-Set(varAdminFeedback, "Master Data básicos verificados e provisionados com sucesso.");
-Notify("Master Data básicos verificados e provisionados com sucesso.", NotificationType.Success)`
-    );
-
-    const usersFilterItemsFx = `Filter(
-    colFitGapUsers,
-    IsBlank(Trim(s10_txtUserFilter.Text)) ||
-    (Lower(Trim(s10_txtUserFilter.Text)) in Lower(FullName & " " & Email & " " & Tier & " " & Roles))
-)`;
-
-    const editNoPrivBtnModeFx = "If(!varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)";
-
     const preserveCustomProfilesTailFx = `With(
     {
         _missingCustProfs: Filter(
@@ -346,6 +328,29 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
         ClearCollect(colEffectiveProfiles, colPrevProjectOnlyProfiles)
     )
 )`;
+
+    const restoreMasterDataFx = fxWithActionFeedback(
+        "\"Sincronizando dados mestres padrão...\"",
+        "\"Dados mestres sincronizados!\"",
+        `${capturePrevProfilesBeforeCatalogRefreshFx};
+${stripSemi(fxEnsureMasterDataInTenant())};
+IfError(Refresh('Perfis Profissionais'), false);
+IfError(Refresh('Taxas de Complexidade'), false);
+${stripSemi(fxRefreshUsersAndParams())};
+${stripSemi(fxRefreshMasterCatalogs())};
+${refreshInMemoryDraftIfEstimatingFx};
+${resetParamControlsFx};
+Set(varAdminFeedback, "Master Data básicos verificados e provisionados com sucesso.");
+Notify("Master Data básicos verificados e provisionados com sucesso.", NotificationType.Success)`
+    );
+
+    const usersFilterItemsFx = `Filter(
+    colFitGapUsers,
+    IsBlank(Trim(s10_txtUserFilter.Text)) ||
+    (Lower(Trim(s10_txtUserFilter.Text)) in Lower(FullName & " " & Email & " " & Tier & " " & Roles))
+)`;
+
+    const editNoPrivBtnModeFx = "If(!varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)";
 
     const syncOfficialProfilesFx = `Set(varActionModalTitle, "Restaurando perfis oficiais Semantix...");
 Set(varActionModalDoneTitle, "Perfis oficiais restaurados!");

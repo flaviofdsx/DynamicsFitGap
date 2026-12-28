@@ -2164,9 +2164,8 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         function matchesPerson(rec, emailNorm, userId) {
-            if (emailNorm && rec.userEmail) return rec.userEmail === emailNorm;
-            if (userId && rec.userId) return rec.userId === userId;
-            return false;
+            return (Boolean(emailNorm && rec.userEmail) && rec.userEmail === emailNorm) ||
+                (Boolean(userId && rec.userId) && rec.userId === userId);
         }
 
         // Sheet 1: Timesheet & WBS

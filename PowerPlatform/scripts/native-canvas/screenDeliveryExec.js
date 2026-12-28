@@ -1557,22 +1557,28 @@ function renderGovernanceNotesTab() {
     const addActionFx = `If(
     IsBlank(Trim(s12_txtActItem.Text)),
     Notify("Informe a descrição do item da ação antes de adicionar.", NotificationType.Warning),
-    Collect(
-        colDeliveryActionPlan,
+    With(
         {
-            ActionId: "ACT-" & Text(Now(), "yyyymmddhhnnss") & "-" & Text(CountRows(colDeliveryActionPlan) + 1),
-            ItemText: Left(Trim(s12_txtActItem.Text), 350),
-            OwnerName: Left(
-                If(
-                    IsBlank(Trim(s12_txtActOwner.Text)),
-                    Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Equipe"),
-                    Trim(s12_txtActOwner.Text)
+            _nextActNum: CountRows(colDeliveryActionPlan) + 1,
+            _nowActDt: Now()
+        },
+        Collect(
+            colDeliveryActionPlan,
+            {
+                ActionId: "ACT-" & Text(Year(_nowActDt), "0000") & Right("0" & Text(Month(_nowActDt)), 2) & Right("0" & Text(Day(_nowActDt)), 2) & Right("0" & Text(Hour(_nowActDt)), 2) & Right("0" & Text(Minute(_nowActDt)), 2) & Right("0" & Text(Second(_nowActDt)), 2) & "-" & Text(_nextActNum),
+                ItemText: Left(Trim(s12_txtActItem.Text), 350),
+                OwnerName: Left(
+                    If(
+                        IsBlank(Trim(s12_txtActOwner.Text)),
+                        Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Equipe"),
+                        Trim(s12_txtActOwner.Text)
+                    ),
+                    160
                 ),
-                160
-            ),
-            DueDateText: Text(Coalesce(s12_dpActDue.SelectedDate, Today()), "dd/mm/yyyy"),
-            StatusText: Coalesce(s12_ddActStatus.Selected.Value, "Aberto")
-        }
+                DueDateText: Text(Coalesce(s12_dpActDue.SelectedDate, Today()), "dd/mm/yyyy"),
+                StatusText: Coalesce(s12_ddActStatus.Selected.Value, "Aberto")
+            }
+        )
     );
     Reset(s12_txtActItem);
     Reset(s12_txtActOwner);

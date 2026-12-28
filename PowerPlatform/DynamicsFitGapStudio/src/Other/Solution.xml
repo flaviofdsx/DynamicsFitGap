@@ -10,7 +10,7 @@
       <Description description="Plataforma corporativa Semantix | Estimatix para estimativas Fit-Gap, governança de aprovações, planejamento mensal de Capacity e execução pós-Go em Microsoft Dynamics 365 e Power Platform." languagecode="1033" />
       <Description description="Plataforma corporativa Semantix | Estimatix para estimativas Fit-Gap, governança de aprovações, planejamento mensal de Capacity e execução pós-Go em Microsoft Dynamics 365 e Power Platform." languagecode="1046" />
     </Descriptions>
-    <Version>5.0.1.0</Version>
+    <Version>5.0.2.0</Version>
     <Managed>2</Managed>
     <Publisher>
       <UniqueName>SemantixAI</UniqueName>

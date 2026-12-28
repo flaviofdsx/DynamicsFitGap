@@ -136,13 +136,25 @@ function fxCalcOpenBusinessHoursExpr(startDtExpr, endDtExpr, isClosedExpr = "fal
     );
 }
 
+function fxFormatDateTimeIsoExpr(dtExpr = "Now()") {
+    return `With({ _dtIso: ${dtExpr} }, Text(Year(_dtIso), "0000") & "-" & Right("0" & Text(Month(_dtIso)), 2) & "-" & Right("0" & Text(Day(_dtIso)), 2) & "T" & Right("0" & Text(Hour(_dtIso)), 2) & ":" & Right("0" & Text(Minute(_dtIso)), 2) & ":" & Right("0" & Text(Second(_dtIso)), 2))`;
+}
+
+function fxFormatDateTimeBrExpr(dtExpr = "Now()") {
+    return `With({ _dtBr: ${dtExpr} }, Right("0" & Text(Day(_dtBr)), 2) & "/" & Right("0" & Text(Month(_dtBr)), 2) & "/" & Text(Year(_dtBr), "0000") & " " & Right("0" & Text(Hour(_dtBr)), 2) & ":" & Right("0" & Text(Minute(_dtBr)), 2))`;
+}
+
+function fxFormatCompactTimeIdExpr(dtExpr = "Now()") {
+    return `With({ _dtId: ${dtExpr} }, Right("0" & Text(Hour(_dtId)), 2) & Right("0" & Text(Minute(_dtId)), 2) & Right("0" & Text(Second(_dtId)), 2))`;
+}
+
 function fxResolveOpenEndDtExpr(stageExpr, decIsoExpr, decTsExpr, decAtExpr) {
     return `If(
     (${stageExpr}) in ["Go", "No-Go"],
     With(
         {
-            _dIso: Trim(Coalesce(${decIsoExpr}, "")),
-            _dTs: Trim(Coalesce(${decTsExpr}, "")),
+            _dIso: Substitute(Trim(Coalesce(${decIsoExpr}, "")), ":nn", ":00"),
+            _dTs: Substitute(Trim(Coalesce(${decTsExpr}, "")), ":nn", ":00"),
             _dAt: Trim(Coalesce(${decAtExpr}, ""))
         },
         Coalesce(
@@ -150,8 +162,14 @@ function fxResolveOpenEndDtExpr(stageExpr, decIsoExpr, decTsExpr, decAtExpr) {
             If(
                 Len(_dTs) >= 16 && Mid(_dTs, 3, 1) = "/" && Mid(_dTs, 6, 1) = "/",
                 IfError(
-                    Date(Value(Mid(_dTs, 7, 4)), Value(Mid(_dTs, 4, 2)), Value(Left(_dTs, 2))) +
-                    Time(Value(Mid(_dTs, 12, 2)), Value(Mid(_dTs, 15, 2)), 0),
+                    DateTime(
+                        Value(Mid(_dTs, 7, 4)),
+                        Value(Mid(_dTs, 4, 2)),
+                        Value(Left(_dTs, 2)),
+                        Value(Mid(_dTs, 12, 2)),
+                        IfError(Value(Mid(_dTs, 15, 2)), 0),
+                        0
+                    ),
                     Blank()
                 ),
                 !IsBlank(_dTs),
@@ -161,7 +179,7 @@ function fxResolveOpenEndDtExpr(stageExpr, decIsoExpr, decTsExpr, decAtExpr) {
             If(
                 Len(_dAt) >= 10 && Mid(_dAt, 5, 1) = "-",
                 IfError(
-                    Date(Value(Left(_dAt, 4)), Value(Mid(_dAt, 6, 2)), Value(Mid(_dAt, 9, 2))) + Time(18, 0, 0),
+                    DateTime(Value(Left(_dAt, 4)), Value(Mid(_dAt, 6, 2)), Value(Mid(_dAt, 9, 2)), 18, 0, 0),
                     Blank()
                 ),
                 Blank()
@@ -563,7 +581,7 @@ function fxEnqueuePushNotification(opts = {}) {
                     ),
                     'Status Google Chat': "Fase 2 - Pendente",
                     'Disparado por': If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), "Sistema"),
-                    'Data e hora do disparo': Text(Now(), "dd/mm/yyyy hh:nn"),
+                    'Data e hora do disparo': ${fxFormatDateTimeBrExpr("Now()")},
                     Projeto: LookUp(Projetos, Projeto = _enqProjId)
                 }
             );
@@ -614,7 +632,7 @@ function fxMarkPushInfoAsRead(pushItemExpr = "ThisItem") {
                                         ),
                                         1990
                                     ),
-                                    'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                    'Data e hora da resposta': ${fxFormatDateTimeBrExpr("Now()")}
                                 }
                             )
                         )
@@ -671,7 +689,7 @@ function fxMarkAllInfoPushesAsRead() {
                                         ),
                                         1990
                                     ),
-                                    'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                    'Data e hora da resposta': ${fxFormatDateTimeBrExpr("Now()")}
                                 }
                             )
                         )
@@ -1386,7 +1404,7 @@ function fxSaveAttachmentsFromControl(ctrlName, categoryLiteral) {
                             'Nome do arquivo': Left(Coalesce(_att.Name, "anexo.bin"), 250),
                             'Categoria do anexo': "${categoryLiteral}",
                             'Enviado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
-                            'Data e hora do envio': Text(Now(), "dd/mm/yyyy hh:nn"),
+                            'Data e hora do envio': ${fxFormatDateTimeBrExpr("Now()")},
                             Projeto: LookUp(Projetos, Projeto = _targetAttProjId)
                         }
                     )
@@ -1464,71 +1482,67 @@ IfError(
                 }
             )
         },
-        CountRows(
-            ClearCollect(
-                colMasterProfiles,
-                Ungroup(
-                    Table(
-                        {
-                            Items: ForAll(
-                                colOfficialProfiles As _op,
-                                With(
-                                    {
-                                        _dvMatch: LookUp(_dvProfsScalar, Lower(Trim(ProfName)) = Lower(Trim(_op.Name)))
-                                    },
-                                    {
-                                        Order: _op.Order,
-                                        Code: _op.Code,
-                                        Name: _op.Name,
-                                        Rate: If(
-                                            !IsBlank(_dvMatch) && _dvMatch.SaleVal > 0,
-                                            _dvMatch.SaleVal,
-                                            !IsBlank(_dvMatch) && _dvMatch.CostVal > 0,
-                                            _dvMatch.CostVal,
-                                            _op.Rate
-                                        ),
-                                        Capacity: If(!IsBlank(_dvMatch) && _dvMatch.CapVal > 0, _dvMatch.CapVal, 1),
-                                        DailyHours: If(!IsBlank(_dvMatch) && _dvMatch.DayVal > 0, _dvMatch.DayVal, 8)
-                                    }
-                                )
-                            )
-                        },
-                        {
-                            Items: With(
-                                {
-                                    _extraProfs: Filter(
-                                        _dvProfsScalar,
-                                        !IsBlank(Trim(ProfName)) &&
-                                        IsBlank(LookUp(colOfficialProfiles, Lower(Trim(Name)) = Lower(Trim(ProfName))))
-                                    )
-                                },
-                                If(
-                                    CountRows(_extraProfs) > 0,
-                                    ForAll(
-                                        Sequence(CountRows(_extraProfs)) As _exIdx,
-                                        With(
-                                            {
-                                                _ep: Index(_extraProfs, _exIdx.Value)
-                                            },
-                                            {
-                                                Order: CountRows(colOfficialProfiles) + _exIdx.Value,
-                                                Code: "CUSTOM",
-                                                Name: _ep.ProfName,
-                                                Rate: If(_ep.SaleVal > 0, _ep.SaleVal, _ep.CostVal > 0, _ep.CostVal, 115.68),
-                                                Capacity: If(_ep.CapVal > 0, _ep.CapVal, 1),
-                                                DailyHours: If(_ep.DayVal > 0, _ep.DayVal, 8)
-                                            }
-                                        )
-                                    ),
-                                    Filter(colMasterProfiles, false)
-                                )
-                            )
-                        }
-                    ),
-                    Items
+        With(
+            {
+                _extraProfs: Filter(
+                    _dvProfsScalar,
+                    !IsBlank(Trim(ProfName)) &&
+                    IsBlank(LookUp(colOfficialProfiles, Lower(Trim(Name)) = Lower(Trim(ProfName))))
                 )
+            },
+            CountRows(
+                ClearCollect(
+                    colMasterProfiles,
+                    ForAll(
+                        colOfficialProfiles As _op,
+                        With(
+                            {
+                                _dvMatch: LookUp(_dvProfsScalar, Lower(Trim(ProfName)) = Lower(Trim(_op.Name)))
+                            },
+                            {
+                                Order: _op.Order,
+                                Code: _op.Code,
+                                Name: _op.Name,
+                                Rate: If(
+                                    !IsBlank(_dvMatch) && _dvMatch.SaleVal > 0,
+                                    _dvMatch.SaleVal,
+                                    !IsBlank(_dvMatch) && _dvMatch.CostVal > 0,
+                                    _dvMatch.CostVal,
+                                    _op.Rate
+                                ),
+                                Capacity: If(!IsBlank(_dvMatch) && _dvMatch.CapVal > 0, _dvMatch.CapVal, 1),
+                                DailyHours: If(!IsBlank(_dvMatch) && _dvMatch.DayVal > 0, _dvMatch.DayVal, 8)
+                            }
+                        )
+                    )
+                )
+            ) >= 0 &&
+            If(
+                CountRows(_extraProfs) > 0,
+                CountRows(
+                    Collect(
+                        colMasterProfiles,
+                        ForAll(
+                            Sequence(CountRows(_extraProfs)) As _exIdx,
+                            With(
+                                {
+                                    _ep: Index(_extraProfs, _exIdx.Value)
+                                },
+                                {
+                                    Order: CountRows(colOfficialProfiles) + _exIdx.Value,
+                                    Code: "CUSTOM",
+                                    Name: _ep.ProfName,
+                                    Rate: If(_ep.SaleVal > 0, _ep.SaleVal, _ep.CostVal > 0, _ep.CostVal, 115.68),
+                                    Capacity: If(_ep.CapVal > 0, _ep.CapVal, 1),
+                                    DailyHours: If(_ep.DayVal > 0, _ep.DayVal, 8)
+                                }
+                            )
+                        )
+                    )
+                ) >= 0,
+                true
             )
-        ) >= 0
+        )
     ),
     false
 );
@@ -1662,64 +1676,62 @@ function fxReloadProjectItemsRaw() {
                                 }
                             )
                         },
-                        If(
-                            CountRows(_rqRawItems) > 0,
-                            With(
-                                {
-                                    _sortedRqItems: Sort(
-                                        ForAll(
-                                            Sequence(CountRows(_rqRawItems)) As _liIdx,
-                                            With(
-                                                {
-                                                    _liRow: Index(_rqRawItems, _liIdx.Value)
-                                                },
-                                                {
-                                                    ItemId: _liRow.ItemId,
-                                                    ReqId: _liRow.ReqId,
-                                                    SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
-                                                    RawItemCode: _liRow.RawItemCode,
-                                                    Title: _liRow.Title,
-                                                    Description: _liRow.Description,
-                                                    Platform: _liRow.Platform,
-                                                    Category: _liRow.Category,
-                                                    Complexity: _liRow.Complexity,
-                                                    MeasuredOpt: _liRow.MeasuredOpt,
-                                                    HasMeasuredOpt: _liRow.HasMeasuredOpt,
-                                                    MeasuredPess: _liRow.MeasuredPess,
-                                                    HasMeasuredPess: _liRow.HasMeasuredPess
-                                                }
-                                            )
-                                        ),
-                                        SortKey,
-                                        SortOrder.Ascending
-                                    )
-                                },
-                                ForAll(
-                                    Sequence(CountRows(_sortedRqItems)) As _itSeq,
-                                    With(
-                                        {
-                                            _sfi: Index(_sortedRqItems, _itSeq.Value)
-                                        },
-                                        {
-                                            ItemId: _sfi.ItemId,
-                                            ReqId: _sfi.ReqId,
-                                            ItemOrder: _itSeq.Value,
-                                            ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
-                                            RawItemCode: _sfi.RawItemCode,
-                                            Title: _sfi.Title,
-                                            Description: _sfi.Description,
-                                            Platform: _sfi.Platform,
-                                            Category: _sfi.Category,
-                                            Complexity: _sfi.Complexity,
-                                            MeasuredOpt: _sfi.MeasuredOpt,
-                                            HasMeasuredOpt: _sfi.HasMeasuredOpt,
-                                            MeasuredPess: _sfi.MeasuredPess,
-                                            HasMeasuredPess: _sfi.HasMeasuredPess
-                                        }
-                                    )
+                        With(
+                            {
+                                _sortedRqItems: Sort(
+                                    ForAll(
+                                        Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                        With(
+                                            {
+                                                _liRow: Index(_rqRawItems, _liIdx.Value)
+                                            },
+                                            {
+                                                ItemId: _liRow.ItemId,
+                                                ReqId: _liRow.ReqId,
+                                                RawOrder: _liRow.RawOrder,
+                                                SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                RawItemCode: _liRow.RawItemCode,
+                                                Title: _liRow.Title,
+                                                Description: _liRow.Description,
+                                                Platform: _liRow.Platform,
+                                                Category: _liRow.Category,
+                                                Complexity: _liRow.Complexity,
+                                                MeasuredOpt: _liRow.MeasuredOpt,
+                                                HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                MeasuredPess: _liRow.MeasuredPess,
+                                                HasMeasuredPess: _liRow.HasMeasuredPess
+                                            }
+                                        )
+                                    ),
+                                    SortKey,
+                                    SortOrder.Ascending
                                 )
-                            ),
-                            Filter(colProjItemsRaw, false)
+                            },
+                            ForAll(
+                                Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                With(
+                                    {
+                                        _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                    },
+                                    {
+                                        ItemId: _sfi.ItemId,
+                                        ReqId: _sfi.ReqId,
+                                        RawOrder: _sfi.RawOrder,
+                                        ItemOrder: _itSeq.Value,
+                                        ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                        RawItemCode: _sfi.RawItemCode,
+                                        Title: _sfi.Title,
+                                        Description: _sfi.Description,
+                                        Platform: _sfi.Platform,
+                                        Category: _sfi.Category,
+                                        Complexity: _sfi.Complexity,
+                                        MeasuredOpt: _sfi.MeasuredOpt,
+                                        HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                        MeasuredPess: _sfi.MeasuredPess,
+                                        HasMeasuredPess: _sfi.HasMeasuredPess
+                                    }
+                                )
+                            )
                         )
                     )
                 }
@@ -2296,7 +2308,10 @@ function fxComputeScheduleBottlenecks() {
 function fxBuildPortfolioLive() {
     return `If(
     IsEmpty(colProjHolidays),
-    IfError(${indentLines(stripSemi(fxReloadProjectHolidays()), 4).trimStart()}, false)
+    IfError(
+        CountRows(${indentLines(stripSemi(fxReloadProjectHolidays()), 8).trimStart()}) >= 0,
+        false
+    )
 );
 ClearCollect(
     colPortfolioLive,
@@ -2420,13 +2435,13 @@ ClearCollect(
                                 Trim(_estAtRaw)
                             ),
                             _openStartDt: Coalesce(
-                                If(!IsBlank(_createdIsoRaw), IfError(DateTimeValue(_createdIsoRaw), Blank()), Blank()),
+                                If(!IsBlank(_createdIsoRaw), IfError(DateTimeValue(Substitute(_createdIsoRaw, ":nn", ":00")), Blank()), Blank()),
                                 _p.'Data de Criação',
-                                If(!IsBlank(Trim(_estStartedRaw)), IfError(DateTimeValue(Trim(_estStartedRaw)), Blank()), Blank()),
+                                If(!IsBlank(Trim(_estStartedRaw)), IfError(DateTimeValue(Substitute(Trim(_estStartedRaw), ":nn", ":00")), Blank()), Blank()),
                                 If(
                                     !IsBlank(_p.'Data de início'),
-                                    DateAdd(Date(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início')), 9, TimeUnit.Hours),
-                                    DateAdd(Today(), 9, TimeUnit.Hours)
+                                    DateTime(Year(_p.'Data de início'), Month(_p.'Data de início'), Day(_p.'Data de início'), 9, 0, 0),
+                                    DateTime(Year(Today()), Month(Today()), Day(Today()), 9, 0, 0)
                                 )
                             ),
                             _openEndDt: ${indentLines(fxResolveOpenEndDtExpr("_stRaw", "_decIsoRaw", "_decTsRaw", "_decAtRaw"), 28).trimStart()}
@@ -2557,10 +2572,10 @@ ClearCollect(
                                         ),
                                         CreatedAtIso: If(
                                             !IsBlank(_createdIsoRaw),
-                                            _createdIsoRaw,
+                                            Substitute(_createdIsoRaw, ":nn", ":00"),
                                             !IsBlank(_p.'Data de Criação'),
-                                            Text(_p.'Data de Criação', "yyyy-mm-ddThh:nn:ss"),
-                                            _estStartedRaw
+                                            ${fxFormatDateTimeIsoExpr("_p.'Data de Criação'")},
+                                            Substitute(_estStartedRaw, ":nn", ":00")
                                         ),
                                         DecisionIso: _decIsoRaw,
                                         OpenBizMinutes: _openBizMin,
@@ -2907,10 +2922,11 @@ ${fxRefreshFunnelSummary()}`;
 }
 
 function fxRecalculateMemory() {
-    return `ClearCollect(
-    colProjItems,
-    If(
-        CountRows(colProjReqs) > 0 && CountRows(colProjItemsRaw) > 0,
+    return `Clear(colProjItems);
+If(
+    CountRows(colProjReqs) > 0 && CountRows(colProjItemsRaw) > 0,
+    Collect(
+        colProjItems,
         Ungroup(
             ForAll(
                 colProjReqs As _rqMem,
@@ -2919,112 +2935,107 @@ function fxRecalculateMemory() {
                         {
                             _rqRawMem: Filter(colProjItemsRaw, ReqId = _rqMem.ReqId)
                         },
-                        If(
-                            CountRows(_rqRawMem) > 0,
-                            With(
-                                {
-                                    _sortedMem: Sort(
-                                        ForAll(
-                                            Sequence(CountRows(_rqRawMem)) As _mIdx,
-                                            With(
-                                                {
-                                                    _mIt: Index(_rqRawMem, _mIdx.Value)
-                                                },
-                                                {
-                                                    ItemId: _mIt.ItemId,
-                                                    ReqId: _mIt.ReqId,
-                                                    SortKey: Coalesce(_mIt.ItemOrder, 999999) * 10000 + _mIdx.Value,
-                                                    Title: _mIt.Title,
-                                                    Description: _mIt.Description,
-                                                    Platform: _mIt.Platform,
-                                                    Category: _mIt.Category,
-                                                    Complexity: _mIt.Complexity,
-                                                    MeasuredOpt: _mIt.MeasuredOpt,
-                                                    HasMeasuredOpt: _mIt.HasMeasuredOpt,
-                                                    MeasuredPess: _mIt.MeasuredPess,
-                                                    HasMeasuredPess: _mIt.HasMeasuredPess
-                                                }
-                                            )
-                                        ),
-                                        SortKey,
-                                        SortOrder.Ascending
-                                    )
-                                },
-                                ForAll(
-                                    Sequence(CountRows(_sortedMem)) As _itSeq,
+                        With(
+                            {
+                                _sortedMem: Sort(
+                                    ForAll(
+                                        Sequence(CountRows(_rqRawMem)) As _mIdx,
+                                        With(
+                                            {
+                                                _mIt: Index(_rqRawMem, _mIdx.Value)
+                                            },
+                                            {
+                                                ItemId: _mIt.ItemId,
+                                                ReqId: _mIt.ReqId,
+                                                SortKey: Coalesce(_mIt.ItemOrder, 999999) * 10000 + _mIdx.Value,
+                                                Title: _mIt.Title,
+                                                Description: _mIt.Description,
+                                                Platform: _mIt.Platform,
+                                                Category: _mIt.Category,
+                                                Complexity: _mIt.Complexity,
+                                                MeasuredOpt: _mIt.MeasuredOpt,
+                                                HasMeasuredOpt: _mIt.HasMeasuredOpt,
+                                                MeasuredPess: _mIt.MeasuredPess,
+                                                HasMeasuredPess: _mIt.HasMeasuredPess
+                                            }
+                                        )
+                                    ),
+                                    SortKey,
+                                    SortOrder.Ascending
+                                )
+                            },
+                            ForAll(
+                                Sequence(CountRows(_sortedMem)) As _itSeq,
+                                With(
+                                    {
+                                        _it: Index(_sortedMem, _itSeq.Value),
+                                        _rqCodeNorm: Coalesce(_rqMem.'Código RQ', "RQ-" & Text(Coalesce(_rqMem.Ordem, 1)))
+                                    },
                                     With(
                                         {
-                                            _it: Index(_sortedMem, _itSeq.Value),
-                                            _rqCodeNorm: Coalesce(_rqMem.'Código RQ', "RQ-" & Text(Coalesce(_rqMem.Ordem, 1)))
+                                            _cat: Coalesce(_it.Category, "Desenvolvimento"),
+                                            _comp: Coalesce(_it.Complexity, "Média")
                                         },
                                         With(
                                             {
-                                                _cat: Coalesce(_it.Category, "Desenvolvimento"),
-                                                _comp: Coalesce(_it.Complexity, "Média")
+                                                _rt: Coalesce(
+                                                    LookUp(
+                                                        colEffectiveRates,
+                                                        Lower(Trim(Category)) = Lower(Trim(_cat)) && Lower(Trim(Complexity)) = Lower(Trim(_comp))
+                                                    ),
+                                                    LookUp(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(_cat))),
+                                                    First(colEffectiveRates)
+                                                )
                                             },
                                             With(
                                                 {
-                                                    _rt: Coalesce(
-                                                        LookUp(
-                                                            colEffectiveRates,
-                                                            Lower(Trim(Category)) = Lower(Trim(_cat)) && Lower(Trim(Complexity)) = Lower(Trim(_comp))
-                                                        ),
-                                                        LookUp(colEffectiveRates, Lower(Trim(Category)) = Lower(Trim(_cat))),
-                                                        First(colEffectiveRates)
-                                                    )
+                                                    _stdO: Coalesce(_rt.Opt, 0),
+                                                    _stdP: Coalesce(_rt.Pess, 0)
                                                 },
                                                 With(
                                                     {
-                                                        _stdO: Coalesce(_rt.Opt, 0),
-                                                        _stdP: Coalesce(_rt.Pess, 0)
+                                                        _calcO: If(_it.HasMeasuredOpt, (_stdO + _it.MeasuredOpt) / 2, _stdO),
+                                                        _calcP: If(_it.HasMeasuredPess, (_stdP + _it.MeasuredPess) / 2, _stdP),
+                                                        _catLow: Lower(Trim(_cat))
                                                     },
-                                                    With(
-                                                        {
-                                                            _calcO: If(_it.HasMeasuredOpt, (_stdO + _it.MeasuredOpt) / 2, _stdO),
-                                                            _calcP: If(_it.HasMeasuredPess, (_stdP + _it.MeasuredPess) / 2, _stdP),
-                                                            _catLow: Lower(Trim(_cat))
-                                                        },
-                                                        {
-                                                            RowKey: "ITEM-" & Text(_rqMem.Ordem) & "-" & Text(_itSeq.Value) & "-" & Text(_it.ReqId),
-                                                            ItemId: _it.ItemId,
-                                                            ReqId: _it.ReqId,
-                                                            ReqCode: _rqCodeNorm,
-                                                            ReqTitle: Coalesce(_rqMem.Título, ""),
-                                                            ItemOrder: _itSeq.Value,
-                                                            ItemCode: _rqCodeNorm & "." & Text(_itSeq.Value),
-                                                            Title: Coalesce(_it.Title, "Item Fit-Gap"),
-                                                            Description: Coalesce(_it.Description, _it.Title, ""),
-                                                            Platform: Coalesce(_it.Platform, "Dynamics 365 Sales"),
-                                                            Category: _cat,
-                                                            Complexity: _comp,
-                                                            MeasuredOpt: _it.MeasuredOpt,
-                                                            MeasuredPess: _it.MeasuredPess,
-                                                            Opt: _calcO,
-                                                            Avg: (_calcO + _calcP) / 2,
-                                                            Pess: _calcP,
-                                                            Bucket: If(
-                                                                _catLow = "desenvolvimento",
-                                                                "DEV",
-                                                                _catLow = "instalação / manutenção" || _catLow = "instalacao / manutencao" || _catLow = "instalação" || _catLow = "instalacao",
-                                                                "INST",
-                                                                "FUNC"
-                                                            )
-                                                        }
-                                                    )
+                                                    {
+                                                        RowKey: "ITEM-" & Text(_rqMem.Ordem) & "-" & Text(_itSeq.Value) & "-" & Text(_it.ReqId),
+                                                        ItemId: _it.ItemId,
+                                                        ReqId: _it.ReqId,
+                                                        ReqCode: _rqCodeNorm,
+                                                        ReqTitle: Coalesce(_rqMem.Título, ""),
+                                                        ItemOrder: _itSeq.Value,
+                                                        ItemCode: _rqCodeNorm & "." & Text(_itSeq.Value),
+                                                        Title: Coalesce(_it.Title, "Item Fit-Gap"),
+                                                        Description: Coalesce(_it.Description, _it.Title, ""),
+                                                        Platform: Coalesce(_it.Platform, "Dynamics 365 Sales"),
+                                                        Category: _cat,
+                                                        Complexity: _comp,
+                                                        MeasuredOpt: _it.MeasuredOpt,
+                                                        MeasuredPess: _it.MeasuredPess,
+                                                        Opt: _calcO,
+                                                        Avg: (_calcO + _calcP) / 2,
+                                                        Pess: _calcP,
+                                                        Bucket: If(
+                                                            _catLow = "desenvolvimento",
+                                                            "DEV",
+                                                            _catLow = "instalação / manutenção" || _catLow = "instalacao / manutencao" || _catLow = "instalação" || _catLow = "instalacao",
+                                                            "INST",
+                                                            "FUNC"
+                                                        )
+                                                    }
                                                 )
                                             )
                                         )
                                     )
                                 )
-                            ),
-                            Filter(colProjItems, false)
+                            )
                         )
                     )
                 }
             ),
             Items
-        ),
-        Filter(colProjItems, false)
+        )
     )
 );
 Set(varTotalDirectAvgHours, Coalesce(Sum(colProjItems, Avg), 0));
@@ -3070,10 +3081,11 @@ ClearCollect(
         )
     )
 );
-ClearCollect(
-    colCalcMatrix,
-    If(
-        CountRows(colReqDirectSummary) > 0 && CountRows(colActivityDefs) > 0,
+Clear(colCalcMatrix);
+If(
+    CountRows(colReqDirectSummary) > 0 && CountRows(colActivityDefs) > 0,
+    Collect(
+        colCalcMatrix,
         ForAll(
             Sequence(CountRows(colReqDirectSummary) * CountRows(colActivityDefs)) As _cellIdx,
             With(
@@ -3186,8 +3198,7 @@ ClearCollect(
                     )
                 )
             )
-        ),
-        Filter(colCalcMatrix, false)
+        )
     )
 );
 With(
@@ -3275,9 +3286,14 @@ Collect(
 With(
     {
         _recalcStartDt: Coalesce(
-            If(!IsBlank(Trim(varProjCreatedIso)), IfError(DateTimeValue(Trim(varProjCreatedIso)), Blank()), Blank()),
-            If(!IsBlank(Trim(varEstStartedIso)), IfError(DateTimeValue(Trim(varEstStartedIso)), Blank()), Blank()),
-            DateAdd(Coalesce(varProjectStartDate, Today()), 9, TimeUnit.Hours)
+            If(!IsBlank(Trim(varProjCreatedIso)), IfError(DateTimeValue(Substitute(Trim(varProjCreatedIso), ":nn", ":00")), Blank()), Blank()),
+            If(!IsBlank(Trim(varEstStartedIso)), IfError(DateTimeValue(Substitute(Trim(varEstStartedIso), ":nn", ":00")), Blank()), Blank()),
+            With(
+                {
+                    _psd: Coalesce(varProjectStartDate, Today())
+                },
+                DateTime(Year(_psd), Month(_psd), Day(_psd), 9, 0, 0)
+            )
         ),
         _recalcEndDt: ${indentLines(fxResolveOpenEndDtExpr("Coalesce(varStage, \"Em Estimativa\")", "varDecisionIso", "varDecisionTimestamp", "varDecisionDate"), 8).trimStart()}
     },
@@ -3380,7 +3396,7 @@ With(
                     CreatedByCol: Coalesce(_prLoad.'Criado por', ""),
                     EstimatorCol: Coalesce(_prLoad.'Responsável pela estimativa', ""),
                     EstimatorEmailCol: Lower(Trim(Coalesce(_prLoad.'E-mail do responsável', ""))),
-                    CreatedOnIsoCol: If(!IsBlank(_prLoad.'Data de Criação'), Text(_prLoad.'Data de Criação', "yyyy-mm-ddThh:nn:ss"), ""),
+                    CreatedOnIsoCol: If(!IsBlank(_prLoad.'Data de Criação'), ${fxFormatDateTimeIsoExpr("_prLoad.'Data de Criação'")}, ""),
                     EstStartIsoCol: Coalesce(_prLoad.'Início do ciclo atual', ""),
                     EstFinIsoCol: Coalesce(_prLoad.'Conclusão da estimativa em', ""),
                     EstElapsedRaw: If(!IsBlank(_prLoad.'Tempo de estimativa (min)'), Value(_prLoad.'Tempo de estimativa (min)'), 0),
@@ -4659,13 +4675,13 @@ function fxTransitionStageWithGovernance(targetStageLiteral, extraNoteExpr = "\"
                         !IsBlank(Trim(varEstStartedIso)),
                         Max(
                             0,
-                            ${indentLines(fxCalcOpenBusinessMinutesExpr("IfError(DateTimeValue(Trim(varEstStartedIso)), Blank())", "Now()"), 28).trimStart()}
+                            ${indentLines(fxCalcOpenBusinessMinutesExpr("IfError(DateTimeValue(Substitute(Trim(varEstStartedIso), \":nn\", \":00\")), Blank())", "Now()"), 28).trimStart()}
                         ),
                         0
                     )
                 },
                 Set(varEstElapsedMin, Round(Coalesce(varEstElapsedMin, 0) + _cycleMinAdd, 1));
-                Set(varEstFinishedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varEstFinishedIso, ${fxFormatDateTimeIsoExpr("Now()")});
                 Set(varEstStartedIso, "")
             )
         );
@@ -4676,7 +4692,7 @@ function fxTransitionStageWithGovernance(targetStageLiteral, extraNoteExpr = "\"
         Set(varCanEditActiveProject, ${fxCanEditActiveProjectExpr()})`;
         matrixEventKey = "VALIDACAO_TECNICA";
     } else if (targetStageLiteral === "Em Estimativa") {
-        stageBodyFx = `Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+        stageBodyFx = `Set(varEstStartedIso, ${fxFormatDateTimeIsoExpr("Now()")});
         Set(varDecisionIso, "");
         Set(varStage, "Em Estimativa");
         Set(varLcStage, "Em Estimativa");
@@ -4689,11 +4705,11 @@ function fxTransitionStageWithGovernance(targetStageLiteral, extraNoteExpr = "\"
                 {
                     _cycleMinDirect: Max(
                         0,
-                        ${indentLines(fxCalcOpenBusinessMinutesExpr("IfError(DateTimeValue(Trim(varEstStartedIso)), Blank())", "Now()"), 24).trimStart()}
+                        ${indentLines(fxCalcOpenBusinessMinutesExpr("IfError(DateTimeValue(Substitute(Trim(varEstStartedIso), \":nn\", \":00\")), Blank())", "Now()"), 24).trimStart()}
                     )
                 },
                 Set(varEstElapsedMin, Round(Coalesce(varEstElapsedMin, 0) + _cycleMinDirect, 1));
-                Set(varEstFinishedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varEstFinishedIso, ${fxFormatDateTimeIsoExpr("Now()")});
                 Set(varEstStartedIso, "")
             )
         );
@@ -4716,8 +4732,8 @@ function fxTransitionStageWithGovernance(targetStageLiteral, extraNoteExpr = "\"
         const isGo = targetStageLiteral === "Go";
         stageBodyFx = `Set(varDecisionDate, If(IsBlank(Trim(varDecisionDate)), Text(Today(), "yyyy-mm-dd"), varDecisionDate));
         Set(varLcDecisionAt, varDecisionDate);
-        Set(varDecisionTimestamp, Text(Now(), "dd/mm/yyyy hh:nn"));
-        Set(varDecisionIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+        Set(varDecisionTimestamp, ${fxFormatDateTimeBrExpr("Now()")});
+        Set(varDecisionIso, ${fxFormatDateTimeIsoExpr("Now()")});
         Set(varDecisionAuthor, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName));
         If(!IsBlank(_trExtraNote), Set(varDecisionNotes, _trExtraNote));
         Set(varStage, "${targetStageLiteral}");
@@ -4756,13 +4772,13 @@ function fxRespondPushDecision(pushItemExpr, isApproveBoolLiteral, commentExpr =
                             !IsBlank(Trim(varEstStartedIso)),
                             Max(
                                 0,
-                                ${indentLines(fxCalcOpenBusinessMinutesExpr("IfError(DateTimeValue(Trim(varEstStartedIso)), Blank())", "Now()"), 32).trimStart()}
+                                ${indentLines(fxCalcOpenBusinessMinutesExpr("IfError(DateTimeValue(Substitute(Trim(varEstStartedIso), \":nn\", \":00\")), Blank())", "Now()"), 32).trimStart()}
                             ),
                             0
                         )
                     },
                     Set(varEstElapsedMin, Round(Coalesce(varEstElapsedMin, 0) + _pdAddMin, 1));
-                    Set(varEstFinishedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                    Set(varEstFinishedIso, ${fxFormatDateTimeIsoExpr("Now()")});
                     Set(varEstStartedIso, "")
                 );
                 If(IsBlank(Trim(varEstimatorName)) && !IsBlank(Trim(varCurrentUserName)), Set(varEstimatorName, Trim(varCurrentUserName)));
@@ -4784,8 +4800,8 @@ function fxRespondPushDecision(pushItemExpr, isApproveBoolLiteral, commentExpr =
                 _pdStage = "Enviada ao Cliente",
                 Set(varDecisionDate, If(IsBlank(Trim(varDecisionDate)), Text(Today(), "yyyy-mm-dd"), varDecisionDate));
                 Set(varLcDecisionAt, varDecisionDate);
-                Set(varDecisionTimestamp, Text(Now(), "dd/mm/yyyy hh:nn"));
-                Set(varDecisionIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varDecisionTimestamp, ${fxFormatDateTimeBrExpr("Now()")});
+                Set(varDecisionIso, ${fxFormatDateTimeIsoExpr("Now()")});
                 Set(varDecisionAuthor, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName));
                 If(!IsBlank(_pdComment), Set(varDecisionNotes, _pdComment));
                 Set(varStage, "Go");
@@ -4793,24 +4809,24 @@ function fxRespondPushDecision(pushItemExpr, isApproveBoolLiteral, commentExpr =
             )`
         : `If(
                 _pdStage = "Em Estimativa",
-                If(IsBlank(Trim(varEstStartedIso)), Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss")));
+                If(IsBlank(Trim(varEstStartedIso)), Set(varEstStartedIso, ${fxFormatDateTimeIsoExpr("Now()")}));
                 Set(varStage, "Em Estimativa");
                 Set(varLcStage, "Em Estimativa"),
                 _pdStage = "Em Validação Técnica",
-                Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varEstStartedIso, ${fxFormatDateTimeIsoExpr("Now()")});
                 Set(varDecisionIso, "");
                 Set(varStage, "Em Estimativa");
                 Set(varLcStage, "Em Estimativa"),
                 _pdStage = "Em Revisão SDM",
-                Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varEstStartedIso, ${fxFormatDateTimeIsoExpr("Now()")});
                 Set(varDecisionIso, "");
                 Set(varStage, "Em Estimativa");
                 Set(varLcStage, "Em Estimativa"),
                 _pdStage = "Enviada ao Cliente",
                 Set(varDecisionDate, If(IsBlank(Trim(varDecisionDate)), Text(Today(), "yyyy-mm-dd"), varDecisionDate));
                 Set(varLcDecisionAt, varDecisionDate);
-                Set(varDecisionTimestamp, Text(Now(), "dd/mm/yyyy hh:nn"));
-                Set(varDecisionIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+                Set(varDecisionTimestamp, ${fxFormatDateTimeBrExpr("Now()")});
+                Set(varDecisionIso, ${fxFormatDateTimeIsoExpr("Now()")});
                 Set(varDecisionAuthor, Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName));
                 If(!IsBlank(_pdComment), Set(varDecisionNotes, _pdComment));
                 Set(varStage, "No-Go");
@@ -4850,7 +4866,7 @@ function fxRespondPushDecision(pushItemExpr, isApproveBoolLiteral, commentExpr =
                     {
                         'Status E-mail': "${isApprove ? "Aprovada" : "Rejeitada"}",
                         'Respondido por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Usuário"),
-                        'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn"),
+                        'Data e hora da resposta': ${fxFormatDateTimeBrExpr("Now()")},
                         'Parecer da decisão': Left(_pdComment, 990)
                     }
                 )
@@ -4896,15 +4912,19 @@ ${fxRefreshUsersAndParams()}
 ${fxRefreshMasterCatalogs()}
 ${fxBuildPortfolioLive()}
 ${fxRefreshMyPushNotifications()}
-With(
-    {
-        _reloadedProjId: If(
-            !IsBlank(varCurrentProjectId),
-            LookUp(Projetos, Projeto = varCurrentProjectId).Projeto,
-            ${BLANK_GUID_FX}
-        )
-    },
-    ${indentLines(stripSemi(fxLoadProjectAndRecalc("Coalesce(_reloadedProjId, First(Projetos).Projeto)")), 4)}
+IfError(
+    With(
+        {
+            _reloadedProjId: If(
+                !IsBlank(varCurrentProjectId),
+                LookUp(Projetos, Projeto = varCurrentProjectId).Projeto,
+                ${BLANK_GUID_FX}
+            )
+        },
+        ${indentLines(stripSemi(fxLoadProjectAndRecalc("Coalesce(_reloadedProjId, First(Projetos).Projeto)")), 8)};
+        true
+    ),
+    false
 );${resetHdrTail}${extraTail}
 Set(varStatus, "Dados atualizados com sucesso (" & CountRows(colPortfolioLive) & " orçamento(s)).");`;
 }
@@ -4917,9 +4937,9 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
     const navTail = navigateToFitGap ? "\nNavigate(ScrFitGap, ScreenTransition.Fade);" : "";
     return `With(
     {
-        _newCode: "PROP-" & Text(Now(), "yyyymmdd-hhmm"),
+        _newCode: "PROP-" & Text(Year(Now()), "0000") & Right("0" & Text(Month(Now())), 2) & Right("0" & Text(Day(Now())), 2) & "-" & Right("0" & Text(Hour(Now())), 2) & Right("0" & Text(Minute(Now())), 2),
         _todayIso: Text(Today(), "yyyy-mm-dd"),
-        _nowIso: Text(Now(), "yyyy-mm-ddThh:nn:ss")
+        _nowIso: ${fxFormatDateTimeIsoExpr("Now()")}
     },
     Set(
         varNewProjId,
@@ -5025,7 +5045,7 @@ If(
     Set(varCreatedByPm, Coalesce(varCurrentUserName, User().FullName));
     Set(varEstimatorName, "");
     Set(varEstimatorEmail, "");
-    Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"));
+    Set(varEstStartedIso, ${fxFormatDateTimeIsoExpr("Now()")});
     Set(varProjCreatedIso, varEstStartedIso);
     Set(varDecisionIso, "");
     Set(varOpenBizLabel, "0,0 h úteis (0,0 d úteis)");
@@ -5445,7 +5465,7 @@ If(
                                         ActionId: Coalesce(
                                             IfError(Text(_apRow.Value.id), Blank()),
                                             IfError(Text(_apRow.Value.ActionId), Blank()),
-                                            "ACT-" & Text(Now(), "hhnnss") & "-" & Left(Coalesce(IfError(Text(_apRow.Value.item), Blank()), IfError(Text(_apRow.Value.ItemText), Blank()), "1"), 8)
+                                            "ACT-" & ${fxFormatCompactTimeIdExpr("Now()")} & "-" & Left(Coalesce(IfError(Text(_apRow.Value.item), Blank()), IfError(Text(_apRow.Value.ItemText), Blank()), "1"), 8)
                                         ),
                                         ItemText: Coalesce(
                                             IfError(Text(_apRow.Value.item), Blank()),
@@ -5479,7 +5499,7 @@ If(
                                         ActionId: Coalesce(
                                             IfError(Text(_apRow2.Value.id), Blank()),
                                             IfError(Text(_apRow2.Value.ActionId), Blank()),
-                                            "ACT-" & Text(Now(), "hhnnss") & "-" & Left(Coalesce(IfError(Text(_apRow2.Value.item), Blank()), IfError(Text(_apRow2.Value.ItemText), Blank()), "1"), 8)
+                                            "ACT-" & ${fxFormatCompactTimeIdExpr("Now()")} & "-" & Left(Coalesce(IfError(Text(_apRow2.Value.item), Blank()), IfError(Text(_apRow2.Value.ItemText), Blank()), "1"), 8)
                                         ),
                                         ItemText: Coalesce(
                                             IfError(Text(_apRow2.Value.item), Blank()),
@@ -6109,7 +6129,11 @@ function fxInitialPortfolioAutoSync() {
     ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 4)};
     If(
         CountRows(colPortfolioLive) > 0,
-        ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(colPortfolioLive).ProjectId")), 8)}
+        IfError(
+            ${indentLines(stripSemi(fxLoadProjectAndRecalc("First(colPortfolioLive).ProjectId")), 12)};
+            true,
+            false
+        )
     );
     Set(varStatus, "Carteira carregada (" & CountRows(colPortfolioLive) & " orçamento(s)).")
 )`;
@@ -6368,7 +6392,7 @@ function buildAppFxYaml() {
         `ClearCollect(\n            colProjReqs,\n            {\n                Requisito: ${zeroGuid},\n                ReqId: ${zeroGuid},\n                'Código RQ': "",\n                RawCode: "",\n                Título: "",\n                Descrição: "",\n                Ordem: 1\n            }\n        );`,
         `Clear(colProjReqs);`,
         `ClearCollect(colCloneReqsBackup, Filter(colProjReqs, false));`,
-        `ClearCollect(\n            colProjItemsRaw,\n            {\n                ItemId: ${zeroGuid},\n                ReqId: ${zeroGuid},\n                ItemOrder: 1,\n                ItemCode: "",\n                RawItemCode: "",\n                Title: "",\n                Description: "",\n                Platform: "",\n                Category: "",\n                Complexity: "",\n                MeasuredOpt: 0,\n                HasMeasuredOpt: false,\n                MeasuredPess: 0,\n                HasMeasuredPess: false\n            }\n        );`,
+        `ClearCollect(\n            colProjItemsRaw,\n            {\n                ItemId: ${zeroGuid},\n                ReqId: ${zeroGuid},\n                RawOrder: 1,\n                ItemOrder: 1,\n                ItemCode: "",\n                RawItemCode: "",\n                Title: "",\n                Description: "",\n                Platform: "",\n                Category: "",\n                Complexity: "",\n                MeasuredOpt: 0,\n                HasMeasuredOpt: false,\n                MeasuredPess: 0,\n                HasMeasuredPess: false\n            }\n        );`,
         `Clear(colProjItemsRaw);`,
         `ClearCollect(\n            colProjItems,\n            {\n                RowKey: "",\n                ItemId: ${zeroGuid},\n                ReqId: ${zeroGuid},\n                ReqCode: "",\n                ReqTitle: "",\n                ItemOrder: 1,\n                ItemCode: "",\n                Title: "",\n                Description: "",\n                Platform: "",\n                Category: "",\n                Complexity: "",\n                MeasuredOpt: 0,\n                MeasuredPess: 0,\n                Opt: 0,\n                Avg: 0,\n                Pess: 0,\n                Bucket: ""\n            }\n        );`,
         `Clear(colProjItems);`,
@@ -6436,6 +6460,9 @@ ${indentedOnStart}
 }
 
 module.exports = {
+    fxFormatDateTimeIsoExpr,
+    fxFormatDateTimeBrExpr,
+    fxFormatCompactTimeIdExpr,
     fxCalcOpenBusinessMinutesExpr,
     fxFormatOpenBusinessMinutesExpr,
     fxCalcOpenBusinessHoursExpr,

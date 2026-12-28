@@ -13,6 +13,7 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
+    fxFormatDateTimeIsoExpr,
     fxWithActionFeedback,
     fxDispatchStagePushMatrix,
     fxRefreshUsersAndParams,
@@ -103,12 +104,13 @@ Set(varActionDoneTick, false);
 Set(varActionModalPhase, "LOADING");
 With(
     {
-        _codeIn: If(IsBlank(Trim(s00_txtNewCode.Text)), "PROP-" & Text(Now(), "yyyymmdd-hhmm"), Trim(s00_txtNewCode.Text)),
+        _codeIn: If(IsBlank(Trim(s00_txtNewCode.Text)), "PROP-" & Text(Year(Now()), "0000") & Right("0" & Text(Month(Now())), 2) & Right("0" & Text(Day(Now())), 2) & "-" & Right("0" & Text(Hour(Now())), 2) & Right("0" & Text(Minute(Now())), 2), Trim(s00_txtNewCode.Text)),
         _nameIn: If(IsBlank(Trim(s00_txtNewProjName.Text)), "Novo Orçamento Dynamics 365", Trim(s00_txtNewProjName.Text)),
         _cliIn: If(IsBlank(Trim(s00_txtNewClient.Text)), "Cliente Corporativo", Trim(s00_txtNewClient.Text)),
         _dtIn: Coalesce(s00_dpRefDate.SelectedDate, Today()),
         _estNameIn: Coalesce(s00_ddNewEstimator.Selected.FullName, ""),
-        _estEmailIn: Coalesce(s00_ddNewEstimator.Selected.Email, "")
+        _estEmailIn: Coalesce(s00_ddNewEstimator.Selected.Email, ""),
+        _nowIsoIn: ${fxFormatDateTimeIsoExpr("Now()")}
     },
     Set(
         varNewProjId,
@@ -123,7 +125,7 @@ With(
             'Criado por': Coalesce(varCurrentUserName, User().FullName),
             'Responsável pela estimativa': Coalesce(s00_ddNewEstimator.Selected.FullName, ""),
             'E-mail do responsável': Coalesce(s00_ddNewEstimator.Selected.Email, ""),
-            'Início do ciclo atual': Text(Now(), "yyyy-mm-ddThh:nn:ss"),
+            'Início do ciclo atual': _nowIsoIn,
             'Tempo de estimativa (min)': 0,
             'Etapa comercial': "Em Estimativa",
             'Código da proposta': _codeIn,
@@ -136,11 +138,11 @@ With(
                     ValidityDays: 30,
                     EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
                     CreatedByPm: Coalesce(varCurrentUserName, User().FullName),
-                    CreatedAtIso: Text(Now(), "yyyy-mm-ddThh:nn:ss"),
+                    CreatedAtIso: _nowIsoIn,
                     DecisionIso: "",
                     EstimatorName: _estNameIn,
                     EstimatorEmail: Lower(Trim(_estEmailIn)),
-                    EstStartedIso: Text(Now(), "yyyy-mm-ddThh:nn:ss"),
+                    EstStartedIso: _nowIsoIn,
                     EstElapsedMin: 0
                 },
                 JSONFormat.Compact
@@ -214,9 +216,13 @@ ${stripSemi(fxBuildPortfolioLive())};
 ${stripSemi(fxRefreshMyPushNotifications())};
 If(
     !IsBlank(varCurrentProjectId),
-    ${indentLines(stripSemi(fxLoadProjectAndRecalc("varCurrentProjectId")), 4)}
+    IfError(
+        ${indentLines(stripSemi(fxLoadProjectAndRecalc("varCurrentProjectId")), 8)};
+        true,
+        false
+    )
 );
-Set(varStatus, "Dados atualizados com sucesso.")`;
+Set(varStatus, "Dados atualizados com sucesso (" & CountRows(colPortfolioLive) & " orçamento(s)).")`;
 
     const galleryItemsFx = `Filter(
     colPortfolioLive,
@@ -322,7 +328,7 @@ Navigate(ScrFitGap, ScreenTransition.Fade)`;
             RemoveIf('Estimativas de Atividade', Requisito.Requisito = _dr.ReqId);
             RemoveIf('FitGap Items', Requisito.Requisito = _dr.ReqId)
         );
-        IfError(RemoveIf('Anexos do Orçamento', Projeto.Projeto = _delId), false);
+        IfError(CountRows(RemoveIf('Anexos do Orçamento', Projeto.Projeto = _delId)) >= 0, false);
         RemoveIf(Feriados, 'Projeto (vazio = global)'.Projeto = _delId);
         RemoveIf(Requisitos, Projeto.Projeto = _delId);
         Remove(Projetos, LookUp(Projetos, Projeto = _delId));

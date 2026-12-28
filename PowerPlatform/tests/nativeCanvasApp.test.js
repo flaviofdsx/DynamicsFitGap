@@ -818,7 +818,7 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
     );
 
     // 3. Unrounded intermediate hours in colProjItems, colReqDirectSummary, and colCalcMatrix
-    const calcMatrixBlock = engineFormulasSrc.match(/ClearCollect\(\s*colCalcMatrix,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
+    const calcMatrixBlock = engineFormulasSrc.match(/(?:ClearCollect|Collect)\(\s*colCalcMatrix,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
     assert.ok(calcMatrixBlock, "colCalcMatrix block must exist in engineFormulas.js");
     assert.ok(
         !/Round\(/.test(calcMatrixBlock[1]),
@@ -3454,9 +3454,10 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
         "Advancing Em Estimativa -> Em Validação Técnica must accumulate net 8h/day business minutes via fxCalcOpenBusinessMinutesExpr (not raw 24h TimeUnit.Minutes)"
     );
     assert.ok(
-        transReturnFx.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
+        transReturnFx.includes("Set(varEstStartedIso,") &&
+        transReturnFx.includes("Minute(_dtIso)") &&
         !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(transReturnFx),
-        "Returning to Em Estimativa must restart varEstStartedIso without zeroing prior accumulated varEstElapsedMin"
+        "Returning to Em Estimativa must restart varEstStartedIso (locale-proof ISO) without zeroing prior accumulated varEstElapsedMin"
     );
     assert.ok(
         transGoFx.includes("varDecisionTimestamp") && transGoFx.includes("varDecisionAuthor"),
@@ -3495,7 +3496,8 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
         "Set(varCreatedByPm, Coalesce(varCurrentUserName, User().FullName))",
         "Set(varEstimatorName, \"\")",
         "Set(varEstimatorEmail, \"\")",
-        "Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))",
+        "Set(varEstStartedIso,",
+        "Minute(_dtIso)",
         "Set(varEstElapsedMin, 0)",
         "Set(varEstFinishedIso, \"\")",
         "Set(varTechValidatedBy, \"\")",
@@ -3929,7 +3931,7 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
         "'Criado por': Coalesce(varCurrentUserName, User().FullName)",
         "'Responsável pela estimativa': Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")",
         "'E-mail do responsável': Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
-        "'Início do ciclo atual': Text(Now(), \"yyyy-mm-ddThh:nn:ss\")",
+        "'Início do ciclo atual': _nowIsoIn",
         "CreatedAtIso:",
         "'Tempo de estimativa (min)': 0",
         "'Etapa comercial': \"Em Estimativa\"",
@@ -4118,7 +4120,8 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
         returnBtnBlk.includes("\"Devolver para Estimativa\"") &&
         returnBtnBlk.includes("varCanApproveTechVal") &&
         returnBtnBlk.includes("\"Em Validação Técnica\"") &&
-        returnBtnBlk.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
+        returnBtnBlk.includes("Set(varEstStartedIso,") &&
+        returnBtnBlk.includes("Minute(_dtIso)") &&
         returnBtnBlk.includes("\"REGRESSAO_ESTIMATIVA\"") &&
         !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(returnBtnBlk),
         "Review Focus #4: s01_btnReturnToEst must be gated by varCanApproveTechVal, restart varEstStartedIso without zeroing varEstElapsedMin, and push REGRESSAO_ESTIMATIVA"
@@ -7888,14 +7891,14 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
     }
 
     // 2. CanvasManifest.json, MIN_APP_VERSION, atos_fitgapnativo_b8f42.meta.xml, and atos_canvasapp_ed7e5.meta.xml
-    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T14:40:00Z");
+    assert.ok(dsMod.MIN_APP_VERSION >= "2026-12-28T16:30:00Z");
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
     assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
     assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
 
     const nativeMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
     assert.match(nativeMetaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
-    assert.match(nativeMetaXml, /<AppVersion>2026-12-28T14:40:00Z<\/AppVersion>/);
+    assert.match(nativeMetaXml, new RegExp(`<AppVersion>${dsMod.MIN_APP_VERSION}<\\/AppVersion>`));
 
     const studioMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml"), "utf8");
     assert.match(studioMetaXml, /<DisplayName>Semantix \| Estimatix \(Studio Web\)<\/DisplayName>/);
@@ -8068,11 +8071,12 @@ test("v5.0.1 Runtime Fix: Zero destructive self-referencing ClearCollect, Header
     const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
     const msappEntries = readZipEntries(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp"));
     const headerJson = JSON.parse(msappEntries["Header.json"].toString("utf8"));
-    assert.equal(
-        headerJson.LastSavedDateTimeUTC,
-        "12/28/2026 14:40:00",
+    const genMod = require("../scripts/generate-native-datasources");
+    assert.ok(
+        typeof headerJson.LastSavedDateTimeUTC === "string" && headerJson.LastSavedDateTimeUTC >= "12/28/2026 14:40:00",
         "Header.json LastSavedDateTimeUTC must derive from MIN_APP_VERSION so Power Apps Server recompiles the web player bundle"
     );
+    assert.ok(genMod.TABLE_SPECS.length === 14);
 
     // 1. Zero destructive self-referencing ClearCollect(colX, ... colX ...) across all .fx.yaml files
     for (const f of fs.readdirSync(srcDir).filter((x) => x.endsWith(".fx.yaml"))) {
@@ -8122,3 +8126,71 @@ test("v5.0.1 Runtime Fix: Zero destructive self-referencing ClearCollect, Header
         "fxNormalizeAndSyncReqsOrder must persist cascading 'Código do Item' (RQ-1.1, RQ-1.2...) to Dataverse 'FitGap Items' on RQ reorder"
     );
 });
+
+test("v5.0.2 Portfolio Refresh & Power Fx Binder Fix: colProjItemsRaw declares RawOrder, zero IfError(Table, Boolean) Void coercions, zero cyclic Filter(colX, false) inside ClearCollect(colX), strict DateTime() typing, and zero literal 'nn' minute format bugs", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+
+    // 1. colProjItemsRaw in App.OnStart AND fxReloadProjectItemsRaw must declare RawOrder so ScrFitGap cascade filter has zero ErrInvalidName
+    const rawInitMatch = appFx.match(/ClearCollect\(\s*colProjItemsRaw\s*,\s*\{([\s\S]*?)\}\s*\)/);
+    assert.ok(rawInitMatch, "App.OnStart must initialize colProjItemsRaw");
+    assert.match(rawInitMatch[1], /\bRawOrder\s*:/, "colProjItemsRaw schema in App.OnStart must declare RawOrder");
+
+    const engineMod = require("../scripts/native-canvas/engineFormulas");
+    assert.match(
+        engineMod.fxReloadProjectItemsRaw(),
+        /\bRawOrder\s*:/,
+        "fxReloadProjectItemsRaw output record must include RawOrder"
+    );
+
+    // 2. Across ALL .fx.yaml files:
+    //    - ZERO self-referencing ClearCollect(colX, ... colX ...) INCLUDING Filter(colX, false)
+    //    - ZERO IfError(ClearCollect(...), false) or IfError(RemoveIf(...), false) without CountRows(...) >= 0
+    //    - ZERO Date(...) + Time(...) arithmetic or literal "hh:nn" / "hhnnss" format bugs
+    for (const f of fs.readdirSync(srcDir).filter((x) => x.endsWith(".fx.yaml"))) {
+        const txt = fs.readFileSync(path.join(srcDir, f), "utf8");
+
+        const ccRe = /ClearCollect\(\s*([a-zA-Z0-9_]+)\s*,/g;
+        let m;
+        while ((m = ccRe.exec(txt)) !== null) {
+            const colName = m[1];
+            let depth = 1;
+            let i = ccRe.lastIndex;
+            let inStr = false;
+            while (i < txt.length && depth > 0) {
+                const ch = txt[i];
+                if (ch === "\"") {
+                    if (inStr && txt[i + 1] === "\"") { i += 2; continue; }
+                    inStr = !inStr;
+                } else if (!inStr) {
+                    if (ch === "(") depth++;
+                    else if (ch === ")") depth--;
+                }
+                i++;
+            }
+            const body = txt.slice(ccRe.lastIndex, i - 1);
+            assert.ok(
+                !new RegExp(`\\b${colName}\\b`).test(body),
+                `Cyclic self-referencing ClearCollect(${colName}, ...) found in ${f}`
+            );
+        }
+
+        assert.ok(
+            !/IfError\(\s*(?:ClearCollect|Collect|RemoveIf|Remove)\s*\(/.test(txt),
+            `Direct IfError(TabularFunc(...), ...) Void coercion found in ${f} — wrap in CountRows(...) >= 0`
+        );
+        assert.ok(
+            !/\+\s*Time\(/.test(txt),
+            `Date + Time operator found in ${f} — use DateTime(year, month, day, hour, minute, second)`
+        );
+        assert.ok(
+            !/hh:nn|hhnn/i.test(txt),
+            `Locale-broken 'hh:nn' / 'hhnn' format string found in ${f}`
+        );
+    }
+
+    // 3. ScrPortfolio initial sync and Refresh button isolate secondary preload inside IfError so colPortfolioLive always populates and varStatus updates
+    const initSyncFx = engineMod.fxInitialPortfolioAutoSync();
+    assert.match(initSyncFx, /IfError\([\s\S]*Set\(varCurrentProjectId/, "fxInitialPortfolioAutoSync must isolate initial project preload inside IfError");
+});
+

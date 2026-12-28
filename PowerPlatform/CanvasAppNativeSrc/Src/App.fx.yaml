@@ -544,6 +544,7 @@ App As appinfo:
                     {
                         ItemId: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
+                        RawOrder: 1,
                         ItemOrder: 1,
                         ItemCode: "",
                         RawItemCode: "",

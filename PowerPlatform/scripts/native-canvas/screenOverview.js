@@ -27,6 +27,7 @@ const {
 } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
+    fxFormatDateTimeIsoExpr,
     fxWithActionFeedback,
     fxDispatchStagePushMatrix,
     fxRefreshMyPushNotifications,
@@ -627,7 +628,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         Set(varEstimatorEmail, _selEstMail);
         If(
             Coalesce(varStage, "Em Estimativa") = "Em Estimativa" && IsBlank(Trim(varEstStartedIso)),
-            Set(varEstStartedIso, Text(Now(), "yyyy-mm-ddThh:nn:ss"))
+            Set(varEstStartedIso, ${fxFormatDateTimeIsoExpr("Now()")})
         );
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         If(

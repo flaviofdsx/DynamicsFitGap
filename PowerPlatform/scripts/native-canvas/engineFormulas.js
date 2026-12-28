@@ -573,34 +573,40 @@ function fxMarkPushInfoAsRead(pushItemExpr = "ThisItem") {
         !IsBlank(_mkNotifGuidStr) && !IsBlank(_mkUserMail),
         With(
             {
-                _mkRec: LookUp('Notificações FitGap', 'Notificação FitGap' = GUID(_mkNotifGuidStr))
+                _targetGuid: GUID(_mkNotifGuidStr)
             },
-            If(
-                !IsBlank(_mkRec),
-                With(
-                    {
-                        _prevResp: Trim(Coalesce(_mkRec.'Respondido por', "")),
-                        _normPrev: ";" & Lower(Substitute(Coalesce(_mkRec.'Respondido por', ""), " ", "")) & ";",
-                        _mailToken: ";" & _mkUserMail & ";"
-                    },
-                    If(
-                        !(_mailToken in _normPrev),
-                        Patch(
-                            'Notificações FitGap',
-                            _mkRec,
-                            {
-                                'Respondido por': Left(
-                                    If(
-                                        IsBlank(_prevResp),
-                                        ";" & _mkUserMail & ";",
-                                        EndsWith(_prevResp, ";"),
-                                        _prevResp & _mkUserMail & ";",
-                                        _prevResp & ";" & _mkUserMail & ";"
+            With(
+                {
+                    _existingGuid: LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid).'Notificação FitGap',
+                    _rawPrevResp: Coalesce(LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid).'Respondido por', "")
+                },
+                If(
+                    !IsBlank(_existingGuid),
+                    With(
+                        {
+                            _prevResp: Trim(_rawPrevResp),
+                            _normPrev: ";" & Lower(Substitute(_rawPrevResp, " ", "")) & ";",
+                            _mailToken: ";" & _mkUserMail & ";"
+                        },
+                        If(
+                            !(_mailToken in _normPrev),
+                            Patch(
+                                'Notificações FitGap',
+                                LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid),
+                                {
+                                    'Respondido por': Left(
+                                        If(
+                                            IsBlank(_prevResp),
+                                            ";" & _mkUserMail & ";",
+                                            EndsWith(_prevResp, ";"),
+                                            _prevResp & _mkUserMail & ";",
+                                            _prevResp & ";" & _mkUserMail & ";"
+                                        ),
+                                        1990
                                     ),
-                                    1990
-                                ),
-                                'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
-                            }
+                                    'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                }
+                            )
                         )
                     )
                 )
@@ -628,21 +634,22 @@ function fxMarkAllInfoPushesAsRead() {
             _mkInfoTargets As _mt,
             With(
                 {
-                    _mkRow: LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid)
+                    _exGuid: LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid).'Notificação FitGap',
+                    _rawPr: Coalesce(LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid).'Respondido por', "")
                 },
                 If(
-                    !IsBlank(_mkRow),
+                    !IsBlank(_exGuid),
                     With(
                         {
-                            _pR: Trim(Coalesce(_mkRow.'Respondido por', "")),
-                            _nP: ";" & Lower(Substitute(Coalesce(_mkRow.'Respondido por', ""), " ", "")) & ";",
+                            _pR: Trim(_rawPr),
+                            _nP: ";" & Lower(Substitute(_rawPr, " ", "")) & ";",
                             _mT: ";" & _mkAllUserMail & ";"
                         },
                         If(
                             !(_mT in _nP),
                             Patch(
                                 'Notificações FitGap',
-                                _mkRow,
+                                LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid),
                                 {
                                     'Respondido por': Left(
                                         If(
@@ -2521,7 +2528,7 @@ ClearCollect(
                                         EstFinishedIso: _estFinRaw,
                                         EstElapsedMin: _estMinVal,
                                         EstElapsedLabel: _openBizLbl,
-                                        TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                        TechValidatedBy: Coalesce(
                                             If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                             IfError(Text(_gov.TechValidatedBy), Blank()),
                                             ""

@@ -5745,8 +5745,37 @@ test("v4.1.0 Task 1: Dataverse Schema (atos_fitgapitem Ordem/Código do Item & 2
 
     const markOneFx = engineFx.fxMarkPushInfoAsRead("ThisItem");
     const markAllFx = engineFx.fxMarkAllInfoPushesAsRead();
+    const portLiveFx = engineFx.fxBuildPortfolioLive();
     validatePowerFxSyntaxBalance(markOneFx, "fxMarkPushInfoAsRead");
     validatePowerFxSyntaxBalance(markAllFx, "fxMarkAllInfoPushesAsRead");
+    validatePowerFxSyntaxBalance(portLiveFx, "fxBuildPortfolioLive");
+
+    const techValFieldMatch = portLiveFx.match(/TechValidatedBy:\s*([\s\S]*?)DecisionTimestamp:/);
+    assert.ok(techValFieldMatch, "fxBuildPortfolioLive must populate TechValidatedBy");
+    assert.ok(
+        !techValFieldMatch[1].includes("_decTsRaw") && techValFieldMatch[1].trim().startsWith("Coalesce("),
+        "Fix Round 1 (#1): TechValidatedBy in fxBuildPortfolioLive must NOT concatenate _decTsRaw"
+    );
+
+    const lazyRecordInWithRegex = /:\s*LookUp\(\s*'Notificações FitGap'\s*,[^)]+\)\s*[,}\r\n]/;
+    assert.ok(
+        !lazyRecordInWithRegex.test(markOneFx),
+        "Fix Round 1 (#2): fxMarkPushInfoAsRead must NOT store a lazy Dataverse record from LookUp('Notificações FitGap', ...) inside With"
+    );
+    assert.ok(
+        !lazyRecordInWithRegex.test(markAllFx),
+        "Fix Round 1 (#2): fxMarkAllInfoPushesAsRead must NOT store a lazy Dataverse record from LookUp('Notificações FitGap', ...) inside With"
+    );
+    assert.match(
+        markOneFx,
+        /Patch\(\s*'Notificações FitGap'\s*,\s*LookUp\(\s*'Notificações FitGap'/,
+        "fxMarkPushInfoAsRead must pass LookUp('Notificações FitGap', ...) directly as 2nd argument to Patch"
+    );
+    assert.match(
+        markAllFx,
+        /Patch\(\s*'Notificações FitGap'\s*,\s*LookUp\(\s*'Notificações FitGap'/,
+        "fxMarkAllInfoPushesAsRead must pass LookUp('Notificações FitGap', ...) directly as 2nd argument to Patch"
+    );
     assert.ok(markOneFx.includes("'Respondido por'") && markOneFx.includes("varCurrentUserEmail"), "fxMarkPushInfoAsRead must append user email to 'Respondido por'");
     assert.ok(markAllFx.includes("'Respondido por'") && markAllFx.includes("colMyPendingPushes"), "fxMarkAllInfoPushesAsRead must mark unread informative pushes for current user");
 

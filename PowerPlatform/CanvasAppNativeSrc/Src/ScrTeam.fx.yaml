@@ -1347,7 +1347,7 @@ ScrTeam As screen:
                                                         EstFinishedIso: _estFinRaw,
                                                         EstElapsedMin: _estMinVal,
                                                         EstElapsedLabel: _openBizLbl,
-                                                        TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                        TechValidatedBy: Coalesce(
                                                             If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                             IfError(Text(_gov.TechValidatedBy), Blank()),
                                                             ""
@@ -5392,7 +5392,7 @@ ScrTeam As screen:
                                                             EstFinishedIso: _estFinRaw,
                                                             EstElapsedMin: _estMinVal,
                                                             EstElapsedLabel: _openBizLbl,
-                                                            TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                            TechValidatedBy: Coalesce(
                                                                 If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                 IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                 ""
@@ -9316,7 +9316,7 @@ ScrTeam As screen:
                                                                     EstFinishedIso: _estFinRaw,
                                                                     EstElapsedMin: _estMinVal,
                                                                     EstElapsedLabel: _openBizLbl,
-                                                                    TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                                    TechValidatedBy: Coalesce(
                                                                         If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                         IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                         ""
@@ -12635,7 +12635,7 @@ ScrTeam As screen:
                                                                         EstFinishedIso: _estFinRaw,
                                                                         EstElapsedMin: _estMinVal,
                                                                         EstElapsedLabel: _openBizLbl,
-                                                                        TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                                        TechValidatedBy: Coalesce(
                                                                             If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                             IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                             ""
@@ -15514,7 +15514,7 @@ ScrTeam As screen:
                                                                     EstFinishedIso: _estFinRaw,
                                                                     EstElapsedMin: _estMinVal,
                                                                     EstElapsedLabel: _openBizLbl,
-                                                                    TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                                    TechValidatedBy: Coalesce(
                                                                         If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                         IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                         ""
@@ -18004,7 +18004,7 @@ ScrTeam As screen:
                                                                     EstFinishedIso: _estFinRaw,
                                                                     EstElapsedMin: _estMinVal,
                                                                     EstElapsedLabel: _openBizLbl,
-                                                                    TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                                    TechValidatedBy: Coalesce(
                                                                         If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                         IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                         ""
@@ -25129,7 +25129,7 @@ ScrTeam As screen:
                                                                             EstFinishedIso: _estFinRaw,
                                                                             EstElapsedMin: _estMinVal,
                                                                             EstElapsedLabel: _openBizLbl,
-                                                                            TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                                            TechValidatedBy: Coalesce(
                                                                                 If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                                 IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                                 ""
@@ -31846,7 +31846,7 @@ ScrTeam As screen:
                                                                             EstFinishedIso: _estFinRaw,
                                                                             EstElapsedMin: _estMinVal,
                                                                             EstElapsedLabel: _openBizLbl,
-                                                                            TechValidatedBy: _decTsRaw & If(Len(_decTsRaw) >= 0, "", "") & Coalesce(
+                                                                            TechValidatedBy: Coalesce(
                                                                                 If(!IsBlank(Trim(_p.'Validado tecnicamente por')), Trim(_p.'Validado tecnicamente por'), Blank()),
                                                                                 IfError(Text(_gov.TechValidatedBy), Blank()),
                                                                                 ""

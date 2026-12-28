@@ -28,9 +28,7 @@ const {
 const { renderWorkspaceShell } = require("./shell");
 const {
     fxWithActionFeedback,
-    fxFormatElapsedMinutes,
-    fxBuildDecisionSummaryExpr,
-    fxEnqueuePushNotification,
+    fxDispatchStagePushMatrix,
     fxRefreshMyPushNotifications,
     fxReloadProjectAttachments,
     fxSaveAttachmentsFromControl,
@@ -343,7 +341,7 @@ function buildScrOverview() {
     ].join("\n\n");
 
     const flowMetaSummaryFx = `"Analista: " & If(IsBlank(Trim(varEstimatorName)), "A definir", Trim(varEstimatorName)) &
-"   •   Tempo Líquido: " & ${fxFormatElapsedMinutes("varEstElapsedMin")} &
+"   •   " & "Aberto: " & varOpenBizLabel &
 "   •   SDM: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
 "   •   Destinatário: " & If(
     IsBlank(Trim(varClientRecipientName)) || Trim(varClientRecipientName) = "-",
@@ -364,7 +362,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const syncGovInputsFx = [
         `If(!IsBlank(s01_dpEstStart.SelectedDate), Set(varEstStartDate, Text(s01_dpEstStart.SelectedDate, "yyyy-mm-dd")));`,
-        `If(Coalesce(varCanApproveTechVal, false) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));`,
+        `If((Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false)) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));`,
         `Set(varSdmName, Trim(s01_txtSdmName.Text));`,
         `Set(varClientRecipientName, Trim(s01_txtClientRecName.Text));`,
         `Set(varClientRecipientRole, Trim(s01_txtClientRecRole.Text));`,
@@ -398,9 +396,12 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const activeNoteExpr = `If(varOverviewTab = "APROVACAO", s01_txtDecisionNotes.Text, varDecisionNotes)`;
 
+    const canReturnEstExpr = `If(Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica", Coalesce(varCanApproveTechVal, false), Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false), false)`;
+    const stage1GateExpr = `If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false), Coalesce(varCanApproveTechVal, false))`;
+
     const stage1Fx = `If(
-    !(If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varCanApproveTechVal, false))),
-    Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode retornar o orçamento para 'Em Estimativa'."),
+    !(${stage1GateExpr}),
+    Set(varStatus, "Acesso restrito: apenas Arquiteto (em Validação Técnica), SDM (em Revisão SDM) ou Administrador pode retornar o orçamento para 'Em Estimativa'."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
@@ -413,7 +414,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const stage2Fx = `If(
     !(Coalesce(varCanSendToTechVal, false) && (Coalesce(varCanApproveTechVal, false) || Coalesce(varStage, "Em Estimativa") = "Em Estimativa" || Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica")),
-    Set(varStatus, "Acesso restrito: não é permitido alterar para 'Em Validação Técnica' sem alçada adequada."),
+    Set(varStatus, "Acesso restrito: não é permitido avançar ou retornar para 'Em Validação Técnica' sem alçada adequada."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
@@ -426,7 +427,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const stage3Fx = `If(
     !Coalesce(varCanApproveTechVal, false),
-    Set(varStatus, "Acesso restrito: apenas Validação Técnica (ARC06/ARC05/AD05), PM ou Administrador pode aprovar para 'Em Revisão SDM'."),
+    Set(varStatus, "Acesso restrito: apenas Arquiteto (ARC06/ARC05/AD05) ou Administrador pode aprovar a Validação Técnica para 'Em Revisão SDM'."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
@@ -439,7 +440,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const stage4Fx = `If(
     !Coalesce(varCanAdvanceSdm, false),
-    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para avançar para 'Enviada ao Cliente'."),
+    Set(varStatus, "Acesso restrito: apenas SDM ou Administrador pode aprovar a Revisão SDM e avançar para 'Enviada ao Cliente'."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
@@ -452,7 +453,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const stage5Fx = `If(
     !Coalesce(varCanDecideGoNoGo, false),
-    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão Go."),
+    Set(varStatus, "Acesso restrito: apenas PM, SDM ou Administrador pode registrar decisão Go."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
@@ -465,7 +466,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 
     const stage6Fx = `If(
     !Coalesce(varCanDecideGoNoGo, false),
-    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão No-Go."),
+    Set(varStatus, "Acesso restrito: apenas PM, SDM ou Administrador pode registrar decisão No-Go."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
@@ -477,13 +478,13 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 )`;
 
     const returnToEstFx = `If(
-    !Coalesce(varCanApproveTechVal, false),
-    Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode devolver o orçamento para estimativa."),
+    !(${canReturnEstExpr}),
+    Set(varStatus, "Acesso restrito: apenas Arquiteto (em Validação Técnica), SDM (em Revisão SDM) ou Administrador pode devolver o orçamento para estimativa."),
     ${indentLines(
         fxWithActionFeedback(
             "\"Atualizando etapa comercial...\"",
             "\"Etapa comercial atualizada!\"",
-            `${stripSemi(fxTransitionStageWithGovernance("Em Estimativa", "s01_txtDecisionNotes.Text"))};\nSet(varStatus, "Orçamento devolvido para 'Em Estimativa' mantendo o tempo acumulado (" & ${fxFormatElapsedMinutes("varEstElapsedMin")} & ").")`
+            `${stripSemi(fxTransitionStageWithGovernance("Em Estimativa", "s01_txtDecisionNotes.Text"))};\nSet(varStatus, "Orçamento devolvido para 'Em Estimativa' (Aberto: " & varOpenBizLabel & ").")`
         ),
         4
     ).trimStart()}
@@ -499,7 +500,7 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
             activeFillRgba: "RGBA(90, 23, 154, 1)",
             inactiveFillRgba: "RGBA(244, 239, 255, 1)",
             inactiveTextRgba: "RGBA(90, 23, 154, 1)",
-            displayModeFx: `If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", If(Coalesce(varCanSendToTechVal, false), DisplayMode.Edit, DisplayMode.Disabled), If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled))`,
+            displayModeFx: `If(${stage1GateExpr}, DisplayMode.Edit, DisplayMode.Disabled)`,
             onSelectFx: stage1Fx
         }),
         renderStageButton({
@@ -602,8 +603,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
 )`;
 
     const assignEstimatorFx = `If(
-    !Coalesce(varCanApproveTechVal, false),
-    Set(varStatus, "Acesso restrito: apenas PM, Validação Técnica ou Administrador pode reatribuir o responsável."),
+    !(Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false)),
+    Set(varStatus, "Acesso restrito: apenas PM, Arquiteto (Validação Técnica) ou Administrador pode reatribuir o responsável."),
     !IsBlank(varCurrentProjectId),
     ${indentLines(
         fxWithActionFeedback(
@@ -630,24 +631,8 @@ If(IsBlank(Trim(varDecisionDate)), "   •   Decisão: Pendente", "   •   Deci
         );
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
         If(
-            !IsBlank(_selEstMail),
-            ${indentLines(
-                stripSemi(
-                    fxEnqueuePushNotification({
-                        eventCodeExpr: "\"ATRIBUICAO_ESTIMATIVA\"",
-                        stageExpr: "Coalesce(varStage, \"Em Estimativa\")",
-                        targetRolesExpr: "\"ANALISTA\"",
-                        requiresDecisionExpr: "\"Sim\"",
-                        targetEmailsExpr: "_selEstMail",
-                        targetNamesExpr: "_selEstFull",
-                        subjectExpr: "\"[Atribuição de Estimativa] \" & If(IsBlank(Trim(varProposalCode)), \"S/C\", Trim(varProposalCode)) & \" — \" & Coalesce(varProjName, \"\")",
-                        summaryExpr: fxBuildDecisionSummaryExpr(),
-                        messageExpr: "\"Você foi designado(a) como responsável pela estimativa por \" & Coalesce(varCurrentUserName, \"Gestão\") & \".\"",
-                        projGuidStrExpr: "varProjGuidStr"
-                    })
-                ),
-                12
-            )};
+            !IsBlank(_selEstFull),
+            ${indentLines(stripSemi(fxDispatchStagePushMatrix("ATRIBUICAO_ESTIMATIVA", activeNoteExpr)), 12)};
             ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 12)}
         );
         Set(varStatus, If(IsBlank(_selEstFull), "Responsável pela estimativa limpo.", "Responsável reatribuído para '" & _selEstFull & "'."))
@@ -1454,7 +1439,7 @@ ${yamlProp("Text", rqEstPriceFx, 16)}
             BorderColor: =RGBA(248, 113, 113, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
-            DisplayMode: =If(Coalesce(varCanApproveTechVal, false) && (Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica" || Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM"), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(${canReturnEstExpr}, DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(180, 35, 24, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -1554,7 +1539,7 @@ ${yamlProp("OnSelect", saveGovFx, 12)}
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =If(IsBlank(Trim(varEstimatorName)), "Não atribuído", Trim(varEstimatorName))
-            DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(255, 255, 255, 1)
             Height: =29
 ${yamlProp("Items", estimatorItemsFx, 12)}
@@ -1567,7 +1552,7 @@ ${yamlProp("Items", estimatorItemsFx, 12)}
         s01_btnAssignEstimator As button:
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
-            DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =29
@@ -1588,8 +1573,8 @@ ${yamlProp("OnSelect", assignEstimatorFx, 12)}
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =16
-            Size: =7.2
-            Text: ="TEMPO LÍQUIDO ELABORAÇÃO"
+            Size: =7.0
+            Text: ="TEMPO EM ABERTO (ÚTIL)"
             Width: =184
             X: =620
             Y: =52
@@ -1598,8 +1583,8 @@ ${yamlProp("OnSelect", assignEstimatorFx, 12)}
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =28
-            Size: =9
-${yamlProp("Text", fxFormatElapsedMinutes("varEstElapsedMin"), 12)}
+            Size: =8.2
+            Text: =varOpenBizLabel
             Width: =184
             X: =620
             Y: =70

@@ -14,10 +14,8 @@ const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
     fxWithActionFeedback,
-    fxFormatElapsedMinutes,
-    fxBuildDecisionSummaryExpr,
+    fxDispatchStagePushMatrix,
     fxRefreshUsersAndParams,
-    fxEnqueuePushNotification,
     fxRefreshMyPushNotifications,
     fxSaveAttachmentsFromControl,
     fxRefreshMasterCatalogs,
@@ -55,14 +53,14 @@ function renderPortfolioKpiCard(containerName, x, width, options) {
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =${borderThickness}
         Fill: =${fillRgba}
-        Height: =82
+        Height: =78
         Width: =${width}
         X: =${x}
-        Y: =70
+        Y: =96
 
         ${containerName}_rectAccent As rectangle:
             Fill: =${accentRgba}
-            Height: =82
+            Height: =78
             Width: =5
             X: =0
             Y: =0
@@ -75,17 +73,17 @@ function renderPortfolioKpiCard(containerName, x, width, options) {
             Text: ="${titleText}"
             Width: =${innerW}
             X: =16
-            Y: =8
+            Y: =7
 
         ${containerName}_lblVal As label:
             Color: =${valColorRgba}
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =28
             Size: =13.5
 ${yamlProp("Text", valueFx, 12)}
             Width: =${innerW}
             X: =16
-            Y: =26
+            Y: =24
 
         ${containerName}_lblSub As label:
             Color: =${subColorRgba}
@@ -95,7 +93,7 @@ ${yamlProp("Text", valueFx, 12)}
 ${yamlProp("Text", subFx, 12)}
             Width: =${innerW}
             X: =16
-            Y: =57`;
+            Y: =53`;
 }
 
 function buildScrPortfolio() {
@@ -138,6 +136,8 @@ With(
                     ValidityDays: 30,
                     EstimationStartedAt: Text(_dtIn, "yyyy-mm-dd"),
                     CreatedByPm: Coalesce(varCurrentUserName, User().FullName),
+                    CreatedAtIso: Text(Now(), "yyyy-mm-ddThh:nn:ss"),
+                    DecisionIso: "",
                     EstimatorName: _estNameIn,
                     EstimatorEmail: Lower(Trim(_estEmailIn)),
                     EstStartedIso: Text(Now(), "yyyy-mm-ddThh:nn:ss"),
@@ -184,27 +184,8 @@ With(
     ${indentLines(stripSemi(fxSaveAttachmentsFromControl("s00_attNewPmFiles", "Apoio PM")), 4)};
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)};
     ${indentLines(stripSemi(fxLoadProjectAndRecalc("varNewProjId")), 4)};
-    If(
-        !IsBlank(Trim(_estEmailIn)),
-        ${indentLines(
-            stripSemi(
-                fxEnqueuePushNotification({
-                    eventCodeExpr: "\"ATRIBUICAO_ESTIMATIVA\"",
-                    stageExpr: "\"Em Estimativa\"",
-                    targetRolesExpr: "\"ANALISTA\"",
-                    requiresDecisionExpr: "\"Sim\"",
-                    targetEmailsExpr: "Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
-                    targetNamesExpr: "Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")",
-                    subjectExpr: "\"[Nova Estimativa Atribuída] \" & _codeIn & \" — \" & _nameIn",
-                    summaryExpr: fxBuildDecisionSummaryExpr(),
-                    messageExpr: "\"Orçamento atribuído por \" & Coalesce(varCurrentUserName, User().FullName) & \" para elaboração da estimativa Fit-Gap em Dynamics 365 & Power Platform.\"",
-                    projGuidStrExpr: "varProjGuidStr"
-                })
-            ),
-            8
-        )};
-        ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 8)}
-    );
+    ${indentLines(stripSemi(fxDispatchStagePushMatrix("CRIACAO_ORCAMENTO", "\"\"")), 4)};
+    ${indentLines(stripSemi(fxRefreshMyPushNotifications()), 4)};
     Reset(s00_txtNewCode);
     Reset(s00_txtNewProjName);
     Reset(s00_txtNewClient);
@@ -284,7 +265,7 @@ Set(varStatus, "Dados atualizados com sucesso.")`;
     )
 )`;
 
-    const rowEstimatorFormula = `Coalesce(ThisItem.EstimatorName, "Não atribuído") & " • " & ${fxFormatElapsedMinutes("ThisItem.EstElapsedMin")}`;
+    const rowEstimatorFormula = `Coalesce(ThisItem.EstimatorName, "Não atribuído") & " • " & ThisItem.OpenBizLabel`;
 
     const rowPriceFormula = `If(
     varPrivacyMode,
@@ -496,10 +477,10 @@ ${kpiCardsYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =56
+        Height: =52
         Width: =1326
         X: =20
-        Y: =164
+        Y: =182
 
         s00_txtSearch As text:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -516,7 +497,7 @@ ${kpiCardsYaml}
             Size: =9
             Width: =330
             X: =14
-            Y: =12
+            Y: =10
 
         s00_ddStage As dropdown:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -530,7 +511,7 @@ ${kpiCardsYaml}
             Value: =Value
             Width: =184
             X: =352
-            Y: =12
+            Y: =10
 
         s00_btnSlaFilter As button:
             BorderColor: =If(varShowOnlySlaAlerts, RGBA(180, 35, 24, 1), RGBA(245, 158, 11, 1))
@@ -550,7 +531,7 @@ ${yamlProp("OnSelect", toggleSlaFilterFx, 12)}
             Text: =If(varShowOnlySlaAlerts, "Alertas SLA: ON", "Alertas SLA")
             Width: =126
             X: =544
-            Y: =12
+            Y: =10
 
         s00_btnOpenCompare As button:
             BorderColor: =RGBA(127, 53, 253, 1)
@@ -570,7 +551,7 @@ ${yamlProp("OnSelect", openCompareModalFx, 12)}
             Text: ="Comparar"
             Width: =104
             X: =678
-            Y: =12
+            Y: =10
 
         s00_btnClearFilters As button:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -590,7 +571,7 @@ ${yamlProp("OnSelect", clearFiltersFx, 12)}
             Text: ="Limpar Filtros"
             Width: =106
             X: =790
-            Y: =12
+            Y: =10
 
         s00_lblFilterSummary As label:
             Align: =Align.Right
@@ -601,7 +582,7 @@ ${yamlProp("OnSelect", clearFiltersFx, 12)}
 ${yamlProp("Text", filterSummaryFx, 12)}
             Width: =408
             X: =904
-            Y: =12
+            Y: =10
 
     s00_cntGridCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -610,10 +591,10 @@ ${yamlProp("Text", filterSummaryFx, 12)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =520
+        Height: =512
         Width: =1326
         X: =20
-        Y: =232
+        Y: =242
 
         s00_rectGridHeaderBg As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -731,7 +712,7 @@ ${yamlProp("Text", filterSummaryFx, 12)}
             LayoutDirection: =LayoutDirection.Horizontal
             LayoutMode: =LayoutMode.Manual
             Fill: =RGBA(251, 250, 253, 1)
-            Height: =480
+            Height: =472
 ${yamlProp("Visible", emptyVisibleFx, 12)}
             Width: =1326
             X: =0
@@ -780,7 +761,7 @@ ${yamlProp("OnSelect", emptyActionFx, 16)}
                 Y: =254
 
         s00_galPortfolio As gallery.galleryVertical:
-            Height: =480
+            Height: =472
 ${yamlProp("Items", galleryItemsFx, 12)}
             Layout: =Layout.Vertical
             TemplateFill: =If(!IsBlank(varCurrentProjectId) && ThisItem.ProjectId = varCurrentProjectId, RGBA(243, 235, 255, 1), RGBA(255, 255, 255, 1))

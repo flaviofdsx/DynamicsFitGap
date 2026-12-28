@@ -3889,11 +3889,13 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
         "'Responsável pela estimativa': Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")",
         "'E-mail do responsável': Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
         "'Início do ciclo atual': Text(Now(), \"yyyy-mm-ddThh:nn:ss\")",
+        "CreatedAtIso:",
         "'Tempo de estimativa (min)': 0",
         "'Etapa comercial': \"Em Estimativa\"",
         "s00_attNewPmFiles.Attachments",
-        "\"ATRIBUICAO_ESTIMATIVA\"",
+        "\"CRIACAO_ORCAMENTO\"",
         "\"ANALISTA\"",
+        "\"ARQUITETO\"",
         "Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
         "Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")"
     ]) {
@@ -3901,8 +3903,8 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
     }
     assert.ok(
         scrPortfolio.includes("Coalesce(ThisItem.EstimatorName, \"Não atribuído\")") &&
-        scrPortfolio.includes("ThisItem.EstElapsedMin"),
-        "s00_galPortfolio row must display Analista Responsável and Tempo Líquido"
+        scrPortfolio.includes("ThisItem.OpenBizLabel"),
+        "s00_galPortfolio row must display Analista Responsável and OpenBizLabel (horas e dias úteis em aberto)"
     );
 
     // 3. ScrFitGap: s02_btnOpenSupportDocs, s02_cntSupportDocsModal, s02_galSupportDocs, s02_btnDlSupportDoc, s02_attSupportUpload, s02_btnSaveSupportUpload, and stage edit lock
@@ -5157,23 +5159,25 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
         }
 
         if (s.kind === "workspace") {
-            // 3-band header 0..108px
+            // 3-band breathable header 0..108px (Band 1: 0..40, Band 2: 40..74, Band 3: 74..108)
             const topbarMatch = fx.match(new RegExp(`${p}_cntTopbar As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_cntProjBanner As groupContainer\\.manualLayoutContainer:`));
             assert.ok(topbarMatch, `${s.name} must have ${p}_cntTopbar followed by ${p}_cntProjBanner`);
-            assert.ok(topbarMatch[1].includes("Height: =42") && topbarMatch[1].includes("Y: =0"), `${s.name} topbar must be Y=0 Height=42`);
+            assert.ok(topbarMatch[1].includes("Height: =40") && topbarMatch[1].includes("Y: =0"), `${s.name} topbar must be Y=0 Height=40`);
             assert.ok(topbarMatch[1].includes(`${p}_lblTopBrand As label:`), `${s.name} topbar must show Semantix | FitGap Studio brand label`);
-            assert.ok(topbarMatch[1].includes("Atualizando dados do orçamento..."), `${s.name} top refresh must show Semantix Crystal feedback`);
-            assert.ok(topbarMatch[1].includes("Salvando alterações do orçamento..."), `${s.name} top save must show Semantix Crystal feedback`);
+            assert.ok(topbarMatch[1].includes(`${p}_lblUserPill As label:`) && topbarMatch[1].includes("Width: =468"), `${s.name} topbar must include wide 468px ${p}_lblUserPill`);
+            assert.ok(topbarMatch[1].includes(`${p}_btnLogout As button:`), `${s.name} topbar must isolate ${p}_btnLogout in Band 1`);
 
-            // Banner row dedicated to project name (824px, Size 11.2)
+            // Banner row (Y=40, Height=34): project code, wide project title (524px, Size 10.8), client/stage meta, edit icon, and 5 operational buttons
             const bannerMatch = fx.match(new RegExp(`${p}_cntProjBanner As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_cntStepperBar As groupContainer\\.manualLayoutContainer:`));
             assert.ok(bannerMatch, `${s.name} must have ${p}_cntProjBanner followed by ${p}_cntStepperBar`);
-            assert.ok(bannerMatch[1].includes("Height: =32") && bannerMatch[1].includes("Y: =42"), `${s.name} proj banner must be Y=42 Height=32`);
+            assert.ok(bannerMatch[1].includes("Height: =34") && bannerMatch[1].includes("Y: =40"), `${s.name} proj banner must be Y=40 Height=34`);
             assert.ok(bannerMatch[1].includes(`${p}_btnBannerCode As button:`), `${s.name} proj banner must include ${p}_btnBannerCode`);
             const titleMatch = bannerMatch[1].match(new RegExp(`${p}_lblTopProjTitle As label:([\\s\\S]*?)${p}_lblTopProjMeta As label:`));
             assert.ok(titleMatch, `${s.name} proj banner must include ${p}_lblTopProjTitle`);
-            assert.ok(titleMatch[1].includes("Width: =824") && titleMatch[1].includes("Size: =11.2"), `${s.name} project title must have Width=824 and Size=11.2`);
+            assert.ok(titleMatch[1].includes("Width: =524") && titleMatch[1].includes("Size: =10.8"), `${s.name} project title must have Width=524 and Size=10.8`);
             assert.ok(bannerMatch[1].includes(`${p}_icoEditProjMeta As icon.Edit:`), `${s.name} proj banner must include ${p}_icoEditProjMeta`);
+            assert.ok(bannerMatch[1].includes("Atualizando dados do orçamento..."), `${s.name} top refresh must show Semantix Crystal feedback`);
+            assert.ok(bannerMatch[1].includes("Salvando alterações do orçamento..."), `${s.name} top save must show Semantix Crystal feedback`);
 
             // Stepper bar Y=74 Height=34 (74+34=108 <= 112)
             const stepperMatch = fx.match(new RegExp(`${p}_cntStepperBar As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_lblWorkspaceStatus As label:`));
@@ -5896,4 +5900,332 @@ test("v4.1.0 Task 1: Dataverse Schema (atos_fitgapitem Ordem/Código do Item & 2
     } finally {
         fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+});
+
+test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspace Header (108px), Zero Control Overlap, Bipartite Push Center (Decision vs Informative), CRIACAO_ORCAMENTO / ATRIBUICAO_ESTIMATIVA Wiring & OpenBizLabel UI", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const readFx = (screenName) => fs.readFileSync(path.join(srcDir, `${screenName}.fx.yaml`), "utf8");
+
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        const sizeMatch = blk.match(/^\s*Size:\s*=(\d+(?:\.\d+)?)\s*$/m);
+        return {
+            x: getNum("X"),
+            y: getNum("Y"),
+            w: getNum("Width"),
+            h: getNum("Height"),
+            size: sizeMatch ? Number(sizeMatch[1]) : null
+        };
+    };
+
+    const assertHorizontalOrderAndMinGap = (items, minGapPx, bandLabel) => {
+        for (let i = 0; i < items.length; i++) {
+            const cur = items[i];
+            assert.ok(cur.x >= 0 && cur.x + cur.w <= 1366, `${bandLabel} ${cur.name} must fit within 0..1366 (got ${cur.x}..${cur.x + cur.w})`);
+            if (i > 0) {
+                const prev = items[i - 1];
+                const gap = cur.x - (prev.x + prev.w);
+                assert.ok(
+                    gap >= minGapPx,
+                    `${bandLabel}: expected >= ${minGapPx}px gap between ${prev.name} (ends ${prev.x + prev.w}) and ${cur.name} (starts ${cur.x}), got ${gap}px`
+                );
+            }
+        }
+    };
+
+    // 1. Breathable 2-Band Hub Header (0..86px) across all 4 Hub screens
+    const hubScreens = [
+        { name: "ScrPortfolio", prefix: "s00" },
+        { name: "ScrLifecycle", prefix: "s07" },
+        { name: "ScrNaturalSearch", prefix: "s08" },
+        { name: "ScrAdminUsers", prefix: "s10" }
+    ];
+
+    for (const { name, prefix: p } of hubScreens) {
+        const fx = readFx(name);
+        const hdrBlk = extractCtrl(fx, `${p}_cntHubHeader As groupContainer.manualLayoutContainer:`);
+        const hdrG = parseGeom(hdrBlk, `${name}.${p}_cntHubHeader`);
+        assert.deepEqual({ x: hdrG.x, y: hdrG.y, w: hdrG.w, h: hdrG.h }, { x: 0, y: 0, w: 1366, h: 86 }, `${name} Hub header must be 1366x86 at (0,0)`);
+
+        // Band 1 (Y = 0..46)
+        const logoG = parseGeom(extractCtrl(fx, `${p}_imgBrandLogo As image:`), `${name}.imgBrandLogo`);
+        const titleG = parseGeom(extractCtrl(fx, `${p}_lblBrandTitle As label:`), `${name}.lblBrandTitle`);
+        const subG = parseGeom(extractCtrl(fx, `${p}_lblBrandSub As label:`), `${name}.lblBrandSub`);
+        const navG = parseGeom(extractCtrl(fx, `${p}_cntHubNav As groupContainer.manualLayoutContainer:`), `${name}.cntHubNav`);
+        const userBlk = extractCtrl(fx, `${p}_lblUserPill As label:`);
+        const userG = parseGeom(userBlk, `${name}.lblUserPill`);
+        const logoutG = parseGeom(extractCtrl(fx, `${p}_btnLogout As button:`), `${name}.btnLogout`);
+
+        assert.deepEqual({ x: logoG.x, y: logoG.y, w: logoG.w, h: logoG.h }, { x: 16, y: 8, w: 30, h: 30 });
+        assert.deepEqual({ x: titleG.x, y: titleG.y, w: titleG.w, h: titleG.h, size: titleG.size }, { x: 54, y: 5, w: 196, h: 20, size: 10.8 });
+        assert.deepEqual({ x: subG.x, y: subG.y, w: subG.w, h: subG.h, size: subG.size }, { x: 54, y: 24, w: 196, h: 16, size: 6.8 });
+        assert.deepEqual({ x: navG.x, y: navG.y, w: navG.w, h: navG.h }, { x: 258, y: 6, w: 524, h: 34 });
+        assert.deepEqual({ x: userG.x, y: userG.y, w: userG.w, h: userG.h, size: userG.size }, { x: 796, y: 10, w: 480, h: 26, size: 8.6 });
+        assert.ok(userBlk.includes("Align: =Align.Right"), `${name}.lblUserPill must be right-aligned`);
+        assert.deepEqual({ x: logoutG.x, y: logoutG.y, w: logoutG.w, h: logoutG.h, size: logoutG.size }, { x: 1288, y: 7, w: 62, h: 32, size: 8.2 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "logo", ...logoG },
+                { name: "brandTitle", ...titleG },
+                { name: "hubNav", ...navG },
+                { name: "userPill", ...userG },
+                { name: "btnLogout", ...logoutG }
+            ],
+            8,
+            `${name} Hub Band 1`
+        );
+
+        // Band 2 (Y = 46..86)
+        const actionBandG = parseGeom(extractCtrl(fx, `${p}_rectHubActionBand As rectangle:`), `${name}.rectHubActionBand`);
+        const borderG = parseGeom(extractCtrl(fx, `${p}_rectHubBorder As rectangle:`), `${name}.rectHubBorder`);
+        const statusBlk = extractCtrl(fx, `${p}_lblHubStatus As label:`);
+        const statusG = parseGeom(statusBlk, `${name}.lblHubStatus`);
+        const bellG = parseGeom(extractCtrl(fx, `${p}_btnPushBell As button:`), `${name}.btnPushBell`);
+        const privG = parseGeom(extractCtrl(fx, `${p}_btnHubPrivacy As button:`), `${name}.btnHubPrivacy`);
+        const refrG = parseGeom(extractCtrl(fx, `${p}_btnHubRefresh As button:`), `${name}.btnHubRefresh`);
+        const newBG = parseGeom(extractCtrl(fx, `${p}_btnHubNewBudget As button:`), `${name}.btnHubNewBudget`);
+
+        assert.deepEqual({ x: actionBandG.x, y: actionBandG.y, w: actionBandG.w, h: actionBandG.h }, { x: 0, y: 46, w: 1366, h: 40 });
+        assert.equal(borderG.y, 85, `${name}.rectHubBorder must sit at Y=85`);
+        assert.deepEqual({ x: statusG.x, y: statusG.y, w: statusG.w, h: statusG.h, size: statusG.size }, { x: 20, y: 54, w: 736, h: 24, size: 8.4 });
+        assert.ok(statusBlk.includes("Align: =Align.Left"), `${name}.lblHubStatus must be left-aligned`);
+        assert.deepEqual({ x: bellG.x, y: bellG.y, w: bellG.w, h: bellG.h, size: bellG.size }, { x: 770, y: 51, w: 112, h: 30, size: 8.2 });
+        assert.deepEqual({ x: privG.x, y: privG.y, w: privG.w, h: privG.h, size: privG.size }, { x: 892, y: 51, w: 128, h: 30, size: 8.2 });
+        assert.deepEqual({ x: refrG.x, y: refrG.y, w: refrG.w, h: refrG.h, size: refrG.size }, { x: 1030, y: 51, w: 108, h: 30, size: 8.2 });
+        assert.deepEqual({ x: newBG.x, y: newBG.y, w: newBG.w, h: newBG.h, size: newBG.size }, { x: 1148, y: 51, w: 202, h: 30, size: 8.5 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "lblHubStatus", ...statusG },
+                { name: "btnPushBell", ...bellG },
+                { name: "btnHubPrivacy", ...privG },
+                { name: "btnHubRefresh", ...refrG },
+                { name: "btnHubNewBudget", ...newBG }
+            ],
+            10,
+            `${name} Hub Band 2`
+        );
+    }
+
+    // 2. Hub Screen Body Vertical Clearance (>= 96px, Y + Height <= 760)
+    const s00 = readFx("ScrPortfolio");
+    for (const kpi of ["s00_cntKpi1", "s00_cntKpi2", "s00_cntKpi3", "s00_cntKpi4"]) {
+        const g = parseGeom(extractCtrl(s00, `${kpi} As groupContainer.manualLayoutContainer:`), kpi);
+        assert.equal(g.y, 96, `${kpi} must sit at Y=96`);
+        assert.equal(g.h, 78, `${kpi} must have Height=78`);
+    }
+    const s00FilterG = parseGeom(extractCtrl(s00, "s00_cntFilterCard As groupContainer.manualLayoutContainer:"), "s00_cntFilterCard");
+    assert.deepEqual({ y: s00FilterG.y, h: s00FilterG.h }, { y: 182, h: 52 });
+    const s00GridG = parseGeom(extractCtrl(s00, "s00_cntGridCard As groupContainer.manualLayoutContainer:"), "s00_cntGridCard");
+    assert.deepEqual({ y: s00GridG.y, h: s00GridG.h }, { y: 242, h: 512 });
+    assert.ok(s00GridG.y + s00GridG.h <= 760);
+
+    const s07 = readFx("ScrLifecycle");
+    for (const kpi of ["s07_kpiTotal_cnt", "s07_kpiWaiting_cnt", "s07_kpiGo_cnt", "s07_kpiConv_cnt"]) {
+        const g = parseGeom(extractCtrl(s07, `${kpi} As groupContainer.manualLayoutContainer:`), kpi);
+        assert.equal(g.y, 96, `${kpi} must sit at Y=96`);
+        assert.equal(g.h, 78, `${kpi} must have Height=78`);
+    }
+    for (const card of ["s07_cntFunnelCard", "s07_cntStageDealsCard"]) {
+        const g = parseGeom(extractCtrl(s07, `${card} As groupContainer.manualLayoutContainer:`), card);
+        assert.equal(g.y, 184, `${card} must sit at Y=184`);
+        assert.ok(g.y + g.h <= 756, `${card} Y+Height (${g.y + g.h}) must be <= 756`);
+    }
+
+    const s08 = readFx("ScrNaturalSearch");
+    const s08QueryG = parseGeom(extractCtrl(s08, "s08_cntQueryCard As groupContainer.manualLayoutContainer:"), "s08_cntQueryCard");
+    const s08AnsG = parseGeom(extractCtrl(s08, "s08_cntAnswerBanner As groupContainer.manualLayoutContainer:"), "s08_cntAnswerBanner");
+    const s08ResG = parseGeom(extractCtrl(s08, "s08_cntResultsCard As groupContainer.manualLayoutContainer:"), "s08_cntResultsCard");
+    assert.deepEqual({ y: s08QueryG.y, h: s08QueryG.h }, { y: 96, h: 104 });
+    assert.deepEqual({ y: s08AnsG.y, h: s08AnsG.h }, { y: 208, h: 78 });
+    assert.deepEqual({ y: s08ResG.y, h: s08ResG.h }, { y: 294, h: 460 });
+    assert.ok(s08ResG.y + s08ResG.h <= 760);
+
+    const s10 = readFx("ScrAdminUsers");
+    const s10SubG = parseGeom(extractCtrl(s10, "s10_cntAdminSubtabs As groupContainer.manualLayoutContainer:"), "s10_cntAdminSubtabs");
+    assert.equal(s10SubG.y, 96, "s10_cntAdminSubtabs must sit at Y=96");
+    for (const tabCnt of ["s10_cntUsersTab", "s10_cntParamsTab", "s10_cntAuditTab"]) {
+        const g = parseGeom(extractCtrl(s10, `${tabCnt} As groupContainer.manualLayoutContainer:`), tabCnt);
+        assert.ok(g.y > s10SubG.y + s10SubG.h, `${tabCnt} must sit below s10_cntAdminSubtabs`);
+        assert.ok(g.y + g.h <= 758, `${tabCnt} Y+Height (${g.y + g.h}) must be <= 758`);
+    }
+
+    // 3. Breathable Workspace Header (0..108px preserved!) across all 6 Workspace screens
+    const workspaceScreens = [
+        { name: "ScrOverview", prefix: "s01" },
+        { name: "ScrFitGap", prefix: "s02" },
+        { name: "ScrTeam", prefix: "s03" },
+        { name: "ScrSettings", prefix: "s04" },
+        { name: "ScrProposals", prefix: "s05" },
+        { name: "ScrSchedule", prefix: "s06" }
+    ];
+
+    for (const { name, prefix: p } of workspaceScreens) {
+        const fx = readFx(name);
+        const topG = parseGeom(extractCtrl(fx, `${p}_cntTopbar As groupContainer.manualLayoutContainer:`), `${name}.cntTopbar`);
+        const banG = parseGeom(extractCtrl(fx, `${p}_cntProjBanner As groupContainer.manualLayoutContainer:`), `${name}.cntProjBanner`);
+        const stpG = parseGeom(extractCtrl(fx, `${p}_cntStepperBar As groupContainer.manualLayoutContainer:`), `${name}.cntStepperBar`);
+
+        assert.deepEqual({ y: topG.y, h: topG.h }, { y: 0, h: 40 });
+        assert.deepEqual({ y: banG.y, h: banG.h }, { y: 40, h: 34 });
+        assert.deepEqual({ y: stpG.y, h: stpG.h }, { y: 74, h: 34 });
+        assert.equal(stpG.y + stpG.h, 108, `${name} total workspace header height must stay 108px`);
+
+        // Band 1 controls
+        const backG = parseGeom(extractCtrl(fx, `${p}_btnBackHub As button:`), `${name}.btnBackHub`);
+        const brandG = parseGeom(extractCtrl(fx, `${p}_lblTopBrand As label:`), `${name}.lblTopBrand`);
+        const optG = parseGeom(extractCtrl(fx, `${p}_cntTopOpt As groupContainer.manualLayoutContainer:`), `${name}.cntTopOpt`);
+        const avgG = parseGeom(extractCtrl(fx, `${p}_cntTopAvg As groupContainer.manualLayoutContainer:`), `${name}.cntTopAvg`);
+        const pessG = parseGeom(extractCtrl(fx, `${p}_cntTopPess As groupContainer.manualLayoutContainer:`), `${name}.cntTopPess`);
+        const usrG = parseGeom(extractCtrl(fx, `${p}_lblUserPill As label:`), `${name}.lblUserPill`);
+        const outG = parseGeom(extractCtrl(fx, `${p}_btnLogout As button:`), `${name}.btnLogout`);
+
+        assert.deepEqual({ x: backG.x, y: backG.y, w: backG.w, h: backG.h, size: backG.size }, { x: 14, y: 5, w: 112, h: 30, size: 8.2 });
+        assert.deepEqual({ x: brandG.x, y: brandG.y, w: brandG.w, h: brandG.h, size: brandG.size }, { x: 136, y: 6, w: 184, h: 28, size: 9.4 });
+        assert.deepEqual({ x: optG.x, y: optG.y, w: optG.w, h: optG.h }, { x: 332, y: 4, w: 146, h: 32 });
+        assert.deepEqual({ x: avgG.x, y: avgG.y, w: avgG.w, h: avgG.h }, { x: 486, y: 4, w: 158, h: 32 });
+        assert.deepEqual({ x: pessG.x, y: pessG.y, w: pessG.w, h: pessG.h }, { x: 652, y: 4, w: 146, h: 32 });
+        assert.deepEqual({ x: usrG.x, y: usrG.y, w: usrG.w, h: usrG.h, size: usrG.size }, { x: 810, y: 7, w: 468, h: 26, size: 8.4 });
+        assert.deepEqual({ x: outG.x, y: outG.y, w: outG.w, h: outG.h, size: outG.size }, { x: 1290, y: 5, w: 62, h: 30, size: 8.2 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "btnBackHub", ...backG },
+                { name: "lblTopBrand", ...brandG },
+                { name: "cntTopOpt", ...optG },
+                { name: "cntTopAvg", ...avgG },
+                { name: "cntTopPess", ...pessG },
+                { name: "lblUserPill", ...usrG },
+                { name: "btnLogout", ...outG }
+            ],
+            8,
+            `${name} Workspace Band 1`
+        );
+
+        // Band 2 controls
+        const codeG = parseGeom(extractCtrl(fx, `${p}_btnBannerCode As button:`), `${name}.btnBannerCode`);
+        const prjTitleG = parseGeom(extractCtrl(fx, `${p}_lblTopProjTitle As label:`), `${name}.lblTopProjTitle`);
+        const prjMetaG = parseGeom(extractCtrl(fx, `${p}_lblTopProjMeta As label:`), `${name}.lblTopProjMeta`);
+        const icoEditG = parseGeom(extractCtrl(fx, `${p}_icoEditProjMeta As icon.Edit:`), `${name}.icoEditProjMeta`);
+        const wBellG = parseGeom(extractCtrl(fx, `${p}_btnPushBell As button:`), `${name}.btnPushBell`);
+        const wPrivG = parseGeom(extractCtrl(fx, `${p}_btnTopPrivacy As button:`), `${name}.btnTopPrivacy`);
+        const wRefrG = parseGeom(extractCtrl(fx, `${p}_btnTopRefresh As button:`), `${name}.btnTopRefresh`);
+        const wExpG = parseGeom(extractCtrl(fx, `${p}_btnTopExportDocx As button:`), `${name}.btnTopExportDocx`);
+        const wSaveG = parseGeom(extractCtrl(fx, `${p}_btnTopSave As button:`), `${name}.btnTopSave`);
+
+        assert.deepEqual({ x: codeG.x, y: codeG.y, w: codeG.w, h: codeG.h }, { x: 14, y: 5, w: 118, h: 24 });
+        assert.deepEqual({ x: prjTitleG.x, y: prjTitleG.y, w: prjTitleG.w, h: prjTitleG.h, size: prjTitleG.size }, { x: 140, y: 3, w: 524, h: 28, size: 10.8 });
+        assert.deepEqual({ x: prjMetaG.x, y: prjMetaG.y, w: prjMetaG.w, h: prjMetaG.h, size: prjMetaG.size }, { x: 670, y: 5, w: 212, h: 24, size: 8 });
+        assert.deepEqual({ x: icoEditG.x, y: icoEditG.y, w: icoEditG.w, h: icoEditG.h }, { x: 888, y: 8, w: 18, h: 18 });
+        assert.deepEqual({ x: wBellG.x, y: wBellG.y, w: wBellG.w, h: wBellG.h, size: wBellG.size }, { x: 918, y: 4, w: 80, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wPrivG.x, y: wPrivG.y, w: wPrivG.w, h: wPrivG.h, size: wPrivG.size }, { x: 1006, y: 4, w: 96, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wRefrG.x, y: wRefrG.y, w: wRefrG.w, h: wRefrG.h, size: wRefrG.size }, { x: 1110, y: 4, w: 72, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wExpG.x, y: wExpG.y, w: wExpG.w, h: wExpG.h, size: wExpG.size }, { x: 1190, y: 4, w: 92, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wSaveG.x, y: wSaveG.y, w: wSaveG.w, h: wSaveG.h, size: wSaveG.size }, { x: 1290, y: 4, w: 62, h: 26, size: 8.2 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "btnPushBell", ...wBellG },
+                { name: "btnTopPrivacy", ...wPrivG },
+                { name: "btnTopRefresh", ...wRefrG },
+                { name: "btnTopExportDocx", ...wExpG },
+                { name: "btnTopSave", ...wSaveG }
+            ],
+            8,
+            `${name} Workspace Band 2 Action Buttons`
+        );
+    }
+
+    // 4. Bipartite Push Center Modal across all 10 non-login screens
+    for (const { name, prefix: p } of [...hubScreens, ...workspaceScreens]) {
+        const fx = readFx(name);
+        const markAllBlk = extractCtrl(fx, `${p}_btnMarkAllInfoRead As button:`);
+        assert.ok(markAllBlk.includes("Text: =\"Limpar informativos\""), `${name} must include 'Limpar informativos' button`);
+        assert.ok(
+            markAllBlk.includes("Visible: =CountRows(Filter(colMyPendingPushes, RequerDecisao <> \"Sim\")) > 0"),
+            `${name}.btnMarkAllInfoRead must only show when informative pushes exist`
+        );
+        assert.ok(markAllBlk.includes("'Respondido por'"), `${name}.btnMarkAllInfoRead must invoke fxMarkAllInfoPushesAsRead`);
+
+        const hdrTitleG = parseGeom(extractCtrl(fx, `${p}_lblPushHdrTitle As label:`), `${name}.lblPushHdrTitle`);
+        const markAllG = parseGeom(markAllBlk, `${name}.btnMarkAllInfoRead`);
+        const refrPushG = parseGeom(extractCtrl(fx, `${p}_btnRefreshPush As button:`), `${name}.btnRefreshPush`);
+        const closePushG = parseGeom(extractCtrl(fx, `${p}_btnClosePush As button:`), `${name}.btnClosePush`);
+        assert.ok(hdrTitleG.x + hdrTitleG.w <= markAllG.x, `${name} Push header title must not overlap btnMarkAllInfoRead`);
+        assert.ok(markAllG.x + markAllG.w <= refrPushG.x, `${name} btnMarkAllInfoRead must not overlap btnRefreshPush`);
+        assert.ok(refrPushG.x + refrPushG.w <= closePushG.x, `${name} btnRefreshPush must not overlap btnClosePush`);
+
+        const badgeBlk = extractCtrl(fx, `${p}_btnPushStageBadge As button:`);
+        assert.ok(
+            badgeBlk.includes("\"DECISÃO • \" & ThisItem.StageName") &&
+            badgeBlk.includes("\"INFORMATIVO • \" & ThisItem.StageName"),
+            `${name}.btnPushStageBadge must distinguish DECISÃO vs INFORMATIVO`
+        );
+
+        const openBtnBlk = extractCtrl(fx, `${p}_btnPushOpenProj As button:`);
+        const appBtnBlk = extractCtrl(fx, `${p}_btnPushApprove As button:`);
+        const rejBtnBlk = extractCtrl(fx, `${p}_btnPushReject As button:`);
+        const markReadBlk = extractCtrl(fx, `${p}_btnPushMarkRead As button:`);
+
+        assert.ok(openBtnBlk.includes("Visible: =true"), `${name}.btnPushOpenProj must have Visible: =true`);
+        assert.ok(appBtnBlk.includes("Visible: =ThisItem.RequerDecisao = \"Sim\""), `${name}.btnPushApprove must be gated by ThisItem.RequerDecisao = "Sim"`);
+        assert.ok(rejBtnBlk.includes("Visible: =ThisItem.RequerDecisao = \"Sim\""), `${name}.btnPushReject must be gated by ThisItem.RequerDecisao = "Sim"`);
+        assert.ok(
+            markReadBlk.includes("Text: =\"✓ Marcar como lida\"") &&
+            markReadBlk.includes("Visible: =ThisItem.RequerDecisao <> \"Sim\"") &&
+            markReadBlk.includes("'Respondido por'"),
+            `${name}.btnPushMarkRead must show '✓ Marcar como lida' only on informative items and invoke fxMarkPushInfoAsRead`
+        );
+    }
+
+    // 5. Creation (CRIACAO_ORCAMENTO), Reassignment (ATRIBUICAO_ESTIMATIVA informative), Cumulative RBAC & OpenBizLabel UI
+    const confirmNewBlk = extractCtrl(s00, "s00_btnConfirmNew As button:");
+    assert.ok(confirmNewBlk.includes("CreatedAtIso:"), "s00_btnConfirmNew must persist CreatedAtIso in Governança comercial");
+    assert.ok(confirmNewBlk.includes("\"CRIACAO_ORCAMENTO\""), "s00_btnConfirmNew must dispatch CRIACAO_ORCAMENTO");
+    assert.ok(!confirmNewBlk.includes("'Requer decisão': \"Sim\"") && !confirmNewBlk.includes("_enqReqDec: \"Sim\""), "s00_btnConfirmNew must NEVER dispatch an actionable 'Sim' push on budget creation");
+    const rowEstBlk = extractCtrl(s00, "s00_lblRowEstimator As label:");
+    assert.ok(rowEstBlk.includes("ThisItem.OpenBizLabel"), "s00_lblRowEstimator must bind to ThisItem.OpenBizLabel");
+
+    const s01 = readFx("ScrOverview");
+    const flowSumBlk = extractCtrl(s01, "s01_lblFlowSummary As label:");
+    assert.ok(flowSumBlk.includes("\"Aberto: \"") && flowSumBlk.includes("varOpenBizLabel"), "s01_lblFlowSummary must display 'Aberto: ' & varOpenBizLabel");
+    const trackValBlk = extractCtrl(s01, "s01_lblTrackTimeVal As label:");
+    assert.ok(trackValBlk.includes("varOpenBizLabel"), "s01_lblTrackTimeVal must display varOpenBizLabel");
+
+    const ddEstBlk = extractCtrl(s01, "s01_ddEstimator As dropdown:");
+    const btnAssignBlk = extractCtrl(s01, "s01_btnAssignEstimator As button:");
+    assert.ok(ddEstBlk.includes("varAuthIsPm") && ddEstBlk.includes("varCanApproveTechVal"), "s01_ddEstimator must allow varAuthIsPm || varCanApproveTechVal");
+    assert.ok(btnAssignBlk.includes("varAuthIsPm") && btnAssignBlk.includes("varCanApproveTechVal"), "s01_btnAssignEstimator must allow varAuthIsPm || varCanApproveTechVal");
+    assert.ok(btnAssignBlk.includes("\"ATRIBUICAO_ESTIMATIVA\""), "s01_btnAssignEstimator must dispatch ATRIBUICAO_ESTIMATIVA");
+    assert.ok(!btnAssignBlk.includes("'Requer decisão': \"Sim\"") && !btnAssignBlk.includes("_enqReqDec: \"Sim\""), "s01_btnAssignEstimator must dispatch informative ('Não') push, never 'Sim'");
+
+    const st3Blk = extractCtrl(s01, "s01_btnStage3 As button:");
+    const st3GuardMatch = st3Blk.match(/Acesso restrito:[^\n"]+/);
+    assert.ok(st3GuardMatch && !/\bPM\b/.test(st3GuardMatch[0]), "s01_btnStage3 guard message must NOT claim pure PM can approve Technical Validation");
+
+    const retEstBlk = extractCtrl(s01, "s01_btnReturnToEst As button:");
+    assert.ok(
+        retEstBlk.includes("varCanApproveTechVal") && retEstBlk.includes("varCanAdvanceSdm"),
+        "s01_btnReturnToEst must allow Arquiteto in Validação Técnica (varCanApproveTechVal) and SDM in Revisão SDM (varCanAdvanceSdm)"
+    );
+
+    const s08Src = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "screenNaturalSearch.js"), "utf8");
+    assert.ok(!s08Src.includes("fxFormatElapsedMinutes"), "screenNaturalSearch.js must use OpenBizLabel instead of fxFormatElapsedMinutes");
+    assert.ok(s08.includes(".OpenBizLabel"), "ScrNaturalSearch.fx.yaml must project OpenBizLabel in tracking/SLA results");
 });

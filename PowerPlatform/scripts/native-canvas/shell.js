@@ -24,6 +24,8 @@ const {
     fxWithActionFeedback,
     fxRefreshUsersAndParams,
     fxLogoutSession,
+    fxMarkPushInfoAsRead,
+    fxMarkAllInfoPushesAsRead,
     fxRefreshMyPushNotifications,
     fxRespondPushDecision,
     fxLoadProjectAndRecalc,
@@ -45,7 +47,7 @@ function renderHubNavButton(name, labelText, x, width, isActive, targetScreen, t
                 Color: =${color}
                 Fill: =${fill}
                 FontWeight: =${weight}
-                Height: =30
+                Height: =26
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(${targetScreen}, ${transition})
@@ -186,6 +188,18 @@ ${stripSemi(fxLoadProjectAndRecalc())};
 Set(varShowPushCenter, false);
 Navigate(ScrOverview, ScreenTransition.None)`;
 
+    const markAllInfoFx = fxWithActionFeedback(
+        "\"Marcando informativos como lidos...\"",
+        "\"Informativos marcados como lidos!\"",
+        stripSemi(fxMarkAllInfoPushesAsRead())
+    );
+
+    const markOneInfoFx = fxWithActionFeedback(
+        "\"Marcando notificação como lida...\"",
+        "\"Notificação marcada como lida!\"",
+        stripSemi(fxMarkPushInfoAsRead("ThisItem"))
+    );
+
     const approveFx = fxWithActionFeedback(
         "\"Registrando aprovação da etapa...\"",
         "\"Aprovação registrada com sucesso!\"",
@@ -222,11 +236,32 @@ Navigate(ScrOverview, ScreenTransition.None)`;
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =36
-            Size: =10.5
-            Text: ="Notificações Push Pendentes da Sua Etapa (" & Text(CountRows(colMyPendingPushes)) & ")"
-            Width: =680
+            Size: =10.2
+            Text: ="Central de Notificações Push (" & Text(CountRows(colMyPendingPushes)) & ")"
+            Width: =496
             X: =18
             Y: =6
+
+        ${prefix}_btnMarkAllInfoRead As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(224, 242, 254, 1)
+            Fill: =RGBA(30, 58, 138, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", markAllInfoFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: ="Limpar informativos"
+            Visible: =CountRows(Filter(colMyPendingPushes, RequerDecisao <> "Sim")) > 0
+            Width: =180
+            X: =524
+            Y: =9
 
         ${prefix}_btnRefreshPush As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -272,7 +307,7 @@ ${yamlProp("OnSelect", refreshPushFx, 12)}
             FontWeight: =FontWeight.Semibold
             Height: =20
             Size: =8.2
-            Text: ="Exibindo exclusivamente solicitações ativas destinadas ao seu usuário/perfil na etapa atual correspondente."
+            Text: ="Decisões pendentes da sua alçada (Aprovar/Rejeitar) e avisos informativos não lidos do ciclo de vida."
             Width: =890
             X: =18
             Y: =54
@@ -319,7 +354,7 @@ ${yamlProp("OnSelect", refreshPushFx, 12)}
             Y: =122
 
             ${prefix}_rectPushCardBg As rectangle:
-                BorderColor: =RGBA(218, 206, 248, 1)
+                BorderColor: =If(ThisItem.RequerDecisao = "Sim", RGBA(218, 206, 248, 1), RGBA(186, 230, 253, 1))
                 BorderThickness: =1
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =202
@@ -328,7 +363,7 @@ ${yamlProp("OnSelect", refreshPushFx, 12)}
                 Y: =0
 
             ${prefix}_rectPushCardAccent As rectangle:
-                Fill: =RGBA(127, 53, 253, 1)
+                Fill: =If(ThisItem.RequerDecisao = "Sim", RGBA(127, 53, 253, 1), RGBA(2, 132, 199, 1))
                 Height: =202
                 Width: =5
                 X: =0
@@ -336,18 +371,18 @@ ${yamlProp("OnSelect", refreshPushFx, 12)}
 
             ${prefix}_btnPushStageBadge As button:
                 BorderThickness: =0
-                Color: =RGBA(127, 240, 255, 1)
+                Color: =If(ThisItem.RequerDecisao = "Sim", RGBA(127, 240, 255, 1), RGBA(224, 242, 254, 1))
                 DisplayMode: =DisplayMode.View
-                Fill: =RGBA(37, 8, 74, 1)
+                Fill: =If(ThisItem.RequerDecisao = "Sim", RGBA(37, 8, 74, 1), RGBA(30, 58, 138, 1))
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 RadiusBottomLeft: =12
                 RadiusBottomRight: =12
                 RadiusTopLeft: =12
                 RadiusTopRight: =12
-                Size: =7.6
-                Text: =ThisItem.StageName
-                Width: =176
+                Size: =7.4
+                Text: =If(ThisItem.RequerDecisao = "Sim", "DECISÃO • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
+                Width: =246
                 X: =14
                 Y: =8
 
@@ -357,8 +392,8 @@ ${yamlProp("OnSelect", refreshPushFx, 12)}
                 Height: =24
                 Size: =8
                 Text: =ThisItem.EventCode & " • " & ThisItem.SentAt & " • Enviado por: " & ThisItem.SentBy
-                Width: =674
-                X: =198
+                Width: =604
+                X: =268
                 Y: =8
 
             ${prefix}_lblPushSubject As label:
@@ -397,8 +432,30 @@ ${yamlProp("OnSelect", openProjFx, 16)}
                 RadiusTopRight: =6
                 Size: =8.4
                 Text: ="Abrir Orçamento"
+                Visible: =true
                 Width: =168
                 X: =14
+                Y: =158
+
+            ${prefix}_btnPushMarkRead As button:
+                BorderColor: =RGBA(2, 132, 199, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(2, 132, 199, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(3, 105, 161, 1)
+${yamlProp("OnSelect", markOneInfoFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.4
+                Text: ="✓ Marcar como lida"
+                Visible: =ThisItem.RequerDecisao <> "Sim"
+                Width: =188
+                X: =192
                 Y: =158
 
             ${prefix}_btnPushApprove As button:
@@ -416,6 +473,7 @@ ${yamlProp("OnSelect", approveFx, 16)}
                 RadiusTopRight: =6
                 Size: =8.6
                 Text: ="✓ Aprovar"
+                Visible: =ThisItem.RequerDecisao = "Sim"
                 Width: =148
                 X: =566
                 Y: =158
@@ -435,6 +493,7 @@ ${yamlProp("OnSelect", rejectFx, 16)}
                 RadiusTopRight: =6
                 Size: =8.6
                 Text: ="✕ Rejeitar"
+                Visible: =ThisItem.RequerDecisao = "Sim"
                 Width: =148
                 X: =724
                 Y: =158`;
@@ -588,14 +647,14 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     const logoutActionFx = `Set(varShowPushCenter, false);\nSet(varShowLogoutConfirm, true)`;
 
     const navButtonsYaml = [
-        renderHubNavButton(`${screenPrefix}_btnHubPort`, "Meus Orçamentos", 4, 124, normalizedTab === "PORTFOLIO", "ScrPortfolio", "ScreenTransition.Fade"),
-        renderHubNavButton(`${screenPrefix}_btnHubFunnel`, "Funil Executivo", 131, 114, normalizedTab === "FUNNEL", "ScrLifecycle", "ScreenTransition.Fade"),
-        renderHubNavButton(`${screenPrefix}_btnHubSearch`, "Assistente IA / Busca", 248, 142, normalizedTab === "SEARCH", "ScrNaturalSearch", "ScreenTransition.Fade"),
+        renderHubNavButton(`${screenPrefix}_btnHubPort`, "Meus Orçamentos", 4, 126, normalizedTab === "PORTFOLIO", "ScrPortfolio", "ScreenTransition.Fade"),
+        renderHubNavButton(`${screenPrefix}_btnHubFunnel`, "Funil Executivo", 134, 118, normalizedTab === "FUNNEL", "ScrLifecycle", "ScreenTransition.Fade"),
+        renderHubNavButton(`${screenPrefix}_btnHubSearch`, "Assistente IA / Busca", 256, 144, normalizedTab === "SEARCH", "ScrNaturalSearch", "ScreenTransition.Fade"),
         renderHubNavButton(
             `${screenPrefix}_btnHubAdmin`,
             "Administração",
-            393,
-            115,
+            404,
+            116,
             normalizedTab === "ADMIN",
             "ScrAdminUsers",
             "ScreenTransition.None",
@@ -616,45 +675,38 @@ ${renderActionDoneTimer(screenPrefix)}
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
-        Height: =56
+        Height: =86
         Width: =1366
         X: =0
         Y: =0
 
-        ${screenPrefix}_rectHubBorder As rectangle:
-            Fill: =RGBA(90, 23, 154, 1)
-            Height: =1
-            Width: =1366
-            X: =0
-            Y: =55
-
         ${screenPrefix}_imgBrandLogo As image:
-            Height: =34
+            Height: =30
 ${yamlProp("Image", logoSvgFormula, 12)}
             ImagePosition: =ImagePosition.Fit
-            Width: =32
-            X: =14
-            Y: =11
+            Width: =30
+            X: =16
+            Y: =8
 
         ${screenPrefix}_lblBrandTitle As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =22
-            Size: =11
+            Height: =20
+            Size: =10.8
             Text: ="Semantix | FitGap Studio"
-            Width: =190
-            X: =52
-            Y: =9
+            Width: =196
+            X: =54
+            Y: =5
 
         ${screenPrefix}_lblBrandSub As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =16
-            Size: =7
+            Size: =6.8
             Text: ="DYNAMICS 365 & POWER PLATFORM"
-            Width: =190
-            X: =52
-            Y: =30
+            Width: =196
+            X: =54
+            Y: =24
 
         ${screenPrefix}_cntHubNav As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -663,10 +715,10 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =38
-            Width: =512
-            X: =246
-            Y: =9
+            Height: =34
+            Width: =524
+            X: =258
+            Y: =6
 
 ${navButtonsYaml}
 
@@ -674,31 +726,65 @@ ${navButtonsYaml}
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =20
-            Size: =7.2
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =148
-            X: =764
-            Y: =8
+            Height: =26
+            Size: =8.6
+            Text: =Coalesce(varCurrentUserName, "Usuário") & "  •  " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
+            Width: =480
+            X: =796
+            Y: =10
+
+        ${screenPrefix}_btnLogout As button:
+            BorderColor: =RGBA(248, 113, 113, 1)
+            BorderThickness: =1
+            Color: =RGBA(254, 202, 202, 1)
+            Fill: =RGBA(37, 8, 74, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(185, 28, 28, 1)
+${yamlProp("OnSelect", logoutActionFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Sair"
+            Width: =62
+            X: =1288
+            Y: =7
+
+        ${screenPrefix}_rectHubActionBand As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =40
+            Width: =1366
+            X: =0
+            Y: =46
+
+        ${screenPrefix}_rectHubBorder As rectangle:
+            Fill: =RGBA(90, 23, 154, 1)
+            Height: =1
+            Width: =1366
+            X: =0
+            Y: =85
 
         ${screenPrefix}_lblHubStatus As label:
-            Align: =Align.Right
+            Align: =Align.Left
             Color: =RGBA(218, 206, 248, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =20
-            Size: =7
+            Height: =24
+            Size: =8.4
             Text: =varStatus
-            Width: =148
-            X: =764
-            Y: =28
+            Width: =736
+            X: =20
+            Y: =54
 
         ${screenPrefix}_btnPushBell As button:
             BorderColor: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
             BorderThickness: =If(Coalesce(varMyPendingPushCount, 0) > 0, 2, 1)
             Color: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", pushBellToggleFx, 12)}
@@ -706,19 +792,19 @@ ${yamlProp("OnSelect", pushBellToggleFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.2
             Text: =If(Coalesce(varMyPendingPushCount, 0) > 0, "Push (" & Text(varMyPendingPushCount) & ")", "Push (0)")
-            Width: =84
-            X: =918
-            Y: =11
+            Width: =112
+            X: =770
+            Y: =51
 
         ${screenPrefix}_btnHubPrivacy As button:
             BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
             BorderThickness: =1
             Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -728,19 +814,19 @@ ${yamlProp("OnSelect", pushBellToggleFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =7.6
+            Size: =8.2
             Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
-            Width: =104
-            X: =1006
-            Y: =11
+            Width: =128
+            X: =892
+            Y: =51
 
         ${screenPrefix}_btnHubRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(37, 8, 74, 1)
+            Fill: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
 ${yamlProp("OnSelect", hubRefreshFx, 12)}
@@ -748,11 +834,11 @@ ${yamlProp("OnSelect", hubRefreshFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.2
             Text: ="Atualizar"
-            Width: =72
-            X: =1114
-            Y: =11
+            Width: =108
+            X: =1030
+            Y: =51
 
         ${screenPrefix}_btnHubNewBudget As button:
             BorderThickness: =0
@@ -760,7 +846,7 @@ ${yamlProp("OnSelect", hubRefreshFx, 12)}
             DisplayMode: =If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
 ${yamlProp("OnSelect", hubNewBudgetFx, 12)}
@@ -768,31 +854,11 @@ ${yamlProp("OnSelect", hubNewBudgetFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.5
             Text: ="+ Novo Orçamento"
-            Width: =114
-            X: =1190
-            Y: =11
-
-        ${screenPrefix}_btnLogout As button:
-            BorderColor: =RGBA(248, 113, 113, 1)
-            BorderThickness: =1
-            Color: =RGBA(254, 202, 202, 1)
-            Fill: =RGBA(37, 8, 74, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =34
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(185, 28, 28, 1)
-${yamlProp("OnSelect", logoutActionFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8
-            Text: ="Sair"
-            Width: =50
-            X: =1308
-            Y: =11
+            Width: =202
+            X: =1148
+            Y: =51
 ${bodyYaml ? "\n" + bodyYaml : ""}${overlayYaml ? "\n" + overlayYaml : ""}
 
 ${renderPushCenterModal(screenPrefix)}
@@ -843,7 +909,7 @@ function renderScenarioTopPill(prefix, suffix, x, width, capFormula, valFormula,
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =${borderThick}
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =34
+            Height: =32
             Width: =${width}
             X: =${x}
             Y: =4
@@ -856,17 +922,17 @@ function renderScenarioTopPill(prefix, suffix, x, width, capFormula, valFormula,
 ${yamlProp("Text", capFormula, 16)}
                 Width: =${innerW}
                 X: =6
-                Y: =2
+                Y: =1
 
             ${prefix}_lblTop${suffix}Val As label:
                 Color: =${valCol}
                 FontWeight: =FontWeight.Bold
-                Height: =17
+                Height: =16
                 Size: =${isHighlight ? "8.2" : "7.8"}
 ${yamlProp("Text", valFormula, 16)}
                 Width: =${innerW}
                 X: =6
-                Y: =15`;
+                Y: =14`;
 }
 
 function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
@@ -915,8 +981,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Opt",
-            336,
-            128,
+            332,
+            146,
             `"OTIMISTA • " & Text(Coalesce(varOptRoundedHours, 0), "0.0") & "h"`,
             `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             false
@@ -924,8 +990,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Avg",
-            468,
-            144,
+            486,
+            158,
             `"MÉDIA • " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & "h"`,
             `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             true
@@ -933,8 +999,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
         renderScenarioTopPill(
             screenPrefix,
             "Pess",
-            616,
-            128,
+            652,
+            146,
             `"PESSIMISTA • " & Text(Coalesce(varPessRoundedHours, 0), "0.0") & "h"`,
             `If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"))`,
             false
@@ -1144,7 +1210,7 @@ ${renderActionDoneTimer(screenPrefix)}
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
-        Height: =42
+        Height: =40
         Width: =1366
         X: =0
         Y: =0
@@ -1155,7 +1221,7 @@ ${renderActionDoneTimer(screenPrefix)}
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
@@ -1166,21 +1232,21 @@ ${renderActionDoneTimer(screenPrefix)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.2
             Text: ="← Orçamentos"
-            Width: =104
-            X: =12
+            Width: =112
+            X: =14
             Y: =5
 
         ${screenPrefix}_lblTopBrand As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =28
-            Size: =9.2
+            Size: =9.4
             Text: ="Semantix | FitGap Studio"
-            Width: =196
-            X: =124
-            Y: =7
+            Width: =184
+            X: =136
+            Y: =6
 
 ${scenarioPillsYaml}
 
@@ -1188,93 +1254,12 @@ ${scenarioPillsYaml}
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
-            Size: =7.0
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =124
-            X: =750
-            Y: =5
-
-        ${screenPrefix}_btnPushBell As button:
-            BorderColor: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
-            BorderThickness: =If(Coalesce(varMyPendingPushCount, 0) > 0, 2, 1)
-            Color: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-${yamlProp("OnSelect", pushBellToggleFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =7.8
-            Text: =If(Coalesce(varMyPendingPushCount, 0) > 0, "Push (" & Text(varMyPendingPushCount) & ")", "Push (0)")
-            Width: =80
-            X: =880
-            Y: =6
-
-        ${screenPrefix}_btnTopPrivacy As button:
-            BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
-            BorderThickness: =1
-            Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-            OnSelect: |-
-                =Set(varPrivacyMode, !varPrivacyMode);
-                Set(varStatus, If(varPrivacyMode, "Modo Reunião ativado: custos e margens ocultos.", "Modo Reunião desativado: valores financeiros visíveis."))
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =7.5
-            Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
-            Width: =94
-            X: =964
-            Y: =6
-
-        ${screenPrefix}_btnTopRefresh As button:
-            BorderColor: =RGBA(127, 240, 255, 1)
-            BorderThickness: =1
-            Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(37, 8, 74, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(90, 23, 154, 1)
-${yamlProp("OnSelect", refreshActionFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =7.8
-            Text: ="Atualizar"
-            Width: =68
-            X: =1062
-            Y: =6
-
-        ${screenPrefix}_btnTopExportDocx As button:
-            BorderThickness: =0
-            Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(127, 53, 253, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =30
-            HoverColor: =RGBA(18, 4, 42, 1)
-            HoverFill: =RGBA(127, 240, 255, 1)
-${yamlProp("OnSelect", exportWordFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =7.8
-            Text: ="Exportar Word"
-            Width: =98
-            X: =1134
-            Y: =6
+            Height: =26
+            Size: =8.4
+            Text: =Coalesce(varCurrentUserName, "Usuário") & "  •  " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
+            Width: =468
+            X: =810
+            Y: =7
 
         ${screenPrefix}_btnLogout As button:
             BorderColor: =RGBA(248, 113, 113, 1)
@@ -1290,31 +1275,11 @@ ${yamlProp("OnSelect", logoutActionFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =7.8
-            Text: ="Sair"
-            Width: =48
-            X: =1236
-            Y: =6
-
-        ${screenPrefix}_btnTopSave As button:
-            BorderThickness: =0
-            Color: =RGBA(18, 4, 42, 1)
-            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.Disabled)
-            Fill: =RGBA(127, 240, 255, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-${yamlProp("OnSelect", saveActionFx, 12)}
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
             Size: =8.2
-            Text: ="Salvar"
-            Width: =68
-            X: =1288
-            Y: =6
+            Text: ="Sair"
+            Width: =62
+            X: =1290
+            Y: =5
 
     ${screenPrefix}_cntProjBanner As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -1323,10 +1288,10 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(37, 8, 74, 1)
-        Height: =32
+        Height: =34
         Width: =1366
         X: =0
-        Y: =42
+        Y: =40
 
         ${screenPrefix}_btnBannerCode As button:
             BorderThickness: =0
@@ -1345,20 +1310,20 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
             RadiusTopRight: =12
             Size: =7.8
             Text: =If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode))
-            Width: =134
+            Width: =118
             X: =14
-            Y: =4
+            Y: =5
 
         ${screenPrefix}_lblTopProjTitle As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =28
             OnSelect: =${toggleMetaModalFx}
-            Size: =11.2
+            Size: =10.8
             Text: =Coalesce(If(IsBlank(Trim(varProjName)), Blank(), varProjName), "Novo Orçamento")
-            Width: =824
-            X: =158
-            Y: =2
+            Width: =524
+            X: =140
+            Y: =3
 
         ${screenPrefix}_lblTopProjMeta As label:
             Align: =Align.Right
@@ -1366,11 +1331,11 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
             FontWeight: =FontWeight.Semibold
             Height: =24
             OnSelect: =${toggleMetaModalFx}
-            Size: =8.2
+            Size: =8
             Text: =If(IsBlank(Trim(varClientName)), "Cliente a definir", Trim(varClientName)) & "  •  " & Coalesce(varStage, "Em Estimativa")
-            Width: =334
-            X: =990
-            Y: =4
+            Width: =212
+            X: =670
+            Y: =5
 
         ${screenPrefix}_icoEditProjMeta As icon.Edit:
             Color: =RGBA(201, 169, 255, 1)
@@ -1378,8 +1343,109 @@ ${yamlProp("OnSelect", saveActionFx, 12)}
             Icon: =Icon.Edit
             OnSelect: =${toggleMetaModalFx}
             Width: =18
-            X: =1330
-            Y: =7
+            X: =888
+            Y: =8
+
+        ${screenPrefix}_btnPushBell As button:
+            BorderColor: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
+            BorderThickness: =If(Coalesce(varMyPendingPushCount, 0) > 0, 2, 1)
+            Color: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
+            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", pushBellToggleFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =7.8
+            Text: =If(Coalesce(varMyPendingPushCount, 0) > 0, "Push (" & Text(varMyPendingPushCount) & ")", "Push (0)")
+            Width: =80
+            X: =918
+            Y: =4
+
+        ${screenPrefix}_btnTopPrivacy As button:
+            BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
+            BorderThickness: =1
+            Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varPrivacyMode, !varPrivacyMode);
+                Set(varStatus, If(varPrivacyMode, "Modo Reunião ativado: custos e margens ocultos.", "Modo Reunião desativado: valores financeiros visíveis."))
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =7.8
+            Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
+            Width: =96
+            X: =1006
+            Y: =4
+
+        ${screenPrefix}_btnTopRefresh As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(18, 4, 42, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =26
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(90, 23, 154, 1)
+${yamlProp("OnSelect", refreshActionFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =7.8
+            Text: ="Atualizar"
+            Width: =72
+            X: =1110
+            Y: =4
+
+        ${screenPrefix}_btnTopExportDocx As button:
+            BorderThickness: =0
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(127, 53, 253, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =26
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+${yamlProp("OnSelect", exportWordFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =7.8
+            Text: ="Exportar Word"
+            Width: =92
+            X: =1190
+            Y: =4
+
+        ${screenPrefix}_btnTopSave As button:
+            BorderThickness: =0
+            Color: =RGBA(18, 4, 42, 1)
+            DisplayMode: =If(${fxCanEditActiveProjectExpr()}, DisplayMode.Edit, DisplayMode.Disabled)
+            Fill: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", saveActionFx, 12)}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Salvar"
+            Width: =62
+            X: =1290
+            Y: =4
 
     ${screenPrefix}_cntStepperBar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal

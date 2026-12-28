@@ -415,7 +415,7 @@ ScrOverview As screen:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
-        Height: =42
+        Height: =40
         Width: =1366
         X: =0
         Y: =0
@@ -426,7 +426,7 @@ ScrOverview As screen:
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(37, 8, 74, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
@@ -437,21 +437,21 @@ ScrOverview As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.2
             Text: ="← Orçamentos"
-            Width: =104
-            X: =12
+            Width: =112
+            X: =14
             Y: =5
 
         s01_lblTopBrand As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =28
-            Size: =9.2
+            Size: =9.4
             Text: ="Semantix | FitGap Studio"
-            Width: =196
-            X: =124
-            Y: =7
+            Width: =184
+            X: =136
+            Y: =6
 
         s01_cntTopOpt As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -460,9 +460,9 @@ ScrOverview As screen:
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =34
-            Width: =128
-            X: =336
+            Height: =32
+            Width: =146
+            X: =332
             Y: =4
 
             s01_lblTopOptCap As label:
@@ -471,20 +471,20 @@ ScrOverview As screen:
                 Height: =13
                 Size: =6.6
                 Text: ="OTIMISTA • " & Text(Coalesce(varOptRoundedHours, 0), "0.0") & "h"
-                Width: =116
+                Width: =134
                 X: =6
-                Y: =2
+                Y: =1
 
             s01_lblTopOptVal As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =17
+                Height: =16
                 Size: =7.8
                 Text: |-
                     =If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varOptEstimatedPrice, 0), "#,##0.00", "pt-BR"))
-                Width: =116
+                Width: =134
                 X: =6
-                Y: =15
+                Y: =14
 
         s01_cntTopAvg As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -493,9 +493,9 @@ ScrOverview As screen:
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =2
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =34
-            Width: =144
-            X: =468
+            Height: =32
+            Width: =158
+            X: =486
             Y: =4
 
             s01_lblTopAvgCap As label:
@@ -504,20 +504,20 @@ ScrOverview As screen:
                 Height: =13
                 Size: =6.6
                 Text: ="MÉDIA • " & Text(Coalesce(varAvgRoundedHours, 0), "0.0") & "h"
-                Width: =132
+                Width: =146
                 X: =6
-                Y: =2
+                Y: =1
 
             s01_lblTopAvgVal As label:
                 Color: =RGBA(127, 240, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =17
+                Height: =16
                 Size: =8.2
                 Text: |-
                     =If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR"))
-                Width: =132
+                Width: =146
                 X: =6
-                Y: =15
+                Y: =14
 
         s01_cntTopPess As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -526,9 +526,9 @@ ScrOverview As screen:
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =34
-            Width: =128
-            X: =616
+            Height: =32
+            Width: =146
+            X: =652
             Y: =4
 
             s01_lblTopPessCap As label:
@@ -537,39 +537,127 @@ ScrOverview As screen:
                 Height: =13
                 Size: =6.6
                 Text: ="PESSIMISTA • " & Text(Coalesce(varPessRoundedHours, 0), "0.0") & "h"
-                Width: =116
+                Width: =134
                 X: =6
-                Y: =2
+                Y: =1
 
             s01_lblTopPessVal As label:
                 Color: =RGBA(255, 255, 255, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =17
+                Height: =16
                 Size: =7.8
                 Text: |-
                     =If(varPrivacyMode, "Modo Reunião", "R$ " & Text(Coalesce(varPessEstimatedPrice, 0), "#,##0.00", "pt-BR"))
-                Width: =116
+                Width: =134
                 X: =6
-                Y: =15
+                Y: =14
 
         s01_lblUserPill As label:
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =32
-            Size: =7.0
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =124
-            X: =750
+            Height: =26
+            Size: =8.4
+            Text: =Coalesce(varCurrentUserName, "Usuário") & "  •  " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
+            Width: =468
+            X: =810
+            Y: =7
+
+        s01_btnLogout As button:
+            BorderColor: =RGBA(248, 113, 113, 1)
+            BorderThickness: =1
+            Color: =RGBA(254, 202, 202, 1)
+            Fill: =RGBA(37, 8, 74, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(185, 28, 28, 1)
+            OnSelect: |-
+                =Set(varShowPushCenter, false);
+                Set(varShowProjMetaModal, false);
+                Set(varShowLogoutConfirm, true)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Sair"
+            Width: =62
+            X: =1290
             Y: =5
+
+    s01_cntProjBanner As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        BorderColor: =RGBA(90, 23, 154, 1)
+        BorderStyle: =BorderStyle.Solid
+        BorderThickness: =1
+        Fill: =RGBA(37, 8, 74, 1)
+        Height: =34
+        Width: =1366
+        X: =0
+        Y: =40
+
+        s01_btnBannerCode As button:
+            BorderThickness: =0
+            Color: =RGBA(127, 240, 255, 1)
+            DisplayMode: =DisplayMode.View
+            Fill: =RGBA(90, 23, 154, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            PaddingBottom: =0
+            PaddingLeft: =6
+            PaddingRight: =6
+            PaddingTop: =0
+            RadiusBottomLeft: =12
+            RadiusBottomRight: =12
+            RadiusTopLeft: =12
+            RadiusTopRight: =12
+            Size: =7.8
+            Text: =If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode))
+            Width: =118
+            X: =14
+            Y: =5
+
+        s01_lblTopProjTitle As label:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =28
+            OnSelect: =Set(varShowProjMetaModal, !varShowProjMetaModal)
+            Size: =10.8
+            Text: =Coalesce(If(IsBlank(Trim(varProjName)), Blank(), varProjName), "Novo Orçamento")
+            Width: =524
+            X: =140
+            Y: =3
+
+        s01_lblTopProjMeta As label:
+            Align: =Align.Right
+            Color: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =24
+            OnSelect: =Set(varShowProjMetaModal, !varShowProjMetaModal)
+            Size: =8
+            Text: =If(IsBlank(Trim(varClientName)), "Cliente a definir", Trim(varClientName)) & "  •  " & Coalesce(varStage, "Em Estimativa")
+            Width: =212
+            X: =670
+            Y: =5
+
+        s01_icoEditProjMeta As icon.Edit:
+            Color: =RGBA(201, 169, 255, 1)
+            Height: =18
+            Icon: =Icon.Edit
+            OnSelect: =Set(varShowProjMetaModal, !varShowProjMetaModal)
+            Width: =18
+            X: =888
+            Y: =8
 
         s01_btnPushBell As button:
             BorderColor: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
             BorderThickness: =If(Coalesce(varMyPendingPushCount, 0) > 0, 2, 1)
             Color: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =26
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -743,16 +831,16 @@ ScrOverview As screen:
             Size: =7.8
             Text: =If(Coalesce(varMyPendingPushCount, 0) > 0, "Push (" & Text(varMyPendingPushCount) & ")", "Push (0)")
             Width: =80
-            X: =880
-            Y: =6
+            X: =918
+            Y: =4
 
         s01_btnTopPrivacy As button:
             BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
             BorderThickness: =1
             Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =26
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -762,19 +850,19 @@ ScrOverview As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =7.5
+            Size: =7.8
             Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
-            Width: =94
-            X: =964
-            Y: =6
+            Width: =96
+            X: =1006
+            Y: =4
 
         s01_btnTopRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(37, 8, 74, 1)
+            Fill: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =30
+            Height: =26
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
@@ -4035,16 +4123,16 @@ ScrOverview As screen:
             RadiusTopRight: =6
             Size: =7.8
             Text: ="Atualizar"
-            Width: =68
-            X: =1062
-            Y: =6
+            Width: =72
+            X: =1110
+            Y: =4
 
         s01_btnTopExportDocx As button:
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(127, 53, 253, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =30
+            Height: =26
             HoverColor: =RGBA(18, 4, 42, 1)
             HoverFill: =RGBA(127, 240, 255, 1)
             OnSelect: |-
@@ -4060,32 +4148,9 @@ ScrOverview As screen:
             RadiusTopRight: =6
             Size: =7.8
             Text: ="Exportar Word"
-            Width: =98
-            X: =1134
-            Y: =6
-
-        s01_btnLogout As button:
-            BorderColor: =RGBA(248, 113, 113, 1)
-            BorderThickness: =1
-            Color: =RGBA(254, 202, 202, 1)
-            Fill: =RGBA(37, 8, 74, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(185, 28, 28, 1)
-            OnSelect: |-
-                =Set(varShowPushCenter, false);
-                Set(varShowProjMetaModal, false);
-                Set(varShowLogoutConfirm, true)
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =7.8
-            Text: ="Sair"
-            Width: =48
-            X: =1236
-            Y: =6
+            Width: =92
+            X: =1190
+            Y: =4
 
         s01_btnTopSave As button:
             BorderThickness: =0
@@ -4093,7 +4158,7 @@ ScrOverview As screen:
             DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =26
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -4104,7 +4169,7 @@ ScrOverview As screen:
                 If(
                     varOverviewTab = "APROVACAO",
                     If(!IsBlank(s01_dpEstStart.SelectedDate), Set(varEstStartDate, Text(s01_dpEstStart.SelectedDate, "yyyy-mm-dd")));
-                    If(Coalesce(varCanApproveTechVal, false) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));
+                    If((Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false)) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));
                     Set(varSdmName, Trim(s01_txtSdmName.Text));
                     Set(varClientRecipientName, Trim(s01_txtClientRecName.Text));
                     Set(varClientRecipientRole, Trim(s01_txtClientRecRole.Text));
@@ -6535,74 +6600,9 @@ ScrOverview As screen:
             RadiusTopRight: =6
             Size: =8.2
             Text: ="Salvar"
-            Width: =68
-            X: =1288
-            Y: =6
-
-    s01_cntProjBanner As groupContainer.manualLayoutContainer:
-        LayoutDirection: =LayoutDirection.Horizontal
-        LayoutMode: =LayoutMode.Manual
-        BorderColor: =RGBA(90, 23, 154, 1)
-        BorderStyle: =BorderStyle.Solid
-        BorderThickness: =1
-        Fill: =RGBA(37, 8, 74, 1)
-        Height: =32
-        Width: =1366
-        X: =0
-        Y: =42
-
-        s01_btnBannerCode As button:
-            BorderThickness: =0
-            Color: =RGBA(127, 240, 255, 1)
-            DisplayMode: =DisplayMode.View
-            Fill: =RGBA(90, 23, 154, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =24
-            PaddingBottom: =0
-            PaddingLeft: =6
-            PaddingRight: =6
-            PaddingTop: =0
-            RadiusBottomLeft: =12
-            RadiusBottomRight: =12
-            RadiusTopLeft: =12
-            RadiusTopRight: =12
-            Size: =7.8
-            Text: =If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode))
-            Width: =134
-            X: =14
+            Width: =62
+            X: =1290
             Y: =4
-
-        s01_lblTopProjTitle As label:
-            Color: =RGBA(255, 255, 255, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =28
-            OnSelect: =Set(varShowProjMetaModal, !varShowProjMetaModal)
-            Size: =11.2
-            Text: =Coalesce(If(IsBlank(Trim(varProjName)), Blank(), varProjName), "Novo Orçamento")
-            Width: =824
-            X: =158
-            Y: =2
-
-        s01_lblTopProjMeta As label:
-            Align: =Align.Right
-            Color: =RGBA(127, 240, 255, 1)
-            FontWeight: =FontWeight.Semibold
-            Height: =24
-            OnSelect: =Set(varShowProjMetaModal, !varShowProjMetaModal)
-            Size: =8.2
-            Text: =If(IsBlank(Trim(varClientName)), "Cliente a definir", Trim(varClientName)) & "  •  " & Coalesce(varStage, "Em Estimativa")
-            Width: =334
-            X: =990
-            Y: =4
-
-        s01_icoEditProjMeta As icon.Edit:
-            Color: =RGBA(201, 169, 255, 1)
-            Height: =18
-            Icon: =Icon.Edit
-            OnSelect: =Set(varShowProjMetaModal, !varShowProjMetaModal)
-            Width: =18
-            X: =1330
-            Y: =7
 
     s01_cntStepperBar As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -6852,7 +6852,7 @@ ScrOverview As screen:
             BorderColor: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
             BorderThickness: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", 2, 1)
             Color: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
-            DisplayMode: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", If(Coalesce(varCanSendToTechVal, false), DisplayMode.Edit, DisplayMode.Disabled), If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled))
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false), Coalesce(varCanApproveTechVal, false)), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", RGBA(90, 23, 154, 1), RGBA(244, 239, 255, 1))
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -6860,8 +6860,8 @@ ScrOverview As screen:
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
                 =If(
-                    !(If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varCanApproveTechVal, false))),
-                    Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode retornar o orçamento para 'Em Estimativa'."),
+                    !(If(Coalesce(varStage, "Em Estimativa") = "Em Estimativa", Coalesce(varCanSendToTechVal, false), Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false), Coalesce(varCanApproveTechVal, false))),
+                    Set(varStatus, "Acesso restrito: apenas Arquiteto (em Validação Técnica), SDM (em Revisão SDM) ou Administrador pode retornar o orçamento para 'Em Estimativa'."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -9797,7 +9797,7 @@ ScrOverview As screen:
             OnSelect: |-
                 =If(
                     !(Coalesce(varCanSendToTechVal, false) && (Coalesce(varCanApproveTechVal, false) || Coalesce(varStage, "Em Estimativa") = "Em Estimativa" || Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica")),
-                    Set(varStatus, "Acesso restrito: não é permitido alterar para 'Em Validação Técnica' sem alçada adequada."),
+                    Set(varStatus, "Acesso restrito: não é permitido avançar ou retornar para 'Em Validação Técnica' sem alçada adequada."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -12751,7 +12751,7 @@ ScrOverview As screen:
             OnSelect: |-
                 =If(
                     !Coalesce(varCanApproveTechVal, false),
-                    Set(varStatus, "Acesso restrito: apenas Validação Técnica (ARC06/ARC05/AD05), PM ou Administrador pode aprovar para 'Em Revisão SDM'."),
+                    Set(varStatus, "Acesso restrito: apenas Arquiteto (ARC06/ARC05/AD05) ou Administrador pode aprovar a Validação Técnica para 'Em Revisão SDM'."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -15705,7 +15705,7 @@ ScrOverview As screen:
             OnSelect: |-
                 =If(
                     !Coalesce(varCanAdvanceSdm, false),
-                    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para avançar para 'Enviada ao Cliente'."),
+                    Set(varStatus, "Acesso restrito: apenas SDM ou Administrador pode aprovar a Revisão SDM e avançar para 'Enviada ao Cliente'."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -18520,7 +18520,7 @@ ScrOverview As screen:
             OnSelect: |-
                 =If(
                     !Coalesce(varCanDecideGoNoGo, false),
-                    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão Go."),
+                    Set(varStatus, "Acesso restrito: apenas PM, SDM ou Administrador pode registrar decisão Go."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -21341,7 +21341,7 @@ ScrOverview As screen:
             OnSelect: |-
                 =If(
                     !Coalesce(varCanDecideGoNoGo, false),
-                    Set(varStatus, "Acesso restrito: seu perfil não possui alçada para registrar decisão No-Go."),
+                    Set(varStatus, "Acesso restrito: apenas PM, SDM ou Administrador pode registrar decisão No-Go."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -24365,23 +24365,7 @@ ScrOverview As screen:
             Size: =8.2
             Text: |-
                 ="Analista: " & If(IsBlank(Trim(varEstimatorName)), "A definir", Trim(varEstimatorName)) &
-                "   •   Tempo Líquido: " & If(
-                    !IsBlank(Trim(varOpenBizLabel)),
-                    varOpenBizLabel,
-                    With(
-                        {
-                            _totBizMin: Max(0, Coalesce(varEstElapsedMin, 0)),
-                            _bIsClosed: Coalesce(varStage in ["Go", "No-Go"], false)
-                        },
-                        With(
-                            {
-                                _bizHrs: Round(_totBizMin / 60, 1),
-                                _bizDays: Round(_totBizMin / 480, 1)
-                            },
-                            Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                        )
-                    )
-                ) &
+                "   •   " & "Aberto: " & varOpenBizLabel &
                 "   •   SDM: " & If(IsBlank(Trim(varSdmName)) || Trim(varSdmName) = "-", "A definir", Trim(varSdmName)) &
                 "   •   Destinatário: " & If(
                     IsBlank(Trim(varClientRecipientName)) || Trim(varClientRecipientName) = "-",
@@ -24862,7 +24846,7 @@ ScrOverview As screen:
             BorderColor: =RGBA(248, 113, 113, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
-            DisplayMode: =If(Coalesce(varCanApproveTechVal, false) && (Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica" || Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM"), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica", Coalesce(varCanApproveTechVal, false), Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false), false), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(180, 35, 24, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -24870,8 +24854,8 @@ ScrOverview As screen:
             HoverFill: =RGBA(153, 27, 27, 1)
             OnSelect: |-
                 =If(
-                    !Coalesce(varCanApproveTechVal, false),
-                    Set(varStatus, "Acesso restrito: apenas Validação Técnica, PM ou Administrador pode devolver o orçamento para estimativa."),
+                    !(If(Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica", Coalesce(varCanApproveTechVal, false), Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM", Coalesce(varCanAdvanceSdm, false), false)),
+                    Set(varStatus, "Acesso restrito: apenas Arquiteto (em Validação Técnica), SDM (em Revisão SDM) ou Administrador pode devolver o orçamento para estimativa."),
                     Set(varActionModalTitle, "Atualizando etapa comercial...");
                     Set(varActionModalDoneTitle, "Etapa comercial atualizada!");
                     Set(varActionDoneTick, false);
@@ -27780,23 +27764,7 @@ ScrOverview As screen:
                             Set(varStatus, "Etapa atualizada para 'Em Estimativa' com notificação registrada.")
                         )
                     );
-                    Set(varStatus, "Orçamento devolvido para 'Em Estimativa' mantendo o tempo acumulado (" & If(
-                        !IsBlank(Trim(varOpenBizLabel)),
-                        varOpenBizLabel,
-                        With(
-                            {
-                                _totBizMin: Max(0, Coalesce(varEstElapsedMin, 0)),
-                                _bIsClosed: Coalesce(varStage in ["Go", "No-Go"], false)
-                            },
-                            With(
-                                {
-                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                    _bizDays: Round(_totBizMin / 480, 1)
-                                },
-                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                            )
-                        )
-                    ) & ").");
+                    Set(varStatus, "Orçamento devolvido para 'Em Estimativa' (Aberto: " & varOpenBizLabel & ").");
                     Set(varActionModalPhase, "DONE");
                     Set(varActionDoneTick, true)
                 )
@@ -27852,7 +27820,7 @@ ScrOverview As screen:
                 Set(varActionDoneTick, false);
                 Set(varActionModalPhase, "LOADING");
                 If(!IsBlank(s01_dpEstStart.SelectedDate), Set(varEstStartDate, Text(s01_dpEstStart.SelectedDate, "yyyy-mm-dd")));
-                If(Coalesce(varCanApproveTechVal, false) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));
+                If((Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false)) && !IsBlank(s01_ddEstimator.Selected.FullName), Set(varEstimatorName, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Trim(s01_ddEstimator.Selected.FullName))); Set(varEstimatorEmail, If(s01_ddEstimator.Selected.FullName = "Não atribuído", "", Lower(Trim(Coalesce(s01_ddEstimator.Selected.Email, ""))))));
                 Set(varSdmName, Trim(s01_txtSdmName.Text));
                 Set(varClientRecipientName, Trim(s01_txtClientRecName.Text));
                 Set(varClientRecipientRole, Trim(s01_txtClientRecRole.Text));
@@ -30332,7 +30300,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =If(IsBlank(Trim(varEstimatorName)), "Não atribuído", Trim(varEstimatorName))
-            DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(255, 255, 255, 1)
             Height: =29
             Items: |-
@@ -30381,7 +30349,7 @@ ScrOverview As screen:
         s01_btnAssignEstimator As button:
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
-            DisplayMode: =If(Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =29
@@ -30389,8 +30357,8 @@ ScrOverview As screen:
             HoverFill: =RGBA(127, 240, 255, 1)
             OnSelect: |-
                 =If(
-                    !Coalesce(varCanApproveTechVal, false),
-                    Set(varStatus, "Acesso restrito: apenas PM, Validação Técnica ou Administrador pode reatribuir o responsável."),
+                    !(Coalesce(varAuthIsPm, false) || Coalesce(varCanApproveTechVal, false)),
+                    Set(varStatus, "Acesso restrito: apenas PM, Arquiteto (Validação Técnica) ou Administrador pode reatribuir o responsável."),
                     !IsBlank(varCurrentProjectId),
                         Set(varActionModalTitle, "Atualizando responsável pela estimativa...");
                     Set(varActionModalDoneTitle, "Responsável atualizado com sucesso!");
@@ -32787,124 +32755,360 @@ ScrOverview As screen:
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                             If(
-                                !IsBlank(_selEstMail),
+                                !IsBlank(_selEstFull),
                                             With(
                                     {
-                                        _enqProjId: If(
-                                            !IsBlank(Trim(varProjGuidStr)),
-                                            GUID(Trim(varProjGuidStr)),
-                                            varCurrentProjectId
+                                        _mxNote: Trim(Coalesce(If(varOverviewTab = "APROVACAO", s01_txtDecisionNotes.Text, varDecisionNotes), "")),
+                                        _mxCode: If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)),
+                                        _mxActor: Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), "Sistema"),
+                                        _mxArchUsers: Filter(
+                                            colFitGapUsers,
+                                            ActiveFlag = "Sim" &&
+                                            !IsBlank(Trim(Email)) &&
+                                            (("ARQUITETO" in Roles) || (Tier in ["ARC06", "ARC05", "AD05"]))
                                         ),
-                                        _enqReqDec: Coalesce("Sim", "Sim"),
-                                        _enqOrigEmails: Trim(Coalesce(_selEstMail, ""))
+                                        _mxPmUsers: Filter(
+                                            colFitGapUsers,
+                                            ActiveFlag = "Sim" &&
+                                            !IsBlank(Trim(Email)) &&
+                                            ("PM" in Roles)
+                                        ),
+                                        _mxSdmUsers: Filter(
+                                            colFitGapUsers,
+                                            ActiveFlag = "Sim" &&
+                                            !IsBlank(Trim(Email)) &&
+                                            ("SDM" in Roles)
+                                        ),
+                                        _mxEstLookup: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varEstimatorName))),
+                                        _mxSdmLookup: LookUp(colFitGapUsers, ActiveFlag = "Sim" && Lower(Trim(FullName)) = Lower(Trim(varSdmName)))
                                     },
-                                    If(
-                                        !IsBlank(_enqProjId),
-                                        With(
-                                            {
-                                                _staleNotifs: If(
-                                                    (_enqReqDec = "Sim"),
-                                                    ForAll(
-                                                        Filter(
-                                                            'Notificações FitGap',
-                                                            Projeto.Projeto = _enqProjId &&
-                                                            'Requer decisão' = "Sim" &&
-                                                            'Status E-mail' = "Pendente"
-                                                        ) As _sn,
-                                                        {
-                                                            StaleId: _sn.'Notificação FitGap'
-                                                        }
-                                                    ),
-                                                    Filter(
-                                                        Table({ StaleId: If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()) }),
-                                                        false
-                                                    )
-                                                ),
-                                                _enqEffEmails: If(
-                                                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
-                                                    Lower(Trim(varParamTestMailbox)),
-                                                    Lower(_enqOrigEmails)
-                                                ),
-                                                _enqInitReadReceipts: If(
-                                                    (false) &&
-                                                    _enqReqDec = "Não" &&
-                                                    !(Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) &&
-                                                    !IsBlank(Trim(varCurrentUserEmail)),
-                                                    ";" & Lower(Trim(varCurrentUserEmail)) & ";",
-                                                    ""
-                                                )
-                                            },
-                                            If(
-                                                CountRows(_staleNotifs) > 0,
-                                                ForAll(
-                                                    _staleNotifs As _stRow,
-                                                    Patch(
-                                                        'Notificações FitGap',
-                                                        LookUp('Notificações FitGap', 'Notificação FitGap' = _stRow.StaleId),
-                                                        {
-                                                            'Status E-mail': "Substituída"
-                                                        }
-                                                    )
-                                                )
-                                            );
-                                            Patch(
-                                                'Notificações FitGap',
-                                                Defaults('Notificações FitGap'),
-                                                {
-                                                    Assunto: Left(Coalesce("[Atribuição de Estimativa] " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
-                                                    Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
-                                                    'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
-                                                    'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
-                                                    'Requer decisão': _enqReqDec,
-                                                    'Resumo para decisão': Left(Coalesce(Left(
-                                    "Orçamento: " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, "") &
-                                    " | Cliente: " & Coalesce(If(!IsBlank(Trim(varClientName)), Trim(varClientName), Blank()), If(!IsBlank(Trim(varProjClient)), Trim(varProjClient), Blank()), "-") & Char(10) &
-                                    "PM Criador: " & Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "-") &
-                                    " | Analista: " & Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "-") &
-                                    " | Tempo em Aberto: " & If(
-                                    !IsBlank(Trim(varOpenBizLabel)),
-                                    varOpenBizLabel,
                                     With(
                                         {
-                                            _totBizMin: Max(0, Coalesce(varEstElapsedMin, 0)),
-                                            _bIsClosed: Coalesce(varStage in ["Go", "No-Go"], false)
+                                            _mxArchEmails: Concat(_mxArchUsers, Email, ";") & If(!IsBlank(Trim(varParamArchExtraEmail)), If(CountRows(_mxArchUsers) > 0, ";", "") & Lower(Trim(varParamArchExtraEmail)), ""),
+                                            _mxArchNames: If(CountRows(_mxArchUsers) > 0, Concat(_mxArchUsers, FullName, "; "), "Arquitetura"),
+                                            _mxPmEmails: Concat(_mxPmUsers, Email, ";"),
+                                            _mxPmNames: If(CountRows(_mxPmUsers) > 0, Concat(_mxPmUsers, FullName, "; "), Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "PM")),
+                                            _mxEstEmail: Coalesce(
+                                                If(!IsBlank(Trim(varEstimatorEmail)), Lower(Trim(varEstimatorEmail)), Blank()),
+                                                If(!IsBlank(_mxEstLookup), _mxEstLookup.Email, Blank()),
+                                                ""
+                                            ),
+                                            _mxEstName: Coalesce(
+                                                If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()),
+                                                If(!IsBlank(_mxEstLookup), _mxEstLookup.FullName, Blank()),
+                                                "Analista"
+                                            ),
+                                            _mxPrimarySdmEmail: Coalesce(
+                                                If(!IsBlank(Trim(varSdmOwnerEmail)), Lower(Trim(varSdmOwnerEmail)), Blank()),
+                                                If(!IsBlank(_mxSdmLookup) && !IsBlank(_mxSdmLookup.Email), _mxSdmLookup.Email, Blank()),
+                                                If(!IsBlank(Trim(varParamSdmDefaultEmail)), Lower(Trim(varParamSdmDefaultEmail)), Blank()),
+                                                "fernando.guilhem@semantix.ai"
+                                            ),
+                                            _mxPrimarySdmName: Coalesce(
+                                                If(!IsBlank(Trim(varSdmName)), Trim(varSdmName), Blank()),
+                                                If(!IsBlank(_mxSdmLookup) && !IsBlank(_mxSdmLookup.FullName), _mxSdmLookup.FullName, Blank()),
+                                                If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()),
+                                                "Fernando Guilhem"
+                                            )
                                         },
                                         With(
                                             {
-                                                _bizHrs: Round(_totBizMin / 60, 1),
-                                                _bizDays: Round(_totBizMin / 480, 1)
-                                            },
-                                            Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                        )
-                                    )
-                                ) &
-                                    If(!IsBlank(Trim(varTechValidatedBy)), " | Validador Técnico: " & Trim(varTechValidatedBy), "") & Char(10) &
-                                    "Escopo: " & Text(CountRows(colProjReqs)) & " requisito(s) • " & Text(CountRows(colProjItems)) & " item(ns) Fit-Gap" & Char(10) &
-                                    "Esforço: Otimista " & Text(Coalesce(varOptTotalHours, varOptRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Média " & Text(Coalesce(varAvgTotalHours, varAvgRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Pessimista " & Text(Coalesce(varPessTotalHours, varPessRoundedHours, 0), "#,##0.0", "pt-BR") & " h" & Char(10) &
-                                    "Valor Estimado (Média): R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") &
-                                    " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
-                                    1900
-                                ), ""), 1950),
-                                                    'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
-                                                    'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
-                                                    'Destinatários originais': Left(_enqOrigEmails, 990),
-                                                    'Destinatários (Nomes)': Left(Coalesce(_selEstFull, ""), 990),
-                                                    Mensagem: Left(Coalesce("Você foi designado(a) como responsável pela estimativa por " & Coalesce(varCurrentUserName, "Gestão") & ".", ""), 95000),
-                                                    'Respondido por': _enqInitReadReceipts,
-                                                    'Status E-mail': If(
-                                                        Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
-                                                        "Registrado na Fila (Push Silencioso)",
-                                                        _enqReqDec = "Sim",
-                                                        "Pendente",
-                                                        "Informativa"
+                                                _mxSdmEmails: Concat(
+                                                    Filter(
+                                                        Table({ E: _mxPrimarySdmEmail }, { E: Concat(_mxSdmUsers, Email, ";") }),
+                                                        !IsBlank(Trim(E))
                                                     ),
-                                                    'Status Google Chat': "Fase 2 - Pendente",
-                                                    'Disparado por': If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), "Sistema"),
-                                                    'Data e hora do disparo': Text(Now(), "dd/mm/yyyy hh:nn"),
-                                                    Projeto: LookUp(Projetos, Projeto = _enqProjId)
-                                                }
+                                                    E,
+                                                    ";"
+                                                ),
+                                                _mxSdmNames: Concat(
+                                                    Filter(
+                                                        Table({ N: _mxPrimarySdmName }, { N: Concat(_mxSdmUsers, FullName, "; ") }),
+                                                        !IsBlank(Trim(N))
+                                                    ),
+                                                    N,
+                                                    "; "
+                                                ),
+                                                _mxArchPmEmails: Concat(
+                                                    Filter(
+                                                        Table({ E: _mxArchEmails }, { E: _mxPmEmails }),
+                                                        !IsBlank(Trim(E))
+                                                    ),
+                                                    E,
+                                                    ";"
+                                                ),
+                                                _mxArchPmNames: Concat(
+                                                    Filter(
+                                                        Table({ N: _mxArchNames }, { N: _mxPmNames }),
+                                                        !IsBlank(Trim(N))
+                                                    ),
+                                                    N,
+                                                    "; "
+                                                )
+                                            },
+                                            With(
+                                                {
+                                                    _mxAllStakeholderEmails: Concat(
+                                                        Filter(
+                                                            Table({ E: _mxPmEmails }, { E: _mxEstEmail }, { E: _mxArchEmails }, { E: _mxSdmEmails }),
+                                                            !IsBlank(Trim(E))
+                                                        ),
+                                                        E,
+                                                        ";"
+                                                    ),
+                                                    _mxAllStakeholderNames: Concat(
+                                                        Filter(
+                                                            Table({ N: _mxPmNames }, { N: _mxEstName }, { N: _mxArchNames }, { N: _mxSdmNames }),
+                                                            !IsBlank(Trim(N))
+                                                        ),
+                                                        N,
+                                                        "; "
+                                                    )
+                                                },
+                                                If(
+                                                !IsBlank(_mxEstEmail),
+                                                                With(
+                                                    {
+                                                        _enqProjId: If(
+                                                            !IsBlank(Trim(varProjGuidStr)),
+                                                            GUID(Trim(varProjGuidStr)),
+                                                            varCurrentProjectId
+                                                        ),
+                                                        _enqReqDec: Coalesce("Não", "Sim"),
+                                                        _enqOrigEmails: Trim(Coalesce(_mxEstEmail, ""))
+                                                    },
+                                                    If(
+                                                        !IsBlank(_enqProjId),
+                                                        With(
+                                                            {
+                                                                _staleNotifs: If(
+                                                                    (false) || (_enqReqDec = "Sim"),
+                                                                    ForAll(
+                                                                        Filter(
+                                                                            'Notificações FitGap',
+                                                                            Projeto.Projeto = _enqProjId &&
+                                                                            'Requer decisão' = "Sim" &&
+                                                                            'Status E-mail' = "Pendente"
+                                                                        ) As _sn,
+                                                                        {
+                                                                            StaleId: _sn.'Notificação FitGap'
+                                                                        }
+                                                                    ),
+                                                                    Filter(
+                                                                        Table({ StaleId: If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()) }),
+                                                                        false
+                                                                    )
+                                                                ),
+                                                                _enqEffEmails: If(
+                                                                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                                    Lower(Trim(varParamTestMailbox)),
+                                                                    Lower(_enqOrigEmails)
+                                                                ),
+                                                                _enqInitReadReceipts: If(
+                                                                    (true) &&
+                                                                    _enqReqDec = "Não" &&
+                                                                    !(Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) &&
+                                                                    !IsBlank(Trim(varCurrentUserEmail)),
+                                                                    ";" & Lower(Trim(varCurrentUserEmail)) & ";",
+                                                                    ""
+                                                                )
+                                                            },
+                                                            If(
+                                                                CountRows(_staleNotifs) > 0,
+                                                                ForAll(
+                                                                    _staleNotifs As _stRow,
+                                                                    Patch(
+                                                                        'Notificações FitGap',
+                                                                        LookUp('Notificações FitGap', 'Notificação FitGap' = _stRow.StaleId),
+                                                                        {
+                                                                            'Status E-mail': "Substituída"
+                                                                        }
+                                                                    )
+                                                                )
+                                                            );
+                                                            Patch(
+                                                                'Notificações FitGap',
+                                                                Defaults('Notificações FitGap'),
+                                                                {
+                                                                    Assunto: Left(Coalesce("[Atribuição de Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                    Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
+                                                                    'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
+                                                                    'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
+                                                                    'Requer decisão': _enqReqDec,
+                                                                    'Resumo para decisão': Left(Coalesce(Left(
+                                                    "Orçamento: " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, "") &
+                                                    " | Cliente: " & Coalesce(If(!IsBlank(Trim(varClientName)), Trim(varClientName), Blank()), If(!IsBlank(Trim(varProjClient)), Trim(varProjClient), Blank()), "-") & Char(10) &
+                                                    "PM Criador: " & Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "-") &
+                                                    " | Analista: " & Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "-") &
+                                                    " | Tempo em Aberto: " & If(
+                                                    !IsBlank(Trim(varOpenBizLabel)),
+                                                    varOpenBizLabel,
+                                                    With(
+                                                        {
+                                                            _totBizMin: Max(0, Coalesce(varEstElapsedMin, 0)),
+                                                            _bIsClosed: Coalesce(varStage in ["Go", "No-Go"], false)
+                                                        },
+                                                        With(
+                                                            {
+                                                                _bizHrs: Round(_totBizMin / 60, 1),
+                                                                _bizDays: Round(_totBizMin / 480, 1)
+                                                            },
+                                                            Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
+                                                        )
+                                                    )
+                                                ) &
+                                                    If(!IsBlank(Trim(varTechValidatedBy)), " | Validador Técnico: " & Trim(varTechValidatedBy), "") & Char(10) &
+                                                    "Escopo: " & Text(CountRows(colProjReqs)) & " requisito(s) • " & Text(CountRows(colProjItems)) & " item(ns) Fit-Gap" & Char(10) &
+                                                    "Esforço: Otimista " & Text(Coalesce(varOptTotalHours, varOptRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Média " & Text(Coalesce(varAvgTotalHours, varAvgRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Pessimista " & Text(Coalesce(varPessTotalHours, varPessRoundedHours, 0), "#,##0.0", "pt-BR") & " h" & Char(10) &
+                                                    "Valor Estimado (Média): R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") &
+                                                    " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
+                                                    1900
+                                                ), ""), 1950),
+                                                                    'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                    'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
+                                                                    'Destinatários originais': Left(_enqOrigEmails, 990),
+                                                                    'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
+                                                                    Mensagem: Left(Coalesce("Você foi alocado(a) na estimativa deste orçamento por " & _mxActor & "." & If(!IsBlank(_mxNote), " Observação: " & _mxNote, ""), ""), 95000),
+                                                                    'Respondido por': _enqInitReadReceipts,
+                                                                    'Status E-mail': If(
+                                                                        Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                                                                        "Registrado na Fila (Push Silencioso)",
+                                                                        _enqReqDec = "Sim",
+                                                                        "Pendente",
+                                                                        "Informativa"
+                                                                    ),
+                                                                    'Status Google Chat': "Fase 2 - Pendente",
+                                                                    'Disparado por': If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), "Sistema"),
+                                                                    'Data e hora do disparo': Text(Now(), "dd/mm/yyyy hh:nn"),
+                                                                    Projeto: LookUp(Projetos, Projeto = _enqProjId)
+                                                                }
+                                                            );
+                                                            Refresh('Notificações FitGap')
+                                                        )
+                                                    )
+                                                )
                                             );
-                                            Refresh('Notificações FitGap')
+                                                        With(
+                                                {
+                                                    _enqProjId: If(
+                                                        !IsBlank(Trim(varProjGuidStr)),
+                                                        GUID(Trim(varProjGuidStr)),
+                                                        varCurrentProjectId
+                                                    ),
+                                                    _enqReqDec: Coalesce("Não", "Sim"),
+                                                    _enqOrigEmails: Trim(Coalesce(_mxPmEmails, ""))
+                                                },
+                                                If(
+                                                    !IsBlank(_enqProjId),
+                                                    With(
+                                                        {
+                                                            _staleNotifs: If(
+                                                                (false) || (_enqReqDec = "Sim"),
+                                                                ForAll(
+                                                                    Filter(
+                                                                        'Notificações FitGap',
+                                                                        Projeto.Projeto = _enqProjId &&
+                                                                        'Requer decisão' = "Sim" &&
+                                                                        'Status E-mail' = "Pendente"
+                                                                    ) As _sn,
+                                                                    {
+                                                                        StaleId: _sn.'Notificação FitGap'
+                                                                    }
+                                                                ),
+                                                                Filter(
+                                                                    Table({ StaleId: If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()) }),
+                                                                    false
+                                                                )
+                                                            ),
+                                                            _enqEffEmails: If(
+                                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                                Lower(Trim(varParamTestMailbox)),
+                                                                Lower(_enqOrigEmails)
+                                                            ),
+                                                            _enqInitReadReceipts: If(
+                                                                (true) &&
+                                                                _enqReqDec = "Não" &&
+                                                                !(Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) &&
+                                                                !IsBlank(Trim(varCurrentUserEmail)),
+                                                                ";" & Lower(Trim(varCurrentUserEmail)) & ";",
+                                                                ""
+                                                            )
+                                                        },
+                                                        If(
+                                                            CountRows(_staleNotifs) > 0,
+                                                            ForAll(
+                                                                _staleNotifs As _stRow,
+                                                                Patch(
+                                                                    'Notificações FitGap',
+                                                                    LookUp('Notificações FitGap', 'Notificação FitGap' = _stRow.StaleId),
+                                                                    {
+                                                                        'Status E-mail': "Substituída"
+                                                                    }
+                                                                )
+                                                            )
+                                                        );
+                                                        Patch(
+                                                            'Notificações FitGap',
+                                                            Defaults('Notificações FitGap'),
+                                                            {
+                                                                Assunto: Left(Coalesce("[Analista Alocado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
+                                                                'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
+                                                                'Perfis alvo': Left(Coalesce("PM", ""), 195),
+                                                                'Requer decisão': _enqReqDec,
+                                                                'Resumo para decisão': Left(Coalesce(Left(
+                                                "Orçamento: " & If(IsBlank(Trim(varProposalCode)), "S/C", Trim(varProposalCode)) & " — " & Coalesce(varProjName, "") &
+                                                " | Cliente: " & Coalesce(If(!IsBlank(Trim(varClientName)), Trim(varClientName), Blank()), If(!IsBlank(Trim(varProjClient)), Trim(varProjClient), Blank()), "-") & Char(10) &
+                                                "PM Criador: " & Coalesce(If(!IsBlank(Trim(varCreatedByPm)), Trim(varCreatedByPm), Blank()), "-") &
+                                                " | Analista: " & Coalesce(If(!IsBlank(Trim(varEstimatorName)), Trim(varEstimatorName), Blank()), "-") &
+                                                " | Tempo em Aberto: " & If(
+                                                !IsBlank(Trim(varOpenBizLabel)),
+                                                varOpenBizLabel,
+                                                With(
+                                                    {
+                                                        _totBizMin: Max(0, Coalesce(varEstElapsedMin, 0)),
+                                                        _bIsClosed: Coalesce(varStage in ["Go", "No-Go"], false)
+                                                    },
+                                                    With(
+                                                        {
+                                                            _bizHrs: Round(_totBizMin / 60, 1),
+                                                            _bizDays: Round(_totBizMin / 480, 1)
+                                                        },
+                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
+                                                    )
+                                                )
+                                            ) &
+                                                If(!IsBlank(Trim(varTechValidatedBy)), " | Validador Técnico: " & Trim(varTechValidatedBy), "") & Char(10) &
+                                                "Escopo: " & Text(CountRows(colProjReqs)) & " requisito(s) • " & Text(CountRows(colProjItems)) & " item(ns) Fit-Gap" & Char(10) &
+                                                "Esforço: Otimista " & Text(Coalesce(varOptTotalHours, varOptRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Média " & Text(Coalesce(varAvgTotalHours, varAvgRoundedHours, 0), "#,##0.0", "pt-BR") & " h | Pessimista " & Text(Coalesce(varPessTotalHours, varPessRoundedHours, 0), "#,##0.0", "pt-BR") & " h" & Char(10) &
+                                                "Valor Estimado (Média): R$ " & Text(Coalesce(varAvgEstimatedPrice, 0), "#,##0.00", "pt-BR") &
+                                                " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
+                                                1900
+                                            ), ""), 1950),
+                                                                'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
+                                                                'Destinatários originais': Left(_enqOrigEmails, 990),
+                                                                'Destinatários (Nomes)': Left(Coalesce(_mxPmNames, ""), 990),
+                                                                Mensagem: Left(Coalesce("Analista responsável definido como '" & _mxEstName & "' por " & _mxActor & "." & If(!IsBlank(_mxNote), " Observação: " & _mxNote, ""), ""), 95000),
+                                                                'Respondido por': _enqInitReadReceipts,
+                                                                'Status E-mail': If(
+                                                                    Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                                                                    "Registrado na Fila (Push Silencioso)",
+                                                                    _enqReqDec = "Sim",
+                                                                    "Pendente",
+                                                                    "Informativa"
+                                                                ),
+                                                                'Status Google Chat': "Fase 2 - Pendente",
+                                                                'Disparado por': If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), "Sistema"),
+                                                                'Data e hora do disparo': Text(Now(), "dd/mm/yyyy hh:nn"),
+                                                                Projeto: LookUp(Projetos, Projeto = _enqProjId)
+                                                            }
+                                                        );
+                                                        Refresh('Notificações FitGap')
+                                                    )
+                                                )
+                                            )
+                                            )
                                         )
                                     )
                                 );
@@ -33090,8 +33294,8 @@ ScrOverview As screen:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
             Height: =16
-            Size: =7.2
-            Text: ="TEMPO LÍQUIDO ELABORAÇÃO"
+            Size: =7.0
+            Text: ="TEMPO EM ABERTO (ÚTIL)"
             Width: =184
             X: =620
             Y: =52
@@ -33100,25 +33304,8 @@ ScrOverview As screen:
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =28
-            Size: =9
-            Text: |-
-                =If(
-                    !IsBlank(Trim(varOpenBizLabel)),
-                    varOpenBizLabel,
-                    With(
-                        {
-                            _totBizMin: Max(0, Coalesce(varEstElapsedMin, 0)),
-                            _bIsClosed: Coalesce(varStage in ["Go", "No-Go"], false)
-                        },
-                        With(
-                            {
-                                _bizHrs: Round(_totBizMin / 60, 1),
-                                _bizDays: Round(_totBizMin / 480, 1)
-                            },
-                            Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                        )
-                    )
-                )
+            Size: =8.2
+            Text: =varOpenBizLabel
             Width: =184
             X: =620
             Y: =70
@@ -38090,11 +38277,253 @@ ScrOverview As screen:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =36
-            Size: =10.5
-            Text: ="Notificações Push Pendentes da Sua Etapa (" & Text(CountRows(colMyPendingPushes)) & ")"
-            Width: =680
+            Size: =10.2
+            Text: ="Central de Notificações Push (" & Text(CountRows(colMyPendingPushes)) & ")"
+            Width: =496
             X: =18
             Y: =6
+
+        s01_btnMarkAllInfoRead As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(224, 242, 254, 1)
+            Fill: =RGBA(30, 58, 138, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =Set(varActionModalTitle, "Marcando informativos como lidos...");
+                Set(varActionModalDoneTitle, "Informativos marcados como lidos!");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                With(
+                    {
+                        _mkAllUserMail: Lower(Trim(Coalesce(varCurrentUserEmail, ""))),
+                        _mkInfoTargets: ForAll(
+                            Filter(colMyPendingPushes, RequerDecisao <> "Sim" && !IsBlank(Trim(NotifGuidStr))) As _mip,
+                            {
+                                TargetGuid: GUID(Trim(_mip.NotifGuidStr))
+                            }
+                        )
+                    },
+                    If(
+                        !IsBlank(_mkAllUserMail) && CountRows(_mkInfoTargets) > 0,
+                        ForAll(
+                            _mkInfoTargets As _mt,
+                            With(
+                                {
+                                    _exGuid: LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid).'Notificação FitGap',
+                                    _rawPr: Coalesce(LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid).'Respondido por', "")
+                                },
+                                If(
+                                    !IsBlank(_exGuid),
+                                    With(
+                                        {
+                                            _pR: Trim(_rawPr),
+                                            _nP: ";" & Lower(Substitute(_rawPr, " ", "")) & ";",
+                                            _mT: ";" & _mkAllUserMail & ";"
+                                        },
+                                        If(
+                                            !(_mT in _nP),
+                                            Patch(
+                                                'Notificações FitGap',
+                                                LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid),
+                                                {
+                                                    'Respondido por': Left(
+                                                        If(
+                                                            IsBlank(_pR),
+                                                            ";" & _mkAllUserMail & ";",
+                                                            EndsWith(_pR, ";"),
+                                                            _pR & _mkAllUserMail & ";",
+                                                            _pR & ";" & _mkAllUserMail & ";"
+                                                        ),
+                                                        1990
+                                                    ),
+                                                    'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        );
+                                IfError(Refresh('Notificações FitGap'), false);
+                        IfError(Refresh(Projetos), false);
+                        IfError(
+                            With(
+                                {
+                                    _projStageMap: ForAll(
+                                        Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                                        {
+                                            ProjIdStr: Text(_pmp.Projeto),
+                                            ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                                            ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                                            CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                                        }
+                                    ),
+                                    _rawPushRows: ForAll(
+                                        Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                                        {
+                                            NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                                            ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                                            Subject: Coalesce(_nf.Assunto, ""),
+                                            EventCode: Coalesce(_nf.Evento, ""),
+                                            EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                                            PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                                            RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                                            DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                                            SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                                            TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                                            OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                                            TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                                            MessageBody: Coalesce(_nf.Mensagem, ""),
+                                            Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                                            ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                                            SentBy: Coalesce(_nf.'Disparado por', ""),
+                                            SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                                            RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                                            RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                                            DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                                            CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                                        }
+                                    )
+                                },
+                                CountRows(
+                                    ClearCollect(
+                                        colAllPushAudit,
+                                        Sort(
+                                            ForAll(
+                                                _rawPushRows As _rn,
+                                                With(
+                                                    {
+                                                        _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                                                    },
+                                                    {
+                                                        NotifGuidStr: _rn.NotifGuidStr,
+                                                        ProjGuidStr: _rn.ProjGuidStr,
+                                                        ProjectExists: !IsBlank(_pmMatch),
+                                                        ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                                        ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                                        CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                                        StageName: _rn.EtapaCorrespondente,
+                                                        EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                                        EventCode: _rn.EventCode,
+                                                        PerfisAlvo: _rn.PerfisAlvo,
+                                                        RequerDecisao: _rn.RequerDecisao,
+                                                        DecisionSummary: _rn.DecisionSummary,
+                                                        Subject: _rn.Subject,
+                                                        MessageBody: _rn.MessageBody,
+                                                        SenderMailbox: _rn.SenderMailbox,
+                                                        TargetEmails: _rn.TargetEmails,
+                                                        OriginalEmails: _rn.OriginalEmails,
+                                                        TargetNames: _rn.TargetNames,
+                                                        Status: _rn.Status,
+                                                        ChatStatus: _rn.ChatStatus,
+                                                        SentBy: _rn.SentBy,
+                                                        SentAt: _rn.SentAt,
+                                                        RespondedBy: _rn.RespondedBy,
+                                                        RespondedAt: _rn.RespondedAt,
+                                                        DecisionComment: _rn.DecisionComment,
+                                                        CreatedOnSort: _rn.CreatedOnSort
+                                                    }
+                                                )
+                                            ),
+                                            CreatedOnSort,
+                                            SortOrder.Descending
+                                        )
+                                    )
+                                ) >= 0
+                            ),
+                            false
+                        );
+                        If(
+                            Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                            Clear(colMyPendingPushes);
+                            Set(varMyPendingPushCount, 0),
+                            ClearCollect(
+                                colMyPendingPushes,
+                                Filter(
+                                    colAllPushAudit,
+                                    varIsAuthenticated &&
+                                    ProjectExists &&
+                                    (
+                                        (
+                                            Status = "Pendente" &&
+                                            RequerDecisao = "Sim" &&
+                                            !IsBlank(EtapaCorrespondente) &&
+                                            CurrentProjectStage = EtapaCorrespondente &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                    (
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                    )
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Validação Técnica" &&
+                                                    ("ARQUITETO" in PerfisAlvo) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Revisão SDM" &&
+                                                    ("SDM" in PerfisAlvo) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
+                                            )
+                                        ) ||
+                                        (
+                                            Status = "Informativa" &&
+                                            RequerDecisao = "Não" &&
+                                            !IsBlank(Trim(varCurrentUserEmail)) &&
+                                            !(
+                                                (";" & Lower(Trim(varCurrentUserEmail)) & ";") in
+                                                (";" & Lower(Substitute(Coalesce(RespondedBy, ""), " ", "")) & ";")
+                                            ) &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                ) ||
+                                                (
+                                                    (";ARQUITETO;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    (";PM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("PM" in varCurrentUserRoles)
+                                                ) ||
+                                                (
+                                                    (";SDM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            );
+                            Set(varMyPendingPushCount, CountRows(colMyPendingPushes))
+                        )
+                    )
+                );
+                Set(varActionModalPhase, "DONE");
+                Set(varActionDoneTick, true)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: ="Limpar informativos"
+            Visible: =CountRows(Filter(colMyPendingPushes, RequerDecisao <> "Sim")) > 0
+            Width: =180
+            X: =524
+            Y: =9
 
         s01_btnRefreshPush As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -38302,7 +38731,7 @@ ScrOverview As screen:
             FontWeight: =FontWeight.Semibold
             Height: =20
             Size: =8.2
-            Text: ="Exibindo exclusivamente solicitações ativas destinadas ao seu usuário/perfil na etapa atual correspondente."
+            Text: ="Decisões pendentes da sua alçada (Aprovar/Rejeitar) e avisos informativos não lidos do ciclo de vida."
             Width: =890
             X: =18
             Y: =54
@@ -38349,7 +38778,7 @@ ScrOverview As screen:
             Y: =122
 
             s01_rectPushCardBg As rectangle:
-                BorderColor: =RGBA(218, 206, 248, 1)
+                BorderColor: =If(ThisItem.RequerDecisao = "Sim", RGBA(218, 206, 248, 1), RGBA(186, 230, 253, 1))
                 BorderThickness: =1
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =202
@@ -38358,7 +38787,7 @@ ScrOverview As screen:
                 Y: =0
 
             s01_rectPushCardAccent As rectangle:
-                Fill: =RGBA(127, 53, 253, 1)
+                Fill: =If(ThisItem.RequerDecisao = "Sim", RGBA(127, 53, 253, 1), RGBA(2, 132, 199, 1))
                 Height: =202
                 Width: =5
                 X: =0
@@ -38366,18 +38795,18 @@ ScrOverview As screen:
 
             s01_btnPushStageBadge As button:
                 BorderThickness: =0
-                Color: =RGBA(127, 240, 255, 1)
+                Color: =If(ThisItem.RequerDecisao = "Sim", RGBA(127, 240, 255, 1), RGBA(224, 242, 254, 1))
                 DisplayMode: =DisplayMode.View
-                Fill: =RGBA(37, 8, 74, 1)
+                Fill: =If(ThisItem.RequerDecisao = "Sim", RGBA(37, 8, 74, 1), RGBA(30, 58, 138, 1))
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 RadiusBottomLeft: =12
                 RadiusBottomRight: =12
                 RadiusTopLeft: =12
                 RadiusTopRight: =12
-                Size: =7.6
-                Text: =ThisItem.StageName
-                Width: =176
+                Size: =7.4
+                Text: =If(ThisItem.RequerDecisao = "Sim", "DECISÃO • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
+                Width: =246
                 X: =14
                 Y: =8
 
@@ -38387,8 +38816,8 @@ ScrOverview As screen:
                 Height: =24
                 Size: =8
                 Text: =ThisItem.EventCode & " • " & ThisItem.SentAt & " • Enviado por: " & ThisItem.SentBy
-                Width: =674
-                X: =198
+                Width: =604
+                X: =268
                 Y: =8
 
             s01_lblPushSubject As label:
@@ -40494,8 +40923,248 @@ ScrOverview As screen:
                 RadiusTopRight: =6
                 Size: =8.4
                 Text: ="Abrir Orçamento"
+                Visible: =true
                 Width: =168
                 X: =14
+                Y: =158
+
+            s01_btnPushMarkRead As button:
+                BorderColor: =RGBA(2, 132, 199, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(2, 132, 199, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(3, 105, 161, 1)
+                OnSelect: |-
+                    =Set(varActionModalTitle, "Marcando notificação como lida...");
+                    Set(varActionModalDoneTitle, "Notificação marcada como lida!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
+                        {
+                            _mkNotifGuidStr: Trim(Coalesce(ThisItem.NotifGuidStr, "")),
+                            _mkUserMail: Lower(Trim(Coalesce(varCurrentUserEmail, "")))
+                        },
+                        If(
+                            !IsBlank(_mkNotifGuidStr) && !IsBlank(_mkUserMail),
+                            With(
+                                {
+                                    _targetGuid: GUID(_mkNotifGuidStr)
+                                },
+                                With(
+                                    {
+                                        _existingGuid: LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid).'Notificação FitGap',
+                                        _rawPrevResp: Coalesce(LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid).'Respondido por', "")
+                                    },
+                                    If(
+                                        !IsBlank(_existingGuid),
+                                        With(
+                                            {
+                                                _prevResp: Trim(_rawPrevResp),
+                                                _normPrev: ";" & Lower(Substitute(_rawPrevResp, " ", "")) & ";",
+                                                _mailToken: ";" & _mkUserMail & ";"
+                                            },
+                                            If(
+                                                !(_mailToken in _normPrev),
+                                                Patch(
+                                                    'Notificações FitGap',
+                                                    LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid),
+                                                    {
+                                                        'Respondido por': Left(
+                                                            If(
+                                                                IsBlank(_prevResp),
+                                                                ";" & _mkUserMail & ";",
+                                                                EndsWith(_prevResp, ";"),
+                                                                _prevResp & _mkUserMail & ";",
+                                                                _prevResp & ";" & _mkUserMail & ";"
+                                                            ),
+                                                            1990
+                                                        ),
+                                                        'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            );
+                                    IfError(Refresh('Notificações FitGap'), false);
+                            IfError(Refresh(Projetos), false);
+                            IfError(
+                                With(
+                                    {
+                                        _projStageMap: ForAll(
+                                            Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                                            {
+                                                ProjIdStr: Text(_pmp.Projeto),
+                                                ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                                                ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                                                CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                                            }
+                                        ),
+                                        _rawPushRows: ForAll(
+                                            Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                                            {
+                                                NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                                                ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                                                Subject: Coalesce(_nf.Assunto, ""),
+                                                EventCode: Coalesce(_nf.Evento, ""),
+                                                EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                                                PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                                                RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                                                DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                                                SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                                                TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                                                OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                                                TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                                                MessageBody: Coalesce(_nf.Mensagem, ""),
+                                                Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                                                ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                                                SentBy: Coalesce(_nf.'Disparado por', ""),
+                                                SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                                                RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                                                RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                                                DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                                                CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                                            }
+                                        )
+                                    },
+                                    CountRows(
+                                        ClearCollect(
+                                            colAllPushAudit,
+                                            Sort(
+                                                ForAll(
+                                                    _rawPushRows As _rn,
+                                                    With(
+                                                        {
+                                                            _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                                                        },
+                                                        {
+                                                            NotifGuidStr: _rn.NotifGuidStr,
+                                                            ProjGuidStr: _rn.ProjGuidStr,
+                                                            ProjectExists: !IsBlank(_pmMatch),
+                                                            ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                                            ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                                            CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                                            StageName: _rn.EtapaCorrespondente,
+                                                            EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                                            EventCode: _rn.EventCode,
+                                                            PerfisAlvo: _rn.PerfisAlvo,
+                                                            RequerDecisao: _rn.RequerDecisao,
+                                                            DecisionSummary: _rn.DecisionSummary,
+                                                            Subject: _rn.Subject,
+                                                            MessageBody: _rn.MessageBody,
+                                                            SenderMailbox: _rn.SenderMailbox,
+                                                            TargetEmails: _rn.TargetEmails,
+                                                            OriginalEmails: _rn.OriginalEmails,
+                                                            TargetNames: _rn.TargetNames,
+                                                            Status: _rn.Status,
+                                                            ChatStatus: _rn.ChatStatus,
+                                                            SentBy: _rn.SentBy,
+                                                            SentAt: _rn.SentAt,
+                                                            RespondedBy: _rn.RespondedBy,
+                                                            RespondedAt: _rn.RespondedAt,
+                                                            DecisionComment: _rn.DecisionComment,
+                                                            CreatedOnSort: _rn.CreatedOnSort
+                                                        }
+                                                    )
+                                                ),
+                                                CreatedOnSort,
+                                                SortOrder.Descending
+                                            )
+                                        )
+                                    ) >= 0
+                                ),
+                                false
+                            );
+                            If(
+                                Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                                Clear(colMyPendingPushes);
+                                Set(varMyPendingPushCount, 0),
+                                ClearCollect(
+                                    colMyPendingPushes,
+                                    Filter(
+                                        colAllPushAudit,
+                                        varIsAuthenticated &&
+                                        ProjectExists &&
+                                        (
+                                            (
+                                                Status = "Pendente" &&
+                                                RequerDecisao = "Sim" &&
+                                                !IsBlank(EtapaCorrespondente) &&
+                                                CurrentProjectStage = EtapaCorrespondente &&
+                                                If(
+                                                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                    (
+                                                        !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                        (
+                                                            ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                            ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                        )
+                                                    ) ||
+                                                    (
+                                                        EtapaCorrespondente = "Em Validação Técnica" &&
+                                                        ("ARQUITETO" in PerfisAlvo) &&
+                                                        (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                    ) ||
+                                                    (
+                                                        EtapaCorrespondente = "Em Revisão SDM" &&
+                                                        ("SDM" in PerfisAlvo) &&
+                                                        ("SDM" in varCurrentUserRoles)
+                                                    )
+                                                )
+                                            ) ||
+                                            (
+                                                Status = "Informativa" &&
+                                                RequerDecisao = "Não" &&
+                                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                !(
+                                                    (";" & Lower(Trim(varCurrentUserEmail)) & ";") in
+                                                    (";" & Lower(Substitute(Coalesce(RespondedBy, ""), " ", "")) & ";")
+                                                ) &&
+                                                If(
+                                                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                    (
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                    ) ||
+                                                    (
+                                                        (";ARQUITETO;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                        (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                    ) ||
+                                                    (
+                                                        (";PM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                        ("PM" in varCurrentUserRoles)
+                                                    ) ||
+                                                    (
+                                                        (";SDM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                        ("SDM" in varCurrentUserRoles)
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                );
+                                Set(varMyPendingPushCount, CountRows(colMyPendingPushes))
+                            )
+                        )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.4
+                Text: ="✓ Marcar como lida"
+                Visible: =ThisItem.RequerDecisao <> "Sim"
+                Width: =188
+                X: =192
                 Y: =158
 
             s01_btnPushApprove As button:
@@ -47232,6 +47901,7 @@ ScrOverview As screen:
                 RadiusTopRight: =6
                 Size: =8.6
                 Text: ="✓ Aprovar"
+                Visible: =ThisItem.RequerDecisao = "Sim"
                 Width: =148
                 X: =566
                 Y: =158
@@ -53949,6 +54619,7 @@ ScrOverview As screen:
                 RadiusTopRight: =6
                 Size: =8.6
                 Text: ="✕ Rejeitar"
+                Visible: =ThisItem.RequerDecisao = "Sim"
                 Width: =148
                 X: =724
                 Y: =158

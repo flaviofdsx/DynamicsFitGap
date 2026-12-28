@@ -1015,6 +1015,9 @@ ScrNaturalSearch As screen:
                                 "responsavel do orcamento" in _q ||
                                 (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                 "tempo de estimativa" in _q ||
+                                "tempo em aberto" in _q ||
+                                "horas uteis" in _q ||
+                                "dias uteis" in _q ||
                                 "tempo liquido" in _q ||
                                 "tempo de elaboracao" in _q ||
                                 "quanto tempo" in _q ||
@@ -1143,7 +1146,7 @@ ScrNaturalSearch As screen:
                                                     Badge: _spSla.SlaLabel,
                                                     Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                     Col2: _spSla.Stage,
-                                                    Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                    Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                     Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                     Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                     Highlight: _spSla.SlaStatus = "CRITICO"
@@ -1330,12 +1333,12 @@ ScrNaturalSearch As screen:
                                     {
                                         _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                     },
-                                    Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                    Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                     Set(varNlqHdrBadge, "PROPOSTA");
                                     Set(varNlqHdr1, "PROJETO • CLIENTE");
                                     Set(varNlqHdr2, "CRIADO POR (PM)");
                                     Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                    Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                    Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                     Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                     If(
                                         CountRows(_trkPort) = 0,
@@ -1349,23 +1352,7 @@ ScrNaturalSearch As screen:
                                                 "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                 If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                 " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                " • Tempo líquido de estimativa: " & If(
-                                                    !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                    _oneTrk.OpenBizLabel,
-                                                    With(
-                                                        {
-                                                            _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                            _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                        },
-                                                        With(
-                                                            {
-                                                                _bizHrs: Round(_totBizMin / 60, 1),
-                                                                _bizDays: Round(_totBizMin / 480, 1)
-                                                            },
-                                                            Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                        )
-                                                    )
-                                                ) &
+                                                " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                 " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                 " (" & _oneTrk.Stage & ")."
                                             )
@@ -1382,23 +1369,7 @@ ScrNaturalSearch As screen:
                                                         Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                         Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                         Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                        Col4: If(
-                                                            !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                            _tp1.OpenBizLabel,
-                                                            With(
-                                                                {
-                                                                    _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                    _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                },
-                                                                With(
-                                                                    {
-                                                                        _bizHrs: Round(_totBizMin / 60, 1),
-                                                                        _bizDays: Round(_totBizMin / 480, 1)
-                                                                    },
-                                                                    Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                )
-                                                            )
-                                                        ),
+                                                        Col4: _tp1.OpenBizLabel,
                                                         Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                         Highlight: true
                                                     }
@@ -1407,7 +1378,7 @@ ScrNaturalSearch As screen:
                                         ),
                                         Set(
                                             varNlqAnswer,
-                                            "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                            "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                         );
                                         ClearCollect(
                                             colNlqRows,
@@ -1421,23 +1392,7 @@ ScrNaturalSearch As screen:
                                                         Col1: _tp.Name & " (" & _tp.Client & ")",
                                                         Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                         Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                        Col4: If(
-                                                            !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                            _tp.OpenBizLabel,
-                                                            With(
-                                                                {
-                                                                    _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                    _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                },
-                                                                With(
-                                                                    {
-                                                                        _bizHrs: Round(_totBizMin / 60, 1),
-                                                                        _bizDays: Round(_totBizMin / 480, 1)
-                                                                    },
-                                                                    Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                )
-                                                            )
-                                                        ),
+                                                        Col4: _tp.OpenBizLabel,
                                                         Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                         Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                     }
@@ -2095,46 +2050,39 @@ ScrNaturalSearch As screen:
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(18, 4, 42, 1)
-        Height: =56
+        Height: =86
         Width: =1366
         X: =0
         Y: =0
 
-        s08_rectHubBorder As rectangle:
-            Fill: =RGBA(90, 23, 154, 1)
-            Height: =1
-            Width: =1366
-            X: =0
-            Y: =55
-
         s08_imgBrandLogo As image:
-            Height: =34
+            Height: =30
             Image: |-
                 ="data:image/svg+xml;utf8," & EncodeUrl("<svg width='100' height='94' viewBox='0 0 100 94' fill='none' xmlns='http://www.w3.org/2000/svg'><polygon points='22,8 78,8 96,34 50,90 4,34' stroke='#7FF0FF' stroke-width='5' fill='none'/><line x1='22' y1='8' x2='36' y2='34' stroke='#ffffff' stroke-width='3.5'/><line x1='78' y1='8' x2='64' y2='34' stroke='#ffffff' stroke-width='3.5'/><line x1='4' y1='34' x2='96' y2='34' stroke='#7FF0FF' stroke-width='3.5'/><line x1='36' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/><line x1='64' y1='34' x2='50' y2='90' stroke='#ffffff' stroke-width='3.5'/><line x1='50' y1='8' x2='36' y2='34' stroke='#7FF0FF' stroke-width='3'/><line x1='50' y1='8' x2='64' y2='34' stroke='#7FF0FF' stroke-width='3'/></svg>")
             ImagePosition: =ImagePosition.Fit
-            Width: =32
-            X: =14
-            Y: =11
+            Width: =30
+            X: =16
+            Y: =8
 
         s08_lblBrandTitle As label:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =22
-            Size: =11
+            Height: =20
+            Size: =10.8
             Text: ="Semantix | FitGap Studio"
-            Width: =190
-            X: =52
-            Y: =9
+            Width: =196
+            X: =54
+            Y: =5
 
         s08_lblBrandSub As label:
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =16
-            Size: =7
+            Size: =6.8
             Text: ="DYNAMICS 365 & POWER PLATFORM"
-            Width: =190
-            X: =52
-            Y: =30
+            Width: =196
+            X: =54
+            Y: =24
 
         s08_cntHubNav As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -2143,17 +2091,17 @@ ScrNaturalSearch As screen:
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =38
-            Width: =512
-            X: =246
-            Y: =9
+            Height: =34
+            Width: =524
+            X: =258
+            Y: =6
 
             s08_btnHubPort As button:
                 BorderThickness: =0
                 Color: =RGBA(218, 206, 248, 1)
                 Fill: =RGBA(37, 8, 74, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =30
+                Height: =26
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrPortfolio, ScreenTransition.Fade)
@@ -2163,7 +2111,7 @@ ScrNaturalSearch As screen:
                 RadiusTopRight: =6
                 Size: =8.2
                 Text: ="Meus Orçamentos"
-                Width: =124
+                Width: =126
                 X: =4
                 Y: =4
 
@@ -2172,7 +2120,7 @@ ScrNaturalSearch As screen:
                 Color: =RGBA(218, 206, 248, 1)
                 Fill: =RGBA(37, 8, 74, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =30
+                Height: =26
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrLifecycle, ScreenTransition.Fade)
@@ -2182,8 +2130,8 @@ ScrNaturalSearch As screen:
                 RadiusTopRight: =6
                 Size: =8.2
                 Text: ="Funil Executivo"
-                Width: =114
-                X: =131
+                Width: =118
+                X: =134
                 Y: =4
 
             s08_btnHubSearch As button:
@@ -2191,7 +2139,7 @@ ScrNaturalSearch As screen:
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(127, 53, 253, 1)
                 FontWeight: =FontWeight.Bold
-                Height: =30
+                Height: =26
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrNaturalSearch, ScreenTransition.Fade)
@@ -2201,8 +2149,8 @@ ScrNaturalSearch As screen:
                 RadiusTopRight: =6
                 Size: =8.2
                 Text: ="Assistente IA / Busca"
-                Width: =142
-                X: =248
+                Width: =144
+                X: =256
                 Y: =4
 
             s08_btnHubAdmin As button:
@@ -2210,7 +2158,7 @@ ScrNaturalSearch As screen:
                 Color: =RGBA(218, 206, 248, 1)
                 Fill: =RGBA(37, 8, 74, 1)
                 FontWeight: =FontWeight.Semibold
-                Height: =30
+                Height: =26
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: =Navigate(ScrAdminUsers, ScreenTransition.None)
@@ -2221,39 +2169,75 @@ ScrNaturalSearch As screen:
                 Size: =8.2
                 Text: ="Administração"
                 Visible: =Coalesce(varAuthIsAdmin, false)
-                Width: =115
-                X: =393
+                Width: =116
+                X: =404
                 Y: =4
 
         s08_lblUserPill As label:
             Align: =Align.Right
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =20
-            Size: =7.2
-            Text: =Coalesce(varCurrentUserName, "Usuário") & " • " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
-            Width: =148
-            X: =764
-            Y: =8
+            Height: =26
+            Size: =8.6
+            Text: =Coalesce(varCurrentUserName, "Usuário") & "  •  " & Substitute(Coalesce(If(IsBlank(Trim(varCurrentUserRoles)), Blank(), varCurrentUserRoles), varCurrentUserTier, ""), ";", " + ")
+            Width: =480
+            X: =796
+            Y: =10
+
+        s08_btnLogout As button:
+            BorderColor: =RGBA(248, 113, 113, 1)
+            BorderThickness: =1
+            Color: =RGBA(254, 202, 202, 1)
+            Fill: =RGBA(37, 8, 74, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(185, 28, 28, 1)
+            OnSelect: |-
+                =Set(varShowPushCenter, false);
+                Set(varShowLogoutConfirm, true)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Sair"
+            Width: =62
+            X: =1288
+            Y: =7
+
+        s08_rectHubActionBand As rectangle:
+            Fill: =RGBA(37, 8, 74, 1)
+            Height: =40
+            Width: =1366
+            X: =0
+            Y: =46
+
+        s08_rectHubBorder As rectangle:
+            Fill: =RGBA(90, 23, 154, 1)
+            Height: =1
+            Width: =1366
+            X: =0
+            Y: =85
 
         s08_lblHubStatus As label:
-            Align: =Align.Right
+            Align: =Align.Left
             Color: =RGBA(218, 206, 248, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =20
-            Size: =7
+            Height: =24
+            Size: =8.4
             Text: =varStatus
-            Width: =148
-            X: =764
-            Y: =28
+            Width: =736
+            X: =20
+            Y: =54
 
         s08_btnPushBell As button:
             BorderColor: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 53, 253, 1), RGBA(90, 23, 154, 1))
             BorderThickness: =If(Coalesce(varMyPendingPushCount, 0) > 0, 2, 1)
             Color: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            Fill: =If(Coalesce(varMyPendingPushCount, 0) > 0, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -2424,19 +2408,19 @@ ScrNaturalSearch As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.2
             Text: =If(Coalesce(varMyPendingPushCount, 0) > 0, "Push (" & Text(varMyPendingPushCount) & ")", "Push (0)")
-            Width: =84
-            X: =918
-            Y: =11
+            Width: =112
+            X: =770
+            Y: =51
 
         s08_btnHubPrivacy As button:
             BorderColor: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(127, 53, 253, 1))
             BorderThickness: =1
             Color: =If(varPrivacyMode, RGBA(18, 4, 42, 1), RGBA(218, 206, 248, 1))
-            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(37, 8, 74, 1))
+            Fill: =If(varPrivacyMode, RGBA(127, 240, 255, 1), RGBA(18, 4, 42, 1))
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -2446,19 +2430,19 @@ ScrNaturalSearch As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =7.6
+            Size: =8.2
             Text: =If(varPrivacyMode, "Reunião: ON", "Modo Reunião")
-            Width: =104
-            X: =1006
-            Y: =11
+            Width: =128
+            X: =892
+            Y: =51
 
         s08_btnHubRefresh As button:
             BorderColor: =RGBA(127, 240, 255, 1)
             BorderThickness: =1
             Color: =RGBA(255, 255, 255, 1)
-            Fill: =RGBA(37, 8, 74, 1)
+            Fill: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Semibold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(90, 23, 154, 1)
             OnSelect: |-
@@ -5695,11 +5679,11 @@ ScrNaturalSearch As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.2
             Text: ="Atualizar"
-            Width: =72
-            X: =1114
-            Y: =11
+            Width: =108
+            X: =1030
+            Y: =51
 
         s08_btnHubNewBudget As button:
             BorderThickness: =0
@@ -5707,7 +5691,7 @@ ScrNaturalSearch As screen:
             DisplayMode: =If(Coalesce(varCanCreateBudget, true), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
-            Height: =34
+            Height: =30
             HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =RGBA(127, 53, 253, 1)
             OnSelect: |-
@@ -5717,33 +5701,11 @@ ScrNaturalSearch As screen:
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =8.5
             Text: ="+ Novo Orçamento"
-            Width: =114
-            X: =1190
-            Y: =11
-
-        s08_btnLogout As button:
-            BorderColor: =RGBA(248, 113, 113, 1)
-            BorderThickness: =1
-            Color: =RGBA(254, 202, 202, 1)
-            Fill: =RGBA(37, 8, 74, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =34
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(185, 28, 28, 1)
-            OnSelect: |-
-                =Set(varShowPushCenter, false);
-                Set(varShowLogoutConfirm, true)
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8
-            Text: ="Sair"
-            Width: =50
-            X: =1308
-            Y: =11
+            Width: =202
+            X: =1148
+            Y: =51
 
     s08_cntQueryCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -5752,10 +5714,10 @@ ScrNaturalSearch As screen:
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =108
+        Height: =104
         Width: =1326
         X: =20
-        Y: =70
+        Y: =96
 
         s08_lblQueryCap As label:
             Color: =RGBA(90, 23, 154, 1)
@@ -5765,7 +5727,7 @@ ScrNaturalSearch As screen:
             Text: ="Assistente de Consulta em Linguagem Natural"
             Width: =1290
             X: =18
-            Y: =6
+            Y: =5
 
         s08_txtQuery As text:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -5783,7 +5745,7 @@ ScrNaturalSearch As screen:
             Size: =9.5
             Width: =1136
             X: =18
-            Y: =30
+            Y: =28
 
         s08_btnAsk As button:
             BorderThickness: =0
@@ -5863,6 +5825,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -5991,7 +5956,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -6178,12 +6143,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -6197,23 +6162,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -6230,23 +6179,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -6255,7 +6188,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -6269,23 +6202,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -6595,7 +6512,7 @@ ScrNaturalSearch As screen:
             Text: ="Perguntar"
             Width: =142
             X: =1166
-            Y: =30
+            Y: =28
 
         s08_chip1 As button:
             BorderColor: =If(varNlqQuery = "Resumo do funil", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -6677,6 +6594,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -6805,7 +6725,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -6992,12 +6912,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -7011,23 +6931,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -7044,23 +6948,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -7069,7 +6957,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -7083,23 +6971,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -7409,7 +7281,7 @@ ScrNaturalSearch As screen:
             Text: ="Resumo do funil"
             Width: =152
             X: =18
-            Y: =72
+            Y: =70
 
         s08_chip2 As button:
             BorderColor: =If(varNlqQuery = "Enviados ao cliente", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -7491,6 +7363,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -7619,7 +7494,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -7806,12 +7681,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -7825,23 +7700,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -7858,23 +7717,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -7883,7 +7726,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -7897,23 +7740,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -8223,7 +8050,7 @@ ScrNaturalSearch As screen:
             Text: ="Enviados ao cliente"
             Width: =174
             X: =178
-            Y: =72
+            Y: =70
 
         s08_chip3 As button:
             BorderColor: =If(varNlqQuery = "Quem recebeu cada proposta?", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -8305,6 +8132,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -8433,7 +8263,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -8620,12 +8450,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -8639,23 +8469,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -8672,23 +8486,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -8697,7 +8495,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -8711,23 +8509,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -9037,7 +8819,7 @@ ScrNaturalSearch As screen:
             Text: ="Quem recebeu cada proposta?"
             Width: =224
             X: =360
-            Y: =72
+            Y: =70
 
         s08_chip4 As button:
             BorderColor: =If(varNlqQuery = "Tabela oficial de custos ARC/AD/PM", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -9119,6 +8901,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -9247,7 +9032,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -9434,12 +9219,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -9453,23 +9238,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -9486,23 +9255,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -9511,7 +9264,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -9525,23 +9278,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -9851,7 +9588,7 @@ ScrNaturalSearch As screen:
             Text: ="Tabela oficial de custos ARC/AD/PM"
             Width: =260
             X: =592
-            Y: =72
+            Y: =70
 
         s08_chip5 As button:
             BorderColor: =If(varNlqQuery = "Requisitos do orçamento ativo", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -9933,6 +9670,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -10061,7 +9801,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -10248,12 +9988,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -10267,23 +10007,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -10300,23 +10024,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -10325,7 +10033,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -10339,23 +10047,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -10665,7 +10357,7 @@ ScrNaturalSearch As screen:
             Text: ="Requisitos do orçamento ativo"
             Width: =224
             X: =860
-            Y: =72
+            Y: =70
 
         s08_chip6 As button:
             BorderColor: =If(varNlqQuery = "Em Validação Técnica", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -10747,6 +10439,9 @@ ScrNaturalSearch As screen:
                                     "responsavel do orcamento" in _q ||
                                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                                     "tempo de estimativa" in _q ||
+                                    "tempo em aberto" in _q ||
+                                    "horas uteis" in _q ||
+                                    "dias uteis" in _q ||
                                     "tempo liquido" in _q ||
                                     "tempo de elaboracao" in _q ||
                                     "quanto tempo" in _q ||
@@ -10875,7 +10570,7 @@ ScrNaturalSearch As screen:
                                                         Badge: _spSla.SlaLabel,
                                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                                         Col2: _spSla.Stage,
-                                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -11062,12 +10757,12 @@ ScrNaturalSearch As screen:
                                         {
                                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                                         },
-                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                                         Set(varNlqHdrBadge, "PROPOSTA");
                                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                                         Set(varNlqHdr2, "CRIADO POR (PM)");
                                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                                         If(
                                             CountRows(_trkPort) = 0,
@@ -11081,23 +10776,7 @@ ScrNaturalSearch As screen:
                                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                                    " • Tempo líquido de estimativa: " & If(
-                                                        !IsBlank(Trim(_oneTrk.OpenBizLabel)),
-                                                        _oneTrk.OpenBizLabel,
-                                                        With(
-                                                            {
-                                                                _totBizMin: Max(0, Coalesce(Coalesce(_oneTrk.OpenBizMinutes, _oneTrk.EstElapsedMin, 0), 0)),
-                                                                _bIsClosed: Coalesce(_oneTrk.Stage in ["Go", "No-Go"], false)
-                                                            },
-                                                            With(
-                                                                {
-                                                                    _bizHrs: Round(_totBizMin / 60, 1),
-                                                                    _bizDays: Round(_totBizMin / 480, 1)
-                                                                },
-                                                                Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                            )
-                                                        )
-                                                    ) &
+                                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                                     " (" & _oneTrk.Stage & ")."
                                                 )
@@ -11114,23 +10793,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp1.OpenBizLabel)),
-                                                                _tp1.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp1.OpenBizMinutes, _tp1.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp1.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp1.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                                             Highlight: true
                                                         }
@@ -11139,7 +10802,7 @@ ScrNaturalSearch As screen:
                                             ),
                                             Set(
                                                 varNlqAnswer,
-                                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                                             );
                                             ClearCollect(
                                                 colNlqRows,
@@ -11153,23 +10816,7 @@ ScrNaturalSearch As screen:
                                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                                            Col4: If(
-                                                                !IsBlank(Trim(_tp.OpenBizLabel)),
-                                                                _tp.OpenBizLabel,
-                                                                With(
-                                                                    {
-                                                                        _totBizMin: Max(0, Coalesce(Coalesce(_tp.OpenBizMinutes, _tp.EstElapsedMin, 0), 0)),
-                                                                        _bIsClosed: Coalesce(_tp.Stage in ["Go", "No-Go"], false)
-                                                                    },
-                                                                    With(
-                                                                        {
-                                                                            _bizHrs: Round(_totBizMin / 60, 1),
-                                                                            _bizDays: Round(_totBizMin / 480, 1)
-                                                                        },
-                                                                        Text(_bizHrs, "0.0", "pt-BR") & " h úteis (" & Text(_bizDays, "0.0", "pt-BR") & " d úteis)" & If(_bIsClosed, " • Encerrado", "")
-                                                                    )
-                                                                )
-                                                            ),
+                                                            Col4: _tp.OpenBizLabel,
                                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                                         }
@@ -11479,7 +11126,7 @@ ScrNaturalSearch As screen:
             Text: ="Em Validação Técnica"
             Width: =216
             X: =1092
-            Y: =72
+            Y: =70
 
     s08_cntAnswerBanner As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -11488,14 +11135,14 @@ ScrNaturalSearch As screen:
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(246, 242, 255, 1)
-        Height: =82
+        Height: =78
         Width: =1326
         X: =20
-        Y: =190
+        Y: =208
 
         s08_rectAnsAccent As rectangle:
             Fill: =RGBA(127, 53, 253, 1)
-            Height: =82
+            Height: =78
             Width: =6
             X: =0
             Y: =0
@@ -11503,12 +11150,12 @@ ScrNaturalSearch As screen:
         s08_lblIntentTitle As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
-            Height: =22
+            Height: =20
             Size: =9
             Text: =Coalesce(varNlqIntentTitle, "Resposta Semântica")
             Width: =1290
             X: =18
-            Y: =6
+            Y: =5
 
         s08_lblAnswerText As label:
             Color: =RGBA(18, 4, 42, 1)
@@ -11518,7 +11165,7 @@ ScrNaturalSearch As screen:
             Text: =varNlqAnswer
             Width: =1290
             X: =18
-            Y: =28
+            Y: =26
 
     s08_cntResultsCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -11527,10 +11174,10 @@ ScrNaturalSearch As screen:
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =468
+        Height: =460
         Width: =1326
         X: =20
-        Y: =284
+        Y: =294
 
         s08_rectResHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -11613,7 +11260,7 @@ ScrNaturalSearch As screen:
             Y: =196
 
         s08_galNlqResults As gallery.galleryVertical:
-            Height: =426
+            Height: =402
             Items: =colNlqRows
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.Highlight, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
@@ -11723,11 +11370,253 @@ ScrNaturalSearch As screen:
             Color: =RGBA(255, 255, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =36
-            Size: =10.5
-            Text: ="Notificações Push Pendentes da Sua Etapa (" & Text(CountRows(colMyPendingPushes)) & ")"
-            Width: =680
+            Size: =10.2
+            Text: ="Central de Notificações Push (" & Text(CountRows(colMyPendingPushes)) & ")"
+            Width: =496
             X: =18
             Y: =6
+
+        s08_btnMarkAllInfoRead As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(224, 242, 254, 1)
+            Fill: =RGBA(30, 58, 138, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =30
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =Set(varActionModalTitle, "Marcando informativos como lidos...");
+                Set(varActionModalDoneTitle, "Informativos marcados como lidos!");
+                Set(varActionDoneTick, false);
+                Set(varActionModalPhase, "LOADING");
+                With(
+                    {
+                        _mkAllUserMail: Lower(Trim(Coalesce(varCurrentUserEmail, ""))),
+                        _mkInfoTargets: ForAll(
+                            Filter(colMyPendingPushes, RequerDecisao <> "Sim" && !IsBlank(Trim(NotifGuidStr))) As _mip,
+                            {
+                                TargetGuid: GUID(Trim(_mip.NotifGuidStr))
+                            }
+                        )
+                    },
+                    If(
+                        !IsBlank(_mkAllUserMail) && CountRows(_mkInfoTargets) > 0,
+                        ForAll(
+                            _mkInfoTargets As _mt,
+                            With(
+                                {
+                                    _exGuid: LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid).'Notificação FitGap',
+                                    _rawPr: Coalesce(LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid).'Respondido por', "")
+                                },
+                                If(
+                                    !IsBlank(_exGuid),
+                                    With(
+                                        {
+                                            _pR: Trim(_rawPr),
+                                            _nP: ";" & Lower(Substitute(_rawPr, " ", "")) & ";",
+                                            _mT: ";" & _mkAllUserMail & ";"
+                                        },
+                                        If(
+                                            !(_mT in _nP),
+                                            Patch(
+                                                'Notificações FitGap',
+                                                LookUp('Notificações FitGap', 'Notificação FitGap' = _mt.TargetGuid),
+                                                {
+                                                    'Respondido por': Left(
+                                                        If(
+                                                            IsBlank(_pR),
+                                                            ";" & _mkAllUserMail & ";",
+                                                            EndsWith(_pR, ";"),
+                                                            _pR & _mkAllUserMail & ";",
+                                                            _pR & ";" & _mkAllUserMail & ";"
+                                                        ),
+                                                        1990
+                                                    ),
+                                                    'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                                }
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        );
+                                IfError(Refresh('Notificações FitGap'), false);
+                        IfError(Refresh(Projetos), false);
+                        IfError(
+                            With(
+                                {
+                                    _projStageMap: ForAll(
+                                        Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                                        {
+                                            ProjIdStr: Text(_pmp.Projeto),
+                                            ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                                            ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                                            CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                                        }
+                                    ),
+                                    _rawPushRows: ForAll(
+                                        Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                                        {
+                                            NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                                            ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                                            Subject: Coalesce(_nf.Assunto, ""),
+                                            EventCode: Coalesce(_nf.Evento, ""),
+                                            EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                                            PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                                            RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                                            DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                                            SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                                            TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                                            OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                                            TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                                            MessageBody: Coalesce(_nf.Mensagem, ""),
+                                            Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                                            ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                                            SentBy: Coalesce(_nf.'Disparado por', ""),
+                                            SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                                            RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                                            RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                                            DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                                            CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                                        }
+                                    )
+                                },
+                                CountRows(
+                                    ClearCollect(
+                                        colAllPushAudit,
+                                        Sort(
+                                            ForAll(
+                                                _rawPushRows As _rn,
+                                                With(
+                                                    {
+                                                        _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                                                    },
+                                                    {
+                                                        NotifGuidStr: _rn.NotifGuidStr,
+                                                        ProjGuidStr: _rn.ProjGuidStr,
+                                                        ProjectExists: !IsBlank(_pmMatch),
+                                                        ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                                        ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                                        CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                                        StageName: _rn.EtapaCorrespondente,
+                                                        EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                                        EventCode: _rn.EventCode,
+                                                        PerfisAlvo: _rn.PerfisAlvo,
+                                                        RequerDecisao: _rn.RequerDecisao,
+                                                        DecisionSummary: _rn.DecisionSummary,
+                                                        Subject: _rn.Subject,
+                                                        MessageBody: _rn.MessageBody,
+                                                        SenderMailbox: _rn.SenderMailbox,
+                                                        TargetEmails: _rn.TargetEmails,
+                                                        OriginalEmails: _rn.OriginalEmails,
+                                                        TargetNames: _rn.TargetNames,
+                                                        Status: _rn.Status,
+                                                        ChatStatus: _rn.ChatStatus,
+                                                        SentBy: _rn.SentBy,
+                                                        SentAt: _rn.SentAt,
+                                                        RespondedBy: _rn.RespondedBy,
+                                                        RespondedAt: _rn.RespondedAt,
+                                                        DecisionComment: _rn.DecisionComment,
+                                                        CreatedOnSort: _rn.CreatedOnSort
+                                                    }
+                                                )
+                                            ),
+                                            CreatedOnSort,
+                                            SortOrder.Descending
+                                        )
+                                    )
+                                ) >= 0
+                            ),
+                            false
+                        );
+                        If(
+                            Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                            Clear(colMyPendingPushes);
+                            Set(varMyPendingPushCount, 0),
+                            ClearCollect(
+                                colMyPendingPushes,
+                                Filter(
+                                    colAllPushAudit,
+                                    varIsAuthenticated &&
+                                    ProjectExists &&
+                                    (
+                                        (
+                                            Status = "Pendente" &&
+                                            RequerDecisao = "Sim" &&
+                                            !IsBlank(EtapaCorrespondente) &&
+                                            CurrentProjectStage = EtapaCorrespondente &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                    (
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                    )
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Validação Técnica" &&
+                                                    ("ARQUITETO" in PerfisAlvo) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Revisão SDM" &&
+                                                    ("SDM" in PerfisAlvo) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
+                                            )
+                                        ) ||
+                                        (
+                                            Status = "Informativa" &&
+                                            RequerDecisao = "Não" &&
+                                            !IsBlank(Trim(varCurrentUserEmail)) &&
+                                            !(
+                                                (";" & Lower(Trim(varCurrentUserEmail)) & ";") in
+                                                (";" & Lower(Substitute(Coalesce(RespondedBy, ""), " ", "")) & ";")
+                                            ) &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                ) ||
+                                                (
+                                                    (";ARQUITETO;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    (";PM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("PM" in varCurrentUserRoles)
+                                                ) ||
+                                                (
+                                                    (";SDM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            );
+                            Set(varMyPendingPushCount, CountRows(colMyPendingPushes))
+                        )
+                    )
+                );
+                Set(varActionModalPhase, "DONE");
+                Set(varActionDoneTick, true)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8
+            Text: ="Limpar informativos"
+            Visible: =CountRows(Filter(colMyPendingPushes, RequerDecisao <> "Sim")) > 0
+            Width: =180
+            X: =524
+            Y: =9
 
         s08_btnRefreshPush As button:
             BorderColor: =RGBA(127, 240, 255, 1)
@@ -11935,7 +11824,7 @@ ScrNaturalSearch As screen:
             FontWeight: =FontWeight.Semibold
             Height: =20
             Size: =8.2
-            Text: ="Exibindo exclusivamente solicitações ativas destinadas ao seu usuário/perfil na etapa atual correspondente."
+            Text: ="Decisões pendentes da sua alçada (Aprovar/Rejeitar) e avisos informativos não lidos do ciclo de vida."
             Width: =890
             X: =18
             Y: =54
@@ -11982,7 +11871,7 @@ ScrNaturalSearch As screen:
             Y: =122
 
             s08_rectPushCardBg As rectangle:
-                BorderColor: =RGBA(218, 206, 248, 1)
+                BorderColor: =If(ThisItem.RequerDecisao = "Sim", RGBA(218, 206, 248, 1), RGBA(186, 230, 253, 1))
                 BorderThickness: =1
                 Fill: =RGBA(255, 255, 255, 1)
                 Height: =202
@@ -11991,7 +11880,7 @@ ScrNaturalSearch As screen:
                 Y: =0
 
             s08_rectPushCardAccent As rectangle:
-                Fill: =RGBA(127, 53, 253, 1)
+                Fill: =If(ThisItem.RequerDecisao = "Sim", RGBA(127, 53, 253, 1), RGBA(2, 132, 199, 1))
                 Height: =202
                 Width: =5
                 X: =0
@@ -11999,18 +11888,18 @@ ScrNaturalSearch As screen:
 
             s08_btnPushStageBadge As button:
                 BorderThickness: =0
-                Color: =RGBA(127, 240, 255, 1)
+                Color: =If(ThisItem.RequerDecisao = "Sim", RGBA(127, 240, 255, 1), RGBA(224, 242, 254, 1))
                 DisplayMode: =DisplayMode.View
-                Fill: =RGBA(37, 8, 74, 1)
+                Fill: =If(ThisItem.RequerDecisao = "Sim", RGBA(37, 8, 74, 1), RGBA(30, 58, 138, 1))
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 RadiusBottomLeft: =12
                 RadiusBottomRight: =12
                 RadiusTopLeft: =12
                 RadiusTopRight: =12
-                Size: =7.6
-                Text: =ThisItem.StageName
-                Width: =176
+                Size: =7.4
+                Text: =If(ThisItem.RequerDecisao = "Sim", "DECISÃO • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
+                Width: =246
                 X: =14
                 Y: =8
 
@@ -12020,8 +11909,8 @@ ScrNaturalSearch As screen:
                 Height: =24
                 Size: =8
                 Text: =ThisItem.EventCode & " • " & ThisItem.SentAt & " • Enviado por: " & ThisItem.SentBy
-                Width: =674
-                X: =198
+                Width: =604
+                X: =268
                 Y: =8
 
             s08_lblPushSubject As label:
@@ -14127,8 +14016,248 @@ ScrNaturalSearch As screen:
                 RadiusTopRight: =6
                 Size: =8.4
                 Text: ="Abrir Orçamento"
+                Visible: =true
                 Width: =168
                 X: =14
+                Y: =158
+
+            s08_btnPushMarkRead As button:
+                BorderColor: =RGBA(2, 132, 199, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(2, 132, 199, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(3, 105, 161, 1)
+                OnSelect: |-
+                    =Set(varActionModalTitle, "Marcando notificação como lida...");
+                    Set(varActionModalDoneTitle, "Notificação marcada como lida!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    With(
+                        {
+                            _mkNotifGuidStr: Trim(Coalesce(ThisItem.NotifGuidStr, "")),
+                            _mkUserMail: Lower(Trim(Coalesce(varCurrentUserEmail, "")))
+                        },
+                        If(
+                            !IsBlank(_mkNotifGuidStr) && !IsBlank(_mkUserMail),
+                            With(
+                                {
+                                    _targetGuid: GUID(_mkNotifGuidStr)
+                                },
+                                With(
+                                    {
+                                        _existingGuid: LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid).'Notificação FitGap',
+                                        _rawPrevResp: Coalesce(LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid).'Respondido por', "")
+                                    },
+                                    If(
+                                        !IsBlank(_existingGuid),
+                                        With(
+                                            {
+                                                _prevResp: Trim(_rawPrevResp),
+                                                _normPrev: ";" & Lower(Substitute(_rawPrevResp, " ", "")) & ";",
+                                                _mailToken: ";" & _mkUserMail & ";"
+                                            },
+                                            If(
+                                                !(_mailToken in _normPrev),
+                                                Patch(
+                                                    'Notificações FitGap',
+                                                    LookUp('Notificações FitGap', 'Notificação FitGap' = _targetGuid),
+                                                    {
+                                                        'Respondido por': Left(
+                                                            If(
+                                                                IsBlank(_prevResp),
+                                                                ";" & _mkUserMail & ";",
+                                                                EndsWith(_prevResp, ";"),
+                                                                _prevResp & _mkUserMail & ";",
+                                                                _prevResp & ";" & _mkUserMail & ";"
+                                                            ),
+                                                            1990
+                                                        ),
+                                                        'Data e hora da resposta': Text(Now(), "dd/mm/yyyy hh:nn")
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            );
+                                    IfError(Refresh('Notificações FitGap'), false);
+                            IfError(Refresh(Projetos), false);
+                            IfError(
+                                With(
+                                    {
+                                        _projStageMap: ForAll(
+                                            Filter(Projetos, !IsBlank(Projeto)) As _pmp,
+                                            {
+                                                ProjIdStr: Text(_pmp.Projeto),
+                                                ProjName: Coalesce(_pmp.'Nome do projeto', "(Sem nome)"),
+                                                ProposalCode: If(!IsBlank(Trim(_pmp.'Código da proposta')), Trim(_pmp.'Código da proposta'), "S/C"),
+                                                CurrentStage: If(!IsBlank(Trim(_pmp.'Etapa comercial')), Trim(_pmp.'Etapa comercial'), "Em Estimativa")
+                                            }
+                                        ),
+                                        _rawPushRows: ForAll(
+                                            Filter('Notificações FitGap', !IsBlank('Notificação FitGap')) As _nf,
+                                            {
+                                                NotifGuidStr: Text(_nf.'Notificação FitGap'),
+                                                ProjGuidStr: If(!IsBlank(_nf.Projeto), Text(_nf.Projeto.Projeto), ""),
+                                                Subject: Coalesce(_nf.Assunto, ""),
+                                                EventCode: Coalesce(_nf.Evento, ""),
+                                                EtapaCorrespondente: Trim(Coalesce(_nf.'Etapa correspondente', "")),
+                                                PerfisAlvo: Upper(Trim(Coalesce(_nf.'Perfis alvo', ""))),
+                                                RequerDecisao: Coalesce(_nf.'Requer decisão', "Não"),
+                                                DecisionSummary: Coalesce(_nf.'Resumo para decisão', ""),
+                                                SenderMailbox: Coalesce(_nf.'Caixa remetente configurada', ""),
+                                                TargetEmails: Lower(Trim(Coalesce(_nf.'Destinatários efetivos (E-mail)', ""))),
+                                                OriginalEmails: Lower(Trim(Coalesce(_nf.'Destinatários originais', ""))),
+                                                TargetNames: Coalesce(_nf.'Destinatários (Nomes)', ""),
+                                                MessageBody: Coalesce(_nf.Mensagem, ""),
+                                                Status: Coalesce(_nf.'Status E-mail', "Pendente"),
+                                                ChatStatus: Coalesce(_nf.'Status Google Chat', "Fase 2 - Pendente"),
+                                                SentBy: Coalesce(_nf.'Disparado por', ""),
+                                                SentAt: Coalesce(_nf.'Data e hora do disparo', ""),
+                                                RespondedBy: Coalesce(_nf.'Respondido por', ""),
+                                                RespondedAt: Coalesce(_nf.'Data e hora da resposta', ""),
+                                                DecisionComment: Coalesce(_nf.'Parecer da decisão', ""),
+                                                CreatedOnSort: If(!IsBlank(_nf.'Data de Criação'), _nf.'Data de Criação', Now())
+                                            }
+                                        )
+                                    },
+                                    CountRows(
+                                        ClearCollect(
+                                            colAllPushAudit,
+                                            Sort(
+                                                ForAll(
+                                                    _rawPushRows As _rn,
+                                                    With(
+                                                        {
+                                                            _pmMatch: LookUp(_projStageMap, ProjIdStr = _rn.ProjGuidStr)
+                                                        },
+                                                        {
+                                                            NotifGuidStr: _rn.NotifGuidStr,
+                                                            ProjGuidStr: _rn.ProjGuidStr,
+                                                            ProjectExists: !IsBlank(_pmMatch),
+                                                            ProjName: If(!IsBlank(_pmMatch), _pmMatch.ProjName, ""),
+                                                            ProposalCode: If(!IsBlank(_pmMatch), _pmMatch.ProposalCode, "S/C"),
+                                                            CurrentProjectStage: If(!IsBlank(_pmMatch), _pmMatch.CurrentStage, ""),
+                                                            StageName: _rn.EtapaCorrespondente,
+                                                            EtapaCorrespondente: _rn.EtapaCorrespondente,
+                                                            EventCode: _rn.EventCode,
+                                                            PerfisAlvo: _rn.PerfisAlvo,
+                                                            RequerDecisao: _rn.RequerDecisao,
+                                                            DecisionSummary: _rn.DecisionSummary,
+                                                            Subject: _rn.Subject,
+                                                            MessageBody: _rn.MessageBody,
+                                                            SenderMailbox: _rn.SenderMailbox,
+                                                            TargetEmails: _rn.TargetEmails,
+                                                            OriginalEmails: _rn.OriginalEmails,
+                                                            TargetNames: _rn.TargetNames,
+                                                            Status: _rn.Status,
+                                                            ChatStatus: _rn.ChatStatus,
+                                                            SentBy: _rn.SentBy,
+                                                            SentAt: _rn.SentAt,
+                                                            RespondedBy: _rn.RespondedBy,
+                                                            RespondedAt: _rn.RespondedAt,
+                                                            DecisionComment: _rn.DecisionComment,
+                                                            CreatedOnSort: _rn.CreatedOnSort
+                                                        }
+                                                    )
+                                                ),
+                                                CreatedOnSort,
+                                                SortOrder.Descending
+                                            )
+                                        )
+                                    ) >= 0
+                                ),
+                                false
+                            );
+                            If(
+                                Upper(Trim(varParamPushMode)) in ["FILA_APENAS", "DESATIVADO"],
+                                Clear(colMyPendingPushes);
+                                Set(varMyPendingPushCount, 0),
+                                ClearCollect(
+                                    colMyPendingPushes,
+                                    Filter(
+                                        colAllPushAudit,
+                                        varIsAuthenticated &&
+                                        ProjectExists &&
+                                        (
+                                            (
+                                                Status = "Pendente" &&
+                                                RequerDecisao = "Sim" &&
+                                                !IsBlank(EtapaCorrespondente) &&
+                                                CurrentProjectStage = EtapaCorrespondente &&
+                                                If(
+                                                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                    (
+                                                        !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                        (
+                                                            ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                            ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                        )
+                                                    ) ||
+                                                    (
+                                                        EtapaCorrespondente = "Em Validação Técnica" &&
+                                                        ("ARQUITETO" in PerfisAlvo) &&
+                                                        (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                    ) ||
+                                                    (
+                                                        EtapaCorrespondente = "Em Revisão SDM" &&
+                                                        ("SDM" in PerfisAlvo) &&
+                                                        ("SDM" in varCurrentUserRoles)
+                                                    )
+                                                )
+                                            ) ||
+                                            (
+                                                Status = "Informativa" &&
+                                                RequerDecisao = "Não" &&
+                                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                !(
+                                                    (";" & Lower(Trim(varCurrentUserEmail)) & ";") in
+                                                    (";" & Lower(Substitute(Coalesce(RespondedBy, ""), " ", "")) & ";")
+                                                ) &&
+                                                If(
+                                                    (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                    (
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                    ) ||
+                                                    (
+                                                        (";ARQUITETO;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                        (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                    ) ||
+                                                    (
+                                                        (";PM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                        ("PM" in varCurrentUserRoles)
+                                                    ) ||
+                                                    (
+                                                        (";SDM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                        ("SDM" in varCurrentUserRoles)
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    )
+                                );
+                                Set(varMyPendingPushCount, CountRows(colMyPendingPushes))
+                            )
+                        )
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.4
+                Text: ="✓ Marcar como lida"
+                Visible: =ThisItem.RequerDecisao <> "Sim"
+                Width: =188
+                X: =192
                 Y: =158
 
             s08_btnPushApprove As button:
@@ -20865,6 +20994,7 @@ ScrNaturalSearch As screen:
                 RadiusTopRight: =6
                 Size: =8.6
                 Text: ="✓ Aprovar"
+                Visible: =ThisItem.RequerDecisao = "Sim"
                 Width: =148
                 X: =566
                 Y: =158
@@ -27582,6 +27712,7 @@ ScrNaturalSearch As screen:
                 RadiusTopRight: =6
                 Size: =8.6
                 Text: ="✕ Rejeitar"
+                Visible: =ThisItem.RequerDecisao = "Sim"
                 Width: =148
                 X: =724
                 Y: =158

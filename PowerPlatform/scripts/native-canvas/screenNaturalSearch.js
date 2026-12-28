@@ -12,7 +12,6 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
-    fxFormatElapsedMinutes,
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
     fxRefreshFunnelSummary
@@ -95,6 +94,9 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "responsavel do orcamento" in _q ||
                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                     "tempo de estimativa" in _q ||
+                    "tempo em aberto" in _q ||
+                    "horas uteis" in _q ||
+                    "dias uteis" in _q ||
                     "tempo liquido" in _q ||
                     "tempo de elaboracao" in _q ||
                     "quanto tempo" in _q ||
@@ -223,7 +225,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         Badge: _spSla.SlaLabel,
                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                         Col2: _spSla.Stage,
-                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -311,12 +313,12 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                         {
                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                         },
-                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                         Set(varNlqHdrBadge, "PROPOSTA");
                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                         Set(varNlqHdr2, "CRIADO POR (PM)");
                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                         If(
                             CountRows(_trkPort) = 0,
@@ -330,7 +332,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                    " • Tempo líquido de estimativa: " & ${indentLines(fxFormatElapsedMinutes("_oneTrk.EstElapsedMin"), 36).trim()} &
+                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                     " (" & _oneTrk.Stage & ")."
                                 )
@@ -347,7 +349,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                            Col4: ${indentLines(fxFormatElapsedMinutes("_tp1.EstElapsedMin"), 44).trim()},
+                                            Col4: _tp1.OpenBizLabel,
                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                             Highlight: true
                                         }
@@ -356,7 +358,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                             ),
                             Set(
                                 varNlqAnswer,
-                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                             );
                             ClearCollect(
                                 colNlqRows,
@@ -370,7 +372,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                            Col4: ${indentLines(fxFormatElapsedMinutes("_tp.EstElapsedMin"), 44).trim()},
+                                            Col4: _tp.OpenBizLabel,
                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                         }
@@ -631,7 +633,7 @@ ${yamlProp("OnSelect", chipSelectFx, 12)}
             Text: ="${chipText}"
             Width: =${width}
             X: =${x}
-            Y: =72`;
+            Y: =70`;
 }
 
 function buildScrNaturalSearch() {
@@ -654,10 +656,10 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =108
+        Height: =104
         Width: =1326
         X: =20
-        Y: =70
+        Y: =96
 
         s08_lblQueryCap As label:
             Color: =RGBA(90, 23, 154, 1)
@@ -667,7 +669,7 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
             Text: ="Assistente de Consulta em Linguagem Natural"
             Width: =1290
             X: =18
-            Y: =6
+            Y: =5
 
         s08_txtQuery As text:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -685,7 +687,7 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
             Size: =9.5
             Width: =1136
             X: =18
-            Y: =30
+            Y: =28
 
         s08_btnAsk As button:
             BorderThickness: =0
@@ -704,7 +706,7 @@ ${yamlProp("OnSelect", askButtonFx, 12)}
             Text: ="Perguntar"
             Width: =142
             X: =1166
-            Y: =30
+            Y: =28
 
 ${chipsYaml}
 
@@ -715,14 +717,14 @@ ${chipsYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(246, 242, 255, 1)
-        Height: =82
+        Height: =78
         Width: =1326
         X: =20
-        Y: =190
+        Y: =208
 
         s08_rectAnsAccent As rectangle:
             Fill: =RGBA(127, 53, 253, 1)
-            Height: =82
+            Height: =78
             Width: =6
             X: =0
             Y: =0
@@ -730,12 +732,12 @@ ${chipsYaml}
         s08_lblIntentTitle As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
-            Height: =22
+            Height: =20
             Size: =9
             Text: =Coalesce(varNlqIntentTitle, "Resposta Semântica")
             Width: =1290
             X: =18
-            Y: =6
+            Y: =5
 
         s08_lblAnswerText As label:
             Color: =RGBA(18, 4, 42, 1)
@@ -745,7 +747,7 @@ ${chipsYaml}
             Text: =varNlqAnswer
             Width: =1290
             X: =18
-            Y: =28
+            Y: =26
 
     s08_cntResultsCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -754,10 +756,10 @@ ${chipsYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =468
+        Height: =460
         Width: =1326
         X: =20
-        Y: =284
+        Y: =294
 
         s08_rectResHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -840,7 +842,7 @@ ${chipsYaml}
             Y: =196
 
         s08_galNlqResults As gallery.galleryVertical:
-            Height: =426
+            Height: =402
             Items: =colNlqRows
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.Highlight, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))

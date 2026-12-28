@@ -294,7 +294,7 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
         Height: =46
         Width: =1326
         X: =20
-        Y: =68
+        Y: =96
 
         s10_btnTabUsers As button:
             BorderColor: =If(varAdminTab = "USUARIOS", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
@@ -375,11 +375,11 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
         LayoutDirection: =LayoutDirection.Horizontal
         LayoutMode: =LayoutMode.Manual
         Fill: =RGBA(0, 0, 0, 0)
-        Height: =630
+        Height: =604
         Visible: =varAdminTab = "USUARIOS"
         Width: =1326
         X: =20
-        Y: =122
+        Y: =150
 
         s10_cntUsersListCard As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
@@ -388,7 +388,7 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =630
+            Height: =604
             Width: =640
             X: =0
             Y: =0
@@ -447,7 +447,7 @@ ${yamlProp("OnSelect", newUserActionFx, 16)}
                 Y: =48
 
             s10_galUsers As gallery.galleryVertical:
-                Height: =526
+                Height: =500
 ${yamlProp("Items", usersFilterItemsFx, 16)}
                 Layout: =Layout.Vertical
                 ShowScrollbar: =true
@@ -547,7 +547,7 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =630
+            Height: =604
             Width: =670
             X: =656
             Y: =0
@@ -751,12 +751,12 @@ ${roleButtonsYaml}
                 Color: =RGBA(98, 86, 132, 1)
                 Fill: =RGBA(246, 242, 255, 1)
                 FontWeight: =FontWeight.Normal
-                Height: =124
+                Height: =118
                 Size: =7.8
                 Text: ="• Um mesmo usuário pode acumular múltiplos perfis (ex.: ADMIN;ARQUITETO ou PM;ANALISTA)." & Char(10) & "• O seletor de Responsável pela Estimativa inclui automaticamente usuários ativos com perfil ANALISTA, ARQUITETO ou ADMIN (além dos cargos técnicos ARC/AD/IN)." & Char(10) & "• Usuários com cargos ARC06, ARC05 ou AD05 recebem alçada automática de Validação Técnica."
                 Width: =630
                 X: =20
-                Y: =414
+                Y: =408
 
             s10_btnSaveUser As button:
                 BorderThickness: =0
@@ -775,7 +775,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
                 Text: ="Salvar Usuário"
                 Width: =630
                 X: =20
-                Y: =556
+                Y: =542
 
     s10_cntParamsTab As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -784,11 +784,11 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =630
+        Height: =604
         Visible: =varAdminTab = "PARAMETROS"
         Width: =1326
         X: =20
-        Y: =122
+        Y: =150
 
         s10_rectParamsHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -1054,10 +1054,10 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             BorderStyle: =BorderStyle.Solid
             BorderThickness: =1
             Fill: =RGBA(244, 239, 255, 1)
-            Height: =120
+            Height: =116
             Width: =1278
             X: =24
-            Y: =414
+            Y: =406
 
             s10_lblPortTitle As label:
                 Color: =RGBA(90, 23, 154, 1)
@@ -1072,7 +1072,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             s10_lblPortDesc As label:
                 Color: =RGBA(48, 34, 82, 1)
                 FontWeight: =FontWeight.Normal
-                Height: =74
+                Height: =72
                 Size: =8.2
                 Text: ="Ao publicar a solução em um novo ambiente de homologação ou produção, o estúdio verifica e inicializa automaticamente as 33 taxas de complexidade, os 9 perfis oficiais Semantix ARC/AD/PM, os feriados nacionais, os parâmetros globais e as contas administrativas iniciais. Utilize o botão ao lado para revalidar ou restaurar registros básicos a qualquer momento sem sobrescrever customizações existentes."
                 Width: =1242
@@ -1096,7 +1096,7 @@ ${yamlProp("OnSelect", saveParamsActionFx, 12)}
             Text: ="Salvar Parâmetros do Ambiente"
             Width: =620
             X: =24
-            Y: =554
+            Y: =538
 
         s10_btnRestoreMasterData As button:
             BorderColor: =RGBA(127, 53, 253, 1)
@@ -1116,7 +1116,7 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
             Text: ="Inicializar / Restaurar Master Data Padrão"
             Width: =620
             X: =682
-            Y: =554
+            Y: =538
 
     s10_cntAuditTab As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -1125,11 +1125,11 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =630
+        Height: =604
         Visible: =varAdminTab = "AUDITORIA"
         Width: =1326
         X: =20
-        Y: =122
+        Y: =150
 
         s10_rectAuditHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -1191,7 +1191,7 @@ ${yamlProp("OnSelect", stripSemi(fxRefreshMyPushNotifications()), 12)}
             Y: =240
 
         s10_galPushAudit As gallery.galleryVertical:
-            Height: =536
+            Height: =510
             Items: =colAllPushAudit
             Layout: =Layout.Vertical
             ShowScrollbar: =true

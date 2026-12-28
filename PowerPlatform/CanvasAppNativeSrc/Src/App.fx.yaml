@@ -68,6 +68,8 @@ App As appinfo:
         Set(varAllocTargetUserEmail, "");
         Set(varSelectedDeliveryProjId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varDeliveryActiveTab, "RQ_PROGRESS");
+        Set(varDelivProjStatusFilter, "Todos");
+        Set(varEditingDelivAllocId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varDelivRisksText, "");
         Set(varDelivDecisionsText, "");
         Set(varDeliveryWeightedPct, 0);

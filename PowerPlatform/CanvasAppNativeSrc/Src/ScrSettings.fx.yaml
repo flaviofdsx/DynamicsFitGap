@@ -4780,11 +4780,23 @@ ScrSettings As screen:
                     );
                     With(
                         {
-                            _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                            _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                            _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                            _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                            _serializedCfg: JSON(
+                            _execMetaRows: ForAll(
+                                Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                {
+                                    ProjGuid: _gpInit.Projeto,
+                                    'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                    'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                }
+                            )
+                        },
+                        With(
+                            {
+                                _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                _serializedCfg: JSON(
                                 {
                                     schemaVersion: 3,
                                     code: Trim(varProposalCode),
@@ -4960,95 +4972,113 @@ ScrSettings As screen:
                             )
                         },
                         Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                            'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                            Cliente: Trim(varClientName),
-                            'Margem (%)': _mSave,
-                            'Coeficiente de segurança (%)': _sSave,
-                            'Impostos (%)': _tSave,
-                            'Adicional (%)': _aSave,
-                            'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                            'Código da proposta': Trim(varProposalCode),
-                            'SDM responsável': Trim(varSdmName),
-                            'Destinatário no cliente': Trim(varClientRecipientName),
-                            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                            'Governança comercial': Left(
-                                JSON(
-                                    {
-                                        Stage: Coalesce(varStage, "Em Estimativa"),
-                                        ProposalCode: Trim(varProposalCode),
-                                        ValidityDays: Coalesce(varValidityDays, 30),
-                                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                        SdmName: Trim(varSdmName),
-                                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                        SentToClientAt: Coalesce(varSentClientDate, ""),
-                                        ClientRecipientName: Trim(varClientRecipientName),
-                                        ClientRecipientRole: Trim(varClientRecipientRole),
-                                        ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                        DecisionAt: Coalesce(varDecisionDate, ""),
-                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                        CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                        DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                    },
-                                    JSONFormat.Compact
-                                ),
-                                3990
-                            ),
-                            'Configurações da proposta': _serializedCfg
-                        })
-                    );
-                    Refresh(Projetos);
-                    ForAll(
-                        colProjReqs As _rqSyncAll,
-                                ForAll(
-                            Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                            With(
-                                {
-                                    _exEstId: LookUp(
-                                        'Estimativas de Atividade',
-                                        Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                    ).'Estimativa de Atividade'
-                                },
-                                If(
-                                    !IsBlank(_exEstId),
-                                    Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                        'Código RQ': _cm.ReqCode,
-                                        Ordem: _cm.ActivityOrder,
-                                        'Tipo de atividade': _cm.ActivityName,
-                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                    }),
+                                'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                Cliente: Trim(varClientName),
+                                'Margem (%)': _mSave,
+                                'Coeficiente de segurança (%)': _sSave,
+                                'Impostos (%)': _tSave,
+                                'Adicional (%)': _aSave,
+                                'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                'Status da execução': If(
+                                    Coalesce(varStage, "Em Estimativa") = "Go",
                                     If(
-                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                        Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                            'Nome da atividade': _cm.ActivityName,
-                                            'Tipo de atividade': _cm.ActivityName,
+                                        IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                        "Aguardando Kickoff",
+                                        _projRec.'Status da execução'
+                                    ),
+                                    If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                ),
+                                'Farol da execução': If(
+                                    Coalesce(varStage, "Em Estimativa") = "Go",
+                                    Coalesce(
+                                        If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                        "Verde"
+                                    ),
+                                    If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                ),
+                                'Código da proposta': Trim(varProposalCode),
+                                'SDM responsável': Trim(varSdmName),
+                                'Destinatário no cliente': Trim(varClientRecipientName),
+                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                'Governança comercial': Left(
+                                    JSON(
+                                        {
+                                            Stage: Coalesce(varStage, "Em Estimativa"),
+                                            ProposalCode: Trim(varProposalCode),
+                                            ValidityDays: Coalesce(varValidityDays, 30),
+                                            EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                            SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                            SdmName: Trim(varSdmName),
+                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                            SentToClientAt: Coalesce(varSentClientDate, ""),
+                                            ClientRecipientName: Trim(varClientRecipientName),
+                                            ClientRecipientRole: Trim(varClientRecipientRole),
+                                            ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                            DecisionAt: Coalesce(varDecisionDate, ""),
+                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                            CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                            DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                        },
+                                        JSONFormat.Compact
+                                    ),
+                                    3990
+                                ),
+                                'Configurações da proposta': _serializedCfg
+                            })
+                        );
+                        Refresh(Projetos);
+                        ForAll(
+                            colProjReqs As _rqSyncAll,
+                                        ForAll(
+                                Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                With(
+                                    {
+                                        _exEstId: LookUp(
+                                            'Estimativas de Atividade',
+                                            Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                        ).'Estimativa de Atividade'
+                                    },
+                                    If(
+                                        !IsBlank(_exEstId),
+                                        Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                             'Código RQ': _cm.ReqCode,
                                             Ordem: _cm.ActivityOrder,
+                                            'Tipo de atividade': _cm.ActivityName,
                                             'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                             'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                            Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                            'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                        })
+                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                        }),
+                                        If(
+                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                            Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                'Nome da atividade': _cm.ActivityName,
+                                                'Tipo de atividade': _cm.ActivityName,
+                                                'Código RQ': _cm.ReqCode,
+                                                Ordem: _cm.ActivityOrder,
+                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                            })
+                                        )
                                     )
                                 )
                             )
@@ -9567,11 +9597,23 @@ ScrSettings As screen:
                         );
                         With(
                             {
-                                _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                                _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                                _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                                _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                                _serializedCfg: JSON(
+                                _execMetaRows: ForAll(
+                                    Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                    {
+                                        ProjGuid: _gpInit.Projeto,
+                                        'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                        'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                    }
+                                )
+                            },
+                            With(
+                                {
+                                    _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                    _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                    _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                    _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                    _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                    _serializedCfg: JSON(
                                     {
                                         schemaVersion: 3,
                                         code: Trim(varProposalCode),
@@ -9747,95 +9789,113 @@ ScrSettings As screen:
                                 )
                             },
                             Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                                'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                                Cliente: Trim(varClientName),
-                                'Margem (%)': _mSave,
-                                'Coeficiente de segurança (%)': _sSave,
-                                'Impostos (%)': _tSave,
-                                'Adicional (%)': _aSave,
-                                'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                                'Código da proposta': Trim(varProposalCode),
-                                'SDM responsável': Trim(varSdmName),
-                                'Destinatário no cliente': Trim(varClientRecipientName),
-                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                                'Governança comercial': Left(
-                                    JSON(
-                                        {
-                                            Stage: Coalesce(varStage, "Em Estimativa"),
-                                            ProposalCode: Trim(varProposalCode),
-                                            ValidityDays: Coalesce(varValidityDays, 30),
-                                            EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                            SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                            SdmName: Trim(varSdmName),
-                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                            SentToClientAt: Coalesce(varSentClientDate, ""),
-                                            ClientRecipientName: Trim(varClientRecipientName),
-                                            ClientRecipientRole: Trim(varClientRecipientRole),
-                                            ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                            DecisionAt: Coalesce(varDecisionDate, ""),
-                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                            CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                            DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                        },
-                                        JSONFormat.Compact
-                                    ),
-                                    3990
-                                ),
-                                'Configurações da proposta': _serializedCfg
-                            })
-                        );
-                        Refresh(Projetos);
-                        ForAll(
-                            colProjReqs As _rqSyncAll,
-                                    ForAll(
-                                Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                                With(
-                                    {
-                                        _exEstId: LookUp(
-                                            'Estimativas de Atividade',
-                                            Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                        ).'Estimativa de Atividade'
-                                    },
-                                    If(
-                                        !IsBlank(_exEstId),
-                                        Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                            'Código RQ': _cm.ReqCode,
-                                            Ordem: _cm.ActivityOrder,
-                                            'Tipo de atividade': _cm.ActivityName,
-                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                        }),
+                                    'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                    Cliente: Trim(varClientName),
+                                    'Margem (%)': _mSave,
+                                    'Coeficiente de segurança (%)': _sSave,
+                                    'Impostos (%)': _tSave,
+                                    'Adicional (%)': _aSave,
+                                    'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                    'Status da execução': If(
+                                        Coalesce(varStage, "Em Estimativa") = "Go",
                                         If(
-                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                            Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                                'Nome da atividade': _cm.ActivityName,
-                                                'Tipo de atividade': _cm.ActivityName,
+                                            IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                            "Aguardando Kickoff",
+                                            _projRec.'Status da execução'
+                                        ),
+                                        If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                    ),
+                                    'Farol da execução': If(
+                                        Coalesce(varStage, "Em Estimativa") = "Go",
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                            "Verde"
+                                        ),
+                                        If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                    ),
+                                    'Código da proposta': Trim(varProposalCode),
+                                    'SDM responsável': Trim(varSdmName),
+                                    'Destinatário no cliente': Trim(varClientRecipientName),
+                                    'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                    'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                    'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                    'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                    'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                    'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                    'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                    'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                    'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                    'Governança comercial': Left(
+                                        JSON(
+                                            {
+                                                Stage: Coalesce(varStage, "Em Estimativa"),
+                                                ProposalCode: Trim(varProposalCode),
+                                                ValidityDays: Coalesce(varValidityDays, 30),
+                                                EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                                SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                                SdmName: Trim(varSdmName),
+                                                SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                                SentToClientAt: Coalesce(varSentClientDate, ""),
+                                                ClientRecipientName: Trim(varClientRecipientName),
+                                                ClientRecipientRole: Trim(varClientRecipientRole),
+                                                ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                                DecisionAt: Coalesce(varDecisionDate, ""),
+                                                DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                                CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                                EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                                EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                                CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                                DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                                EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                                EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                                EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                                DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                                DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                            },
+                                            JSONFormat.Compact
+                                        ),
+                                        3990
+                                    ),
+                                    'Configurações da proposta': _serializedCfg
+                                })
+                            );
+                            Refresh(Projetos);
+                            ForAll(
+                                colProjReqs As _rqSyncAll,
+                                            ForAll(
+                                    Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                    With(
+                                        {
+                                            _exEstId: LookUp(
+                                                'Estimativas de Atividade',
+                                                Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                            ).'Estimativa de Atividade'
+                                        },
+                                        If(
+                                            !IsBlank(_exEstId),
+                                            Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                                 'Código RQ': _cm.ReqCode,
                                                 Ordem: _cm.ActivityOrder,
+                                                'Tipo de atividade': _cm.ActivityName,
                                                 'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                                 'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                                Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                                'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                            })
+                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                            }),
+                                            If(
+                                                _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                                Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                    'Nome da atividade': _cm.ActivityName,
+                                                    'Tipo de atividade': _cm.ActivityName,
+                                                    'Código RQ': _cm.ReqCode,
+                                                    Ordem: _cm.ActivityOrder,
+                                                    'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                    'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                    Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                    'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                                })
+                                            )
                                         )
                                     )
                                 )
@@ -15830,11 +15890,23 @@ ScrSettings As screen:
                         );
                         With(
                             {
-                                _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                                _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                                _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                                _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                                _serializedCfg: JSON(
+                                _execMetaRows: ForAll(
+                                    Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                    {
+                                        ProjGuid: _gpInit.Projeto,
+                                        'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                        'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                    }
+                                )
+                            },
+                            With(
+                                {
+                                    _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                    _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                    _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                    _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                    _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                    _serializedCfg: JSON(
                                     {
                                         schemaVersion: 3,
                                         code: Trim(varProposalCode),
@@ -16010,95 +16082,113 @@ ScrSettings As screen:
                                 )
                             },
                             Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                                'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                                Cliente: Trim(varClientName),
-                                'Margem (%)': _mSave,
-                                'Coeficiente de segurança (%)': _sSave,
-                                'Impostos (%)': _tSave,
-                                'Adicional (%)': _aSave,
-                                'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                                'Código da proposta': Trim(varProposalCode),
-                                'SDM responsável': Trim(varSdmName),
-                                'Destinatário no cliente': Trim(varClientRecipientName),
-                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                                'Governança comercial': Left(
-                                    JSON(
-                                        {
-                                            Stage: Coalesce(varStage, "Em Estimativa"),
-                                            ProposalCode: Trim(varProposalCode),
-                                            ValidityDays: Coalesce(varValidityDays, 30),
-                                            EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                            SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                            SdmName: Trim(varSdmName),
-                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                            SentToClientAt: Coalesce(varSentClientDate, ""),
-                                            ClientRecipientName: Trim(varClientRecipientName),
-                                            ClientRecipientRole: Trim(varClientRecipientRole),
-                                            ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                            DecisionAt: Coalesce(varDecisionDate, ""),
-                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                            CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                            DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                        },
-                                        JSONFormat.Compact
-                                    ),
-                                    3990
-                                ),
-                                'Configurações da proposta': _serializedCfg
-                            })
-                        );
-                        Refresh(Projetos);
-                        ForAll(
-                            colProjReqs As _rqSyncAll,
-                                    ForAll(
-                                Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                                With(
-                                    {
-                                        _exEstId: LookUp(
-                                            'Estimativas de Atividade',
-                                            Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                        ).'Estimativa de Atividade'
-                                    },
-                                    If(
-                                        !IsBlank(_exEstId),
-                                        Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                            'Código RQ': _cm.ReqCode,
-                                            Ordem: _cm.ActivityOrder,
-                                            'Tipo de atividade': _cm.ActivityName,
-                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                        }),
+                                    'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                    Cliente: Trim(varClientName),
+                                    'Margem (%)': _mSave,
+                                    'Coeficiente de segurança (%)': _sSave,
+                                    'Impostos (%)': _tSave,
+                                    'Adicional (%)': _aSave,
+                                    'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                    'Status da execução': If(
+                                        Coalesce(varStage, "Em Estimativa") = "Go",
                                         If(
-                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                            Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                                'Nome da atividade': _cm.ActivityName,
-                                                'Tipo de atividade': _cm.ActivityName,
+                                            IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                            "Aguardando Kickoff",
+                                            _projRec.'Status da execução'
+                                        ),
+                                        If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                    ),
+                                    'Farol da execução': If(
+                                        Coalesce(varStage, "Em Estimativa") = "Go",
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                            "Verde"
+                                        ),
+                                        If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                    ),
+                                    'Código da proposta': Trim(varProposalCode),
+                                    'SDM responsável': Trim(varSdmName),
+                                    'Destinatário no cliente': Trim(varClientRecipientName),
+                                    'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                    'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                    'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                    'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                    'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                    'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                    'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                    'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                    'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                    'Governança comercial': Left(
+                                        JSON(
+                                            {
+                                                Stage: Coalesce(varStage, "Em Estimativa"),
+                                                ProposalCode: Trim(varProposalCode),
+                                                ValidityDays: Coalesce(varValidityDays, 30),
+                                                EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                                SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                                SdmName: Trim(varSdmName),
+                                                SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                                SentToClientAt: Coalesce(varSentClientDate, ""),
+                                                ClientRecipientName: Trim(varClientRecipientName),
+                                                ClientRecipientRole: Trim(varClientRecipientRole),
+                                                ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                                DecisionAt: Coalesce(varDecisionDate, ""),
+                                                DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                                CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                                EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                                EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                                CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                                DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                                EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                                EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                                EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                                DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                                DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                            },
+                                            JSONFormat.Compact
+                                        ),
+                                        3990
+                                    ),
+                                    'Configurações da proposta': _serializedCfg
+                                })
+                            );
+                            Refresh(Projetos);
+                            ForAll(
+                                colProjReqs As _rqSyncAll,
+                                            ForAll(
+                                    Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                    With(
+                                        {
+                                            _exEstId: LookUp(
+                                                'Estimativas de Atividade',
+                                                Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                            ).'Estimativa de Atividade'
+                                        },
+                                        If(
+                                            !IsBlank(_exEstId),
+                                            Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                                 'Código RQ': _cm.ReqCode,
                                                 Ordem: _cm.ActivityOrder,
+                                                'Tipo de atividade': _cm.ActivityName,
                                                 'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                                 'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                                Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                                'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                            })
+                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                            }),
+                                            If(
+                                                _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                                Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                    'Nome da atividade': _cm.ActivityName,
+                                                    'Tipo de atividade': _cm.ActivityName,
+                                                    'Código RQ': _cm.ReqCode,
+                                                    Ordem: _cm.ActivityOrder,
+                                                    'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                    'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                    Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                    'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                                })
+                                            )
                                         )
                                     )
                                 )
@@ -19180,11 +19270,23 @@ ScrSettings As screen:
                             );
                             With(
                                 {
-                                    _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                                    _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                                    _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                                    _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                                    _serializedCfg: JSON(
+                                    _execMetaRows: ForAll(
+                                        Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                        {
+                                            ProjGuid: _gpInit.Projeto,
+                                            'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                            'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                        }
+                                    )
+                                },
+                                With(
+                                    {
+                                        _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                        _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                        _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                        _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                        _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                        _serializedCfg: JSON(
                                         {
                                             schemaVersion: 3,
                                             code: Trim(varProposalCode),
@@ -19360,95 +19462,113 @@ ScrSettings As screen:
                                     )
                                 },
                                 Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                                    'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                                    Cliente: Trim(varClientName),
-                                    'Margem (%)': _mSave,
-                                    'Coeficiente de segurança (%)': _sSave,
-                                    'Impostos (%)': _tSave,
-                                    'Adicional (%)': _aSave,
-                                    'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                                    'Código da proposta': Trim(varProposalCode),
-                                    'SDM responsável': Trim(varSdmName),
-                                    'Destinatário no cliente': Trim(varClientRecipientName),
-                                    'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                                    'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                                    'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                                    'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                                    'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                                    'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                    'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                                    'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                                    'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                                    'Governança comercial': Left(
-                                        JSON(
-                                            {
-                                                Stage: Coalesce(varStage, "Em Estimativa"),
-                                                ProposalCode: Trim(varProposalCode),
-                                                ValidityDays: Coalesce(varValidityDays, 30),
-                                                EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                                SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                                SdmName: Trim(varSdmName),
-                                                SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                                SentToClientAt: Coalesce(varSentClientDate, ""),
-                                                ClientRecipientName: Trim(varClientRecipientName),
-                                                ClientRecipientRole: Trim(varClientRecipientRole),
-                                                ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                                DecisionAt: Coalesce(varDecisionDate, ""),
-                                                DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                                CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                                EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                                EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                                CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                                DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                                EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                                EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                                EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                                TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                                DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                                DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                            },
-                                            JSONFormat.Compact
-                                        ),
-                                        3990
-                                    ),
-                                    'Configurações da proposta': _serializedCfg
-                                })
-                            );
-                            Refresh(Projetos);
-                            ForAll(
-                                colProjReqs As _rqSyncAll,
-                                        ForAll(
-                                    Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                                    With(
-                                        {
-                                            _exEstId: LookUp(
-                                                'Estimativas de Atividade',
-                                                Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                            ).'Estimativa de Atividade'
-                                        },
-                                        If(
-                                            !IsBlank(_exEstId),
-                                            Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                                'Código RQ': _cm.ReqCode,
-                                                Ordem: _cm.ActivityOrder,
-                                                'Tipo de atividade': _cm.ActivityName,
-                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                            }),
+                                        'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                        Cliente: Trim(varClientName),
+                                        'Margem (%)': _mSave,
+                                        'Coeficiente de segurança (%)': _sSave,
+                                        'Impostos (%)': _tSave,
+                                        'Adicional (%)': _aSave,
+                                        'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                        'Status da execução': If(
+                                            Coalesce(varStage, "Em Estimativa") = "Go",
                                             If(
-                                                _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                                Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                                    'Nome da atividade': _cm.ActivityName,
-                                                    'Tipo de atividade': _cm.ActivityName,
+                                                IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                                "Aguardando Kickoff",
+                                                _projRec.'Status da execução'
+                                            ),
+                                            If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                        ),
+                                        'Farol da execução': If(
+                                            Coalesce(varStage, "Em Estimativa") = "Go",
+                                            Coalesce(
+                                                If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                                "Verde"
+                                            ),
+                                            If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                        ),
+                                        'Código da proposta': Trim(varProposalCode),
+                                        'SDM responsável': Trim(varSdmName),
+                                        'Destinatário no cliente': Trim(varClientRecipientName),
+                                        'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                        'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                        'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                        'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                        'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                        'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                        'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                        'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                        'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                        'Governança comercial': Left(
+                                            JSON(
+                                                {
+                                                    Stage: Coalesce(varStage, "Em Estimativa"),
+                                                    ProposalCode: Trim(varProposalCode),
+                                                    ValidityDays: Coalesce(varValidityDays, 30),
+                                                    EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                                    SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                                    SdmName: Trim(varSdmName),
+                                                    SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                                    SentToClientAt: Coalesce(varSentClientDate, ""),
+                                                    ClientRecipientName: Trim(varClientRecipientName),
+                                                    ClientRecipientRole: Trim(varClientRecipientRole),
+                                                    ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                                    DecisionAt: Coalesce(varDecisionDate, ""),
+                                                    DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                                    CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                                    EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                                    EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                                    CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                                    DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                                    EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                                    EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                                    EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                    TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                                    DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                                    DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                                },
+                                                JSONFormat.Compact
+                                            ),
+                                            3990
+                                        ),
+                                        'Configurações da proposta': _serializedCfg
+                                    })
+                                );
+                                Refresh(Projetos);
+                                ForAll(
+                                    colProjReqs As _rqSyncAll,
+                                                ForAll(
+                                        Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                        With(
+                                            {
+                                                _exEstId: LookUp(
+                                                    'Estimativas de Atividade',
+                                                    Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                                ).'Estimativa de Atividade'
+                                            },
+                                            If(
+                                                !IsBlank(_exEstId),
+                                                Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                                     'Código RQ': _cm.ReqCode,
                                                     Ordem: _cm.ActivityOrder,
+                                                    'Tipo de atividade': _cm.ActivityName,
                                                     'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                                     'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                                    Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                                    'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                                })
+                                                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                                }),
+                                                If(
+                                                    _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                                    Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                        'Nome da atividade': _cm.ActivityName,
+                                                        'Tipo de atividade': _cm.ActivityName,
+                                                        'Código RQ': _cm.ReqCode,
+                                                        Ordem: _cm.ActivityOrder,
+                                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                        Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                        'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                                    })
+                                                )
                                             )
                                         )
                                     )
@@ -22616,11 +22736,23 @@ ScrSettings As screen:
                                 );
                                 With(
                                     {
-                                        _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                                        _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                                        _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                                        _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                                        _serializedCfg: JSON(
+                                        _execMetaRows: ForAll(
+                                            Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                            {
+                                                ProjGuid: _gpInit.Projeto,
+                                                'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                                'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                            }
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                            _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                            _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                            _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                            _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                            _serializedCfg: JSON(
                                             {
                                                 schemaVersion: 3,
                                                 code: Trim(varProposalCode),
@@ -22796,95 +22928,113 @@ ScrSettings As screen:
                                         )
                                     },
                                     Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                                        'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                                        Cliente: Trim(varClientName),
-                                        'Margem (%)': _mSave,
-                                        'Coeficiente de segurança (%)': _sSave,
-                                        'Impostos (%)': _tSave,
-                                        'Adicional (%)': _aSave,
-                                        'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                                        'Código da proposta': Trim(varProposalCode),
-                                        'SDM responsável': Trim(varSdmName),
-                                        'Destinatário no cliente': Trim(varClientRecipientName),
-                                        'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                                        'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                                        'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                                        'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                                        'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                                        'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                        'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                                        'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                                        'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                                        'Governança comercial': Left(
-                                            JSON(
-                                                {
-                                                    Stage: Coalesce(varStage, "Em Estimativa"),
-                                                    ProposalCode: Trim(varProposalCode),
-                                                    ValidityDays: Coalesce(varValidityDays, 30),
-                                                    EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                                    SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                                    SdmName: Trim(varSdmName),
-                                                    SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                                    SentToClientAt: Coalesce(varSentClientDate, ""),
-                                                    ClientRecipientName: Trim(varClientRecipientName),
-                                                    ClientRecipientRole: Trim(varClientRecipientRole),
-                                                    ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                                    DecisionAt: Coalesce(varDecisionDate, ""),
-                                                    DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                                    CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                                    EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                                    EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                                    CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                                    DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                                    EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                                    EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                                    EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                                    TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                                    DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                                    DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                                },
-                                                JSONFormat.Compact
-                                            ),
-                                            3990
-                                        ),
-                                        'Configurações da proposta': _serializedCfg
-                                    })
-                                );
-                                Refresh(Projetos);
-                                ForAll(
-                                    colProjReqs As _rqSyncAll,
-                                            ForAll(
-                                        Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                                        With(
-                                            {
-                                                _exEstId: LookUp(
-                                                    'Estimativas de Atividade',
-                                                    Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                                ).'Estimativa de Atividade'
-                                            },
-                                            If(
-                                                !IsBlank(_exEstId),
-                                                Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                                    'Código RQ': _cm.ReqCode,
-                                                    Ordem: _cm.ActivityOrder,
-                                                    'Tipo de atividade': _cm.ActivityName,
-                                                    'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                                    'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                    'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                                }),
+                                            'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                            Cliente: Trim(varClientName),
+                                            'Margem (%)': _mSave,
+                                            'Coeficiente de segurança (%)': _sSave,
+                                            'Impostos (%)': _tSave,
+                                            'Adicional (%)': _aSave,
+                                            'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                            'Status da execução': If(
+                                                Coalesce(varStage, "Em Estimativa") = "Go",
                                                 If(
-                                                    _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                                    Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                                        'Nome da atividade': _cm.ActivityName,
-                                                        'Tipo de atividade': _cm.ActivityName,
+                                                    IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                                    "Aguardando Kickoff",
+                                                    _projRec.'Status da execução'
+                                                ),
+                                                If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                            ),
+                                            'Farol da execução': If(
+                                                Coalesce(varStage, "Em Estimativa") = "Go",
+                                                Coalesce(
+                                                    If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                                    "Verde"
+                                                ),
+                                                If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                            ),
+                                            'Código da proposta': Trim(varProposalCode),
+                                            'SDM responsável': Trim(varSdmName),
+                                            'Destinatário no cliente': Trim(varClientRecipientName),
+                                            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                            'Governança comercial': Left(
+                                                JSON(
+                                                    {
+                                                        Stage: Coalesce(varStage, "Em Estimativa"),
+                                                        ProposalCode: Trim(varProposalCode),
+                                                        ValidityDays: Coalesce(varValidityDays, 30),
+                                                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                                        SdmName: Trim(varSdmName),
+                                                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                                        SentToClientAt: Coalesce(varSentClientDate, ""),
+                                                        ClientRecipientName: Trim(varClientRecipientName),
+                                                        ClientRecipientRole: Trim(varClientRecipientRole),
+                                                        ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                                        DecisionAt: Coalesce(varDecisionDate, ""),
+                                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                                        CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                                        DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                                    },
+                                                    JSONFormat.Compact
+                                                ),
+                                                3990
+                                            ),
+                                            'Configurações da proposta': _serializedCfg
+                                        })
+                                    );
+                                    Refresh(Projetos);
+                                    ForAll(
+                                        colProjReqs As _rqSyncAll,
+                                                    ForAll(
+                                            Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                            With(
+                                                {
+                                                    _exEstId: LookUp(
+                                                        'Estimativas de Atividade',
+                                                        Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                                    ).'Estimativa de Atividade'
+                                                },
+                                                If(
+                                                    !IsBlank(_exEstId),
+                                                    Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                                         'Código RQ': _cm.ReqCode,
                                                         Ordem: _cm.ActivityOrder,
+                                                        'Tipo de atividade': _cm.ActivityName,
                                                         'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                                         'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                                        Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                                        'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                                    })
+                                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                                    }),
+                                                    If(
+                                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                                        Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                            'Nome da atividade': _cm.ActivityName,
+                                                            'Tipo de atividade': _cm.ActivityName,
+                                                            'Código RQ': _cm.ReqCode,
+                                                            Ordem: _cm.ActivityOrder,
+                                                            'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                            'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                            Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                            'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                                        })
+                                                    )
                                                 )
                                             )
                                         )
@@ -32521,11 +32671,23 @@ ScrSettings As screen:
                                     );
                                     With(
                                         {
-                                            _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                                            _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                                            _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                                            _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                                            _serializedCfg: JSON(
+                                            _execMetaRows: ForAll(
+                                                Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                                {
+                                                    ProjGuid: _gpInit.Projeto,
+                                                    'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                                    'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                                }
+                                            )
+                                        },
+                                        With(
+                                            {
+                                                _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                                _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                                _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                                _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                                _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                                _serializedCfg: JSON(
                                                 {
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
@@ -32701,95 +32863,113 @@ ScrSettings As screen:
                                             )
                                         },
                                         Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                                            'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                                            Cliente: Trim(varClientName),
-                                            'Margem (%)': _mSave,
-                                            'Coeficiente de segurança (%)': _sSave,
-                                            'Impostos (%)': _tSave,
-                                            'Adicional (%)': _aSave,
-                                            'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                                            'Código da proposta': Trim(varProposalCode),
-                                            'SDM responsável': Trim(varSdmName),
-                                            'Destinatário no cliente': Trim(varClientRecipientName),
-                                            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                                            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                                            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                                            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                                            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                                            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                                            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                                            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                                            'Governança comercial': Left(
-                                                JSON(
-                                                    {
-                                                        Stage: Coalesce(varStage, "Em Estimativa"),
-                                                        ProposalCode: Trim(varProposalCode),
-                                                        ValidityDays: Coalesce(varValidityDays, 30),
-                                                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                                        SdmName: Trim(varSdmName),
-                                                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                                        SentToClientAt: Coalesce(varSentClientDate, ""),
-                                                        ClientRecipientName: Trim(varClientRecipientName),
-                                                        ClientRecipientRole: Trim(varClientRecipientRole),
-                                                        ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                                        DecisionAt: Coalesce(varDecisionDate, ""),
-                                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                                        CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                                        DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                                    },
-                                                    JSONFormat.Compact
-                                                ),
-                                                3990
-                                            ),
-                                            'Configurações da proposta': _serializedCfg
-                                        })
-                                    );
-                                    Refresh(Projetos);
-                                    ForAll(
-                                        colProjReqs As _rqSyncAll,
-                                                ForAll(
-                                            Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                                            With(
-                                                {
-                                                    _exEstId: LookUp(
-                                                        'Estimativas de Atividade',
-                                                        Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                                    ).'Estimativa de Atividade'
-                                                },
-                                                If(
-                                                    !IsBlank(_exEstId),
-                                                    Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                                        'Código RQ': _cm.ReqCode,
-                                                        Ordem: _cm.ActivityOrder,
-                                                        'Tipo de atividade': _cm.ActivityName,
-                                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                                    }),
+                                                'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                                Cliente: Trim(varClientName),
+                                                'Margem (%)': _mSave,
+                                                'Coeficiente de segurança (%)': _sSave,
+                                                'Impostos (%)': _tSave,
+                                                'Adicional (%)': _aSave,
+                                                'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                                'Status da execução': If(
+                                                    Coalesce(varStage, "Em Estimativa") = "Go",
                                                     If(
-                                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                                        Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                                            'Nome da atividade': _cm.ActivityName,
-                                                            'Tipo de atividade': _cm.ActivityName,
+                                                        IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                                        "Aguardando Kickoff",
+                                                        _projRec.'Status da execução'
+                                                    ),
+                                                    If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                                ),
+                                                'Farol da execução': If(
+                                                    Coalesce(varStage, "Em Estimativa") = "Go",
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                                        "Verde"
+                                                    ),
+                                                    If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                                ),
+                                                'Código da proposta': Trim(varProposalCode),
+                                                'SDM responsável': Trim(varSdmName),
+                                                'Destinatário no cliente': Trim(varClientRecipientName),
+                                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                                'Governança comercial': Left(
+                                                    JSON(
+                                                        {
+                                                            Stage: Coalesce(varStage, "Em Estimativa"),
+                                                            ProposalCode: Trim(varProposalCode),
+                                                            ValidityDays: Coalesce(varValidityDays, 30),
+                                                            EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                                            SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                                            SdmName: Trim(varSdmName),
+                                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                                            SentToClientAt: Coalesce(varSentClientDate, ""),
+                                                            ClientRecipientName: Trim(varClientRecipientName),
+                                                            ClientRecipientRole: Trim(varClientRecipientRole),
+                                                            ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                                            DecisionAt: Coalesce(varDecisionDate, ""),
+                                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                                            CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                                            DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                                        },
+                                                        JSONFormat.Compact
+                                                    ),
+                                                    3990
+                                                ),
+                                                'Configurações da proposta': _serializedCfg
+                                            })
+                                        );
+                                        Refresh(Projetos);
+                                        ForAll(
+                                            colProjReqs As _rqSyncAll,
+                                                        ForAll(
+                                                Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                                With(
+                                                    {
+                                                        _exEstId: LookUp(
+                                                            'Estimativas de Atividade',
+                                                            Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                                        ).'Estimativa de Atividade'
+                                                    },
+                                                    If(
+                                                        !IsBlank(_exEstId),
+                                                        Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                                             'Código RQ': _cm.ReqCode,
                                                             Ordem: _cm.ActivityOrder,
+                                                            'Tipo de atividade': _cm.ActivityName,
                                                             'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                                             'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                                            Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                                            'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                                        })
+                                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                                        }),
+                                                        If(
+                                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                                            Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                                'Nome da atividade': _cm.ActivityName,
+                                                                'Tipo de atividade': _cm.ActivityName,
+                                                                'Código RQ': _cm.ReqCode,
+                                                                Ordem: _cm.ActivityOrder,
+                                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                                Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                                'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                                            })
+                                                        )
                                                     )
                                                 )
                                             )
@@ -39241,11 +39421,23 @@ ScrSettings As screen:
                                     );
                                     With(
                                         {
-                                            _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
-                                            _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
-                                            _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
-                                            _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
-                                            _serializedCfg: JSON(
+                                            _execMetaRows: ForAll(
+                                                Filter(Projetos, Projeto = varCurrentProjectId) As _gpInit,
+                                                {
+                                                    ProjGuid: _gpInit.Projeto,
+                                                    'Status da execução': Coalesce(_gpInit.'Status da execução', ""),
+                                                    'Farol da execução': Coalesce(_gpInit.'Farol da execução', "")
+                                                }
+                                            )
+                                        },
+                                        With(
+                                            {
+                                                _projRec: First(Filter(_execMetaRows, !IsBlank(ProjGuid))),
+                                                _mSave: Round(If(Abs(varMarginPct) > 1, varMarginPct, varMarginPct * 100), 2),
+                                                _sSave: Round(If(Abs(varSafetyPct) > 1, varSafetyPct, varSafetyPct * 100), 2),
+                                                _tSave: Round(If(Abs(varTaxPct) > 1, varTaxPct, varTaxPct * 100), 4),
+                                                _aSave: Round(If(Abs(varAdditionalPct) > 1, varAdditionalPct, varAdditionalPct * 100), 2),
+                                                _serializedCfg: JSON(
                                                 {
                                                     schemaVersion: 3,
                                                     code: Trim(varProposalCode),
@@ -39421,95 +39613,113 @@ ScrSettings As screen:
                                             )
                                         },
                                         Patch(Projetos, LookUp(Projetos, Projeto = varCurrentProjectId), {
-                                            'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
-                                            Cliente: Trim(varClientName),
-                                            'Margem (%)': _mSave,
-                                            'Coeficiente de segurança (%)': _sSave,
-                                            'Impostos (%)': _tSave,
-                                            'Adicional (%)': _aSave,
-                                            'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
-                                            'Código da proposta': Trim(varProposalCode),
-                                            'SDM responsável': Trim(varSdmName),
-                                            'Destinatário no cliente': Trim(varClientRecipientName),
-                                            'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
-                                            'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
-                                            'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
-                                            'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
-                                            'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
-                                            'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                            'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
-                                            'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
-                                            'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
-                                            'Governança comercial': Left(
-                                                JSON(
-                                                    {
-                                                        Stage: Coalesce(varStage, "Em Estimativa"),
-                                                        ProposalCode: Trim(varProposalCode),
-                                                        ValidityDays: Coalesce(varValidityDays, 30),
-                                                        EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
-                                                        SentToSdmAt: Coalesce(varSentSdmDate, ""),
-                                                        SdmName: Trim(varSdmName),
-                                                        SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
-                                                        SentToClientAt: Coalesce(varSentClientDate, ""),
-                                                        ClientRecipientName: Trim(varClientRecipientName),
-                                                        ClientRecipientRole: Trim(varClientRecipientRole),
-                                                        ClientRecipientEmail: Trim(varClientRecipientEmail),
-                                                        DecisionAt: Coalesce(varDecisionDate, ""),
-                                                        DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
-                                                        CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
-                                                        EstimatorName: Trim(Coalesce(varEstimatorName, "")),
-                                                        EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
-                                                        CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
-                                                        DecisionIso: Trim(Coalesce(varDecisionIso, "")),
-                                                        EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
-                                                        EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
-                                                        EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
-                                                        TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
-                                                        DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
-                                                        DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
-                                                    },
-                                                    JSONFormat.Compact
-                                                ),
-                                                3990
-                                            ),
-                                            'Configurações da proposta': _serializedCfg
-                                        })
-                                    );
-                                    Refresh(Projetos);
-                                    ForAll(
-                                        colProjReqs As _rqSyncAll,
-                                                ForAll(
-                                            Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
-                                            With(
-                                                {
-                                                    _exEstId: LookUp(
-                                                        'Estimativas de Atividade',
-                                                        Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
-                                                    ).'Estimativa de Atividade'
-                                                },
-                                                If(
-                                                    !IsBlank(_exEstId),
-                                                    Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
-                                                        'Código RQ': _cm.ReqCode,
-                                                        Ordem: _cm.ActivityOrder,
-                                                        'Tipo de atividade': _cm.ActivityName,
-                                                        'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
-                                                        'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                        'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
-                                                    }),
+                                                'Nome do projeto': If(IsBlank(Trim(varProjName)), "Orçamento Semantix", Trim(varProjName)),
+                                                Cliente: Trim(varClientName),
+                                                'Margem (%)': _mSave,
+                                                'Coeficiente de segurança (%)': _sSave,
+                                                'Impostos (%)': _tSave,
+                                                'Adicional (%)': _aSave,
+                                                'Etapa comercial': Coalesce(varStage, "Em Estimativa"),
+                                                'Status da execução': If(
+                                                    Coalesce(varStage, "Em Estimativa") = "Go",
                                                     If(
-                                                        _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
-                                                        Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
-                                                            'Nome da atividade': _cm.ActivityName,
-                                                            'Tipo de atividade': _cm.ActivityName,
+                                                        IsBlank(Trim(_projRec.'Status da execução')) || _projRec.'Status da execução' = "Não Iniciado",
+                                                        "Aguardando Kickoff",
+                                                        _projRec.'Status da execução'
+                                                    ),
+                                                    If(!IsBlank(Trim(_projRec.'Status da execução')), _projRec.'Status da execução', "Não Iniciado")
+                                                ),
+                                                'Farol da execução': If(
+                                                    Coalesce(varStage, "Em Estimativa") = "Go",
+                                                    Coalesce(
+                                                        If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', Blank()),
+                                                        "Verde"
+                                                    ),
+                                                    If(!IsBlank(Trim(_projRec.'Farol da execução')), _projRec.'Farol da execução', "Verde")
+                                                ),
+                                                'Código da proposta': Trim(varProposalCode),
+                                                'SDM responsável': Trim(varSdmName),
+                                                'Destinatário no cliente': Trim(varClientRecipientName),
+                                                'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
+                                                'Responsável pela estimativa': Left(Trim(Coalesce(varEstimatorName, "")), 195),
+                                                'E-mail do responsável': Left(Lower(Trim(Coalesce(varEstimatorEmail, ""))), 195),
+                                                'Início do ciclo atual': Left(Trim(Coalesce(varEstStartedIso, "")), 58),
+                                                'Conclusão da estimativa em': Left(Trim(Coalesce(varEstFinishedIso, "")), 58),
+                                                'Tempo de estimativa (min)': Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                'Validado tecnicamente por': Left(Trim(Coalesce(varTechValidatedBy, "")), 195),
+                                                'Data e hora da decisão': Left(Trim(Coalesce(varDecisionTimestamp, "")), 58),
+                                                'Decisão registrada por': Left(Trim(Coalesce(varDecisionAuthor, "")), 195),
+                                                'Governança comercial': Left(
+                                                    JSON(
+                                                        {
+                                                            Stage: Coalesce(varStage, "Em Estimativa"),
+                                                            ProposalCode: Trim(varProposalCode),
+                                                            ValidityDays: Coalesce(varValidityDays, 30),
+                                                            EstimationStartedAt: Coalesce(varEstStartDate, Text(Today(), "yyyy-mm-dd")),
+                                                            SentToSdmAt: Coalesce(varSentSdmDate, ""),
+                                                            SdmName: Trim(varSdmName),
+                                                            SdmEmail: Lower(Trim(Coalesce(varSdmOwnerEmail, ""))),
+                                                            SentToClientAt: Coalesce(varSentClientDate, ""),
+                                                            ClientRecipientName: Trim(varClientRecipientName),
+                                                            ClientRecipientRole: Trim(varClientRecipientRole),
+                                                            ClientRecipientEmail: Trim(varClientRecipientEmail),
+                                                            DecisionAt: Coalesce(varDecisionDate, ""),
+                                                            DecisionNotes: Left(Coalesce(varDecisionNotes, ""), 2200),
+                                                            CreatedByPm: Trim(Coalesce(varCreatedByPm, "")),
+                                                            EstimatorName: Trim(Coalesce(varEstimatorName, "")),
+                                                            EstimatorEmail: Lower(Trim(Coalesce(varEstimatorEmail, ""))),
+                                                            CreatedAtIso: Trim(Coalesce(varProjCreatedIso, "")),
+                                                            DecisionIso: Trim(Coalesce(varDecisionIso, "")),
+                                                            EstStartedIso: Trim(Coalesce(varEstStartedIso, "")),
+                                                            EstFinishedIso: Trim(Coalesce(varEstFinishedIso, "")),
+                                                            EstElapsedMin: Round(Max(0, Coalesce(varEstElapsedMin, 0)), 2),
+                                                            TechValidatedBy: Trim(Coalesce(varTechValidatedBy, "")),
+                                                            DecisionTimestamp: Trim(Coalesce(varDecisionTimestamp, "")),
+                                                            DecisionAuthor: Trim(Coalesce(varDecisionAuthor, ""))
+                                                        },
+                                                        JSONFormat.Compact
+                                                    ),
+                                                    3990
+                                                ),
+                                                'Configurações da proposta': _serializedCfg
+                                            })
+                                        );
+                                        Refresh(Projetos);
+                                        ForAll(
+                                            colProjReqs As _rqSyncAll,
+                                                        ForAll(
+                                                Filter(colCalcMatrix, ReqId = _rqSyncAll.ReqId) As _cm,
+                                                With(
+                                                    {
+                                                        _exEstId: LookUp(
+                                                            'Estimativas de Atividade',
+                                                            Requisito.Requisito = _rqSyncAll.ReqId && Lower(Trim('Nome da atividade')) = Lower(Trim(_cm.ActivityName))
+                                                        ).'Estimativa de Atividade'
+                                                    },
+                                                    If(
+                                                        !IsBlank(_exEstId),
+                                                        Patch('Estimativas de Atividade', LookUp('Estimativas de Atividade', 'Estimativa de Atividade' = _exEstId), {
                                                             'Código RQ': _cm.ReqCode,
                                                             Ordem: _cm.ActivityOrder,
+                                                            'Tipo de atividade': _cm.ActivityName,
                                                             'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
                                                             'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
-                                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
-                                                            Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
-                                                            'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
-                                                        })
+                                                            'Esforço pessimista (h)': Round(_cm.RawPessHours, 2)
+                                                        }),
+                                                        If(
+                                                            _cm.RawAvgHours > 0 || _cm.AvgHours > 0,
+                                                            Patch('Estimativas de Atividade', Defaults('Estimativas de Atividade'), {
+                                                                'Nome da atividade': _cm.ActivityName,
+                                                                'Tipo de atividade': _cm.ActivityName,
+                                                                'Código RQ': _cm.ReqCode,
+                                                                Ordem: _cm.ActivityOrder,
+                                                                'Esforço otimista (h)': Round(_cm.RawOptHours, 2),
+                                                                'Esforço provável (h)': Round(_cm.RawAvgHours, 2),
+                                                                'Esforço pessimista (h)': Round(_cm.RawPessHours, 2),
+                                                                Requisito: LookUp(Requisitos, Requisito = _rqSyncAll.ReqId),
+                                                                'Perfil Profissional': LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_cm.ProfileName)))
+                                                            })
+                                                        )
                                                     )
                                                 )
                                             )

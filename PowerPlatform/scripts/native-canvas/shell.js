@@ -31,7 +31,8 @@ const {
     fxLoadProjectAndRecalc,
     fxSaveCurrentProjectToDataverse,
     fxRefreshAllFromDataverse,
-    fxRefreshCapacityAndKpis
+    fxRefreshCapacityAndKpis,
+    fxRefreshDeliveryWorkspace
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -629,7 +630,9 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
         ? stripSemi(options.hubRefreshFx)
         : normalizedTab === "CAPACITY"
             ? stripSemi(fxRefreshCapacityAndKpis())
-            : stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, false));
+            : normalizedTab === "DELIVERY"
+                ? `${stripSemi(fxRefreshCapacityAndKpis())};\nIf(\n    !IsBlank(varSelectedDeliveryProjId),\n${indentLines(stripSemi(fxRefreshDeliveryWorkspace("varSelectedDeliveryProjId")), 4)}\n)`
+                : stripSemi(fxRefreshAllFromDataverse(screenPrefix, options.extraResetFx, false));
     const hubRefreshFx = fxWithActionFeedback(
         "\"Atualizando carteira de orçamentos...\"",
         "\"Carteira atualizada com sucesso!\"",

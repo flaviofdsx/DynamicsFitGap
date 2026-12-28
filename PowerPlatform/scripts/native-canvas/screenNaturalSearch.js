@@ -108,6 +108,15 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "kpis de analista" in _q ||
                     "sem regressao" in _q
                 ),
+                _isDeliveryIntent: (
+                    "execucao pos-go" in _q ||
+                    "pos-go" in _q ||
+                    "pos go" in _q ||
+                    "em desenvolvimento" in _q ||
+                    "andamento dos projetos" in _q ||
+                    "farol" in _q ||
+                    "kickoff" in _q
+                ),
                 _isTrackingIntent: (
                     "quem estimou" in _q ||
                     "quem elaborou" in _q ||
@@ -374,6 +383,55 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         Col4: Text(_akRow.FirstTimeRightPct) & "% aprovação direta",
                                         Col5: Text(_akRow.GoCount) & " Go / " & Text(_akRow.NoGoCount) & " No-Go (" & Text(_akRow.WinRatePct) & "%)",
                                         Highlight: _akRow.ActiveInEstCount > 0 || _akRow.WinRatePct >= 50
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isDeliveryIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — Execução Pós-Go");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "O acompanhamento executivo pós-Go dos projetos em desenvolvimento é restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    Set(varNlqIntentTitle, "Acompanhamento Executivo Pós-Go — Projetos em Desenvolvimento");
+                    Set(varNlqHdrBadge, "FAROL");
+                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                    Set(varNlqHdr2, "STATUS DE EXECUÇÃO");
+                    Set(varNlqHdr3, "AVANÇO PONDERADO");
+                    Set(varNlqHdr4, "JANELA PREVISTA");
+                    Set(varNlqHdr5, "TIME NOMINAL");
+                    If(
+                        CountRows(colGoProjectsDelivery) = 0,
+                        Set(varNlqAnswer, "Não há projetos em Go ou em execução registrados na carteira ativa no momento.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Identifiquei " & Text(CountRows(colGoProjectsDelivery)) & " projeto(s) em execução pós-Go • Avanço médio ponderado: " &
+                            Text(Round(Coalesce(Average(colGoProjectsDelivery, ExecWeightedPct), 0), 1), "0.0", "pt-BR") & "%."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(colGoProjectsDelivery)) As _idxDv,
+                                With(
+                                    { _dvRow: Index(colGoProjectsDelivery, _idxDv.Value) },
+                                    {
+                                        RowOrder: _idxDv.Value,
+                                        Badge: _dvRow.ExecRag,
+                                        Col1: _dvRow.ProposalCode & " • " & _dvRow.ProjectName & " (" & _dvRow.ClientName & ")",
+                                        Col2: _dvRow.ExecStatus,
+                                        Col3: Text(Round(_dvRow.ExecWeightedPct, 1), "0.0", "pt-BR") & "% concluído",
+                                        Col4: Text(_dvRow.ExecStartDate, "dd/mm/yyyy") & " → " & Text(_dvRow.ExecEndDate, "dd/mm/yyyy"),
+                                        Col5: Text(_dvRow.AllocCount) & " alocado(s)",
+                                        Highlight: _dvRow.ExecRag = "Vermelho" || _dvRow.ExecRag = "Amarelo"
                                     }
                                 )
                             )

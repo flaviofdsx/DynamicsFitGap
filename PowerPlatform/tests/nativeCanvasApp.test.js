@@ -755,6 +755,10 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s11_galAnalystKpis: 1,
         s11_galVacations: 1,
         s11_galMyPushes: 1,
+        s12_galDeliveryProjs: 1,
+        s12_galDeliveryReqs: 1,
+        s12_galProjAllocations: 1,
+        s12_galActionPlan: 1,
         s12_galMyPushes: 1
     });
 });
@@ -1610,12 +1614,20 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s11_ddVacType",
         "s11_ddAllocUser",
         "s11_ddAllocProj",
-        "s11_ddAllocPct"
+        "s11_ddAllocPct",
+        "s12_ddProjStatusFilter",
+        "s12_ddExecStatus",
+        "s12_ddExecRag",
+        "s12_ddRqOwner",
+        "s12_ddRqStatus",
+        "s12_ddTeamUser",
+        "s12_ddTeamPct",
+        "s12_ddActStatus"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 29 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 37 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -4894,7 +4906,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         const parsed = JSON.parse(entries[cf].toString("utf8"));
         collectDropdowns(parsed.TopParent);
     }
-    assert.equal(dropdownControls.length, 29, "Expected all 29 dropdown controls inside packed .msapp");
+    assert.equal(dropdownControls.length, 37, "Expected all 37 dropdown controls inside packed .msapp");
     for (const dd of dropdownControls) {
         assert.equal(
             dd.valueScript,
@@ -7553,6 +7565,302 @@ test("v5.0.0 Task 2: Hub 6 abas sem sobreposição em 1366x768, tela ScrCapacity
     );
 
     // 6. Packed .msapp must compile cleanly with ParserErrorCount === 0 and BindingErrorCount === 0
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+});
+
+test("v5.0.0 Task 3: Passagem de Bastão no Go (ScrOverview) e Módulo ScrDeliveryExec (Avanço por RQ, Time Nominal e Plano de Ação em 1366x768)", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const builderSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "build-native-canvas-app.js"), "utf8");
+    const delivModulePath = path.join(powerPlatformDir, "scripts", "native-canvas", "screenDeliveryExec.js");
+
+    assert.ok(fs.existsSync(delivModulePath), "PowerPlatform/scripts/native-canvas/screenDeliveryExec.js must exist");
+    const delivMod = require(delivModulePath);
+    assert.equal(typeof delivMod.buildScrDeliveryExec, "function", "screenDeliveryExec.js must export buildScrDeliveryExec");
+    assert.ok(builderSrc.includes("ScrDeliveryExec: buildScrDeliveryExec"), "build-native-canvas-app.js must wire ScrDeliveryExec: buildScrDeliveryExec");
+
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        return { x: getNum("X"), y: getNum("Y"), w: getNum("Width"), h: getNum("Height") };
+    };
+
+    // 1. Go Transition Handoff in engineFormulas.js & ScrOverview.fx.yaml
+    const goTransitionFx = engineFx.fxTransitionStageWithGovernance("Go", "\"\"");
+    const pushApproveFx = engineFx.fxRespondPushDecision("ThisItem", true, "\"\"");
+    for (const [fnLabel, fxStr] of [
+        ["fxTransitionStageWithGovernance(Go)", goTransitionFx],
+        ["fxRespondPushDecision(approve)", pushApproveFx]
+    ]) {
+        assert.ok(
+            fxStr.includes("'Status da execução'") &&
+            fxStr.includes("\"Não Iniciado\"") &&
+            fxStr.includes("\"Aguardando Kickoff\"") &&
+            fxStr.includes("'Farol da execução'") &&
+            fxStr.includes("\"Verde\""),
+            `${fnLabel} must initialize 'Status da execução' = 'Aguardando Kickoff' (if blank or 'Não Iniciado') and 'Farol da execução' = 'Verde'`
+        );
+    }
+
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    assert.ok(scrOverview.includes("\"PO Pendente\""), "ScrOverview must preserve non-blocking 'PO Pendente' badge on Go");
+    const openDelivBtnBlk = extractCtrl(scrOverview, "s01_btnOpenDeliveryAlloc As button:");
+    assert.ok(
+        openDelivBtnBlk.includes("Text: =\"Alocar Time Nominal & Abrir Execução\"") &&
+        openDelivBtnBlk.includes("varStage = \"Go\"") &&
+        openDelivBtnBlk.includes("varCanAccessGovernanceAndDelivery") &&
+        openDelivBtnBlk.includes("Set(varSelectedDeliveryProjId, varCurrentProjectId)") &&
+        openDelivBtnBlk.includes("Set(varDeliveryActiveTab, \"TEAM_ALLOC\")") &&
+        openDelivBtnBlk.includes("Navigate(ScrDeliveryExec, ScreenTransition.None)"),
+        "s01_btnOpenDeliveryAlloc must have exact text, RBAC + Go visibility, and TEAM_ALLOC navigation"
+    );
+
+    // Zero overlap check inside s01_cntApprovalTab header band
+    const govTitleG = parseGeom(extractCtrl(scrOverview, "s01_lblGovTitle As label:"), "s01_lblGovTitle");
+    const retEstG = parseGeom(extractCtrl(scrOverview, "s01_btnReturnToEst As button:"), "s01_btnReturnToEst");
+    const openDelivG = parseGeom(openDelivBtnBlk, "s01_btnOpenDeliveryAlloc");
+    const stageBadgeG = parseGeom(extractCtrl(scrOverview, "s01_btnGovStageBadge As button:"), "s01_btnGovStageBadge");
+    const saveGovG = parseGeom(extractCtrl(scrOverview, "s01_btnSaveGov As button:"), "s01_btnSaveGov");
+    const govHdrRow = [
+        { name: "s01_lblGovTitle", ...govTitleG },
+        { name: "s01_btnReturnToEst", ...retEstG },
+        { name: "s01_btnOpenDeliveryAlloc", ...openDelivG },
+        { name: "s01_btnGovStageBadge", ...stageBadgeG },
+        { name: "s01_btnSaveGov", ...saveGovG }
+    ];
+    for (let i = 0; i < govHdrRow.length; i++) {
+        assert.ok(govHdrRow[i].x >= 0 && govHdrRow[i].x + govHdrRow[i].w <= 1326, `${govHdrRow[i].name} must fit inside 1326px`);
+        if (i > 0) {
+            assert.ok(
+                govHdrRow[i - 1].x + govHdrRow[i - 1].w <= govHdrRow[i].x,
+                `Zero overlap required in s01_cntApprovalTab header between ${govHdrRow[i - 1].name} and ${govHdrRow[i].name}`
+            );
+        }
+    }
+
+    // 2. ScrDeliveryExec.fx.yaml OnVisible, btnHubRefresh, Left Go List & Right Workspace
+    const scrDeliv = fs.readFileSync(path.join(srcDir, "ScrDeliveryExec.fx.yaml"), "utf8");
+    assert.ok(
+        scrDeliv.includes("!varIsAuthenticated") &&
+        scrDeliv.includes("Navigate(ScrLogin, ScreenTransition.None)") &&
+        scrDeliv.includes("!varCanAccessGovernanceAndDelivery") &&
+        scrDeliv.includes("\"Acesso restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.\"") &&
+        scrDeliv.includes("Navigate(ScrPortfolio, ScreenTransition.None)") &&
+        scrDeliv.includes("First(colGoProjectsDelivery).ProjectId") &&
+        scrDeliv.includes("colDeliveryReqs"),
+        "ScrDeliveryExec.OnVisible must enforce auth + varCanAccessGovernanceAndDelivery guard, refresh capacity, auto-select first Go project, and refresh delivery workspace"
+    );
+
+    const s12RefreshBlk = extractCtrl(scrDeliv, "s12_btnHubRefresh As button:");
+    assert.ok(
+        s12RefreshBlk.includes("colGoProjectsDelivery") && s12RefreshBlk.includes("colDeliveryReqs"),
+        "s12_btnHubRefresh on ScrDeliveryExec must refresh both capacity/Go projects and active delivery workspace"
+    );
+
+    const projListG = parseGeom(extractCtrl(scrDeliv, "s12_cntProjList As groupContainer.manualLayoutContainer:"), "s12_cntProjList");
+    const execWsG = parseGeom(extractCtrl(scrDeliv, "s12_cntExecWorkspace As groupContainer.manualLayoutContainer:"), "s12_cntExecWorkspace");
+    assert.deepEqual(projListG, { x: 20, y: 94, w: 356, h: 660 });
+    assert.deepEqual(execWsG, { x: 390, y: 94, w: 956, h: 660 });
+
+    const execHdrG = parseGeom(extractCtrl(scrDeliv, "s12_cntExecHeader As groupContainer.manualLayoutContainer:"), "s12_cntExecHeader");
+    const subTabsG = parseGeom(extractCtrl(scrDeliv, "s12_cntSubTabs As groupContainer.manualLayoutContainer:"), "s12_cntSubTabs");
+    assert.equal(execHdrG.h, 84, "Project Execution Header Bar Height must be 84");
+    assert.equal(subTabsG.y, 90, "Sub-tab Switcher Y must be 90");
+    assert.equal(subTabsG.h, 36, "Sub-tab Switcher Height must be 36");
+
+    for (const requiredCtrl of [
+        "s12_ddProjStatusFilter As dropdown:",
+        "s12_galDeliveryProjs As gallery.galleryVertical:",
+        "s12_ddExecStatus As dropdown:",
+        "s12_ddExecRag As dropdown:",
+        "s12_dpExecStart As datepicker:",
+        "s12_dpExecEnd As datepicker:",
+        "s12_btnSaveExecHeader As button:",
+        "s12_btnSubRq As button:",
+        "s12_btnSubTeam As button:",
+        "s12_btnSubGov As button:",
+        "s12_galDeliveryReqs As gallery.galleryVertical:",
+        "s12_ddRqOwner As dropdown:",
+        "s12_ddRqStatus As dropdown:",
+        "s12_ddTeamUser As dropdown:",
+        "s12_ddTeamPct As dropdown:",
+        "s12_cntConflictBanner As groupContainer.manualLayoutContainer:",
+        "s12_galProjAllocations As gallery.galleryVertical:",
+        "s12_txtRisks As text:",
+        "s12_txtDecisions As text:",
+        "s12_ddActStatus As dropdown:",
+        "s12_galActionPlan As gallery.galleryVertical:",
+        "s12_btnSaveGovNotes As button:"
+    ]) {
+        assert.ok(scrDeliv.includes(requiredCtrl), `ScrDeliveryExec.fx.yaml missing '${requiredCtrl}'`);
+    }
+
+    for (const expectedText of [
+        "\"Salvar Status\"",
+        "\"% concluído\"",
+        "\"1. Andamento por Requisito (RQ)\"",
+        "\"2. Time Nominal Alocado\"",
+        "\"3. Riscos, Decisões & Plano de Ação\"",
+        "\" h vendidas\"",
+        "\"+ Alocar no Projeto\"",
+        "\"+ Adicionar\"",
+        "\"Salvar Acompanhamento Executivo\""
+    ]) {
+        assert.ok(scrDeliv.includes(expectedText), `ScrDeliveryExec.fx.yaml missing text ${expectedText}`);
+    }
+
+    // Verify RQ_PROGRESS, TEAM_ALLOC & GOVERNANCE_NOTES behaviors
+    const galReqsBlk = extractCtrl(scrDeliv, "s12_galDeliveryReqs As gallery.galleryVertical:");
+    assert.ok(galReqsBlk.includes("Sort(colDeliveryReqs, Order, SortOrder.Ascending)"), "s12_galDeliveryReqs must sort colDeliveryReqs by Order Ascending");
+    assert.ok(
+        galReqsBlk.includes("'Percentual concluído'") &&
+        galReqsBlk.includes("'Status da entrega'") &&
+        galReqsBlk.includes("'Responsável pela entrega'") &&
+        galReqsBlk.includes("varDeliveryWeightedPct") &&
+        galReqsBlk.includes("'Percentual de execução'"),
+        "s12_galDeliveryReqs save must patch 'Requisitos', recalc varDeliveryWeightedPct, and patch 'Percentual de execução' on 'Projetos'"
+    );
+
+    const conflictBannerBlk = extractCtrl(scrDeliv, "s12_cntConflictBanner As groupContainer.manualLayoutContainer:");
+    assert.ok(
+        conflictBannerBlk.includes("colTeamVacations") && conflictBannerBlk.includes("colCapacityMonthlyGrid") && conflictBannerBlk.includes("UtilPct > 100"),
+        "s12_cntConflictBanner must detect overlapping vacations in colTeamVacations or UtilPct > 100 in colCapacityMonthlyGrid"
+    );
+
+    const galAllocsBlk = extractCtrl(scrDeliv, "s12_galProjAllocations As gallery.galleryVertical:");
+    assert.ok(
+        galAllocsBlk.includes("Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)"),
+        "s12_galProjAllocations must filter colNominalAllocations by ProjectId = varSelectedDeliveryProjId"
+    );
+
+    const saveGovNotesBlk = extractCtrl(scrDeliv, "s12_btnSaveGovNotes As button:");
+    assert.ok(
+        saveGovNotesBlk.includes("'Notas da execução'") &&
+        saveGovNotesBlk.includes("risks:") &&
+        saveGovNotesBlk.includes("decisions:") &&
+        saveGovNotesBlk.includes("actions:") &&
+        !saveGovNotesBlk.includes("Char(") &&
+        !saveGovNotesBlk.includes("Split(") &&
+        !saveGovNotesBlk.includes("Match("),
+        "s12_btnSaveGovNotes must serialize { risks, decisions, actions } into 'Notas da execução' using native JSON() without forbidden functions"
+    );
+
+    // 3. Zero persona names, zero DB jargon in user-facing text, zero block comments, and full 1366x768 zero-overlap audit
+    assert.ok(!/\/\*[\s\S]*?\*\//.test(scrDeliv), "ScrDeliveryExec.fx.yaml must contain zero block comments");
+    for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+        assert.ok(!scrDeliv.toLowerCase().includes(personaToken), `ScrDeliveryExec must not expose persona '${personaToken}'`);
+    }
+    const delivTextProps = [...scrDeliv.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+    for (const tp of delivTextProps) {
+        assert.ok(!/\b(Dataverse|OData|atos_)\b/i.test(tp), `User-facing text property must not expose DB jargon: ${tp}`);
+    }
+
+    function auditScreenBoundsAndOverlaps(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+        for (let idx = 0; idx < lines.length; idx++) {
+            const ln = lines[idx];
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) stack.pop();
+                const node = { name: hdrM[2], type: hdrM[3], indent: ind, x: 0, y: 0, w: 0, h: 0, templateSize: null, visibleExpr: "true", children: [] };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) cur.visibleExpr = visM[1].trim();
+        }
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            if (modalVars.some((mv) => aVis.includes(mv)) || modalVars.some((mv) => bVis.includes(mv))) return true;
+            return false;
+        }
+        function auditContainer(parent, maxW, maxH) {
+            const activeSiblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    auditContainer(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) activeSiblings.push(ch);
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    auditContainer(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < activeSiblings.length; i++) {
+                for (let j = i + 1; j < activeSiblings.length; j++) {
+                    const a = activeSiblings[i];
+                    const b = activeSiblings[j];
+                    if (areMutuallyExclusive(a.visibleExpr, b.visibleExpr)) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+        auditContainer(root, 1366, 768);
+    }
+
+    auditScreenBoundsAndOverlaps(scrDeliv, "ScrDeliveryExec");
+
+    // 4. Packed .msapp ParserErrorCount=0 & BindingErrorCount=0
     const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
     const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
     assert.equal(packedProps.ParserErrorCount, 0);

@@ -1429,9 +1429,9 @@ ${yamlProp("Text", rqEstPriceFx, 16)}
             Color: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =42
-            Size: =9.5
+            Size: =9.0
             Text: ="Governança Comercial, Validação Técnica & Decisão Go / No-Go"
-            Width: =616
+            Width: =422
             X: =16
             Y: =0
 
@@ -1450,11 +1450,35 @@ ${yamlProp("OnSelect", returnToEstFx, 12)}
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8
+            Size: =7.8
             Text: ="Devolver para Estimativa"
             Visible: =Coalesce(varStage, "Em Estimativa") = "Em Validação Técnica" || Coalesce(varStage, "Em Estimativa") = "Em Revisão SDM"
-            Width: =216
-            X: =640
+            Width: =184
+            X: =444
+            Y: =5
+
+        s01_btnOpenDeliveryAlloc As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(16, 124, 65, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(18, 4, 42, 1)
+            HoverFill: =RGBA(127, 240, 255, 1)
+            OnSelect: |-
+                =Set(varSelectedDeliveryProjId, varCurrentProjectId);
+                Set(varDeliveryActiveTab, "TEAM_ALLOC");
+                Navigate(ScrDeliveryExec, ScreenTransition.None)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.0
+            Text: ="Alocar Time Nominal & Abrir Execução"
+            Visible: =varStage = "Go" && varCanAccessGovernanceAndDelivery
+            Width: =250
+            X: =634
             Y: =5
 
         s01_btnGovStageBadge As button:
@@ -1470,8 +1494,8 @@ ${yamlProp("Fill", stageBadgeFillFx, 12)}
             RadiusTopRight: =14
             Size: =7.8
             Text: ="Etapa: " & Coalesce(varStage, "Em Estimativa")
-            Width: =226
-            X: =864
+            Width: =200
+            X: =890
             Y: =7
 
         s01_btnSaveGov As button:

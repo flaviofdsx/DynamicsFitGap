@@ -74284,7 +74284,7 @@ ScrFitGap As screen:
                                                                         'Notificações FitGap',
                                                                         Defaults('Notificações FitGap'),
                                                                         {
-                                                                            Assunto: Left(Coalesce("[Novo Orçamento Criado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                            Assunto: Left(Coalesce("[Novo Orçamento Criado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                             Evento: Left(Coalesce("CRIACAO_ORCAMENTO", "NOTIFICACAO"), 95),
                                                                             'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                             'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
@@ -74318,7 +74318,7 @@ ScrFitGap As screen:
                                                             " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                             1900
                                                         ), ""), 1950),
-                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                             'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                             'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                             'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
@@ -74405,7 +74405,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Novo Orçamento na Carteira] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Novo Orçamento na Carteira] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("CRIACAO_ORCAMENTO", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO", ""), 195),
@@ -74439,7 +74439,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchNames, ""), 990),
@@ -74528,7 +74528,7 @@ ScrFitGap As screen:
                                                                         'Notificações FitGap',
                                                                         Defaults('Notificações FitGap'),
                                                                         {
-                                                                            Assunto: Left(Coalesce("[Atribuição de Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                            Assunto: Left(Coalesce("[Atribuição de Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                             Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                             'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
                                                                             'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
@@ -74562,7 +74562,7 @@ ScrFitGap As screen:
                                                             " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                             1900
                                                         ), ""), 1950),
-                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                             'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                             'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                             'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
@@ -74649,7 +74649,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Analista Alocado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Analista Alocado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM", ""), 195),
@@ -74683,7 +74683,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxPmNames, ""), 990),
@@ -74772,7 +74772,7 @@ ScrFitGap As screen:
                                                                         'Notificações FitGap',
                                                                         Defaults('Notificações FitGap'),
                                                                         {
-                                                                            Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                            Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                             Evento: Left(Coalesce("REGRESSAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                             'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                             'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
@@ -74806,7 +74806,7 @@ ScrFitGap As screen:
                                                             " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                             1900
                                                         ), ""), 1950),
-                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                             'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                             'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                             'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
@@ -74893,7 +74893,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("REGRESSAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO;PM", ""), 195),
@@ -74927,7 +74927,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchPmNames, ""), 990),
@@ -75014,7 +75014,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("VALIDACAO_TECNICA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Validação Técnica", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO", ""), 195),
@@ -75048,7 +75048,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchNames, ""), 990),
@@ -75134,7 +75134,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Informativo • Em Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Informativo • Em Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("VALIDACAO_TECNICA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Validação Técnica", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM", ""), 195),
@@ -75168,7 +75168,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxPmNames, ""), 990),
@@ -75255,7 +75255,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("REVISAO_SDM", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Revisão SDM", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("SDM", ""), 195),
@@ -75289,7 +75289,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxSdmNames, ""), 990),
@@ -75375,7 +75375,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Informativo • Em Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Informativo • Em Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("REVISAO_SDM", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Revisão SDM", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO;PM", ""), 195),
@@ -75409,7 +75409,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchPmNames, ""), 990),
@@ -75496,7 +75496,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Enviada ao Cliente] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Enviada ao Cliente] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("ENVIADA_CLIENTE", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Enviada ao Cliente", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO;PM", ""), 195),
@@ -75530,7 +75530,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchPmNames, ""), 990),
@@ -75617,7 +75617,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Decisão Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Decisão Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("DECISAO_GO", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Go", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM;ANALISTA;ARQUITETO;SDM", ""), 195),
@@ -75651,7 +75651,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxAllStakeholderNames, ""), 990),
@@ -75738,7 +75738,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Decisão No-Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Decisão No-Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("DECISAO_NOGO", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("No-Go", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM;ANALISTA;ARQUITETO;SDM", ""), 195),
@@ -75772,7 +75772,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxAllStakeholderNames, ""), 990),
@@ -81034,7 +81034,7 @@ ScrFitGap As screen:
                                                                         'Notificações FitGap',
                                                                         Defaults('Notificações FitGap'),
                                                                         {
-                                                                            Assunto: Left(Coalesce("[Novo Orçamento Criado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                            Assunto: Left(Coalesce("[Novo Orçamento Criado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                             Evento: Left(Coalesce("CRIACAO_ORCAMENTO", "NOTIFICACAO"), 95),
                                                                             'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                             'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
@@ -81068,7 +81068,7 @@ ScrFitGap As screen:
                                                             " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                             1900
                                                         ), ""), 1950),
-                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                             'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                             'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                             'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
@@ -81155,7 +81155,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Novo Orçamento na Carteira] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Novo Orçamento na Carteira] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("CRIACAO_ORCAMENTO", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO", ""), 195),
@@ -81189,7 +81189,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchNames, ""), 990),
@@ -81278,7 +81278,7 @@ ScrFitGap As screen:
                                                                         'Notificações FitGap',
                                                                         Defaults('Notificações FitGap'),
                                                                         {
-                                                                            Assunto: Left(Coalesce("[Atribuição de Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                            Assunto: Left(Coalesce("[Atribuição de Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                             Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                             'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
                                                                             'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
@@ -81312,7 +81312,7 @@ ScrFitGap As screen:
                                                             " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                             1900
                                                         ), ""), 1950),
-                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                             'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                             'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                             'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
@@ -81399,7 +81399,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Analista Alocado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Analista Alocado] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("ATRIBUICAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce(Coalesce(varStage, "Em Estimativa"), "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM", ""), 195),
@@ -81433,7 +81433,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxPmNames, ""), 990),
@@ -81522,7 +81522,7 @@ ScrFitGap As screen:
                                                                         'Notificações FitGap',
                                                                         Defaults('Notificações FitGap'),
                                                                         {
-                                                                            Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                            Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                             Evento: Left(Coalesce("REGRESSAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                             'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                             'Perfis alvo': Left(Coalesce("ANALISTA", ""), 195),
@@ -81556,7 +81556,7 @@ ScrFitGap As screen:
                                                             " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                             1900
                                                         ), ""), 1950),
-                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                            'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                             'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                             'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                             'Destinatários (Nomes)': Left(Coalesce(_mxEstName, ""), 990),
@@ -81643,7 +81643,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Retorno para Estimativa] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("REGRESSAO_ESTIMATIVA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Estimativa", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO;PM", ""), 195),
@@ -81677,7 +81677,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchPmNames, ""), 990),
@@ -81764,7 +81764,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("VALIDACAO_TECNICA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Validação Técnica", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO", ""), 195),
@@ -81798,7 +81798,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchNames, ""), 990),
@@ -81884,7 +81884,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Informativo • Em Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Informativo • Em Validação Técnica] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("VALIDACAO_TECNICA", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Validação Técnica", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM", ""), 195),
@@ -81918,7 +81918,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxPmNames, ""), 990),
@@ -82005,7 +82005,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("REVISAO_SDM", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Revisão SDM", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("SDM", ""), 195),
@@ -82039,7 +82039,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxSdmNames, ""), 990),
@@ -82125,7 +82125,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Informativo • Em Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Informativo • Em Revisão SDM] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("REVISAO_SDM", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Em Revisão SDM", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO;PM", ""), 195),
@@ -82159,7 +82159,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchPmNames, ""), 990),
@@ -82246,7 +82246,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Enviada ao Cliente] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Enviada ao Cliente] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("ENVIADA_CLIENTE", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Enviada ao Cliente", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("ARQUITETO;PM", ""), 195),
@@ -82280,7 +82280,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxArchPmNames, ""), 990),
@@ -82367,7 +82367,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Decisão Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Decisão Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("DECISAO_GO", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("Go", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM;ANALISTA;ARQUITETO;SDM", ""), 195),
@@ -82401,7 +82401,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxAllStakeholderNames, ""), 990),
@@ -82488,7 +82488,7 @@ ScrFitGap As screen:
                                                                     'Notificações FitGap',
                                                                     Defaults('Notificações FitGap'),
                                                                     {
-                                                                        Assunto: Left(Coalesce("[Decisão No-Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação FitGap"), 295),
+                                                                        Assunto: Left(Coalesce("[Decisão No-Go] " & _mxCode & " — " & Coalesce(varProjName, ""), "Notificação Estimatix"), 295),
                                                                         Evento: Left(Coalesce("DECISAO_NOGO", "NOTIFICACAO"), 95),
                                                                         'Etapa correspondente': Left(Coalesce("No-Go", "Em Estimativa"), 95),
                                                                         'Perfis alvo': Left(Coalesce("PM;ANALISTA;ARQUITETO;SDM", ""), 195),
@@ -82522,7 +82522,7 @@ ScrFitGap As screen:
                                                         " | Margem: " & Text(Coalesce(varMarginPct, 0), "0.0", "pt-BR") & "% | Segurança: " & Text(Coalesce(varSafetyPct, 0), "0.0", "pt-BR") & "%",
                                                         1900
                                                     ), ""), 1950),
-                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno FitGap"),
+                                                                        'Caixa remetente configurada': If(!IsBlank(Trim(varParamSenderMailbox)), Trim(varParamSenderMailbox), "Push Interno Estimatix"),
                                                                         'Destinatários efetivos (E-mail)': Left(_enqEffEmails, 990),
                                                                         'Destinatários originais': Left(_enqOrigEmails, 990),
                                                                         'Destinatários (Nomes)': Left(Coalesce(_mxAllStakeholderNames, ""), 990),

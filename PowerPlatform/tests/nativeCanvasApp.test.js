@@ -3629,7 +3629,10 @@ test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, a
         assert.ok(scrLogin.includes(loginCtrl), `ScrLogin.fx.yaml missing '${loginCtrl}'`);
     }
     assert.ok(scrLogin.includes("TextMode.Password"), "ScrLogin password inputs must use TextMode.Password");
-    assert.ok(scrLogin.includes("\"Entrar no Estúdio\""), "ScrLogin must display 'Entrar no Estúdio'");
+    assert.ok(scrLogin.includes("\"Entrar no Estimatix\""), "ScrLogin must display 'Entrar no Estimatix'");
+    assert.ok(scrLogin.includes("\"Acesso Individual ao Estimatix\""), "ScrLogin must display 'Acesso Individual ao Estimatix'");
+    assert.ok(scrLogin.includes("\"USUÁRIOS ATIVOS HABILITADOS NO ESTIMATIX\""), "ScrLogin must display 'USUÁRIOS ATIVOS HABILITADOS NO ESTIMATIX'");
+    assert.ok(!/Estúdio|estúdio|FitGap Studio|Fit-Gap Studio/.test(scrLogin), "ScrLogin must have zero 'Estúdio' or 'FitGap Studio' strings");
     assert.ok(scrLogin.includes("\"Alterar Minha Senha\""), "ScrLogin must display 'Alterar Minha Senha'");
     assert.ok(
         scrLogin.includes("varLoginPickedEmail") &&
@@ -7884,14 +7887,14 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
     }
 
     // 2. CanvasManifest.json, MIN_APP_VERSION, atos_fitgapnativo_b8f42.meta.xml, and atos_canvasapp_ed7e5.meta.xml
-    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T08:30:00Z");
+    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T13:15:00Z");
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
     assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
     assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
 
     const nativeMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
     assert.match(nativeMetaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
-    assert.match(nativeMetaXml, /<AppVersion>2026-12-28T08:30:00Z<\/AppVersion>/);
+    assert.match(nativeMetaXml, /<AppVersion>2026-12-28T13:15:00Z<\/AppVersion>/);
 
     const studioMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml"), "utf8");
     assert.match(studioMetaXml, /<DisplayName>Semantix \| Estimatix \(Studio Web\)<\/DisplayName>/);
@@ -7985,8 +7988,17 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
         readZipEntries(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp"))["Properties.json"].toString("utf8")
     );
     assert.equal(msappProps.Name, "Semantix | Estimatix");
+    assert.ok(
+        msappProps.AppDescription.startsWith("Semantix | Estimatix"),
+        `Expected AppDescription to start with 'Semantix | Estimatix', got: ${msappProps.AppDescription}`
+    );
     assert.equal(msappProps.ParserErrorCount, 0);
     assert.equal(msappProps.BindingErrorCount, 0);
+
+    const scrAdmin = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrAdminUsers.fx.yaml"), "utf8");
+    assert.ok(!/Estúdio|estúdio|FitGap Studio|Fit-Gap Studio/.test(scrAdmin), "ScrAdminUsers must have zero 'Estúdio' or 'FitGap Studio' strings");
+    const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+    assert.ok(!appFx.includes("Push Interno FitGap") && !appFx.includes("\"Notificação FitGap\""), "Push defaults must use Estimatix branding");
 
     for (const zipName of ["DynamicsFitGapStudio_unmanaged.zip", "DynamicsFitGapStudio_managed.zip"]) {
         const zipSolXml = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName))["solution.xml"].toString("utf8");

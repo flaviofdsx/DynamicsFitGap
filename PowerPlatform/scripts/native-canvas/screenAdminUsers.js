@@ -1129,7 +1129,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
                 FontWeight: =FontWeight.Normal
                 Height: =72
                 Size: =8.2
-                Text: ="Ao publicar a solução em um novo ambiente de homologação ou produção, o estúdio verifica e inicializa automaticamente as 33 taxas de complexidade, os 9 perfis oficiais Semantix ARC/AD/PM, os feriados nacionais, os parâmetros globais e as contas administrativas iniciais. Utilize o botão ao lado para revalidar ou restaurar registros básicos a qualquer momento sem sobrescrever customizações existentes."
+                Text: ="Ao publicar a solução em um novo ambiente de homologação ou produção, o Estimatix verifica e inicializa automaticamente as 33 taxas de complexidade, os 9 perfis oficiais Semantix ARC/AD/PM, os feriados nacionais, os parâmetros globais e as contas administrativas iniciais. Utilize o botão ao lado para revalidar ou restaurar registros básicos a qualquer momento sem sobrescrever customizações existentes."
                 Width: =1242
                 X: =18
                 Y: =34

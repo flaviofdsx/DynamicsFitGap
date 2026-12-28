@@ -11,7 +11,7 @@
   },
   "Properties": {
     "AppCreationSource": "AppFromScratch",
-    "AppDescription": "Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 & Power Platform.",
+    "AppDescription": "Semantix | Estimatix (v5.0.0) — Plataforma corporativa nativa de Estimativas Fit-Gap, Governança de Aprovações Push, Capacity Mensal, KPIs de Equipe e Execução Pós-Go em Dynamics 365 & Power Platform.",
     "AppPreviewFlagsMap": {
       "adaptivepaging": false,
       "aibuilderserviceenrollment": false,

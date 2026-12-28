@@ -26,7 +26,7 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-28T08:30:00Z";
+const MIN_APP_VERSION = "2026-12-28T13:15:00Z";
 const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
@@ -1785,7 +1785,7 @@ function generateNativeDataSources(options = {}) {
         };
         manifest.Properties = manifest.Properties || {};
         manifest.Properties.AppDescription =
-            "Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 & Power Platform.";
+            "Semantix | Estimatix (v5.0.0) — Plataforma corporativa nativa de Estimativas Fit-Gap, Governança de Aprovações Push, Capacity Mensal, KPIs de Equipe e Execução Pós-Go em Dynamics 365 & Power Platform.";
         manifest.Properties.AppPreviewFlagsMap = manifest.Properties.AppPreviewFlagsMap || {};
         manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled = true;
         manifest.Properties.AppPreviewFlagsMap.formuladataprefetch = true;

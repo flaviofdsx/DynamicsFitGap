@@ -725,7 +725,7 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             FontWeight: =FontWeight.Bold
             Height: =20
             Size: =9.8
-            Text: ="Semantix | FitGap Studio"
+            Text: ="Semantix | Estimatix"
             Width: =176
             X: =54
             Y: =4
@@ -1275,7 +1275,7 @@ ${renderActionDoneTimer(screenPrefix)}
             FontWeight: =FontWeight.Bold
             Height: =28
             Size: =9.4
-            Text: ="Semantix | FitGap Studio"
+            Text: ="Semantix | Estimatix"
             Width: =184
             X: =136
             Y: =6

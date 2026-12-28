@@ -1,6 +1,6 @@
-# Arquitetura Multicanal e Subagentes da Sessão (`v3.0.0`)
+# Arquitetura Multicanal e Subagentes da Sessão — Semantix | Estimatix (`v5.0`)
 
-## 1. Visão Arquitetural Unificada (`v3.0.0`)
+## 1. Visão Arquitetural Unificada (`v5.0`)
 
 ```mermaid
 flowchart TD
@@ -12,15 +12,15 @@ flowchart TD
         P3["Key User (Planilha .xlsx + Proposta .docx)"]
     end
 
-    subgraph Apps["4 Edições Homologadas Semantix AI (Versão 3.0.0)"]
-        CN["Canvas App 100% Nativo (Hub Executivo + 4 Etapas / atos_fitgapnativo_b8f42)"]
+    subgraph Apps["4 Edições Homologadas Semantix | Estimatix (Versão 5.0)"]
+        CN["Canvas App 100% Nativo (Semantix | Estimatix / 13 Telas / atos_fitgapnativo_b8f42)"]
         W["Aplicativo Windows Desktop (.NET 10 / WinForms)"]
-        M["Model-Driven App & Studio Web (FitGap Admin + atos_FitGapStudio.html)"]
-        C["Canvas App Complementar (Dynamics FitGap Studio - Canvas / atos_canvasapp_ed7e5)"]
+        M["Model-Driven App & Studio Web (Semantix | Estimatix / atos_FitGapStudio.html)"]
+        C["Canvas App Complementar (Semantix | Estimatix - Studio Web / atos_canvasapp_ed7e5)"]
     end
 
     subgraph Backend["Ambiente Corporativo Microsoft Power Platform"]
-        DV[("8 Tabelas Corporativas atos_*")]
+        DV[("14 Tabelas Relacionais atos_*")]
         BR["Ponte Dedicada Word .docx (atos_DocxExportBridge.html)"]
         PL["Plug-in Server-Side C# (ScheduleRecalculationPlugin)"]
     end
@@ -45,9 +45,9 @@ flowchart TD
 
 ### Padrão de Endereços em Ambientes Corporativos
 
-- **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`):** `https://apps.powerapps.com/play/e/<environment-id>/a/<app-id>`
-- **Model-Driven App (`FitGap Admin`):** `https://<seu-ambiente>.crm2.dynamics.com/main.aspx?appid=<app-id>`
-- **FitGap Studio Web:** `https://<seu-ambiente>.crm2.dynamics.com/WebResources/atos_FitGapStudio.html`
+- **Canvas App 100% Nativo (`Semantix | Estimatix`):** `https://apps.powerapps.com/play/e/<environment-id>/a/<app-id>`
+- **Model-Driven App (`Semantix | Estimatix`):** `https://<seu-ambiente>.crm2.dynamics.com/main.aspx?appid=<app-id>`
+- **Studio Web (`Semantix | Estimatix`):** `https://<seu-ambiente>.crm2.dynamics.com/WebResources/atos_FitGapStudio.html`
 
 ---
 

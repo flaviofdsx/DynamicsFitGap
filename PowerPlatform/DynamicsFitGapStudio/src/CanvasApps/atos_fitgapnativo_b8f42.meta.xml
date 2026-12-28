@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>atos_fitgapnativo_b8f42</Name>
-  <AppVersion>2026-12-28T02:10:00Z</AppVersion>
+  <AppVersion>2026-12-28T08:30:00Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26121.9.0</CreatedByClientVersion>
   <MinClientVersion>3.26121.9.0</MinClientVersion>
@@ -9,9 +9,9 @@
   <IsCdsUpgraded>0</IsCdsUpgraded>
   <GalleryItemId xsi:nil="true"></GalleryItemId>
   <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>
-  <DisplayName>Dynamics FitGap Studio — Nativo</DisplayName>
-  <Description>Estúdio executivo Semantix AI (v4.0.0) com login individual multiperfil, cabeçalho de 3 faixas com linha exclusiva do projeto, feedback animado Cristal Semantix, jornada Fit-Gap em 6 etapas comerciais, validação técnica ARC/AD05, notificações push acionáveis, anexos binários nativos, cronograma Gantt automático e propostas Word (.docx) / Excel (.xlsx) em Dynamics 365 &amp; Power Platform.</Description>
-  <CommitMessage>Entrega oficial v4.0.0: login RBAC multiperfil, validação técnica, push acionável, anexos binários, modal Cristal Semantix, cabeçalho dedicado e pacotes multi-tenant.</CommitMessage>
+  <DisplayName>Semantix | Estimatix</DisplayName>
+  <Description>Plataforma corporativa Semantix | Estimatix (v5.0.0) com login individual multiperfil RBAC, governança comercial em 6 etapas, Central Push bipartida, SLA em horas úteis (8h/dia), Capacity mensal, KPIs de analistas, execução pós-Go, cronograma Gantt e propostas Word (.docx) / Excel (.xlsx) em Dynamics 365 &amp; Power Platform.</Description>
+  <CommitMessage>Entrega oficial v5.0.0 Semantix | Estimatix: Capacity mensal, KPIs de analistas, execução pós-Go e rebranding global multiplataforma.</CommitMessage>
   <Publisher xsi:nil="true"></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
   <ConnectionReferences>{}</ConnectionReferences>

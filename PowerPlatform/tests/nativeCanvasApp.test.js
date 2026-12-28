@@ -98,8 +98,8 @@ test("CanvasManifest.json declares unique app GUIDs, official display name, and 
     const legacyManifest = JSON.parse(fs.readFileSync(legacyManifestPath, "utf8"));
 
     assert.equal(manifest.FormatVersion, "0.30");
-    assert.equal(manifest.Properties.Name, "Dynamics FitGap Studio — Nativo");
-    assert.equal(manifest.PublishInfo.AppName, "Dynamics FitGap Studio — Nativo");
+    assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
+    assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
     assert.notEqual(manifest.Properties.Id, legacyManifest.Properties.Id);
     assert.notEqual(manifest.Properties.FileID, legacyManifest.Properties.FileID);
     assert.match(manifest.Properties.Id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -166,7 +166,7 @@ test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
 
     const metaXml = fs.readFileSync(metaPath, "utf8");
     assert.match(metaXml, /<Name>atos_fitgapnativo_b8f42<\/Name>/);
-    assert.match(metaXml, /<DisplayName>Dynamics FitGap Studio — Nativo<\/DisplayName>/);
+    assert.match(metaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
 
     const dbRefsMatch = metaXml.match(/<DatabaseReferences>([\s\S]*?)<\/DatabaseReferences>/);
     assert.ok(dbRefsMatch, "<DatabaseReferences> must exist in meta.xml");
@@ -196,7 +196,7 @@ test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>(?:3|4)\.\d+\.\d+<\/Version>/);
+    assert.match(solutionXml, /<Version>(?:3|4|5)\.\d+\.\d+(?:\.\d+)?<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -355,7 +355,7 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
             assert.ok(fxContent.includes(`${prefix}btnHubNavAdmin As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubRefresh As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubNewBudget As button:`));
-            assert.ok(fxContent.includes("\"Semantix | FitGap Studio\""));
+            assert.ok(fxContent.includes("\"Semantix | Estimatix\""));
             assert.ok(fxContent.includes("\"DYNAMICS 365 & POWER PLATFORM\""));
             assert.ok(
                 !fxContent.includes(`${prefix}txtHdrProject`),
@@ -2066,9 +2066,9 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v3.x / v4.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
+    // 1. Solution v3.x / v4.x / v5.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>(?:3|4)\.\d+\.\d+<\/Version>/, "Solution.xml must declare Version 3.x or 4.x");
+    assert.match(solutionXml, /<Version>(?:3|4|5)\.\d+\.\d+(?:\.\d+)?<\/Version>/, "Solution.xml must declare Version 3.x, 4.x, or 5.x");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
@@ -2553,7 +2553,7 @@ test("v2.3.4 / v2.4.0 Portfolio Live Calc & Direct Word (.docx) Export Bridge: D
     assert.ok(bridgeStat.size < 2.5 * 1024 * 1024);
 
     const bridgeHtml = fs.readFileSync(bridgeHtmlPath, "utf8");
-    assert.ok(bridgeHtml.includes("Exportador Word Oficial Semantix (.docx)"));
+    assert.ok(bridgeHtml.includes("Exportador Word Oficial — Estimatix (.docx)"));
     assert.ok(!bridgeHtml.includes("atos_FitGapStudio.js"), "atos_DocxExportBridge.html must NOT load the Studio Web UI script atos_FitGapStudio.js");
     for (const depScript of [
         "atos_TechTemplate.js",
@@ -2960,9 +2960,9 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
     assert.equal(genResult.tables.length, 14, "generateNativeDataSources() must return 14 Dataverse tables");
     assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13, "SCREEN_DEFINITIONS must define 13 screens with ScrLogin first");
 
-    // 2. Solution.xml version 4.0.0 + 4 new RootComponents (type=1)
+    // 2. Solution.xml version 4.0.0 / 5.0.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<Version>4\.0\.0<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version>");
+    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.0\.0\.0)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.0.0.0</Version>");
     for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
         assert.match(
             solutionXml,
@@ -4589,8 +4589,8 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         appVerMatch[1] >= "2026-12-27T08:00:00Z",
         `Expected bumped <AppVersion> >= 2026-12-27T08:00:00Z for cache-free v3.2.0 load, got ${appVerMatch[1]}`
     );
-    assert.match(metaXml, /<Description>[\s\S]*?v4\.0\.0[\s\S]*?<\/Description>/);
-    assert.match(metaXml, /<CommitMessage>[\s\S]*?v4\.0\.0[\s\S]*?<\/CommitMessage>/);
+    assert.match(metaXml, /<Description>[\s\S]*?v(?:4\.0\.0|5\.0(?:\.0)?)[\s\S]*?<\/Description>/);
+    assert.match(metaXml, /<CommitMessage>[\s\S]*?v(?:4\.0\.0|5\.0(?:\.0)?)[\s\S]*?<\/CommitMessage>/);
 
     // 2. Ensure Unmanaged & Managed .zip packages exist (packing cleanly if run on a fresh clone where artifacts/ is gitignored)
     const artifactsDir = path.join(powerPlatformDir, "artifacts");
@@ -4624,7 +4624,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         );
 
         const solXml = zEntries["solution.xml"].toString("utf8");
-        assert.match(solXml, /<Version>4\.0\.0<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version>`);
+        assert.match(solXml, /<Version>(?:4\.0\.0|5\.0\.0\.0)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.0.0.0</Version>`);
         assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
 
         const custXml = zEntries["customizations.xml"].toString("utf8");
@@ -4660,7 +4660,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
     const wikiNativeText = fs.readFileSync(wikiNativePath, "utf8");
 
     for (const requiredDocTerm of [
-        "v4.0.0",
+        "Estimatix",
         "ADMIN",
         "ARQUITETO",
         "ANALISTA",
@@ -7318,7 +7318,7 @@ test("v5.0.0 Task 2: Hub 6 abas sem sobreposição em 1366x768, tela ScrCapacity
         ["ScrDeliveryExec", "s12"]
     ]) {
         const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
-        assert.ok(fx.includes("\"Semantix | FitGap Studio\""), `${scrName} must preserve brand title until Task 4`);
+        assert.ok(fx.includes("\"Semantix | Estimatix\""), `${scrName} must display Semantix | Estimatix brand title`);
         for (let i = 0; i < expectedHubNavBtns.length; i++) {
             const spec = expectedHubNavBtns[i];
             const blk = extractCtrl(fx, `${p}_${spec.suffix} As button:`);
@@ -7865,4 +7865,131 @@ test("v5.0.0 Task 3: Passagem de Bastão no Go (ScrOverview) e Módulo ScrDelive
     const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
     assert.equal(packedProps.ParserErrorCount, 0);
     assert.equal(packedProps.BindingErrorCount, 0);
+});
+
+test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, Solução v5.0.0.0, WebResources (<15KB), Desktop .NET 10 e Documentação Sanitizada", () => {
+    const repoRoot = path.resolve(powerPlatformDir, "..");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const webResDir = path.join(solutionSrcDir, "WebResources");
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+
+    // 1. All 13 .fx.yaml screens display "Semantix | Estimatix" with zero "FitGap Studio" / "Fit-Gap Studio" occurrences
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13);
+    for (const scr of constantsMod.SCREEN_DEFINITIONS) {
+        const fx = fs.readFileSync(path.join(srcDir, `${scr.name}.fx.yaml`), "utf8");
+        assert.ok(fx.includes("\"Semantix | Estimatix\""), `${scr.name}.fx.yaml must display "Semantix | Estimatix"`);
+        assert.ok(!/Fit-?Gap Studio/i.test(fx), `${scr.name}.fx.yaml must contain zero "FitGap Studio" occurrences`);
+    }
+
+    // 2. CanvasManifest.json, MIN_APP_VERSION, atos_fitgapnativo_b8f42.meta.xml, and atos_canvasapp_ed7e5.meta.xml
+    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T08:30:00Z");
+    const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
+    assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
+    assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
+
+    const nativeMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
+    assert.match(nativeMetaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
+    assert.match(nativeMetaXml, /<AppVersion>2026-12-28T08:30:00Z<\/AppVersion>/);
+
+    const studioMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml"), "utf8");
+    assert.match(studioMetaXml, /<DisplayName>Semantix \| Estimatix \(Studio Web\)<\/DisplayName>/);
+
+    // 3. Solution.xml (Version 5.0.0.0, UniqueName DynamicsFitGapStudio preserved, 14 atos_* entities intact) & AppModule.xml
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
+    assert.match(solutionXml, /<Version>5\.0\.0\.0<\/Version>/);
+    assert.match(solutionXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
+    assert.match(solutionXml, /<Description description="Plataforma corporativa Semantix \| Estimatix[\s\S]*?" languagecode="1046" \/>/);
+    for (const tbl of EXPECTED_TABLES) {
+        assert.match(solutionXml, new RegExp(`<RootComponent type="1" schemaName="${tbl.logicalName}" behavior="0" \\/>`));
+    }
+    const dbRefs = JSON.parse(manifest.Properties.LocalDatabaseReferences)["default.cds"].dataSources;
+    for (const preservedDsName of ["FitGap Items", "Usuários FitGap", "Parâmetros FitGap", "Notificações FitGap"]) {
+        assert.ok(dbRefs[preservedDsName], `DataSource preferred name '${preservedDsName}' must remain intact`);
+    }
+
+    const appModuleXml = fs.readFileSync(path.join(solutionSrcDir, "AppModules", "fitgap_admin_a55b3131", "AppModule.xml"), "utf8");
+    assert.match(appModuleXml, /<UniqueName>fitgap_admin_a55b3131<\/UniqueName>/);
+    assert.match(appModuleXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
+    assert.match(appModuleXml, /<Description description="Gestão corporativa de orçamentos, requisitos, capacity, execução pós-Go e perfis profissionais do Semantix \| Estimatix\." languagecode="1046" \/>/);
+
+    // 4. WebResources branding + HARD GATE (< 15,360 bytes on atos_DocxExportBridge.html)
+    const studioHtml = fs.readFileSync(path.join(webResDir, "atos_FitGapStudio.html"), "utf8");
+    assert.ok(studioHtml.includes("<title>Semantix | Estimatix</title>"));
+    assert.ok(studioHtml.includes("<div class=\"brand-subtitle\">SEMANTIX | ESTIMATIX</div>"));
+    assert.ok(!/Fit-?Gap Studio/i.test(studioHtml));
+
+    const bridgeHtml = fs.readFileSync(path.join(webResDir, "atos_DocxExportBridge.html"), "utf8");
+    const bridgeBytes = Buffer.byteLength(bridgeHtml, "utf8");
+    assert.ok(bridgeBytes < 15360, `atos_DocxExportBridge.html must be strictly < 15,360 bytes, got ${bridgeBytes}`);
+    assert.ok(bridgeHtml.includes("<title>Exportador Word Oficial — Semantix | Estimatix (.docx)</title>"));
+    assert.ok(bridgeHtml.includes("<h1>Exportador Word Oficial — Estimatix (.docx)</h1>"));
+    assert.ok(bridgeHtml.includes("DynamicsFitGap.getXrm()"), "JS namespace DynamicsFitGap must remain intact");
+
+    assert.ok(fs.readFileSync(path.join(webResDir, "atos_ActivityGenerator.html"), "utf8").includes("<title>Gerador de Atividades - Semantix | Estimatix</title>"));
+    assert.ok(fs.readFileSync(path.join(webResDir, "atos_GanttSchedule.html"), "utf8").includes("<title>Cronograma Gantt - Semantix | Estimatix</title>"));
+    assert.ok(fs.readFileSync(path.join(webResDir, "atos_ProposalExport.html"), "utf8").includes("<title>Exportar Propostas - Semantix | Estimatix</title>"));
+
+    const propExportJs = fs.readFileSync(path.join(webResDir, "atos_ProposalExport.js"), "utf8");
+    assert.ok(propExportJs.includes("Semantix | Estimatix"));
+    assert.ok(!propExportJs.includes("Dynamics FitGap Studio"));
+    assert.ok(propExportJs.includes("DynamicsFitGap.Proposals"));
+
+    // 5. Windows Desktop .NET 10 (MainForm.cs)
+    const mainFormCs = fs.readFileSync(path.join(repoRoot, "MainForm.cs"), "utf8");
+    assert.ok(mainFormCs.includes("namespace DynamicsFitGap;"), "C# namespace DynamicsFitGap must remain intact");
+    assert.ok(mainFormCs.includes("Text = \"Semantix | Estimatix\";"));
+    assert.ok(mainFormCs.includes("Text = \"SEMANTIX | ESTIMATIX\","));
+    assert.ok(mainFormCs.includes("? \"Semantix | Estimatix\""));
+    assert.ok(mainFormCs.includes(": $\"Semantix | Estimatix | {project.Name}\";"));
+    assert.ok(!/Dynamics Fit-?Gap Studio/i.test(mainFormCs));
+
+    // 6. Sanitized Documentation (README.md + docs/wiki/*.md) & Showcase PNG (1366x768)
+    const requiredDocPaths = [
+        path.join(repoRoot, "README.md"),
+        path.join(repoRoot, "docs", "wiki", "Home.md"),
+        path.join(repoRoot, "docs", "wiki", "01-Arquitetura-e-Solucao.md"),
+        path.join(repoRoot, "docs", "wiki", "02-Power-Platform-e-Canvas-Nativo.md"),
+        path.join(repoRoot, "docs", "wiki", "03-Metodologia-FitGap-e-Calculos.md"),
+        path.join(repoRoot, "docs", "wiki", "04-Operacao-KeyUser-e-Governanca.md")
+    ];
+    for (const dp of requiredDocPaths) {
+        assert.ok(fs.existsSync(dp), `Missing required documentation file: ${path.relative(repoRoot, dp)}`);
+    }
+    const allWikiFiles = fs.readdirSync(path.join(repoRoot, "docs", "wiki"))
+        .filter((f) => f.endsWith(".md"))
+        .map((f) => path.join(repoRoot, "docs", "wiki", f));
+    for (const docFile of [path.join(repoRoot, "README.md"), ...allWikiFiles]) {
+        const txt = fs.readFileSync(docFile, "utf8");
+        assert.ok(txt.includes("Estimatix"), `${path.relative(repoRoot, docFile)} must present Semantix | Estimatix`);
+        for (const pat of CONFIDENTIAL_FORBIDDEN_PATTERNS) {
+            assert.ok(!pat.test(txt), `Confidential pattern ${pat} found in ${path.relative(repoRoot, docFile)}`);
+        }
+        assert.ok(
+            !/fernando\.guilhem|flavio\./i.test(txt),
+            `Personal employee email/name must NOT appear in ${path.relative(repoRoot, docFile)}`
+        );
+    }
+
+    const showcasePngPath = path.join(repoRoot, "docs", "images", "semantix-estimatix-v500-entrega.png");
+    assert.ok(fs.existsSync(showcasePngPath), "docs/images/semantix-estimatix-v500-entrega.png must exist");
+    const pngBuf = fs.readFileSync(showcasePngPath);
+    assert.deepEqual([...pngBuf.slice(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "Invalid PNG signature");
+    assert.equal(pngBuf.readUInt32BE(16), 1366, "Showcase PNG width must be 1366");
+    assert.equal(pngBuf.readUInt32BE(20), 768, "Showcase PNG height must be 768");
+
+    // 7. Packed .msapp & Solution ZIPs (v5.0.0.0)
+    const msappProps = JSON.parse(
+        readZipEntries(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp"))["Properties.json"].toString("utf8")
+    );
+    assert.equal(msappProps.Name, "Semantix | Estimatix");
+    assert.equal(msappProps.ParserErrorCount, 0);
+    assert.equal(msappProps.BindingErrorCount, 0);
+
+    for (const zipName of ["DynamicsFitGapStudio_unmanaged.zip", "DynamicsFitGapStudio_managed.zip"]) {
+        const zipSolXml = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName))["solution.xml"].toString("utf8");
+        assert.match(zipSolXml, /<Version>5\.0\.0\.0<\/Version>/, `${zipName} must pack Version 5.0.0.0`);
+        assert.match(zipSolXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
+    }
 });

@@ -12,13 +12,13 @@
       </Titles>
       <Group Id="group_studio_semantix" ResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
         <Titles>
-          <Title LCID="1046" Title="FitGap Studio" />
-          <Title LCID="1033" Title="FitGap Studio" />
+          <Title LCID="1046" Title="Semantix | Estimatix" />
+          <Title LCID="1033" Title="Semantix | Estimatix" />
         </Titles>
         <SubArea Id="subarea_fitgap_studio" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_FitGapStudio.html" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live">
           <Titles>
-            <Title LCID="1046" Title="Visão Geral (FitGap Studio)" />
-            <Title LCID="1033" Title="Overview (FitGap Studio)" />
+            <Title LCID="1046" Title="Visão Geral (Estimatix)" />
+            <Title LCID="1033" Title="Overview (Estimatix)" />
           </Titles>
         </SubArea>
         <SubArea Id="subarea_gantt_schedule" Icon="/_imgs/imagestrips/transparent_spacer.gif" Url="$webresource:atos_GanttSchedule.html" Title="Cronograma Gantt" Client="Web" AvailableOffline="false" PassParams="false" Sku="All,Live" />
@@ -43,6 +43,6 @@
     </Area>
   </SiteMap>
   <LocalizedNames>
-    <LocalizedName description="FitGap Admin" languagecode="1046" />
+    <LocalizedName description="Semantix | Estimatix" languagecode="1046" />
   </LocalizedNames>
 </AppModuleSiteMap>

@@ -1,108 +1,83 @@
-# Dynamics FitGap Studio | Semantix AI (`v4.0.0`)
+# Semantix | Estimatix (`v5.0`)
 
-O **Dynamics FitGap Studio (`v4.0.0`)** é a plataforma corporativa da **Semantix AI** para dimensionar projetos de **Microsoft Dynamics 365 e Power Platform** por requisito, atividade e perfil profissional, operar **login individual multiperfil (`RBAC`)**, governar o ciclo comercial de **6 etapas** (**`Em Estimativa` → `Em Validação Técnica` → `Em Revisão SDM` → `Enviada ao Cliente` → `Go` / `No-Go`**) com **cronômetro líquido**, **anexos binários categorizados**, **Notificações Push Acionáveis por Pessoa e Etapa** e **feedback visual animado Cristal Semantix**, além de exportar propostas técnicas, comerciais e memórias de cálculo no padrão oficial **Semantix AI** (`.docx`, `.xlsx` e `.pdf`).
+O **Semantix | Estimatix (`v5.0`)** é a plataforma corporativa da **Semantix AI** para dimensionamento técnico-comercial **Fit-Gap**, governança de aprovações multiperfil (`RBAC`), planejamento mensal de **Capacity & KPIs** e acompanhamento executivo de **Execução Pós-Go** em projetos de **Microsoft Dynamics 365 e Power Platform**.
 
 📚 **[Acesse a Wiki Oficial Completa (`docs/wiki/Home.md`)](docs/wiki/Home.md)**:
-- **[Arquitetura Power Platform, Governança RBAC (`v4.0.0`), Push Acionável e Instalação Multi-Tenant](docs/wiki/02-Power-Platform-e-Canvas-Nativo.md)**
-- [Guia de Uso — Hub Executivo, Jornada Guiada e Edições Clássicas](docs/wiki/Guia-de-Uso-e-Abas.md)
-- [Metodologia Fit-Gap, Fórmulas e Estrutura de Perfis](docs/wiki/Metodologia-FitGap-e-Custos.md)
-- [Fluxo Comercial, Funil Executivo e Busca em Linguagem Natural](docs/wiki/Fluxo-Comercial-Funil-e-Busca-Natural.md)
-- [Arquitetura Multicanal e Subagentes da Sessão](docs/wiki/Arquitetura-e-Personas.md)
+- **[01 — Arquitetura Multicanal, 14 Tabelas e Solução (`v5.0`)](docs/wiki/01-Arquitetura-e-Solucao.md)**
+- **[02 — Power Platform, Canvas Nativo (13 Telas), Push Bipartido, Capacity e Execução Pós-Go](docs/wiki/02-Power-Platform-e-Canvas-Nativo.md)**
+- **[03 — Metodologia Fit-Gap, Hierarquia `RQ-1` / `RQ-1.1`, Cronograma e Cálculos](docs/wiki/03-Metodologia-FitGap-e-Calculos.md)**
+- **[04 — Operação Key User, Governança Comercial RBAC e Instalação Multi-Tenant](docs/wiki/04-Operacao-KeyUser-e-Governanca.md)**
 
 ---
 
-## Destaques da Entrega Oficial `v4.0.0`
+## Destaques da Entrega Oficial `v5.0` (`Semantix | Estimatix`)
 
-1. **Login Individual Multiperfil (`ScrLogin` & `ScrAdminUsers`)**:
-   - Autenticação individual por colaborador (`@semantix.ai`) com troca de senha em autoatendimento e perfis cumulativos separados por `;`: **`ADMIN`**, **`PM`**, **`ANALISTA`**, **`ARQUITETO`** e **`SDM`**.
-   - Na abertura de **`+ Novo Orçamento`**, o `PM` atribui o analista/especialista responsável (filtrado para perfis técnicos não-PM) e anexa os documentos de suporte (**`Apoio PM`**).
-2. **Fluxo Comercial de 6 Etapas, Validação Técnica (`ARC06` / `ARC05` / `AD05`) e Cronômetro Líquido**:
-   - Jornada completa **`1. Em Estimativa` → `2. Em Validação Técnica` → `3. Em Revisão SDM` → `4. Enviada ao Cliente` → `5. Go` / `6. No-Go`**.
-   - Somente perfis de arquitetura/especialista (**`ARC06`**, **`ARC05`** e **`AD05`**) aprovam **`Em Validação Técnica`** rumo ao SDM ou acionam **`Devolver para Estimativa`** com parecer técnico — preservando integralmente os minutos já acumulados no **cronômetro líquido** (`atos_tempoestimativamin`).
-   - Fora de **`Em Estimativa`**, analistas puros ficam com edição bloqueada para proteger a revisão, mantendo `100%` de leitura e exportação (`.docx`, `.xlsx` e anexos).
-   - Decisões **`Go`** e **`No-Go`** nunca travam a transição comercial e permitem anexar imediatamente ou posteriormente o pedido de compra (**`PO (Go)`**) ou a evidência formal (**`E-mail (No-Go)`**), além da consulta/download de **`Apoio PM`** em 1 clique.
-3. **Notificações Push Acionáveis por Pessoa e Etapa (`✓ Aprovar` / `✕ Rejeitar`)**:
-   - Sino **`Push (N)`** presente em todas as telas autenticadas (com abertura automática no login quando há pendências), filtrando apenas notificações da pessoa/perfil logado compatíveis com a etapa atual do orçamento e exibindo resumo completo de escopo, cenários e decisão para **`✓ Aprovar`** ou **`✕ Rejeitar`** em 1 clique.
-4. **Anexos Binários Nativos, Cronograma Automático, Cabeçalho em 3 Faixas e Modal "Cristal Semantix"**:
-   - Armazenamento e download binário direto (`atos_arquivo`, até `32 MB`) para `.docx`, `.xlsx`, `.pdf`, `.txt`, imagens e comprovantes sem perda de formatação.
-   - Cabeçalho executivo em **3 faixas (`0..108px`)** com linha horizontal exclusiva de `824px` para o nome completo do projeto aberto, 10 aceleradores executivos (clonagem, modo reunião, comparador lado a lado, pacotes padrão D365, edição em lote, simulador E-Se, mapa de gargalos e exportação `.xlsx`), geração automática do cronograma Gantt e feedback visual animado **Cristal Semantix** (`LOADING → DONE ✓`) em todas as gravações.
-5. **Pacotes Importáveis Multi-Tenant com Carga Automática de Master Data (`fxEnsureMasterDataInTenant`)**:
-   - Solução `4.0.0` empacotada em **`DynamicsFitGapStudio_managed.zip`** e **`DynamicsFitGapStudio_unmanaged.zip`** com as **12 tabelas corporativas (`atos_*`)** e URL base portável para `atos_DocxExportBridge.html`, semeando automaticamente **`Taxas de Complexidade`**, **`Perfis Profissionais`**, **`Feriados`**, **`Parâmetros FitGap`** e usuários iniciais na primeira abertura em qualquer novo tenant.
-
----
-
-## Visão Visual da Plataforma (`v4.0.0` — Dados Ilustrativos Sanitizados)
-
-### Cabeçalho Dedicado em 3 Faixas & Modal Animado "Cristal Semantix" (`v4.0.0`)
-![Cabeçalho em 3 Faixas e Modal Cristal Semantix v4.0.0](docs/images/canvas-nativo-loading-header-v323.png)
-
-### Governança RBAC Multiperfil, Validação Técnica, Push Acionável e Pacotes Multi-Tenant (`v4.0.0`)
-![Login RBAC Multiperfil, Validação Técnica, Push Acionável e Multi-Tenant](docs/images/canvas-nativo-rbac-login-v320.png)
-
-### Hub Executivo da Carteira — `Dynamics FitGap Studio — Nativo`
-![Hub Executivo da Carteira](docs/images/canvas-nativo-v300-hub-carteira.png)
-
-### Escopo & Fit-Gap com Gaveta Lateral Ergonômica (`580px`) e Anexos de Apoio
-![Escopo e Gaveta Fit-Gap](docs/images/canvas-nativo-v300-fitgap-drawer.png)
-
-### Aplicativo Windows Desktop (`.NET 10`) e Cronograma Gantt Executivo
-![Visão Geral Ilustrativa no Aplicativo Windows](docs/images/desktop-v300-visao-geral.png)
+1. **Identidade Corporativa Unificada (`Semantix | Estimatix`) e 14 Tabelas Relacionais (`1366 × 768`)**:
+   - Solução corporativa `DynamicsFitGapStudio` (`Version 5.0.0.0`) operando sobre **14 tabelas relacionais (`atos_*`)** e **13 telas nativas (`1366 × 768`)** no Canvas App principal (`atos_fitgapnativo_b8f42`), além do Studio Web (`atos_FitGapStudio.html`), Model-Driven App, Canvas complementar (`atos_canvasapp_ed7e5`) e aplicativo Windows Desktop (`.NET 10`).
+2. **Central Push Bipartida com Recibo de Leitura, RBAC Multiperfil e SLA Útil (`8h/dia`)**:
+   - Login individual com perfis cumulativos separados por `;`: **`ADMIN`**, **`PM`**, **`ANALISTA`**, **`ARQUITETO`** e **`SDM`**.
+   - Jornada comercial em 6 etapas (**`Em Estimativa` → `Em Validação Técnica` → `Em Revisão SDM` → `Enviada ao Cliente` → `Go` / `No-Go`**) com ações rápidas **`✓ Aprovar`** e **`✕ Rejeitar`**, anexos categorizados (**`Apoio PM`**, **`PO (Go)`**, **`E-mail (No-Go)`**) e Central Push dividida entre **Pendências de Decisão (Acionáveis)** e **Avisos Informativos** com recibo individual de leitura.
+   - Cronômetro líquido e SLA de pré-vendas calculados estritamente em **horas comerciais úteis (`8h/dia útil`, seg–sex, descontando almoço e feriados)**.
+3. **Hierarquia `RQ-1` / `RQ-1.1` com Reordenação em Cascata e Detalhamento em `.docx` / `.xlsx`**:
+   - Numeração hierárquica automática de requisitos (`RQ-1`, `RQ-2`, ...) e itens Fit-Gap (`RQ-1.1`, `RQ-1.2`, ...) com reordenação em cascata (`▲` / `▼`) na tela `ScrFitGap` e propagação integral das descrições detalhadas para o **Cronograma Gantt (`ScrSchedule`)**, **Proposta Técnica (`.docx`)** e **Memória de Cálculo (`.xlsx`)**.
+4. **Módulo `Capacity & KPIs` (`ScrCapacityKpis`)**:
+   - **Calendário Mensal do Time (`Sem 1..Sem 5`)**: capacidade líquida descontando **Férias & Ausências** e feriados, ponderada por `CapacidadeBasePct` (evitando inflar bench com contas puramente executivas `SDM`/`ADMIN`), alocação nominal (`10%..100%`) e alertas visuais de sobrecarga (`> 100%`).
+   - **KPIs de Analistas (Orçamentos)**: carga ativa (`Em Estimativa Agora`), propostas entregues, tempo médio útil (`8h/dia útil`), taxa de aprovação direta sem regressão e conversão `Go / No-Go`.
+5. **Módulo `Execução Pós-Go` (`ScrDeliveryExec`) e Trava Pós-Go de Escopo**:
+   - Ao registrar **`Go`**, o escopo vendido fica protegido para edição apenas por **`PM`**, **`ARQUITETO`** (`ARC05`/`ARC06`) e **`ADMIN`**, inicializando a entrega em `Aguardando Kickoff` com atalho direto **`Alocar Time Nominal & Abrir Execução`**.
+   - Acompanhamento executivo pós-`Go` em 3 sub-abas: **1. Andamento Ponderado por Requisito (`RQ`)**, **2. Time Nominal Alocado** (com detecção de conflito de férias/sobrecarga) e **3. Riscos, Decisões & Plano de Ação** (`Item | Responsável | Prazo | Status`).
 
 ---
 
-## Guia Rápido de Instalação em Outro Tenant (`Multi-Tenant`)
+## Visão Visual da Plataforma (`Semantix | Estimatix v5.0` — Dados Sanitizados)
 
-1. **Importe o pacote oficial** em `PowerPlatform/artifacts/` no ambiente de destino (`make.powerapps.com` → **Soluções → Importar** ou via `pac solution import`):
-   - **Homologação / Produção**: `PowerPlatform/artifacts/DynamicsFitGapStudio_managed.zip`
-   - **Desenvolvimento**: `PowerPlatform/artifacts/DynamicsFitGapStudio_unmanaged.zip`
-2. **Abra o aplicativo `Dynamics FitGap Studio — Nativo` pela primeira vez**:
-   - A rotina **`fxEnsureMasterDataInTenant`** provisiona automaticamente os **Master Data** iniciais (**`Taxas de Complexidade`**, **`Perfis Profissionais`**, **`Feriados`**, **`Parâmetros FitGap`** e usuários iniciais de acesso) caso as tabelas estejam vazias no novo tenant.
-3. **Ajuste os Parâmetros Globais do Tenant (`ScrAdminUsers`)**:
-   - Acesse **`Admin / Usuários` → `Parâmetros Globais`**, defina a **`URL Base do Ambiente`** (`https://<seu-tenant>.crm2.dynamics.com`), a conta SDM padrão e o modo de disparo (`PUSH_ATIVO`).
-4. *(Opcional)* **Sincronize usuários nominais a partir de `atos_perfilprofissionals`**:
-   ```powershell
-   $env:DATAVERSE_URL = "https://<seu-tenant>.crm2.dynamics.com"
-   node PowerPlatform/scripts/seed-rbac-users.js
-   ```
+### Painel Unificado `Semantix | Estimatix v5.0` — Capacity Mensal, KPIs & Execução Pós-Go
+![Entrega Oficial Semantix | Estimatix v5.0](docs/images/semantix-estimatix-v500-entrega.png)
 
-Consulte o detalhamento completo em [`docs/wiki/02-Power-Platform-e-Canvas-Nativo.md`](docs/wiki/02-Power-Platform-e-Canvas-Nativo.md).
+### Calendário Mensal de Capacity (`Sem 1..Sem 5`) e Execução Pós-Go por Requisito (`RQ`)
+![Calendário de Capacity v5.0](docs/images/estimatix-calendario-capacity-v500.png)
+
+![Execução Pós-Go v5.0](docs/images/estimatix-execucao-pos-go-v500.png)
+
+### Governança RBAC, Central Push e Cabeçalho Executivo (`1366 × 768`)
+![Cabeçalho Executivo e Push Bipartido](docs/images/cabecalho-desafogado-push-v410.png)
+
+![Login RBAC e Pacotes Multi-Tenant](docs/images/canvas-nativo-rbac-login-v320.png)
 
 ---
 
-## Subagentes de Engenharia e Operação (Exclusivos da Sessão)
+## Instalação Multi-Tenant (`DynamicsFitGapStudio v5.0.0.0`)
 
-- **Tecnologia da Fit-Gap**: sempre **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Microsoft Dataverse`, `Power Pages`, `Power BI` e `Copilot Studio`).
-- Os **5 subagentes oficiais** atuam **exclusivamente na sessão de engenharia/operação** (`.agents/agents/` e `.agents/skills/`), nunca dentro da interface do aplicativo:
-  - **1. Especialista em UI/UX** (`especialista-ui-ux`): audita ergonomia, contraste e identidade visual Semantix AI nas 4 edições do software e solicita evoluções diretamente ao `especialista-power-platform` e ao `especialista-csharp`.
-  - **2. Especialista em Power Platform** (`especialista-power-platform`): arquitetura e empacotamento da solução `DynamicsFitGapStudio` (`v4.0.0`), 12 tabelas Dataverse, WebResources e ambos os Canvas Apps.
-  - **3. Especialista em C#** (`especialista-csharp`): desenvolvimento em C# / `.NET 10` do aplicativo Windows Desktop (`MainForm.cs`, `Estimator.cs`, `ScheduleGenerator.cs`, exportadores OpenXML `.docx`, `NaturalSearchEngine.cs`, `SelfTests.cs`) e do Plug-in server-side `ScheduleRecalculationPlugin`.
-  - **4. Analista de Testes • Especialista Fit-Gap** (`analista-testes-fitgap`): homologação matemática dos cenários Otimista/Média/Pessimista, suíte automatizada de testes e conformidade das propostas Semantix.
-  - **5. Key User** (`key-user-fitgap` e `PowerPlatform/scripts/key-user-publish-project.js`): extração estruturada de planilhas (`.xlsx`) e propostas técnicas (`.docx`/`.pdf`), gravação da carteira e sincronização nos aplicativos.
+1. Importe **`PowerPlatform/artifacts/DynamicsFitGapStudio_managed.zip`** (Homologação/Produção) ou **`PowerPlatform/artifacts/DynamicsFitGapStudio_unmanaged.zip`** (Desenvolvimento) no ambiente de destino.
+2. Abra o aplicativo **`Semantix | Estimatix`**: a rotina **`fxEnsureMasterDataInTenant`** inicializa automaticamente as tabelas básicas (**`Taxas de Complexidade`**, **`Perfis Profissionais`**, **`Feriados`**, **`Parâmetros FitGap`** e contas administrativas iniciais) caso o tenant esteja vazio.
+3. Na aba **`Admin`** (`ScrAdminUsers`), configure a **`URL Base do Ambiente`**, a conta institucional de revisão SDM e o percentual `CapacidadeBasePct` de cada integrante.
+
+> **Política de Confidencialidade:** Custos horários, tarifas de venda, margens, alíquotas tributárias, nomes pessoais de colaboradores e dados reais de clientes constituem segredo comercial e jamais são expostos no código-fonte ou nesta documentação.
 
 ---
 
-## Estrutura de Perfis Profissionais e Confidencialidade
+## Subagentes Oficiais da Sessão (Fora da Interface do Produto)
 
-> **Confidencialidade Comercial:** Custos horários, tarifas de venda, margens, alíquotas tributárias, matrículas e nomes de clientes são segredos de negócio e ficam armazenados exclusivamente nas tabelas parametrizáveis do ambiente corporativo autenticado.
-
-| Trilha Profissional | Faixas Configuráveis | Atuação Principal no Projeto |
-|---|---|---|
-| **Consultoria & Engenharia** | Estágio / Júnior a Especialista (`IN01`, `AD01`..`AD05`) | Análise, configuração funcional, desenvolvimento, testes, homologação, documentação, implantação e validação técnica (`AD05`) |
-| **Arquitetura de Soluções** | Arquiteto Setorial / Sênior (`ARC05`, `ARC06`) | Desenho de arquitetura Dynamics 365 & Power Platform, integrações e alçada de validação técnica |
-| **Gestão de Projetos & Entrega** | Gerente de Projetos (`PM04`..`PM06`) e `SDM` | Abertura de orçamentos, atribuição de analistas, cronograma, revisão executiva SDM e decisão Go/No-Go |
+Os **5 subagentes oficiais** atuam exclusivamente na sessão de engenharia/operação (`.agents/`), nunca na interface do aplicativo:
+1. **`especialista-ui-ux`** — Auditoria visual, ergonomia `1366 × 768` e identidade Semantix AI nas 4 edições.
+2. **`especialista-power-platform`** — Solução `DynamicsFitGapStudio` (`v5.0.0.0`), 14 tabelas, WebResources e Canvas Apps.
+3. **`especialista-csharp`** — Aplicativo Windows Desktop (`.NET 10`) e Plug-ins C# server-side (`DynamicsFitGap.Plugins`).
+4. **`analista-testes-fitgap`** — Paridade matemática Otimista/Média/Pessimista, suíte Node.js e autotestes C#.
+5. **`key-user-fitgap`** — Extração estruturada de planilhas (`.xlsx`) e propostas (`.docx`/`.pdf`) e sincronização da carteira.
 
 ---
 
-## Executar, Testar e Empacotar (`v3.2.0`)
+## Executar, Testar e Empacotar (`v5.0`)
 
 ```powershell
-# Suíte de autotestes do aplicativo Windows Desktop (.NET 10):
+# Compilar e validar o aplicativo Windows Desktop (.NET 10):
+dotnet build DynamicsFitGap.csproj
 dotnet run --project DynamicsFitGap.csproj -- --self-test
 
-# Suíte completa de testes automatizados Power Platform:
-Set-Location PowerPlatform; node --test; Set-Location ..
+# Executar as 6 suítes automatizadas Power Platform:
+node --test PowerPlatform/tests/*.test.js
 
-# Gerar fontes Power Fx e empacotar os Canvas Apps + Solução v3.2.0 (Unmanaged & Managed):
+# Gerar fontes Power Fx e empacotar o Canvas App + Solução v5.0.0.0 (Unmanaged & Managed):
 node PowerPlatform/scripts/build-native-canvas-app.js
 pac canvas pack --msapp PowerPlatform/DynamicsFitGapStudio/src/CanvasApps/atos_fitgapnativo_b8f42_DocumentUri.msapp --sources PowerPlatform/CanvasAppNativeSrc --overwrite
 pac solution pack --zipfile PowerPlatform/artifacts/DynamicsFitGapStudio.zip --folder PowerPlatform/DynamicsFitGapStudio/src --packagetype Both

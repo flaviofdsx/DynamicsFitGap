@@ -712,7 +712,7 @@ DynamicsFitGap.Proposals = (function () {
         blocks.push(
             heading("1. Sumário Executivo"),
             paragraph("Este documento apresenta a proposta técnica para " + data.project.name +
-                ", destinada a " + data.project.client + ", com base nos requisitos, atividades, perfis profissionais e estimativas cadastrados no Dynamics FitGap Studio."),
+                ", destinada a " + data.project.client + ", com base nos requisitos, atividades, perfis profissionais e estimativas cadastrados no Semantix | Estimatix."),
             paragraph(data.requirements.length + " requisito(s), " + data.estimates.length +
                 " atividade(s) estimada(s) e " + formatHours(totalBaseHours) +
                 " hora(s) base. O coeficiente de segurança de " + formatPercent(data.project.safety) +
@@ -1229,7 +1229,7 @@ DynamicsFitGap.Proposals = (function () {
             content: content,
             footer: function (currentPage, pageCount) {
                 return {
-                    text: "Dynamics FitGap Studio  |  Página " + currentPage + " de " + pageCount,
+                    text: "Semantix | Estimatix  |  Página " + currentPage + " de " + pageCount,
                     alignment: "center",
                     fontSize: 8,
                     color: "#64748b",

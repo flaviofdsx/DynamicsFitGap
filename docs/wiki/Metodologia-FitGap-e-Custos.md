@@ -1,6 +1,6 @@
-# Metodologia Fit-Gap, Fórmulas e Estrutura de Perfis (`v3.0.0`)
+# Metodologia Fit-Gap, Fórmulas e Estrutura de Perfis — Semantix | Estimatix (`v5.0`)
 
-O motor matemático do **Dynamics FitGap Studio (`v3.0.0`)** é rigorosamente idêntico no **Windows Desktop (`Estimator.cs` em C#)**, no **Studio Web (`atos_FitGapEngine.js`)** e no **Canvas App 100% Nativo (`Power Fx` em `engineFormulas.js`)**, garantindo paridade absoluta entre todas as edições da plataforma.
+O motor matemático do **Semantix | Estimatix (`v5.0`)** é rigorosamente idêntico no **Windows Desktop (`Estimator.cs` em C#)**, no **Studio Web (`atos_FitGapEngine.js`)** e no **Canvas App 100% Nativo (`Power Fx` em `engineFormulas.js`)**, garantindo paridade absoluta entre todas as edições da plataforma (consulte também [`03-Metodologia-FitGap-e-Calculos.md`](03-Metodologia-FitGap-e-Calculos.md)).
 
 ---
 

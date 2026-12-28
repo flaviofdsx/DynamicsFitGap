@@ -1,6 +1,6 @@
-# Fluxo Comercial (SDM / Cliente / Go-NoGo), Funil Executivo e Busca Natural (`v3.0.0`)
+# Fluxo Comercial, Funil Executivo e Busca Natural — Semantix | Estimatix (`v5.0`)
 
-Após concluir o dimensionamento técnico no Fit-Gap, cada proposta percorre um fluxo comercial auditável desde a conclusão da estimativa até a decisão executiva **Go / No-Go** do cliente.
+Após concluir o dimensionamento técnico no Fit-Gap, cada proposta no **Semantix | Estimatix (`v5.0`)** percorre o fluxo comercial auditável de 6 etapas (`Em Estimativa` → `Em Validação Técnica` → `Em Revisão SDM` → `Enviada ao Cliente` → `Go` / `No-Go`) com Central Push Bipartida, SLA útil de `8h/dia` e transição direta no `Go` para **Capacity & KPIs** e **Execução Pós-Go**.
 
 ---
 

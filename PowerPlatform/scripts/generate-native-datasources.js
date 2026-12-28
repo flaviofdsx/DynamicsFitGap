@@ -26,7 +26,7 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-27T02:30:00Z";
+const MIN_APP_VERSION = "2026-12-28T08:30:00Z";
 const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
@@ -1372,8 +1372,8 @@ function buildMetaXml(databaseReferencesJson, cdsDependenciesJson) {
         "  <IsCdsUpgraded>0</IsCdsUpgraded>",
         "  <GalleryItemId xsi:nil=\"true\"></GalleryItemId>",
         "  <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>",
-        "  <DisplayName>Dynamics FitGap Studio — Nativo</DisplayName>",
-        "  <Description>Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 &amp; Power Platform.</Description>",
+        "  <DisplayName>Semantix | Estimatix</DisplayName>",
+        "  <Description>Plataforma executiva Semantix | Estimatix (v5.0.0) para estimativas Fit-Gap, governança comercial RBAC, capacity mensal, KPIs de analistas e execução pós-Go em Dynamics 365 &amp; Power Platform.</Description>",
         "  <CommitMessage>Hub executivo de carteira e jornada guiada em 4 etapas Semantix AI.</CommitMessage>",
         "  <Publisher xsi:nil=\"true\"></Publisher>",
         "  <AuthorizationReferences>[]</AuthorizationReferences>",
@@ -1791,6 +1791,9 @@ function generateNativeDataSources(options = {}) {
         manifest.Properties.AppPreviewFlagsMap.formuladataprefetch = true;
         manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
         manifest.Properties.LocalDatabaseReferences = databaseReferencesJson;
+        manifest.Properties.Name = "Semantix | Estimatix";
+        manifest.PublishInfo = manifest.PublishInfo || {};
+        manifest.PublishInfo.AppName = "Semantix | Estimatix";
         manifest.ScreenOrder = [...ALL_SCREEN_NAMES];
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
     }
@@ -1846,6 +1849,12 @@ function generateNativeDataSources(options = {}) {
                 updatedMetaXml = updatedMetaXml.replace(
                     /<MinClientVersion>[\s\S]*?<\/MinClientVersion>/,
                     `<MinClientVersion>${STUDIO_CLIENT_VERSION}</MinClientVersion>`
+                );
+            }
+            if (/<DisplayName>[\s\S]*?<\/DisplayName>/.test(updatedMetaXml)) {
+                updatedMetaXml = updatedMetaXml.replace(
+                    /<DisplayName>[\s\S]*?<\/DisplayName>/,
+                    "<DisplayName>Semantix | Estimatix</DisplayName>"
                 );
             }
             if (updatedMetaXml !== existingMetaXml) {

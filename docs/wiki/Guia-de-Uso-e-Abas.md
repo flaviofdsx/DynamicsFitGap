@@ -1,8 +1,8 @@
-# Guia de Uso — Hub Executivo, Jornada em 4 Etapas e Edições Clássicas (`v3.0.0`)
+# Guia de Uso — Hub Executivo (6 Abas), Jornada em 4 Etapas e Edições Clássicas — Semantix | Estimatix (`v5.0`)
 
-Na versão **`3.0.0`**, o **Canvas App 100% Nativo (`Dynamics FitGap Studio — Nativo`, `atos_fitgapnativo_b8f42`)** apresenta uma experiência executiva totalmente redesenhada para eliminar sobrecarga visual, maximizar a área útil (`1366 × 768` sem barra lateral fixa) e usar exclusivamente vocabulário de negócios (`Salvar`, `Atualizar`, `Novo Orçamento`, `Exportar Word`).
+Na versão **`5.0`**, o **Canvas App 100% Nativo (`Semantix | Estimatix`, `atos_fitgapnativo_b8f42`)** entrega **13 telas nativas em `1366 × 768`** sem sobreposição, combinando o **Hub Executivo de 6 Abas** (`Orçamentos`, `Funil`, `Assistente IA`, `Capacity & KPIs`, `Execução Pós-Go` e `Admin`) com o **Workspace Guiado em 4 Etapas** e vocabulário 100% executivo (`Salvar`, `Atualizar`, `Novo Orçamento`, `Exportar Word`).
 
-Paralelamente, o **Aplicativo Windows Desktop (`.NET 10`)**, o **Studio Web / Model-Driven (`FitGap Admin`)** e o **Canvas App complementar (`atos_canvasapp_ed7e5`)** preservam a navegação lateral clássica de `00` a `08` com `100%` de compatibilidade de dados e cálculos.
+Paralelamente, o **Aplicativo Windows Desktop (`.NET 10`)**, o **Studio Web / Model-Driven (`Semantix | Estimatix`)** e o **Canvas App complementar (`Semantix | Estimatix (Studio Web)`, `atos_canvasapp_ed7e5`)** preservam a navegação lateral clássica de `00` a `08` com `100%` de compatibilidade de dados e cálculos.
 
 ---
 

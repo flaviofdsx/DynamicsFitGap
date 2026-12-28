@@ -200,6 +200,9 @@ function buildNativeCanvasApp(options = {}) {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     manifest.Properties = manifest.Properties || {};
     manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
+    manifest.Properties.Name = "Semantix | Estimatix";
+    manifest.PublishInfo = manifest.PublishInfo || {};
+    manifest.PublishInfo.AppName = "Semantix | Estimatix";
     manifest.ScreenOrder = SCREEN_DEFINITIONS.map((s) => s.name);
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
 

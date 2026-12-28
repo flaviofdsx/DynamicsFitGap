@@ -6739,7 +6739,7 @@ ScrTeam As screen:
             RadiusTopRight: =6
             Size: =8.2
             Text: ="Alocação por Requisito"
-            Width: =236
+            Width: =424
             X: =8
             Y: =6
 
@@ -6761,52 +6761,8 @@ ScrTeam As screen:
             RadiusTopRight: =6
             Size: =8.2
             Text: ="Premissas Financeiras & Atividades"
-            Width: =286
-            X: =252
-            Y: =6
-
-        s03_btnSegProf As button:
-            BorderColor: =RGBA(214, 198, 245, 1)
-            BorderThickness: =1
-            Color: =RGBA(90, 23, 154, 1)
-            Fill: =RGBA(246, 242, 255, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-            OnSelect: |-
-                =Set(varSettingsTab, "PROF");
-                Navigate(ScrSettings, ScreenTransition.None)
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8.2
-            Text: ="Perfis & Tarifas"
-            Width: =220
-            X: =546
-            Y: =6
-
-        s03_btnSegComp As button:
-            BorderColor: =RGBA(214, 198, 245, 1)
-            BorderThickness: =1
-            Color: =RGBA(90, 23, 154, 1)
-            Fill: =RGBA(246, 242, 255, 1)
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            HoverColor: =RGBA(255, 255, 255, 1)
-            HoverFill: =RGBA(127, 53, 253, 1)
-            OnSelect: |-
-                =Set(varSettingsTab, "COMP");
-                Navigate(ScrSettings, ScreenTransition.None)
-            RadiusBottomLeft: =6
-            RadiusBottomRight: =6
-            RadiusTopLeft: =6
-            RadiusTopRight: =6
-            Size: =8.2
-            Text: ="Matriz de Complexidade"
-            Width: =256
-            X: =774
+            Width: =442
+            X: =442
             Y: =6
 
         s03_btnSegHol As button:
@@ -6827,8 +6783,8 @@ ScrTeam As screen:
             RadiusTopRight: =6
             Size: =8.2
             Text: ="Calendário de Feriados"
-            Width: =280
-            X: =1038
+            Width: =424
+            X: =894
             Y: =6
 
     s03_cntToolbar As groupContainer.manualLayoutContainer:

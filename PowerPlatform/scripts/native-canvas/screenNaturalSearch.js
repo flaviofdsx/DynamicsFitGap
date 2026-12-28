@@ -480,64 +480,76 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     )
                 ),
                 _isCostIntent,
-                With(
-                    {
-                        _matchedProfs: Filter(
-                            Sort(colGlobalProfiles, Order, SortOrder.Ascending),
-                            With(
-                                {
-                                    _normProfName: ${indentLines(stripAccentsFx("Name"), 36).trim()}
-                                },
-                                (Lower(Code) in _q) ||
-                                ("arquiteto" in _q && "arquiteto" in _normProfName) ||
-                                ("gerente" in _q && "gerente" in _normProfName) ||
-                                ("junior" in _q && "junior" in _normProfName) ||
-                                ("pleno" in _q && "pleno" in _normProfName) ||
-                                ("senior" in _q && "senior" in _normProfName) ||
-                                ("especialista" in _q && "especialista" in _normProfName) ||
-                                ("padrao" in _q && "padrao" in _normProfName)
-                            )
-                        )
-                    },
+                If(
+                    !varAuthIsAdmin,
+                    Set(varNlqIntentTitle, "Acesso Restrito — Catálogo Corporativo de Tarifas (ARC / AD / PM)");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "A consulta à tabela corporativa de tarifas ARC/AD/PM é restrita ao perfil Administrador.");
+                    Clear(colNlqRows),
                     With(
                         {
-                            _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                            _matchedProfs: Filter(
+                                Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                                With(
+                                    {
+                                        _normProfName: ${indentLines(stripAccentsFx("Name"), 40).trim()}
+                                    },
+                                    (Lower(Code) in _q) ||
+                                    ("arquiteto" in _q && "arquiteto" in _normProfName) ||
+                                    ("gerente" in _q && "gerente" in _normProfName) ||
+                                    ("junior" in _q && "junior" in _normProfName) ||
+                                    ("pleno" in _q && "pleno" in _normProfName) ||
+                                    ("senior" in _q && "senior" in _normProfName) ||
+                                    ("especialista" in _q && "especialista" in _normProfName) ||
+                                    ("padrao" in _q && "padrao" in _normProfName)
+                                )
+                            )
                         },
                         With(
                             {
-                                _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
                             },
-                            Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
-                            Set(varNlqHdrBadge, "CÓDIGO");
-                            Set(varNlqHdr1, "PERFIL PROFISSIONAL");
-                            Set(varNlqHdr2, "TARIFA / HORA");
-                            Set(varNlqHdr3, "JORNADA");
-                            Set(varNlqHdr4, "CAPACIDADE");
-                            Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
-                            Set(
-                                varNlqAnswer,
-                                If(
-                                    varPrivacyMode,
-                                    "Modo Reunião ativo: tarifas horárias e custos dos " & CountRows(_finalProfs) & " perfis estão ocultos para apresentação.",
-                                    _useAllProfs,
-                                    "Catálogo vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06).",
-                                    "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
-                                )
-                            );
-                            ClearCollect(
-                                colNlqRows,
-                                ForAll(
-                                    _finalProfs As _gp,
-                                    {
-                                        RowOrder: _gp.Order,
-                                        Badge: _gp.Code,
-                                        Col1: _gp.Name,
-                                        Col2: If(varPrivacyMode, "R$ ••••/h", "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h"),
-                                        Col3: Text(_gp.DailyHours) & "h / dia",
-                                        Col4: "Paralelo " & Text(_gp.Capacity) & "x",
-                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
-                                        Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
-                                    }
+                            With(
+                                {
+                                    _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                },
+                                Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                                Set(varNlqHdrBadge, "CÓDIGO");
+                                Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                                Set(varNlqHdr2, "TARIFA / HORA");
+                                Set(varNlqHdr3, "JORNADA");
+                                Set(varNlqHdr4, "CAPACIDADE");
+                                Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                                Set(
+                                    varNlqAnswer,
+                                    If(
+                                        varPrivacyMode,
+                                        "Modo Reunião ativo: tarifas horárias e custos dos " & CountRows(_finalProfs) & " perfis estão ocultos para apresentação.",
+                                        _useAllProfs,
+                                        "Catálogo vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06).",
+                                        "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                                    )
+                                );
+                                ClearCollect(
+                                    colNlqRows,
+                                    ForAll(
+                                        _finalProfs As _gp,
+                                        {
+                                            RowOrder: _gp.Order,
+                                            Badge: _gp.Code,
+                                            Col1: _gp.Name,
+                                            Col2: If(varPrivacyMode, "R$ ••••/h", "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h"),
+                                            Col3: Text(_gp.DailyHours) & "h / dia",
+                                            Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                            Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
+                                            Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                        }
+                                    )
                                 )
                             )
                         )
@@ -854,7 +866,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
 )`;
 }
 
-function renderQuickChip(name, x, width, chipText) {
+function renderQuickChip(name, x, width, chipText, extraPropsYaml = "") {
     const chipSelectFx = `Set(varNlqQuery, "${chipText}");
 Reset(s08_txtQuery);
 ${fxEvaluateNaturalQuery(`"${chipText}"`)}`;
@@ -874,7 +886,7 @@ ${yamlProp("OnSelect", chipSelectFx, 12)}
             RadiusTopLeft: =14
             RadiusTopRight: =14
             Size: =8
-            Text: ="${chipText}"
+            Text: ="${chipText}"${extraPropsYaml ? "\n" + extraPropsYaml : ""}
             Width: =${width}
             X: =${x}
             Y: =70`;
@@ -888,9 +900,9 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
         renderQuickChip("s08_chip1", 18, 152, "Resumo do funil"),
         renderQuickChip("s08_chip2", 178, 174, "Enviados ao cliente"),
         renderQuickChip("s08_chip3", 360, 224, "Quem recebeu cada proposta?"),
-        renderQuickChip("s08_chip4", 592, 260, "Tabela oficial de custos ARC/AD/PM"),
-        renderQuickChip("s08_chip5", 860, 224, "Requisitos do orçamento ativo"),
-        renderQuickChip("s08_chip6", 1092, 216, "Em Validação Técnica")
+        renderQuickChip("s08_chip5", 592, 224, "Requisitos do orçamento ativo"),
+        renderQuickChip("s08_chip6", 824, 216, "Em Validação Técnica"),
+        renderQuickChip("s08_chip4", 1048, 260, "Tabela oficial de custos ARC/AD/PM", "            Visible: =varAuthIsAdmin && !varPrivacyMode")
     ].join("\n\n");
 
     const bodyYaml = `    s08_cntQueryCard As groupContainer.manualLayoutContainer:
@@ -922,7 +934,7 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
             Default: =varNlqQuery
             Fill: =RGBA(251, 250, 253, 1)
             Height: =36
-            HintText: ="Ex.: Quem recebeu a proposta no cliente? | Quais projetos estão em No-Go? | Custos de arquiteto ARC06..."
+            HintText: ="Ex.: Quem recebeu a proposta no cliente? | Quais projetos estão em No-Go? | Requisitos do orçamento ativo..."
             OnChange: =Set(varNlqQuery, Self.Text)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6

@@ -1519,11 +1519,9 @@ ${renderActionFeedbackOverlay(screenPrefix)}
 
 function renderStep2SegmentedBar(prefix, activeCode) {
     const pills = [
-        { name: `${prefix}_btnSegTeam`, label: "Alocação por Requisito", x: 8, w: 236, code: "TEAM", action: "Navigate(ScrTeam, ScreenTransition.None)" },
-        { name: `${prefix}_btnSegFin`, label: "Premissas Financeiras & Atividades", x: 252, w: 286, code: "FIN", action: prefix === "s04" ? "Set(varSettingsTab, \"FIN\")" : "Set(varSettingsTab, \"FIN\");\nNavigate(ScrSettings, ScreenTransition.None)" },
-        { name: `${prefix}_btnSegProf`, label: "Perfis & Tarifas", x: 546, w: 220, code: "PROF", action: prefix === "s04" ? "Set(varSettingsTab, \"PROF\")" : "Set(varSettingsTab, \"PROF\");\nNavigate(ScrSettings, ScreenTransition.None)" },
-        { name: `${prefix}_btnSegComp`, label: "Matriz de Complexidade", x: 774, w: 256, code: "COMP", action: prefix === "s04" ? "Set(varSettingsTab, \"COMP\")" : "Set(varSettingsTab, \"COMP\");\nNavigate(ScrSettings, ScreenTransition.None)" },
-        { name: `${prefix}_btnSegHol`, label: "Calendário de Feriados", x: 1038, w: 280, code: "HOL", action: prefix === "s04" ? "Set(varSettingsTab, \"HOL\")" : "Set(varSettingsTab, \"HOL\");\nNavigate(ScrSettings, ScreenTransition.None)" }
+        { name: `${prefix}_btnSegTeam`, label: "Alocação por Requisito", x: 8, w: 424, code: "TEAM", action: "Navigate(ScrTeam, ScreenTransition.None)" },
+        { name: `${prefix}_btnSegFin`, label: "Premissas Financeiras & Atividades", x: 442, w: 442, code: "FIN", action: prefix === "s04" ? "Set(varSettingsTab, \"FIN\")" : "Set(varSettingsTab, \"FIN\");\nNavigate(ScrSettings, ScreenTransition.None)" },
+        { name: `${prefix}_btnSegHol`, label: "Calendário de Feriados", x: 894, w: 424, code: "HOL", action: prefix === "s04" ? "Set(varSettingsTab, \"HOL\")" : "Set(varSettingsTab, \"HOL\");\nNavigate(ScrSettings, ScreenTransition.None)" }
     ];
 
     const buttonsYaml = pills.map((pl) => {

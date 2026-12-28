@@ -732,8 +732,6 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s03_galMyPushes: 1,
         s04_galActCoeffs: 1,
         s04_galTaxes: 1,
-        s04_galProfiles: 1,
-        s04_galRates: 1,
         s04_galHolidays: 1,
         s04_galMyPushes: 1,
         s05_galCommercialSummary: 1,
@@ -748,6 +746,8 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s08_galMyPushes: 1,
         s09_galQuickUsers: 1,
         s10_galUsers: 1,
+        s10_galProfiles: 1,
+        s10_galRates: 1,
         s10_galPushAudit: 1,
         s10_galMyPushes: 1,
         s11_galCapacity: 1,
@@ -924,14 +924,15 @@ test("Task 3: ScrTeam (03 Equipe por RQ) implements RQ filter, regenerate standa
     assert.ok(scrTeam.includes("Reset(s03_ddReqFilter)"), "ScrTeam OnVisible must Reset(s03_ddReqFilter)");
 });
 
-test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP, HOL), 9 ARC/AD/PM Semantix tiers, Max(1,...) capacity, OrgOwned alternate-key rate upsert, and datepicker holidays", () => {
+test("Task 3: ScrSettings (04 Parâmetros) implements 2 project subtabs (FIN, HOL) & ScrAdminUsers hosts global PROF/COMP catalogs, 9 ARC/AD/PM Semantix tiers, Max(1,...) capacity, OrgOwned alternate-key rate upsert, and datepicker holidays", () => {
     const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
     const scrSettings = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrSettings.fx.yaml"), "utf8");
+    const scrAdmin = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrAdminUsers.fx.yaml"), "utf8");
 
     assert.ok(!scrSettings.includes("As galleryTemplate:"), "ScrSettings must not declare manual As galleryTemplate:");
 
-    // 4 subtabs
-    for (const tabCode of ["\"FIN\"", "\"PROF\"", "\"COMP\"", "\"HOL\""]) {
+    // 2 project-level subtabs in ScrSettings (FIN, HOL)
+    for (const tabCode of ["\"FIN\"", "\"HOL\""]) {
         assert.ok(
             scrSettings.includes(`Set(varSettingsTab, ${tabCode})`),
             `ScrSettings must include subtab switcher button for varSettingsTab = ${tabCode}`
@@ -953,12 +954,12 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
     assert.ok(scrSettings.includes("\"Salvar Premissas\""), "ScrSettings FIN subtab must include 'Salvar Premissas' button");
     assert.ok(scrSettings.includes("Patch(\n                Projetos") || scrSettings.includes("Patch(Projetos"), "ScrSettings must Patch(Projetos, ...) preserving atos_detalhesproposta");
 
-    // 2. PROF subtab & 9 Semantix ARC/AD/PM rates
+    // 2. PROF subtab migrated to ScrAdminUsers & 9 Semantix ARC/AD/PM rates
     assert.ok(
-        scrSettings.includes("\"Restaurar Perfis Oficiais\""),
-        "ScrSettings PROF subtab must include 'Restaurar Perfis Oficiais' button"
+        scrAdmin.includes("\"Restaurar Perfis Oficiais\""),
+        "ScrAdminUsers PERFIS subtab must include 'Restaurar Perfis Oficiais' button"
     );
-    assert.ok(scrSettings.includes("s04_galProfiles As gallery.galleryVertical:"), "ScrSettings PROF subtab must include s04_galProfiles");
+    assert.ok(scrAdmin.includes("s10_galProfiles As gallery.galleryVertical:"), "ScrAdminUsers PERFIS subtab must include s10_galProfiles");
     const expectedProfiles = [
         ["Junior AD02", "44.15"],
         ["Pleno AD03", "65.32"],
@@ -977,23 +978,31 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
         );
     }
 
-    // Every Patch('Perfis Profissionais', ...) in ScrSettings must pass 'Capacidade paralela': Max(1, ...)
-    const profPatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Perfis Profissionais'[\s\S]*?\}\s*\)/g)];
-    assert.ok(profPatchMatches.length >= 3, "ScrSettings must support syncing 9 profiles, adding a profile, and editing row profiles");
+    // Every Patch('Perfis Profissionais', ...) in ScrAdminUsers PERFIS tab must pass 'Capacidade paralela': Max(1, ...)
+    const adminProfilesSection = scrAdmin.slice(
+        scrAdmin.indexOf("s10_cntProfilesTab As groupContainer.manualLayoutContainer:"),
+        scrAdmin.indexOf("s10_cntComplexityTab As groupContainer.manualLayoutContainer:")
+    );
+    const profPatchMatches = [...adminProfilesSection.matchAll(/Patch\(\s*'Perfis Profissionais'[\s\S]*?\}\s*\)/g)];
+    assert.ok(profPatchMatches.length >= 3, "ScrAdminUsers PERFIS subtab must support syncing 9 profiles, adding a profile, and editing row profiles");
     for (const m of profPatchMatches) {
         assert.match(
             m[0],
             /'Capacidade paralela'\s*:\s*Max\(\s*1\s*,/,
-            `Every Patch('Perfis Profissionais', ...) must enforce 'Capacidade paralela': Max(1, ...): ${m[0]}`
+            `Every Patch('Perfis Profissionais', ...) in s10_cntProfilesTab must enforce 'Capacidade paralela': Max(1, ...): ${m[0]}`
         );
     }
 
-    // 3. COMP subtab: OrgOwned alternate key upsert with all 5 required columns
-    assert.ok(scrSettings.includes("s04_ddCompCat As dropdown:"), "ScrSettings COMP subtab must include category filter dropdown");
-    assert.ok(scrSettings.includes("s04_galRates As gallery.galleryVertical:"), "ScrSettings COMP subtab must include s04_galRates");
-    assert.ok(scrSettings.includes("\"Salvar Taxa\""), "ScrSettings COMP subtab must include 'Salvar Taxa' button");
-    const ratePatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Taxas de Complexidade'[\s\S]*?\}\s*\)/g)];
-    assert.ok(ratePatchMatches.length >= 1, "ScrSettings must Patch('Taxas de Complexidade', ...)");
+    // 3. COMP subtab migrated to ScrAdminUsers: OrgOwned alternate key upsert with all 5 required columns
+    assert.ok(scrAdmin.includes("s10_ddCompCat As dropdown:"), "ScrAdminUsers COMPLEXIDADE subtab must include category filter dropdown");
+    assert.ok(scrAdmin.includes("s10_galRates As gallery.galleryVertical:"), "ScrAdminUsers COMPLEXIDADE subtab must include s10_galRates");
+    assert.ok(scrAdmin.includes("\"Salvar Taxa\""), "ScrAdminUsers COMPLEXIDADE subtab must include 'Salvar Taxa' button");
+    const adminComplexitySection = scrAdmin.slice(
+        scrAdmin.indexOf("s10_cntComplexityTab As groupContainer.manualLayoutContainer:"),
+        scrAdmin.indexOf("s10_cntPushCenterModal As groupContainer.manualLayoutContainer:")
+    );
+    const ratePatchMatches = [...adminComplexitySection.matchAll(/Patch\(\s*'Taxas de Complexidade'[\s\S]*?\}\s*\)/g)];
+    assert.ok(ratePatchMatches.length >= 2, "ScrAdminUsers COMPLEXIDADE subtab must Patch('Taxas de Complexidade', ...) for seed and row save");
     for (const m of ratePatchMatches) {
         assert.match(
             m[0],
@@ -1030,12 +1039,12 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
         "Reset(s04_txtAdditional)",
         "Reset(s04_txtSafety)",
         "Reset(s04_txtWorkHours)",
-        "Reset(s04_ddCompCat)",
         "Reset(s04_dpHolDate)",
         "Reset(s04_txtHolName)"
     ]) {
         assert.ok(scrSettings.includes(resetCtrl), `ScrSettings OnVisible must include ${resetCtrl}`);
     }
+    assert.ok(scrAdmin.includes("Reset(s10_ddCompCat)"), "ScrAdminUsers OnVisible must include Reset(s10_ddCompCat)");
 });
 
 test("Task 3: ScrProposals (05 Propostas) implements 3 section subtabs, 8 multiline proposal editors + validity/duration/milestones, lossless atos_detalhesproposta save, and Word (.docx) exporter", () => {
@@ -1211,20 +1220,25 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
         const blk = scrSettings.match(new RegExp(`${finInput} As text:([\\s\\S]*?)(?:\\n            s04_)`));
         assert.ok(blk && blk[1].includes("Set(varTotalDirectAvgHours"), `${finInput}.OnChange must trigger fxRecalculateMemory()`);
     }
+    const scrAdmin = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
     const scrSettingsProjectPatches = [...scrSettings.matchAll(/Patch\(\s*Projetos/g)];
     assert.ok(
-        scrSettingsProjectPatches.length >= 4,
-        "ScrSettings must persist project snapshot (CustomProfiles) after FIN save, sync 9 profiles, add profile, and save profile row"
+        scrSettingsProjectPatches.length >= 1,
+        "ScrSettings must persist project snapshot after FIN save"
     );
     for (const draftReset of [
         "Reset(s04_txtNewTaxName)",
-        "Reset(s04_txtNewTaxPct)",
-        "Reset(s04_txtNewProfName)",
-        "Reset(s04_txtNewProfCost)",
-        "Reset(s04_txtNewProfSale)",
-        "Reset(s04_txtNewProfCap)"
+        "Reset(s04_txtNewTaxPct)"
     ]) {
         assert.ok(scrSettings.includes(draftReset), `ScrSettings OnVisible/extraResetFx must include ${draftReset}`);
+    }
+    for (const adminDraftReset of [
+        "Reset(s10_txtNewProfName)",
+        "Reset(s10_txtNewProfCost)",
+        "Reset(s10_txtNewProfSale)",
+        "Reset(s10_txtNewProfCap)"
+    ]) {
+        assert.ok(scrAdmin.includes(adminDraftReset), `ScrAdminUsers OnVisible/extraResetFx must include ${adminDraftReset}`);
     }
 });
 
@@ -1603,9 +1617,9 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s03_ddReqFilter",
         "s03_ddRowProfile",
         "s03_ddBatchProfile",
-        "s04_ddCompCat",
         "s06_ddReqFilter",
         "s06_ddProfFilter",
+        "s10_ddCompCat",
         "s10_ddUserTier",
         "s10_ddUserActive",
         "s10_ddPushMode",
@@ -2259,18 +2273,23 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "ScrTeam must reset row inputs on save and use in-memory colProjEstimates lookup + >0 guard during Recalcular Atividades Padrão"
     );
 
+    const scrAdminRowCheck = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
     for (const stReset of [
         "Reset(s04_txtActCoeffPct)",
         "Reset(s04_txtActRate)",
-        "Reset(s04_txtRowTaxPct)",
-        "Reset(s04_txtProfRowName)",
-        "Reset(s04_txtProfRowCost)",
-        "Reset(s04_txtProfRowSale)",
-        "Reset(s04_txtProfRowCap)",
-        "Reset(s04_txtRateRowOpt)",
-        "Reset(s04_txtRateRowPess)"
+        "Reset(s04_txtRowTaxPct)"
     ]) {
         assert.ok(scrSettings.includes(stReset), `ScrSettings row save/apply handler missing ${stReset}`);
+    }
+    for (const admReset of [
+        "Reset(s10_txtProfRowName)",
+        "Reset(s10_txtProfRowCost)",
+        "Reset(s10_txtProfRowSale)",
+        "Reset(s10_txtProfRowCap)",
+        "Reset(s10_txtRateRowOpt)",
+        "Reset(s10_txtRateRowPess)"
+    ]) {
+        assert.ok(scrAdminRowCheck.includes(admReset), `ScrAdminUsers row save/apply handler missing ${admReset}`);
     }
 
     const schedOnVisIdxSet = scrSchedule.indexOf("Set(varScheduleStartDate, Coalesce(varProjectStartDate, Today()))");
@@ -4185,7 +4204,7 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
     const editLockClause = "(Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, \"Em Estimativa\") = \"Em Estimativa\")";
     for (const [scrLabel, scrText, mutControls] of [
         ["ScrTeam", scrTeam, ["s03_btnTopSave", "s03_btnRegenerate", "s03_btnApplyBatchProfile", "s03_btnSaveRow"]],
-        ["ScrSettings", scrSettings, ["s04_btnTopSave", "s04_btnSaveFin", "s04_btnSyncOfficialProfs", "s04_btnSaveProfRow", "s04_btnSaveRateRow", "s04_btnAddHoliday"]],
+        ["ScrSettings", scrSettings, ["s04_btnTopSave", "s04_btnSaveFin", "s04_btnAddHoliday"]],
         ["ScrProposals", scrProposals, ["s05_btnTopSave", "s05_btnAutoDraft", "s05_btnSaveProposal"]],
         ["ScrSchedule", scrSchedule, ["s06_btnTopSave", "s06_btnRecalcSchedule", "s06_btnBoostBottleneck"]],
         ["ScrOverview", scrOverview, ["s01_btnTopSave", "s01_btnSaveGov", "s01_btnSimApply"]]
@@ -5333,13 +5352,9 @@ test("v3.2.3 Task 2: Complete Semantix Crystal coverage on all screen mutations 
     assert.ok(extractControl(s03, "s03_btnApplyBatchProfile As button:").includes("Aplicando profissional em lote..."));
     assert.ok(extractControl(s03, "s03_btnSaveRow As button:").includes("Salvando alocação da atividade..."));
 
-    // 6. ScrSettings: fin, syncProfiles, addProfile, saveProfRow, syncRates, saveRateRow, addHoliday, seedHolidays
+    // 6. ScrSettings: fin, addHoliday, seedHolidays
     const s04 = readFx("ScrSettings");
     assert.ok(extractControl(s04, "s04_btnSaveFin As button:").includes("Salvando premissas financeiras..."));
-    assert.ok(extractControl(s04, "s04_btnSyncOfficialProfs As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
-    assert.ok(extractControl(s04, "s04_btnSaveProfRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
-    assert.ok(extractControl(s04, "s04_btnSyncDefaultRates As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
-    assert.ok(extractControl(s04, "s04_btnSaveRateRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
     assert.ok(extractControl(s04, "s04_btnAddHoliday As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
     assert.ok(s04.includes("Set(varActionModalPhase, \"LOADING\")"), "ScrSettings must wrap write handlers");
 
@@ -5366,10 +5381,14 @@ test("v3.2.3 Task 2: Complete Semantix Crystal coverage on all screen mutations 
     const s07 = readFx("ScrLifecycle");
     assert.ok(extractControl(s07, "s07_btnQuickAdvance As button:").includes("Avançando etapa comercial..."));
 
-    // 10. ScrAdminUsers: saveUser, saveParams, restore master data
+    // 10. ScrAdminUsers: saveUser, saveParams, restore master data, syncProfiles, saveProfRow, syncRates, saveRateRow
     const s10 = readFx("ScrAdminUsers");
     assert.ok(extractControl(s10, "s10_btnSaveUser As button:").includes("Salvando cadastro e perfis do usuário..."));
     assert.ok(extractControl(s10, "s10_btnSaveParams As button:").includes("Salvando parâmetros do ambiente..."));
+    assert.ok(extractControl(s10, "s10_btnSyncOfficialProfs As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s10, "s10_btnSaveProfRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s10, "s10_btnSyncDefaultRates As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s10, "s10_btnSaveRateRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
     assert.ok(s10.includes("Sincronizando dados mestres padrão..."));
 });
 
@@ -6108,7 +6127,7 @@ test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspac
     const s10 = readFx("ScrAdminUsers");
     const s10SubG = parseGeom(extractCtrl(s10, "s10_cntAdminSubtabs As groupContainer.manualLayoutContainer:"), "s10_cntAdminSubtabs");
     assert.equal(s10SubG.y, 96, "s10_cntAdminSubtabs must sit at Y=96");
-    for (const tabCnt of ["s10_cntUsersTab", "s10_cntParamsTab", "s10_cntAuditTab"]) {
+    for (const tabCnt of ["s10_cntUsersTab", "s10_cntProfilesTab", "s10_cntComplexityTab", "s10_cntParamsTab", "s10_cntAuditTab"]) {
         const g = parseGeom(extractCtrl(s10, `${tabCnt} As groupContainer.manualLayoutContainer:`), tabCnt);
         assert.ok(g.y > s10SubG.y + s10SubG.h, `${tabCnt} must sit below s10_cntAdminSubtabs`);
         assert.ok(g.y + g.h <= 758, `${tabCnt} Y+Height (${g.y + g.h}) must be <= 758`);
@@ -8192,5 +8211,208 @@ test("v5.0.2 Portfolio Refresh & Power Fx Binder Fix: colProjItemsRaw declares R
     // 3. ScrPortfolio initial sync and Refresh button isolate secondary preload inside IfError so colPortfolioLive always populates and varStatus updates
     const initSyncFx = engineMod.fxInitialPortfolioAutoSync();
     assert.match(initSyncFx, /IfError\([\s\S]*Set\(varCurrentProjectId/, "fxInitialPortfolioAutoSync must isolate initial project preload inside IfError");
+});
+
+test("v5.1.0 Task 1: Perfis & Tarifas e Matriz de Complexidade exclusivos em ScrAdminUsers (sem Patch em Projetos) e guarda varAuthIsAdmin em ScrNaturalSearch", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(srcDir, "ScrSettings.fx.yaml"), "utf8");
+    const scrAdmin = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
+    const scrNaturalSearch = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+
+    // 1. Neither ScrSettings.fx.yaml nor ScrTeam.fx.yaml contains _btnSegProf, _btnSegComp, s04_cntProf, or s04_cntComp
+    for (const [scrName, scrTxt] of [["ScrSettings.fx.yaml", scrSettings], ["ScrTeam.fx.yaml", scrTeam]]) {
+        for (const forbidden of ["_btnSegProf", "_btnSegComp", "s04_cntProf", "s04_cntComp"]) {
+            assert.ok(
+                !scrTxt.includes(forbidden),
+                `${scrName} must not contain global catalog control '${forbidden}'`
+            );
+        }
+    }
+
+    // Step 2 segmented bar exact geometry (X=8 W=424, X=442 W=442, X=894 W=424) & varSettingsTab normalization
+    for (const [prefix, scrName, scrTxt] of [["s03", "ScrTeam.fx.yaml", scrTeam], ["s04", "ScrSettings.fx.yaml", scrSettings]]) {
+        assert.match(scrTxt, new RegExp(`${prefix}_btnSegTeam As button:[\\s\\S]*?Width: =424\\s+X: =8`));
+        assert.match(scrTxt, new RegExp(`${prefix}_btnSegFin As button:[\\s\\S]*?Width: =442\\s+X: =442`));
+        assert.match(scrTxt, new RegExp(`${prefix}_btnSegHol As button:[\\s\\S]*?Width: =424\\s+X: =894`));
+    }
+    assert.match(
+        scrSettings,
+        /!\(\s*varSettingsTab\s+in\s+\[\s*"FIN"\s*,\s*"HOL"\s*\]\s*\)/,
+        "ScrSettings OnVisible/extraResetFx must normalize varSettingsTab to 'FIN' when !(varSettingsTab in [\"FIN\", \"HOL\"])"
+    );
+
+    // 2. ScrAdminUsers.fx.yaml hosts 5 subtabs, galleries s10_galProfiles & s10_galRates, catalog buttons, extraResetFx, ZERO Patch(Projetos, ...), and Em Estimativa guard
+    for (const reqAdminToken of [
+        "s10_btnTabUsers As button:",
+        "s10_btnTabProfiles As button:",
+        "s10_btnTabComplexity As button:",
+        "s10_btnTabParams As button:",
+        "s10_btnTabAudit As button:",
+        "s10_cntProfilesTab As groupContainer.manualLayoutContainer:",
+        "s10_cntComplexityTab As groupContainer.manualLayoutContainer:",
+        "s10_galProfiles As gallery.galleryVertical:",
+        "s10_galRates As gallery.galleryVertical:",
+        "s10_btnSyncOfficialProfs As button:",
+        "s10_btnSyncDefaultRates As button:",
+        "s10_btnSaveProfRow As button:",
+        "s10_btnSaveRateRow As button:",
+        "\"Restaurar Perfis Oficiais\"",
+        "\"Restaurar Matriz Padrão\"",
+        "\"Salvar Perfil\"",
+        "\"Salvar Taxa\"",
+        "Reset(s10_ddCompCat)",
+        "Reset(s10_txtNewProfName)",
+        "Reset(s10_txtNewProfCost)",
+        "Reset(s10_txtNewProfSale)",
+        "Reset(s10_txtNewProfCap)"
+    ]) {
+        assert.ok(scrAdmin.includes(reqAdminToken), `ScrAdminUsers.fx.yaml missing required token: ${reqAdminToken}`);
+    }
+
+    const adminPushModalIdx = scrAdmin.indexOf("s10_cntPushCenterModal As groupContainer.manualLayoutContainer:");
+    assert.ok(adminPushModalIdx > 0, "s10_cntPushCenterModal must exist in ScrAdminUsers.fx.yaml");
+    const scrAdminOwnBody = scrAdmin.slice(0, adminPushModalIdx);
+    const screenAdminUsersSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "screenAdminUsers.js"),
+        "utf8"
+    );
+    assert.equal(
+        [...scrAdminOwnBody.matchAll(/Patch\(\s*Projetos/g)].length,
+        0,
+        "ScrAdminUsers.fx.yaml screen/catalog handlers must have ZERO Patch(Projetos, ...) calls so historical snapshots are never overwritten"
+    );
+    assert.equal(
+        [...screenAdminUsersSrc.matchAll(/Patch\(\s*Projetos/g)].length,
+        0,
+        "screenAdminUsers.js must have ZERO Patch(Projetos, ...) calls"
+    );
+    assert.ok(
+        !screenAdminUsersSrc.includes("fxSaveCurrentProjectToDataverse"),
+        "screenAdminUsers.js must never invoke fxSaveCurrentProjectToDataverse"
+    );
+    const estGuardMatches = [...scrAdmin.matchAll(/!IsBlank\(\s*varCurrentProjectId\s*\)\s*&&\s*Coalesce\(\s*varStage\s*,\s*"Em Estimativa"\s*\)\s*=\s*"Em Estimativa"/g)];
+    assert.ok(
+        estGuardMatches.length >= 5,
+        `ScrAdminUsers catalog handlers (sync profiles, add profile, save profile row, sync rates, save rate row) must gate in-memory recalculation on !IsBlank(varCurrentProjectId) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa" (found ${estGuardMatches.length})`
+    );
+
+    // 3. ScrNaturalSearch.fx.yaml gates quick-chip visibility on varAuthIsAdmin && !varPrivacyMode and blocks _isCostIntent when !varAuthIsAdmin
+    const costChipMatch = scrNaturalSearch.match(/s08_chip4 As button:([\s\S]*?)(?:\n        s08_|\n    s08_)/);
+    assert.ok(costChipMatch, "s08_chip4 ('Tabela oficial de custos ARC/AD/PM') must exist in ScrNaturalSearch.fx.yaml");
+    assert.ok(
+        costChipMatch[1].includes("\"Tabela oficial de custos ARC/AD/PM\"") &&
+        costChipMatch[1].includes("Visible: =varAuthIsAdmin && !varPrivacyMode"),
+        "Quick-chip 'Tabela oficial de custos ARC/AD/PM' must set Visible: =varAuthIsAdmin && !varPrivacyMode"
+    );
+    assert.match(
+        scrNaturalSearch,
+        /_isCostIntent\s*,\s*If\(\s*!varAuthIsAdmin\s*,[\s\S]*?"A consulta à tabela corporativa de tarifas ARC\/AD\/PM é restrita ao perfil Administrador\."[\s\S]*?Clear\(\s*colNlqRows\s*\)/,
+        "ScrNaturalSearch _isCostIntent must block non-admins (!varAuthIsAdmin) with exact Portuguese restriction message and Clear(colNlqRows)"
+    );
+
+    // 4. Strict 1366x768 bounds, zero sibling overlap, zero persona tokens, and zero DB jargon across modified screens
+    function auditBoundsAndNoOverlap(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+        for (const ln of lines) {
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) stack.pop();
+                const node = { name: hdrM[2], type: hdrM[3], indent: ind, x: 0, y: 0, w: 0, h: 0, templateSize: null, visibleExpr: "true", children: [] };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) cur.visibleExpr = visM[1].trim();
+        }
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            if (aVis === "!" + bVis || bVis === "!" + aVis) return true;
+            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowProjMetaModal", "varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            if (modalVars.some((mv) => aVis.includes(mv)) || modalVars.some((mv) => bVis.includes(mv))) return true;
+            return false;
+        }
+        function walk(parent, maxW, maxH) {
+            const siblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    walk(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) siblings.push(ch);
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    walk(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < siblings.length; i++) {
+                for (let j = i + 1; j < siblings.length; j++) {
+                    const a = siblings[i];
+                    const b = siblings[j];
+                    if (areMutuallyExclusive(a.visibleExpr, b.visibleExpr)) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+        walk(root, 1366, 768);
+    }
+
+    for (const [scrLbl, scrTxt] of [
+        ["ScrTeam", scrTeam],
+        ["ScrSettings", scrSettings],
+        ["ScrAdminUsers", scrAdmin],
+        ["ScrNaturalSearch", scrNaturalSearch]
+    ]) {
+        auditBoundsAndNoOverlap(scrTxt, scrLbl);
+        for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+            assert.ok(!scrTxt.toLowerCase().includes(personaToken), `${scrLbl} must not expose persona '${personaToken}'`);
+        }
+        const uiTextProps = [...scrTxt.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+        for (const tp of uiTextProps) {
+            assert.ok(!/\b(Dataverse|SQL|Oracle|atos_)\b/i.test(tp), `${scrLbl} visible UI text must not expose DB jargon: ${tp}`);
+        }
+    }
 });
 

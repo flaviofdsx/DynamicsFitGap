@@ -1,13 +1,15 @@
 "use strict";
 
 /**
- * Hub Aba 4 — Administração de Usuários Multiperfil, Parâmetros Portáveis & Auditoria Push
- * (ScrAdminUsers, prefixo "s10").
+ * Hub Aba 6 — Administração de Usuários Multiperfil, Catálogos Globais (Perfis & Tarifas + Matriz de Complexidade),
+ * Parâmetros Portáveis & Auditoria Push (ScrAdminUsers, prefixo "s10").
  *
  * Acesso restrito a varAuthIsAdmin via renderHubShell("s10", "ADMIN", ...):
  *   1. USUARIOS: Galeria filtrável de usuários + formulário multiperfil (5 toggles cumulativos)
- *   2. PARAMETROS: Configuração genérica e portável de ambiente + botão "Inicializar / Restaurar Master Data Padrão"
- *   3. AUDITORIA: Histórico completo de notificações push e decisões (Aprovada, Rejeitada, Pendente, Substituída, Informativa)
+ *   2. PERFIS: Catálogo corporativo global ARC/AD/PM (s10_galProfiles), sem Patch em Projetos
+ *   3. COMPLEXIDADE: Matriz global de complexidade (s10_galRates), sem Patch em Projetos
+ *   4. PARAMETROS: Configuração genérica e portável de ambiente + botão "Inicializar / Restaurar Master Data Padrão"
+ *   5. AUDITORIA: Histórico completo de notificações push e decisões (Aprovada, Rejeitada, Pendente, Substituída, Informativa)
  */
 
 const { indentLines, yamlProp } = require("./constants");
@@ -15,6 +17,9 @@ const { renderHubShell } = require("./shell");
 const {
     fxWithActionFeedback,
     fxEnsureMasterDataInTenant,
+    fxRefreshMasterCatalogs,
+    fxReloadProjectEstimates,
+    fxRecalculateMemory,
     fxRefreshUsersAndParams,
     fxRefreshMyPushNotifications
 } = require("./engineFormulas");
@@ -98,10 +103,20 @@ function buildScrAdminUsers() {
         "Reset(s10_txtChatWebhook)"
     ].join(";\n");
 
+    const resetCatalogNewProfControlsFx = [
+        "Reset(s10_txtNewProfName)",
+        "Reset(s10_txtNewProfCost)",
+        "Reset(s10_txtNewProfSale)",
+        "Reset(s10_txtNewProfCap)"
+    ].join(";\n");
+
     const extraResetFx = [
+        "If(!(varAdminTab in [\"USUARIOS\", \"PERFIS\", \"COMPLEXIDADE\", \"PARAMETROS\", \"AUDITORIA\"]), Set(varAdminTab, \"USUARIOS\"))",
         "Reset(s10_txtUserFilter)",
         resetUserFormControlsFx,
-        resetParamControlsFx
+        resetParamControlsFx,
+        "Reset(s10_ddCompCat)",
+        resetCatalogNewProfControlsFx
     ].join(";\n");
 
     const extraOnVisibleFx = [
@@ -297,6 +312,230 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
     (Lower(Trim(s10_txtUserFilter.Text)) in Lower(FullName & " " & Email & " " & Tier & " " & Roles))
 )`;
 
+    const editNoPrivBtnModeFx = "If(!varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)";
+
+    const preserveCustomProfilesTailFx = `With(
+    {
+        _missingCustProfs: Filter(
+            colPrevProjectOnlyProfiles As _pCust,
+            IsBlank(LookUp(colMasterProfiles, Lower(Trim(Name)) = Lower(Trim(_pCust.Name))))
+        )
+    },
+    If(
+        CountRows(_missingCustProfs) > 0,
+        Collect(colEffectiveProfiles, _missingCustProfs)
+    )
+)`;
+
+    const capturePrevProfilesBeforeCatalogRefreshFx = `ClearCollect(
+    colPrevProjectOnlyProfiles,
+    If(
+        !IsBlank(varCurrentProjectId) && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa",
+        colEffectiveProfiles,
+        Filter(colEffectiveProfiles, Code = "CUSTOM")
+    )
+)`;
+
+    const refreshInMemoryDraftIfEstimatingFx = `If(
+    !IsBlank(varCurrentProjectId) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa",
+    ${indentLines(preserveCustomProfilesTailFx, 4).trimStart()};
+    ${indentLines(stripSemi(fxReloadProjectEstimates()), 4).trimStart()};
+    ${indentLines(stripSemi(fxRecalculateMemory()), 4).trimStart()},
+    If(
+        !IsBlank(varCurrentProjectId),
+        ClearCollect(colEffectiveProfiles, colPrevProjectOnlyProfiles)
+    )
+)`;
+
+    const syncOfficialProfilesFx = `Set(varActionModalTitle, "Restaurando perfis oficiais Semantix...");
+Set(varActionModalDoneTitle, "Perfis oficiais restaurados!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+ForAll(
+    colOfficialProfiles As _opSync,
+    With(
+        {
+            _exProfCap: LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_opSync.Name))).'Capacidade paralela'
+        },
+        With(
+            {
+                _capKeep: If(!IsBlank(_exProfCap), RoundDown(Value(_exProfCap), 0), 1)
+            },
+            Patch(
+                'Perfis Profissionais',
+                Coalesce(
+                    LookUp('Perfis Profissionais', Lower(Trim('Nome do perfil')) = Lower(Trim(_opSync.Name))),
+                    Defaults('Perfis Profissionais')
+                ),
+                {
+                    'Nome do perfil': _opSync.Name,
+                    Especialidade: _opSync.Code,
+                    'Custo por hora': _opSync.Rate,
+                    'Valor de venda por hora': _opSync.Rate,
+                    'Horas produtivas por dia': 8,
+                    'Capacidade paralela': Max(1, _capKeep)
+                }
+            )
+        )
+    )
+);
+${capturePrevProfilesBeforeCatalogRefreshFx};
+Refresh('Perfis Profissionais');
+${stripSemi(fxRefreshMasterCatalogs())};
+${refreshInMemoryDraftIfEstimatingFx};
+Set(varAdminFeedback, "Perfis oficiais Semantix ARC/AD/PM restaurados com sucesso.");
+Set(varStatus, "Catálogo global de perfis e tarifas atualizado.");
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
+
+    const addProfileFx = `Set(varActionModalTitle, "Cadastrando perfil profissional...");
+Set(varActionModalDoneTitle, "Perfil cadastrado com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
+    {
+        _pName: If(IsBlank(Trim(s10_txtNewProfName.Text)), "Especialista Customizado", Trim(s10_txtNewProfName.Text)),
+        _pCost: If(!varPrivacyMode && !IsBlank(Trim(s10_txtNewProfCost.Text)), Value(Trim(s10_txtNewProfCost.Text)), 115.68),
+        _pSale: If(!varPrivacyMode && !IsBlank(Trim(s10_txtNewProfSale.Text)), Value(Trim(s10_txtNewProfSale.Text)), 115.68),
+        _pCap: If(!IsBlank(Trim(s10_txtNewProfCap.Text)), RoundDown(Value(Trim(s10_txtNewProfCap.Text)), 0), 1)
+    },
+    Patch(
+        'Perfis Profissionais',
+        Defaults('Perfis Profissionais'),
+        {
+            'Nome do perfil': _pName,
+            Especialidade: "ARC/AD/PM",
+            'Custo por hora': _pCost,
+            'Valor de venda por hora': _pSale,
+            'Horas produtivas por dia': 8,
+            'Capacidade paralela': Max(1, _pCap)
+        }
+    );
+    Reset(s10_txtNewProfName);
+    Reset(s10_txtNewProfCost);
+    Reset(s10_txtNewProfSale);
+    Reset(s10_txtNewProfCap);
+    ${indentLines(capturePrevProfilesBeforeCatalogRefreshFx, 4).trimStart()};
+    Refresh('Perfis Profissionais');
+    ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4).trimStart()};
+    ${indentLines(refreshInMemoryDraftIfEstimatingFx, 4).trimStart()};
+    Set(varAdminFeedback, "Perfil '" & _pName & "' cadastrado com sucesso.");
+    Set(varStatus, "Perfil '" & _pName & "' incluído no catálogo global.")
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
+
+    const saveProfileRowFx = `Set(varActionModalTitle, "Salvando perfil profissional...");
+Set(varActionModalDoneTitle, "Perfil atualizado com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
+    {
+        _profId: ThisItem.'Perfil Profissional',
+        _rName: If(IsBlank(Trim(s10_txtProfRowName.Text)), Coalesce(ThisItem.'Nome do perfil', "Senior AD04"), Trim(s10_txtProfRowName.Text)),
+        _rCost: If(!varPrivacyMode && !IsBlank(Trim(s10_txtProfRowCost.Text)), Value(Trim(s10_txtProfRowCost.Text)), If(!IsBlank(ThisItem.'Custo por hora'), Value(ThisItem.'Custo por hora'), 115.68)),
+        _rSale: If(!varPrivacyMode && !IsBlank(Trim(s10_txtProfRowSale.Text)), Value(Trim(s10_txtProfRowSale.Text)), If(!IsBlank(ThisItem.'Valor de venda por hora'), Value(ThisItem.'Valor de venda por hora'), 115.68)),
+        _rCap: If(!IsBlank(Trim(s10_txtProfRowCap.Text)), RoundDown(Value(Trim(s10_txtProfRowCap.Text)), 0), If(!IsBlank(ThisItem.'Capacidade paralela'), RoundDown(Value(ThisItem.'Capacidade paralela'), 0), 1))
+    },
+    Patch(
+        'Perfis Profissionais',
+        LookUp('Perfis Profissionais', 'Perfil Profissional' = _profId),
+        {
+            'Nome do perfil': _rName,
+            'Custo por hora': _rCost,
+            'Valor de venda por hora': _rSale,
+            'Capacidade paralela': Max(1, _rCap)
+        }
+    );
+    ${indentLines(capturePrevProfilesBeforeCatalogRefreshFx, 4).trimStart()};
+    Refresh('Perfis Profissionais');
+    Reset(s10_txtProfRowName);
+    Reset(s10_txtProfRowCost);
+    Reset(s10_txtProfRowSale);
+    Reset(s10_txtProfRowCap);
+    ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4).trimStart()};
+    ${indentLines(refreshInMemoryDraftIfEstimatingFx, 4).trimStart()};
+    Set(varAdminFeedback, "Perfil '" & _rName & "' atualizado com sucesso.");
+    Set(varStatus, "Perfil '" & _rName & "' atualizado no catálogo global.")
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
+
+    const compFilterItemsFx = `Ungroup(
+    Table(
+        { Items: Table({ Value: "Todas as categorias" }) },
+        { Items: colCategories }
+    ),
+    Items
+)`;
+
+    const seedDefaultRatesFx = `Set(varActionModalTitle, "Restaurando matriz padrão de complexidade...");
+Set(varActionModalDoneTitle, "Matriz de complexidade restaurada!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+ForAll(
+    colDefaultComplexityRates As _dr,
+    Patch(
+        'Taxas de Complexidade',
+        Coalesce(
+            LookUp('Taxas de Complexidade', Categoria = _dr.Category && Complexidade = _dr.Complexity),
+            Defaults('Taxas de Complexidade')
+        ),
+        {
+            Name: _dr.Category & " - " & _dr.Complexity,
+            Categoria: _dr.Category,
+            Complexidade: _dr.Complexity,
+            'Horas Otimistas': _dr.Opt,
+            'Horas Pessimistas': _dr.Pess
+        }
+    )
+);
+${capturePrevProfilesBeforeCatalogRefreshFx};
+Refresh('Taxas de Complexidade');
+${stripSemi(fxRefreshMasterCatalogs())};
+${refreshInMemoryDraftIfEstimatingFx};
+Set(varAdminFeedback, "Matriz padrão de complexidade restaurada com sucesso.");
+Set(varStatus, "Matriz corporativa de complexidade restaurada.");
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
+
+    const saveRateRowFx = `Set(varActionModalTitle, "Salvando faixa de complexidade...");
+Set(varActionModalDoneTitle, "Faixa atualizada com sucesso!");
+Set(varActionDoneTick, false);
+Set(varActionModalPhase, "LOADING");
+With(
+    {
+        _catKey: ThisItem.Category,
+        _compKey: ThisItem.Complexity,
+        _optVal: If(!IsBlank(Trim(s10_txtRateRowOpt.Text)), Value(Trim(s10_txtRateRowOpt.Text)), ThisItem.Opt),
+        _pessVal: If(!IsBlank(Trim(s10_txtRateRowPess.Text)), Value(Trim(s10_txtRateRowPess.Text)), ThisItem.Pess)
+    },
+    Patch(
+        'Taxas de Complexidade',
+        Coalesce(
+            LookUp('Taxas de Complexidade', Categoria = _catKey && Complexidade = _compKey),
+            Defaults('Taxas de Complexidade')
+        ),
+        {
+            Name: _catKey & " - " & _compKey,
+            Categoria: _catKey,
+            Complexidade: _compKey,
+            'Horas Otimistas': _optVal,
+            'Horas Pessimistas': _pessVal
+        }
+    );
+    ${indentLines(capturePrevProfilesBeforeCatalogRefreshFx, 4).trimStart()};
+    Refresh('Taxas de Complexidade');
+    ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4).trimStart()};
+    Reset(s10_txtRateRowOpt);
+    Reset(s10_txtRateRowPess);
+    ${indentLines(refreshInMemoryDraftIfEstimatingFx, 4).trimStart()};
+    Set(varAdminFeedback, "Faixa '" & _catKey & " • " & _compKey & "' atualizada com sucesso.");
+    Set(varStatus, "Faixa '" & _catKey & " • " & _compKey & "' atualizada na matriz global.")
+);
+Set(varActionModalPhase, "DONE");
+Set(varActionDoneTick, true)`;
+
     const roleButtonsYaml = [
         renderRoleToggleButton("s10_btnRoleAdmin", "ADMIN", "Administrador (ADMIN)", 20, 316, 202),
         renderRoleToggleButton("s10_btnRolePm", "PM", "Project Manager (PM)", 234, 316, 202),
@@ -331,10 +570,54 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
-            Text: ="Usuários & Perfis"
-            Width: =230
+            Size: =8.2
+            Text: ="Usuários & Acessos"
+            Width: =176
             X: =8
+            Y: =7
+
+        s10_btnTabProfiles As button:
+            BorderColor: =If(varAdminTab = "PERFIS", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+            BorderThickness: =1
+            Color: =If(varAdminTab = "PERFIS", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+            Fill: =If(varAdminTab = "PERFIS", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varAdminTab, "PERFIS");
+                ${indentLines(resetCatalogNewProfControlsFx, 16).trimStart()}
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Perfis & Tarifas"
+            Width: =172
+            X: =192
+            Y: =7
+
+        s10_btnTabComplexity As button:
+            BorderColor: =If(varAdminTab = "COMPLEXIDADE", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+            BorderThickness: =1
+            Color: =If(varAdminTab = "COMPLEXIDADE", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+            Fill: =If(varAdminTab = "COMPLEXIDADE", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varAdminTab, "COMPLEXIDADE");
+                Reset(s10_ddCompCat)
+            RadiusBottomLeft: =6
+            RadiusBottomRight: =6
+            RadiusTopLeft: =6
+            RadiusTopRight: =6
+            Size: =8.2
+            Text: ="Matriz de Complexidade"
+            Width: =204
+            X: =372
             Y: =7
 
         s10_btnTabParams As button:
@@ -353,10 +636,10 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.2
             Text: ="Parâmetros & Portabilidade"
-            Width: =310
-            X: =246
+            Width: =220
+            X: =584
             Y: =7
 
         s10_btnTabAudit As button:
@@ -375,10 +658,10 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
             RadiusBottomRight: =6
             RadiusTopLeft: =6
             RadiusTopRight: =6
-            Size: =8.5
+            Size: =8.2
             Text: ="Histórico Push & Decisões"
-            Width: =330
-            X: =564
+            Width: =216
+            X: =812
             Y: =7
 
         s10_lblAdminFeedback As label:
@@ -386,10 +669,10 @@ Notify("Master Data básicos verificados e provisionados com sucesso.", Notifica
             Color: =RGBA(16, 124, 65, 1)
             FontWeight: =FontWeight.Semibold
             Height: =32
-            Size: =8.2
+            Size: =8
             Text: =varAdminFeedback
-            Width: =410
-            X: =904
+            Width: =282
+            X: =1036
             Y: =7
 
     s10_cntUsersTab As groupContainer.manualLayoutContainer:
@@ -1340,7 +1623,693 @@ ${yamlProp("OnSelect", stripSemi(fxRefreshMyPushNotifications()), 12)}
                 Text: =If(!IsBlank(Trim(ThisItem.RespondedBy)), "Respondido por " & ThisItem.RespondedBy & " em " & ThisItem.RespondedAt & If(!IsBlank(Trim(ThisItem.DecisionComment)), " • Parecer: " & ThisItem.DecisionComment, ""), "Aguardando decisão ou registro informativo.")
                 Width: =1270
                 X: =12
-                Y: =56`;
+                Y: =56
+
+    s10_cntProfilesTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(251, 250, 253, 1)
+        Height: =604
+        Visible: =varAdminTab = "PERFIS"
+        Width: =1326
+        X: =20
+        Y: =150
+
+        s10_cntProfBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(225, 216, 245, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =102
+            Width: =1326
+            X: =0
+            Y: =0
+
+            s10_lblProfHint As label:
+                Color: =If(varPrivacyMode, RGBA(90, 23, 154, 1), RGBA(18, 4, 42, 1))
+                FontWeight: =FontWeight.Semibold
+                Height: =28
+                Size: =8.8
+                Text: =If(varPrivacyMode, "Modo Reunião ativo: tarifas e custos R$/h estão protegidos com máscara visual (••••).", "Catálogo Corporativo Global de Perfis Profissionais (Semantix ARC / AD / PM — aplicado a novos orçamentos)")
+                Width: =1020
+                X: =16
+                Y: =10
+
+            s10_btnSyncOfficialProfs As button:
+                BorderThickness: =0
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =DisplayMode.Edit
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =32
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Restaurar Perfis Oficiais"
+                Width: =260
+                X: =1050
+                Y: =8
+
+            s10_txtNewProfName As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =""
+                DisplayMode: =${editNoPrivBtnModeFx}
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =34
+                HintText: ="Novo perfil profissional (ex.: Consultor Especialista)..."
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9
+                Width: =520
+                X: =16
+                Y: =54
+
+            s10_txtNewProfCost As text:
+                Align: =Align.Right
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =""
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =34
+                HintText: ="Custo/h (R$)"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9
+                Visible: =!varPrivacyMode
+                Width: =180
+                X: =550
+                Y: =54
+
+            s10_btnNewProfCostMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.8
+                Text: ="R$ ••••"
+                Visible: =varPrivacyMode
+                Width: =180
+                X: =550
+                Y: =54
+
+            s10_txtNewProfSale As text:
+                Align: =Align.Right
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =""
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =34
+                HintText: ="Venda/h (R$)"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9
+                Visible: =!varPrivacyMode
+                Width: =180
+                X: =744
+                Y: =54
+
+            s10_btnNewProfSaleMask As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.8
+                Text: ="R$ ••••"
+                Visible: =varPrivacyMode
+                Width: =180
+                X: =744
+                Y: =54
+
+            s10_txtNewProfCap As text:
+                Align: =Align.Right
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: ="1"
+                DisplayMode: =${editNoPrivBtnModeFx}
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =34
+                HintText: ="Cap. >= 1"
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9
+                Width: =140
+                X: =938
+                Y: =54
+
+            s10_btnAddProfile As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =${editNoPrivBtnModeFx}
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", addProfileFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="+ Adicionar Perfil"
+                Width: =218
+                X: =1092
+                Y: =54
+
+        s10_cntProfilesList As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(225, 216, 245, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =494
+            Width: =1326
+            X: =0
+            Y: =110
+
+            s10_rectProfHdr As rectangle:
+                Fill: =RGBA(37, 8, 74, 1)
+                Height: =36
+                Width: =1326
+                X: =0
+                Y: =0
+
+            s10_lblProfColName As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="NOME DO PERFIL PROFISSIONAL"
+                Width: =520
+                X: =16
+                Y: =0
+
+            s10_lblProfColCost As label:
+                Align: =Align.Right
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="CUSTO / HORA (R$)"
+                Width: =180
+                X: =550
+                Y: =0
+
+            s10_lblProfColSale As label:
+                Align: =Align.Right
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="TARIFA / HORA (R$)"
+                Width: =180
+                X: =744
+                Y: =0
+
+            s10_lblProfColCap As label:
+                Align: =Align.Right
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="CAP. PARALELA"
+                Width: =140
+                X: =938
+                Y: =0
+
+            s10_lblProfColAct As label:
+                Align: =Align.Center
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="AÇÃO"
+                Width: =218
+                X: =1092
+                Y: =0
+
+            s10_galProfiles As gallery.galleryVertical:
+                Height: =458
+                Items: =Sort('Perfis Profissionais', 'Nome do perfil', SortOrder.Ascending)
+                Layout: =Layout.Vertical
+                TemplateFill: =RGBA(255, 255, 255, 1)
+                TemplatePadding: =0
+                TemplateSize: =48
+                Width: =1326
+                X: =0
+                Y: =36
+
+                s10_rectProfSep As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1326
+                    X: =0
+                    Y: =47
+
+                s10_txtProfRowName As text:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =Coalesce(ThisItem.'Nome do perfil', "")
+                    Fill: =RGBA(251, 250, 253, 1)
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =9
+                    Width: =520
+                    X: =16
+                    Y: =9
+
+                s10_txtProfRowCost As text:
+                    Align: =Align.Right
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =If(!IsBlank(ThisItem.'Custo por hora'), Text(Round(Value(ThisItem.'Custo por hora'), 2)), "0")
+                    Fill: =RGBA(251, 250, 253, 1)
+                    Format: =TextFormat.Number
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =9
+                    Visible: =!varPrivacyMode
+                    Width: =180
+                    X: =550
+                    Y: =9
+
+                s10_btnProfRowCostMask As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8.5
+                    Text: ="R$ ••••"
+                    Visible: =varPrivacyMode
+                    Width: =180
+                    X: =550
+                    Y: =9
+
+                s10_txtProfRowSale As text:
+                    Align: =Align.Right
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =If(!IsBlank(ThisItem.'Valor de venda por hora'), Text(Round(Value(ThisItem.'Valor de venda por hora'), 2)), "0")
+                    Fill: =RGBA(251, 250, 253, 1)
+                    Format: =TextFormat.Number
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =9
+                    Visible: =!varPrivacyMode
+                    Width: =180
+                    X: =744
+                    Y: =9
+
+                s10_btnProfRowSaleMask As button:
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8.5
+                    Text: ="R$ ••••"
+                    Visible: =varPrivacyMode
+                    Width: =180
+                    X: =744
+                    Y: =9
+
+                s10_txtProfRowCap As text:
+                    Align: =Align.Right
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =Text(Max(1, If(!IsBlank(ThisItem.'Capacidade paralela'), Value(ThisItem.'Capacidade paralela'), 1)))
+                    Fill: =RGBA(251, 250, 253, 1)
+                    Format: =TextFormat.Number
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =9
+                    Width: =140
+                    X: =938
+                    Y: =9
+
+                s10_btnSaveProfRow As button:
+                    BorderThickness: =0
+                    Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =DisplayMode.Edit
+                    Fill: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    HoverColor: =RGBA(255, 255, 255, 1)
+                    HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", saveProfileRowFx, 20)}
+                    RadiusBottomLeft: =5
+                    RadiusBottomRight: =5
+                    RadiusTopLeft: =5
+                    RadiusTopRight: =5
+                    Size: =8
+                    Text: ="Salvar Perfil"
+                    Width: =218
+                    X: =1092
+                    Y: =9
+
+    s10_cntComplexityTab As groupContainer.manualLayoutContainer:
+        LayoutDirection: =LayoutDirection.Horizontal
+        LayoutMode: =LayoutMode.Manual
+        Fill: =RGBA(251, 250, 253, 1)
+        Height: =604
+        Visible: =varAdminTab = "COMPLEXIDADE"
+        Width: =1326
+        X: =20
+        Y: =150
+
+        s10_cntCompBar As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(225, 216, 245, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =58
+            Width: =1326
+            X: =0
+            Y: =0
+
+            s10_lblCompCatCap As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =28
+                Size: =8.5
+                Text: ="Categoria Fit-Gap:"
+                Width: =124
+                X: =16
+                Y: =15
+
+            s10_ddCompCat As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varCompCatFilter
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =34
+${yamlProp("Items", compFilterItemsFx, 16)}
+                OnChange: =Set(varCompCatFilter, Self.Selected.Value)
+                Size: =9
+                Value: =Value
+                Width: =360
+                X: =144
+                Y: =12
+
+            s10_lblCompHint As label:
+                Color: =RGBA(98, 86, 132, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =34
+                Size: =8.2
+                Text: ="Horas padrão globais por categoria e complexidade em Dynamics 365 & Power Platform"
+                Width: =500
+                X: =524
+                Y: =12
+
+            s10_btnSyncDefaultRates As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =DisplayMode.Edit
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", seedDefaultRatesFx, 16)}
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.5
+                Text: ="Restaurar Matriz Padrão"
+                Width: =264
+                X: =1046
+                Y: =12
+
+        s10_cntRatesCard As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            BorderColor: =RGBA(225, 216, 245, 1)
+            BorderStyle: =BorderStyle.Solid
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =538
+            Width: =1326
+            X: =0
+            Y: =66
+
+            s10_rectRateHdr As rectangle:
+                Fill: =RGBA(37, 8, 74, 1)
+                Height: =36
+                Width: =1326
+                X: =0
+                Y: =0
+
+            s10_lblRateColCat As label:
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="CATEGORIA"
+                Width: =340
+                X: =16
+                Y: =0
+
+            s10_lblRateColComp As label:
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="COMPLEXIDADE"
+                Width: =300
+                X: =372
+                Y: =0
+
+            s10_lblRateColOpt As label:
+                Align: =Align.Right
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="HORAS OTIMISTAS"
+                Width: =156
+                X: =688
+                Y: =0
+
+            s10_lblRateColPess As label:
+                Align: =Align.Right
+                Color: =RGBA(255, 255, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="HORAS PESSIMISTAS"
+                Width: =156
+                X: =860
+                Y: =0
+
+            s10_lblRateColAvg As label:
+                Align: =Align.Right
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="MÉDIA"
+                Width: =104
+                X: =1030
+                Y: =0
+
+            s10_lblRateColAct As label:
+                Align: =Align.Center
+                Color: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                Size: =8
+                Text: ="AÇÃO"
+                Width: =160
+                X: =1150
+                Y: =0
+
+            s10_galRates As gallery.galleryVertical:
+                Height: =502
+                Items: |-
+                    =Filter(
+                        colEffectiveRates,
+                        IsBlank(s10_ddCompCat.Selected.Value) ||
+                        s10_ddCompCat.Selected.Value = "Todas as categorias" ||
+                        Category = s10_ddCompCat.Selected.Value
+                    )
+                Layout: =Layout.Vertical
+                TemplateFill: =RGBA(255, 255, 255, 1)
+                TemplatePadding: =0
+                TemplateSize: =46
+                Width: =1326
+                X: =0
+                Y: =36
+
+                s10_rectRateSep As rectangle:
+                    Fill: =RGBA(238, 233, 248, 1)
+                    Height: =1
+                    Width: =1326
+                    X: =0
+                    Y: =45
+
+                s10_lblRateRowCat As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =30
+                    Size: =9
+                    Text: =ThisItem.Category
+                    Width: =340
+                    X: =16
+                    Y: =8
+
+                s10_btnRateRowComp As button:
+                    BorderColor: =RGBA(127, 53, 253, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(90, 23, 154, 1)
+                    DisplayMode: =DisplayMode.View
+                    Fill: =RGBA(244, 239, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =26
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =8
+                    Text: =ThisItem.Complexity
+                    Width: =260
+                    X: =372
+                    Y: =10
+
+                s10_txtRateRowOpt As text:
+                    Align: =Align.Right
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =Text(ThisItem.Opt)
+                    Fill: =RGBA(251, 250, 253, 1)
+                    Format: =TextFormat.Number
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =9
+                    Width: =156
+                    X: =688
+                    Y: =8
+
+                s10_txtRateRowPess As text:
+                    Align: =Align.Right
+                    BorderColor: =RGBA(198, 182, 238, 1)
+                    BorderThickness: =1
+                    Color: =RGBA(18, 4, 42, 1)
+                    Default: =Text(ThisItem.Pess)
+                    Fill: =RGBA(251, 250, 253, 1)
+                    Format: =TextFormat.Number
+                    Height: =30
+                    RadiusBottomLeft: =4
+                    RadiusBottomRight: =4
+                    RadiusTopLeft: =4
+                    RadiusTopRight: =4
+                    Size: =9
+                    Width: =156
+                    X: =860
+                    Y: =8
+
+                s10_lblRateRowAvg As label:
+                    Align: =Align.Right
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    Size: =9
+                    Text: =Text((If(!IsBlank(Trim(s10_txtRateRowOpt.Text)), Value(Trim(s10_txtRateRowOpt.Text)), ThisItem.Opt) + If(!IsBlank(Trim(s10_txtRateRowPess.Text)), Value(Trim(s10_txtRateRowPess.Text)), ThisItem.Pess)) / 2, "0.0") & " h"
+                    Width: =104
+                    X: =1030
+                    Y: =8
+
+                s10_btnSaveRateRow As button:
+                    BorderThickness: =0
+                    Color: =RGBA(18, 4, 42, 1)
+                    DisplayMode: =DisplayMode.Edit
+                    Fill: =RGBA(127, 240, 255, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =30
+                    HoverColor: =RGBA(255, 255, 255, 1)
+                    HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", saveRateRowFx, 20)}
+                    RadiusBottomLeft: =5
+                    RadiusBottomRight: =5
+                    RadiusTopLeft: =5
+                    RadiusTopRight: =5
+                    Size: =8
+                    Text: ="Salvar Taxa"
+                    Width: =160
+                    X: =1150
+                    Y: =8`;
 
     return renderHubShell("s10", "ADMIN", {
         screenName: "ScrAdminUsers",

@@ -125,6 +125,22 @@ const TABLE_SPECS = [
         entitySetName: "atos_notificacaofitgaps",
         metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d",
         objectTypeCode: 12084
+    },
+    {
+        folderName: "atos_AlocacaoNominal",
+        displayName: "Alocações Nominais",
+        logicalName: "atos_alocacaonominal",
+        entitySetName: "atos_alocacaonominals",
+        metadataId: "c1749e8a-41b2-4e95-83d1-90b54162e105",
+        objectTypeCode: 12085
+    },
+    {
+        folderName: "atos_FeriasAusencia",
+        displayName: "Férias e Ausências",
+        logicalName: "atos_feriasausencia",
+        entitySetName: "atos_feriasausencias",
+        metadataId: "d285af9b-52c3-4fa6-94e2-a1c65273f216",
+        objectTypeCode: 12086
     }
 ];
 
@@ -151,7 +167,9 @@ const FALLBACK_LOOKUP_TARGETS = {
     atos_projeto: ["atos_projeto"],
     atos_requisito: ["atos_requisito"],
     atos_perfilprofissional: ["atos_perfilprofissional"],
-    atos_estimativadeatividade: ["atos_estimativadeatividade"]
+    atos_estimativadeatividade: ["atos_estimativadeatividade"],
+    atos_usuario: ["atos_usuariofitgap"],
+    atos_usuariofitgap: ["atos_usuariofitgap"]
 };
 
 const FORM_SUBFOLDER_TYPES = [

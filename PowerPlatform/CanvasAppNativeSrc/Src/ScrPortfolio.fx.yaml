@@ -115,6 +115,7 @@ ScrPortfolio As screen:
                                     'E-mail': "flavio.dantas@semantix.ai",
                                     'Nível / Cargo': "ARC06",
                                     'Perfis de acesso': "ADMIN;ARQUITETO",
+                                    'Capacidade base (%)': 100,
                                     'Senha de acesso': "Semantix@2026",
                                     'Ativo': "Sim",
                                     'Identificador Google Chat': ""
@@ -130,6 +131,7 @@ ScrPortfolio As screen:
                                     'E-mail': "fernando.guilhem@semantix.ai",
                                     'Nível / Cargo': "SDM",
                                     'Perfis de acesso': "SDM",
+                                    'Capacidade base (%)': 0,
                                     'Senha de acesso': "Semantix@2026",
                                     'Ativo': "Sim",
                                     'Identificador Google Chat': ""
@@ -178,6 +180,13 @@ ScrPortfolio As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -1580,6 +1589,7 @@ ScrPortfolio As screen:
                                         )
                                     );
                                     Set(varLcStage, varStage);
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(
                                         varSdmName,
                                         Coalesce(
@@ -4151,6 +4161,13 @@ ScrPortfolio As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -5553,6 +5570,7 @@ ScrPortfolio As screen:
                                         )
                                     );
                                     Set(varLcStage, varStage);
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(
                                         varSdmName,
                                         Coalesce(
@@ -7382,6 +7400,13 @@ ScrPortfolio As screen:
                                             Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                             Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                             Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                            BaseCapPct: If(
+                                                !IsBlank(_u.'Capacidade base (%)'),
+                                                Value(_u.'Capacidade base (%)'),
+                                                Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                                0,
+                                                100
+                                            ),
                                             AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                             ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                             GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -7494,6 +7519,13 @@ ScrPortfolio As screen:
                                     Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                     Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                     Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                    BaseCapPct: If(
+                                        !IsBlank(_u.'Capacidade base (%)'),
+                                        Value(_u.'Capacidade base (%)'),
+                                        Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                        0,
+                                        100
+                                    ),
                                     AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                     ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                     GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -8902,6 +8934,7 @@ ScrPortfolio As screen:
                                     )
                                 );
                                 Set(varLcStage, varStage);
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(
                                     varSdmName,
                                     Coalesce(
@@ -11269,6 +11302,13 @@ ScrPortfolio As screen:
                                                     Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                                     Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                                     Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                                    BaseCapPct: If(
+                                                        !IsBlank(_u.'Capacidade base (%)'),
+                                                        Value(_u.'Capacidade base (%)'),
+                                                        Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                                        0,
+                                                        100
+                                                    ),
                                                     AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                                     ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                                     GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -11871,6 +11911,7 @@ ScrPortfolio As screen:
                                         )
                                     );
                                     Set(varLcStage, varStage);
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(
                                         varSdmName,
                                         Coalesce(
@@ -13967,6 +14008,7 @@ ScrPortfolio As screen:
                                             )
                                         );
                                         Set(varLcStage, varStage);
+                                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                         Set(
                                             varSdmName,
                                             Coalesce(
@@ -19066,6 +19108,7 @@ ScrPortfolio As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                             Set(varStatus, "Orçamento duplicado como '" & varProposalCode & " — " & varProjName & "' (" & Text(varAvgRoundedHours, "0.0") & " h).")
@@ -20178,6 +20221,7 @@ ScrPortfolio As screen:
                                                         )
                                                     );
                                                     Set(varLcStage, varStage);
+                                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                                     Set(
                                                         varSdmName,
                                                         Coalesce(
@@ -23380,6 +23424,7 @@ ScrPortfolio As screen:
                                             )
                                         );
                                         Set(varLcStage, varStage);
+                                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                         Set(
                                             varSdmName,
                                             Coalesce(
@@ -27194,6 +27239,7 @@ ScrPortfolio As screen:
                                             )
                                         );
                                         Set(varLcStage, varStage);
+                                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                         Set(
                                             varSdmName,
                                             Coalesce(
@@ -30375,6 +30421,7 @@ ScrPortfolio As screen:
                                             )
                                         );
                                         Set(varLcStage, varStage);
+                                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                         Set(
                                             varSdmName,
                                             Coalesce(
@@ -32464,6 +32511,7 @@ ScrPortfolio As screen:
                                             )
                                         );
                                         Set(varLcStage, varStage);
+                                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                         Set(
                                             varSdmName,
                                             Coalesce(
@@ -35140,6 +35188,7 @@ ScrPortfolio As screen:
                                         )
                                     );
                                     Set(varLcStage, varStage);
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(
                                         varSdmName,
                                         Coalesce(
@@ -37480,6 +37529,7 @@ ScrPortfolio As screen:
                                                 )
                                             );
                                             Set(varLcStage, varStage);
+                                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                             Set(
                                                 varSdmName,
                                                 Coalesce(
@@ -39298,9 +39348,66 @@ ScrPortfolio As screen:
                                                     !IsBlank(Trim(varEstStartedIso)),
                                                     Max(
                                                         0,
-                                                        IfError(
-                                                            DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
-                                                            0
+                                                        With(
+                                                            {
+                                                                _bStartDt: IfError(DateTimeValue(Trim(varEstStartedIso)), Blank()),
+                                                                _bEndDt: Now()
+                                                            },
+                                                            If(
+                                                                IsBlank(_bStartDt) || IsBlank(_bEndDt) || _bEndDt <= _bStartDt,
+                                                                0,
+                                                                With(
+                                                                    {
+                                                                        _sDay: Date(Year(_bStartDt), Month(_bStartDt), Day(_bStartDt)),
+                                                                        _eDay: Date(Year(_bEndDt), Month(_bEndDt), Day(_bEndDt)),
+                                                                        _sMinOfDay: Hour(_bStartDt) * 60 + Minute(_bStartDt),
+                                                                        _eMinOfDay: Hour(_bEndDt) * 60 + Minute(_bEndDt)
+                                                                    },
+                                                                    With(
+                                                                        {
+                                                                            _spanDays: Min(730, Max(0, DateDiff(_sDay, _eDay, TimeUnit.Days)))
+                                                                        },
+                                                                        Coalesce(
+                                                                            Sum(
+                                                                                ForAll(
+                                                                                    Sequence(_spanDays + 1, 0, 1) As _bIdx,
+                                                                                    With(
+                                                                                        {
+                                                                                            _curD: DateAdd(_sDay, _bIdx.Value, TimeUnit.Days),
+                                                                                            _winStart: If(_bIdx.Value = 0, _sMinOfDay, 540),
+                                                                                            _winEnd: If(_bIdx.Value = _spanDays, _eMinOfDay, 1080)
+                                                                                        },
+                                                                                        With(
+                                                                                            {
+                                                                                                _isBiz: Weekday(_curD, StartOfWeek.Monday) <= 5 &&
+                                                                                                    IsBlank(
+                                                                                                        LookUp(
+                                                                                                            colProjHolidays,
+                                                                                                            Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _curD
+                                                                                                        )
+                                                                                                    ) &&
+                                                                                                    IsBlank(
+                                                                                                        LookUp(
+                                                                                                            colNationalHolidaysSeed,
+                                                                                                            DateIso = Text(_curD, "yyyy-mm-dd")
+                                                                                                        )
+                                                                                                    ),
+                                                                                                _mornMin: Max(0, Min(_winEnd, 720) - Max(_winStart, 540)),
+                                                                                                _aftMin: Max(0, Min(_winEnd, 1080) - Max(_winStart, 780))
+                                                                                            },
+                                                                                            {
+                                                                                                DayMin: If(_isBiz && _winEnd > _winStart, _mornMin + _aftMin, 0)
+                                                                                            }
+                                                                                        )
+                                                                                    )
+                                                                                ),
+                                                                                DayMin
+                                                                            ),
+                                                                            0
+                                                                        )
+                                                                    )
+                                                                )
+                                                            )
                                                         )
                                                     ),
                                                     0
@@ -41705,6 +41812,7 @@ ScrPortfolio As screen:
                                         );
                                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                     );
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                                 );
                                             With(
@@ -44219,6 +44327,7 @@ ScrPortfolio As screen:
                                                 )
                                             );
                                             Set(varLcStage, varStage);
+                                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                             Set(
                                                 varSdmName,
                                                 Coalesce(
@@ -48423,6 +48532,7 @@ ScrPortfolio As screen:
                                         );
                                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                     );
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                                 );
                                             With(
@@ -50728,13 +50838,16 @@ ScrPortfolio As screen:
                     Set(varAuthIsPm, false);
                     Set(varAuthIsAnalyst, false);
                     Set(varAuthIsArchitect, false);
+                    Set(varAuthIsStrictArchitect, false);
                     Set(varAuthIsSdm, false);
+                    Set(varCanAccessGovernanceAndDelivery, false);
                     Set(varCanCreateBudget, false);
                     Set(varCanEditEstimate, false);
                     Set(varCanSendToTechVal, false);
                     Set(varCanApproveTechVal, false);
                     Set(varCanAdvanceSdm, false);
                     Set(varCanDecideGoNoGo, false);
+                    Set(varCanEditActiveProject, false);
                     Clear(colMyPendingPushes);
                     Set(varMyPendingPushCount, 0);
                     Set(varShowPushCenter, false);

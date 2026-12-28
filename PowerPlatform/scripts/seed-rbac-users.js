@@ -170,6 +170,16 @@ function mapTierToRoles(tier) {
     return "ANALISTA";
 }
 
+function resolveDefaultBaseCapacityPct(tier, roles) {
+    const t = String(tier || "").toUpperCase().trim();
+    const normRoles = ";" + String(roles || "").toUpperCase().replace(/\s+/g, "") + ";";
+    const hasDeliveryTier = VALID_TIERS.has(t);
+    if (hasDeliveryTier) return 100;
+    if (t === "SDM" || normRoles === ";SDM;") return 0;
+    if ((t === "" || t === "ADMIN") && (normRoles === ";ADMIN;" || normRoles === ";ADMINISTRADOR;")) return 0;
+    return 100;
+}
+
 function deriveCleanEmail(fullName, domain = DEFAULT_DOMAIN, usedEmails = new Set()) {
     const cleanDom = String(domain || DEFAULT_DOMAIN).startsWith("@")
         ? String(domain || DEFAULT_DOMAIN).toLowerCase().trim()
@@ -385,7 +395,7 @@ async function seedRbacUsersAndParams(options = {}) {
     const existingUsersRes = await odataRequest(
         fetchImpl,
         token,
-        `${apiBase}/atos_usuariofitgaps?$select=atos_usuariofitgapid,atos_nomecompleto,atos_email,atos_nivelcargo,atos_perfisacesso,atos_senhaacesso,atos_ativo`
+        `${apiBase}/atos_usuariofitgaps?$select=atos_usuariofitgapid,atos_nomecompleto,atos_email,atos_nivelcargo,atos_perfisacesso,atos_capacidadebasepct,atos_senhaacesso,atos_ativo`
     );
     const existingUsers = (existingUsersRes && existingUsersRes.value) || [];
 
@@ -431,6 +441,12 @@ async function seedRbacUsersAndParams(options = {}) {
                 atos_perfisacesso: target.atos_perfisacesso,
                 atos_ativo: target.atos_ativo
             };
+            if (match.atos_capacidadebasepct === undefined || match.atos_capacidadebasepct === null) {
+                patchBody.atos_capacidadebasepct = resolveDefaultBaseCapacityPct(
+                    target.atos_nivelcargo,
+                    target.atos_perfisacesso
+                );
+            }
             if (!String(match.atos_senhaacesso || "").trim()) {
                 patchBody.atos_senhaacesso = defaultPass;
             }
@@ -446,6 +462,10 @@ async function seedRbacUsersAndParams(options = {}) {
             updatedUsers++;
         } else {
             const createBody = Object.assign({}, target, {
+                atos_capacidadebasepct: resolveDefaultBaseCapacityPct(
+                    target.atos_nivelcargo,
+                    target.atos_perfisacesso
+                ),
                 atos_senhaacesso: defaultPass
             });
             if (!dryRun) {
@@ -607,6 +627,7 @@ if (require.main === module) {
 module.exports = {
     isLegacyPersonaString,
     isGenericRoleString,
+    resolveDefaultBaseCapacityPct,
     parseHumanProfileRecord,
     buildSeedUserPayloads,
     seedRbacUsersAndParams

@@ -894,6 +894,13 @@ ScrOverview As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -2302,6 +2309,7 @@ ScrOverview As screen:
                                         )
                                     );
                                     Set(varLcStage, varStage);
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(
                                         varSdmName,
                                         Coalesce(
@@ -4155,7 +4163,7 @@ ScrOverview As screen:
         s01_btnTopSave As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =26
@@ -6549,6 +6557,7 @@ ScrOverview As screen:
                         );
                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
+                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                 );
                 With(
@@ -6879,6 +6888,7 @@ ScrOverview As screen:
                             Set(varDecisionIso, "");
                             Set(varStage, "Em Estimativa");
                             Set(varLcStage, "Em Estimativa");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     If(
                                 !IsBlank(varCurrentProjectId),
                                     ClearCollect(
@@ -9248,6 +9258,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -9819,9 +9830,66 @@ ScrOverview As screen:
                                             !IsBlank(Trim(varEstStartedIso)),
                                             Max(
                                                 0,
-                                                IfError(
-                                                    DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
-                                                    0
+                                                With(
+                                                    {
+                                                        _bStartDt: IfError(DateTimeValue(Trim(varEstStartedIso)), Blank()),
+                                                        _bEndDt: Now()
+                                                    },
+                                                    If(
+                                                        IsBlank(_bStartDt) || IsBlank(_bEndDt) || _bEndDt <= _bStartDt,
+                                                        0,
+                                                        With(
+                                                            {
+                                                                _sDay: Date(Year(_bStartDt), Month(_bStartDt), Day(_bStartDt)),
+                                                                _eDay: Date(Year(_bEndDt), Month(_bEndDt), Day(_bEndDt)),
+                                                                _sMinOfDay: Hour(_bStartDt) * 60 + Minute(_bStartDt),
+                                                                _eMinOfDay: Hour(_bEndDt) * 60 + Minute(_bEndDt)
+                                                            },
+                                                            With(
+                                                                {
+                                                                    _spanDays: Min(730, Max(0, DateDiff(_sDay, _eDay, TimeUnit.Days)))
+                                                                },
+                                                                Coalesce(
+                                                                    Sum(
+                                                                        ForAll(
+                                                                            Sequence(_spanDays + 1, 0, 1) As _bIdx,
+                                                                            With(
+                                                                                {
+                                                                                    _curD: DateAdd(_sDay, _bIdx.Value, TimeUnit.Days),
+                                                                                    _winStart: If(_bIdx.Value = 0, _sMinOfDay, 540),
+                                                                                    _winEnd: If(_bIdx.Value = _spanDays, _eMinOfDay, 1080)
+                                                                                },
+                                                                                With(
+                                                                                    {
+                                                                                        _isBiz: Weekday(_curD, StartOfWeek.Monday) <= 5 &&
+                                                                                            IsBlank(
+                                                                                                LookUp(
+                                                                                                    colProjHolidays,
+                                                                                                    Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _curD
+                                                                                                )
+                                                                                            ) &&
+                                                                                            IsBlank(
+                                                                                                LookUp(
+                                                                                                    colNationalHolidaysSeed,
+                                                                                                    DateIso = Text(_curD, "yyyy-mm-dd")
+                                                                                                )
+                                                                                            ),
+                                                                                        _mornMin: Max(0, Min(_winEnd, 720) - Max(_winStart, 540)),
+                                                                                        _aftMin: Max(0, Min(_winEnd, 1080) - Max(_winStart, 780))
+                                                                                    },
+                                                                                    {
+                                                                                        DayMin: If(_isBiz && _winEnd > _winStart, _mornMin + _aftMin, 0)
+                                                                                    }
+                                                                                )
+                                                                            )
+                                                                        ),
+                                                                        DayMin
+                                                                    ),
+                                                                    0
+                                                                )
+                                                            )
+                                                        )
+                                                    )
                                                 )
                                             ),
                                             0
@@ -9836,6 +9904,7 @@ ScrOverview As screen:
                             If(IsBlank(Trim(varEstimatorEmail)) && !IsBlank(Trim(varCurrentUserEmail)), Set(varEstimatorEmail, Lower(Trim(varCurrentUserEmail))));
                             Set(varStage, "Em Validação Técnica");
                             Set(varLcStage, "Em Validação Técnica");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     If(
                                 !IsBlank(varCurrentProjectId),
                                     ClearCollect(
@@ -12205,6 +12274,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -12771,9 +12841,66 @@ ScrOverview As screen:
                                     {
                                         _cycleMinDirect: Max(
                                             0,
-                                            IfError(
-                                                DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
-                                                0
+                                            With(
+                                                {
+                                                    _bStartDt: IfError(DateTimeValue(Trim(varEstStartedIso)), Blank()),
+                                                    _bEndDt: Now()
+                                                },
+                                                If(
+                                                    IsBlank(_bStartDt) || IsBlank(_bEndDt) || _bEndDt <= _bStartDt,
+                                                    0,
+                                                    With(
+                                                        {
+                                                            _sDay: Date(Year(_bStartDt), Month(_bStartDt), Day(_bStartDt)),
+                                                            _eDay: Date(Year(_bEndDt), Month(_bEndDt), Day(_bEndDt)),
+                                                            _sMinOfDay: Hour(_bStartDt) * 60 + Minute(_bStartDt),
+                                                            _eMinOfDay: Hour(_bEndDt) * 60 + Minute(_bEndDt)
+                                                        },
+                                                        With(
+                                                            {
+                                                                _spanDays: Min(730, Max(0, DateDiff(_sDay, _eDay, TimeUnit.Days)))
+                                                            },
+                                                            Coalesce(
+                                                                Sum(
+                                                                    ForAll(
+                                                                        Sequence(_spanDays + 1, 0, 1) As _bIdx,
+                                                                        With(
+                                                                            {
+                                                                                _curD: DateAdd(_sDay, _bIdx.Value, TimeUnit.Days),
+                                                                                _winStart: If(_bIdx.Value = 0, _sMinOfDay, 540),
+                                                                                _winEnd: If(_bIdx.Value = _spanDays, _eMinOfDay, 1080)
+                                                                            },
+                                                                            With(
+                                                                                {
+                                                                                    _isBiz: Weekday(_curD, StartOfWeek.Monday) <= 5 &&
+                                                                                        IsBlank(
+                                                                                            LookUp(
+                                                                                                colProjHolidays,
+                                                                                                Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _curD
+                                                                                            )
+                                                                                        ) &&
+                                                                                        IsBlank(
+                                                                                            LookUp(
+                                                                                                colNationalHolidaysSeed,
+                                                                                                DateIso = Text(_curD, "yyyy-mm-dd")
+                                                                                            )
+                                                                                        ),
+                                                                                    _mornMin: Max(0, Min(_winEnd, 720) - Max(_winStart, 540)),
+                                                                                    _aftMin: Max(0, Min(_winEnd, 1080) - Max(_winStart, 780))
+                                                                                },
+                                                                                {
+                                                                                    DayMin: If(_isBiz && _winEnd > _winStart, _mornMin + _aftMin, 0)
+                                                                                }
+                                                                            )
+                                                                        )
+                                                                    ),
+                                                                    DayMin
+                                                                ),
+                                                                0
+                                                            )
+                                                        )
+                                                    )
+                                                )
                                             )
                                         )
                                     },
@@ -12788,6 +12915,7 @@ ScrOverview As screen:
                             If(IsBlank(Trim(varSdmName)), Set(varSdmName, Coalesce(If(!IsBlank(Trim(varParamSdmDefaultName)), Trim(varParamSdmDefaultName), Blank()), "Fernando Guilhem")));
                             Set(varStage, "Em Revisão SDM");
                             Set(varLcStage, "Em Revisão SDM");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     If(
                                 !IsBlank(varCurrentProjectId),
                                     ClearCollect(
@@ -15157,6 +15285,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -15724,6 +15853,7 @@ ScrOverview As screen:
                             Set(varLcSentClientAt, varSentClientDate);
                             Set(varStage, "Enviada ao Cliente");
                             Set(varLcStage, "Enviada ao Cliente");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     If(
                                 !IsBlank(varCurrentProjectId),
                                     ClearCollect(
@@ -18093,6 +18223,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -18542,6 +18673,7 @@ ScrOverview As screen:
                             If(!IsBlank(_trExtraNote), Set(varDecisionNotes, _trExtraNote));
                             Set(varStage, "Go");
                             Set(varLcStage, "Go");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                             Set(varOverviewTab, "APROVACAO");
                                     If(
                                 !IsBlank(varCurrentProjectId),
@@ -20912,6 +21044,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -21363,6 +21496,7 @@ ScrOverview As screen:
                             If(!IsBlank(_trExtraNote), Set(varDecisionNotes, _trExtraNote));
                             Set(varStage, "No-Go");
                             Set(varLcStage, "No-Go");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                             Set(varOverviewTab, "APROVACAO");
                                     If(
                                 !IsBlank(varCurrentProjectId),
@@ -23733,6 +23867,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -24872,6 +25007,7 @@ ScrOverview As screen:
                             Set(varDecisionIso, "");
                             Set(varStage, "Em Estimativa");
                             Set(varLcStage, "Em Estimativa");
+                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     If(
                                 !IsBlank(varCurrentProjectId),
                                     ClearCollect(
@@ -27241,6 +27377,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                                     With(
@@ -27808,7 +27945,7 @@ ScrOverview As screen:
         s01_btnSaveGov As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =32
@@ -30199,6 +30336,7 @@ ScrOverview As screen:
                         );
                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
+                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                 );
                 With(
@@ -32752,6 +32890,7 @@ ScrOverview As screen:
                                     );
                                     Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                 );
+                                Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                             );
                             If(
@@ -33365,7 +33504,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =If(!IsBlank(Trim(varEstStartDate)), IfError(DateValue(varEstStartDate), Today()), Today())
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             OnChange: =If(!IsBlank(Self.SelectedDate), Set(varEstStartDate, Text(Self.SelectedDate, "yyyy-mm-dd")))
@@ -33389,7 +33528,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varSdmName
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             HintText: ="Nome do Service Delivery Manager responsável..."
@@ -33418,7 +33557,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =If(!IsBlank(Trim(varSentSdmDate)), IfError(DateValue(varSentSdmDate), If(false, Today(), Blank())), If(false, Today(), Blank()))
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             InputTextPlaceholder: ="Pendente"
@@ -33432,7 +33571,7 @@ ScrOverview As screen:
             BorderColor: =RGBA(214, 198, 245, 1)
             BorderThickness: =1
             Color: =RGBA(90, 23, 154, 1)
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =30
@@ -33464,7 +33603,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =If(!IsBlank(Trim(varDecisionDate)), IfError(DateValue(varDecisionDate), If(false, Today(), Blank())), If(false, Today(), Blank()))
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             InputTextPlaceholder: ="Pendente"
@@ -33478,7 +33617,7 @@ ScrOverview As screen:
             BorderColor: =RGBA(214, 198, 245, 1)
             BorderThickness: =1
             Color: =RGBA(90, 23, 154, 1)
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =30
@@ -33510,7 +33649,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientRecipientName
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             HintText: ="Nome do executivo ou ponto focal..."
@@ -33539,7 +33678,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientRecipientRole
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             HintText: ="Ex.: Diretor de TI / Gerente CRM"
@@ -33568,7 +33707,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientRecipientEmail
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             HintText: ="contato@empresa.com.br"
@@ -33597,7 +33736,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             DefaultDate: =If(!IsBlank(Trim(varSentClientDate)), IfError(DateValue(varSentClientDate), If(false, Today(), Blank())), If(false, Today(), Blank()))
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =30
             InputTextPlaceholder: ="Pendente"
@@ -33611,7 +33750,7 @@ ScrOverview As screen:
             BorderColor: =RGBA(214, 198, 245, 1)
             BorderThickness: =1
             Color: =RGBA(90, 23, 154, 1)
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(246, 242, 255, 1)
             FontWeight: =FontWeight.Semibold
             Height: =30
@@ -33643,7 +33782,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varDecisionNotes
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =278
             HintText: ="Registre observações de validação técnica, condições comerciais do Go ou motivo do No-Go..."
@@ -35063,7 +35202,7 @@ ScrOverview As screen:
         s01_btnSimApply As button:
             BorderThickness: =0
             Color: =RGBA(18, 4, 42, 1)
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.Disabled)
             Fill: =RGBA(127, 240, 255, 1)
             FontWeight: =FontWeight.Bold
             Height: =40
@@ -38084,6 +38223,7 @@ ScrOverview As screen:
                         );
                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                     );
+                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                 );
                 Set(varOverviewTab, "RESUMO");
@@ -38162,7 +38302,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProjName
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome do projeto..."
@@ -38191,7 +38331,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varProposalCode
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Ex.: PROP-2026"
@@ -38220,7 +38360,7 @@ ScrOverview As screen:
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
             Default: =varClientName
-            DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")), DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))), DisplayMode.Edit, DisplayMode.View)
             Fill: =RGBA(251, 250, 253, 1)
             Height: =32
             HintText: ="Nome da empresa cliente..."
@@ -39127,6 +39267,7 @@ ScrOverview As screen:
                                         )
                                     );
                                     Set(varLcStage, varStage);
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(
                                         varSdmName,
                                         Coalesce(
@@ -41467,6 +41608,7 @@ ScrOverview As screen:
                                                 )
                                             );
                                             Set(varLcStage, varStage);
+                                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                             Set(
                                                 varSdmName,
                                                 Coalesce(
@@ -43285,9 +43427,66 @@ ScrOverview As screen:
                                                     !IsBlank(Trim(varEstStartedIso)),
                                                     Max(
                                                         0,
-                                                        IfError(
-                                                            DateDiff(DateTimeValue(Trim(varEstStartedIso)), Now(), TimeUnit.Minutes),
-                                                            0
+                                                        With(
+                                                            {
+                                                                _bStartDt: IfError(DateTimeValue(Trim(varEstStartedIso)), Blank()),
+                                                                _bEndDt: Now()
+                                                            },
+                                                            If(
+                                                                IsBlank(_bStartDt) || IsBlank(_bEndDt) || _bEndDt <= _bStartDt,
+                                                                0,
+                                                                With(
+                                                                    {
+                                                                        _sDay: Date(Year(_bStartDt), Month(_bStartDt), Day(_bStartDt)),
+                                                                        _eDay: Date(Year(_bEndDt), Month(_bEndDt), Day(_bEndDt)),
+                                                                        _sMinOfDay: Hour(_bStartDt) * 60 + Minute(_bStartDt),
+                                                                        _eMinOfDay: Hour(_bEndDt) * 60 + Minute(_bEndDt)
+                                                                    },
+                                                                    With(
+                                                                        {
+                                                                            _spanDays: Min(730, Max(0, DateDiff(_sDay, _eDay, TimeUnit.Days)))
+                                                                        },
+                                                                        Coalesce(
+                                                                            Sum(
+                                                                                ForAll(
+                                                                                    Sequence(_spanDays + 1, 0, 1) As _bIdx,
+                                                                                    With(
+                                                                                        {
+                                                                                            _curD: DateAdd(_sDay, _bIdx.Value, TimeUnit.Days),
+                                                                                            _winStart: If(_bIdx.Value = 0, _sMinOfDay, 540),
+                                                                                            _winEnd: If(_bIdx.Value = _spanDays, _eMinOfDay, 1080)
+                                                                                        },
+                                                                                        With(
+                                                                                            {
+                                                                                                _isBiz: Weekday(_curD, StartOfWeek.Monday) <= 5 &&
+                                                                                                    IsBlank(
+                                                                                                        LookUp(
+                                                                                                            colProjHolidays,
+                                                                                                            Date(Year('Data do feriado'), Month('Data do feriado'), Day('Data do feriado')) = _curD
+                                                                                                        )
+                                                                                                    ) &&
+                                                                                                    IsBlank(
+                                                                                                        LookUp(
+                                                                                                            colNationalHolidaysSeed,
+                                                                                                            DateIso = Text(_curD, "yyyy-mm-dd")
+                                                                                                        )
+                                                                                                    ),
+                                                                                                _mornMin: Max(0, Min(_winEnd, 720) - Max(_winStart, 540)),
+                                                                                                _aftMin: Max(0, Min(_winEnd, 1080) - Max(_winStart, 780))
+                                                                                            },
+                                                                                            {
+                                                                                                DayMin: If(_isBiz && _winEnd > _winStart, _mornMin + _aftMin, 0)
+                                                                                            }
+                                                                                        )
+                                                                                    )
+                                                                                ),
+                                                                                DayMin
+                                                                            ),
+                                                                            0
+                                                                        )
+                                                                    )
+                                                                )
+                                                            )
                                                         )
                                                     ),
                                                     0
@@ -45692,6 +45891,7 @@ ScrOverview As screen:
                                         );
                                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                     );
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                                 );
                                             With(
@@ -48206,6 +48406,7 @@ ScrOverview As screen:
                                                 )
                                             );
                                             Set(varLcStage, varStage);
+                                            Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                             Set(
                                                 varSdmName,
                                                 Coalesce(
@@ -52410,6 +52611,7 @@ ScrOverview As screen:
                                         );
                                         Set(varFunnelMaxStageValue, Max(1, Coalesce(Max(colFunnelStages, StageValue), 0)))
                                     );
+                                    Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                     Set(varStatus, "Alterações salvas com sucesso (" & Text(varAvgRoundedHours, "0.0") & " h • R$ " & Text(varAvgEstimatedPrice, "#,##0.00", "pt-BR") & ").")
                                 );
                                             With(
@@ -54715,13 +54917,16 @@ ScrOverview As screen:
                     Set(varAuthIsPm, false);
                     Set(varAuthIsAnalyst, false);
                     Set(varAuthIsArchitect, false);
+                    Set(varAuthIsStrictArchitect, false);
                     Set(varAuthIsSdm, false);
+                    Set(varCanAccessGovernanceAndDelivery, false);
                     Set(varCanCreateBudget, false);
                     Set(varCanEditEstimate, false);
                     Set(varCanSendToTechVal, false);
                     Set(varCanApproveTechVal, false);
                     Set(varCanAdvanceSdm, false);
                     Set(varCanDecideGoNoGo, false);
+                    Set(varCanEditActiveProject, false);
                     Clear(colMyPendingPushes);
                     Set(varMyPendingPushCount, 0);
                     Set(varShowPushCenter, false);

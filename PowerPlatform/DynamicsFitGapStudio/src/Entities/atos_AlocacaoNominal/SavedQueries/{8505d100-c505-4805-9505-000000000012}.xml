@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8505d100-c505-4805-9505-000000000012}</savedqueryid>
+    <layoutxml>
+      <grid name="atos_alocacaonominals" jump="atos_name" select="1" icon="1" preview="0">
+        <row name="atos_alocacaonominal" id="atos_alocacaonominalid">
+          <cell name="atos_name" width="280" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>64</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_alocacaonominal">
+          <attribute name="atos_alocacaonominalid" />
+          <attribute name="atos_name" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>5.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Alocação Nominal Lookup View" languagecode="1033" />
+      <LocalizedName description="Exibição de Consulta de Alocação Nominal" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

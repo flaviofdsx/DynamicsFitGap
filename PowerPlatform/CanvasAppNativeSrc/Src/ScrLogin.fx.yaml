@@ -106,6 +106,7 @@ ScrLogin As screen:
                             'E-mail': "flavio.dantas@semantix.ai",
                             'Nível / Cargo': "ARC06",
                             'Perfis de acesso': "ADMIN;ARQUITETO",
+                            'Capacidade base (%)': 100,
                             'Senha de acesso': "Semantix@2026",
                             'Ativo': "Sim",
                             'Identificador Google Chat': ""
@@ -121,6 +122,7 @@ ScrLogin As screen:
                             'E-mail': "fernando.guilhem@semantix.ai",
                             'Nível / Cargo': "SDM",
                             'Perfis de acesso': "SDM",
+                            'Capacidade base (%)': 0,
                             'Senha de acesso': "Semantix@2026",
                             'Ativo': "Sim",
                             'Identificador Google Chat': ""
@@ -169,6 +171,13 @@ ScrLogin As screen:
                                 Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                 Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                 Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                BaseCapPct: If(
+                                    !IsBlank(_u.'Capacidade base (%)'),
+                                    Value(_u.'Capacidade base (%)'),
+                                    Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                    0,
+                                    100
+                                ),
                                 AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                 ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                 GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -584,6 +593,13 @@ ScrLogin As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -686,13 +702,22 @@ ScrLogin As screen:
                         Set(varAuthIsPm, ("PM" in varCurrentUserRoles) || varAuthIsAdmin);
                         Set(varAuthIsAnalyst, ("ANALISTA" in varCurrentUserRoles) || varAuthIsAdmin);
                         Set(varAuthIsArchitect, ("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]) || varAuthIsAdmin);
+                        With(
+                            {
+                                _normRoles: ";" & Substitute(Substitute(Upper(Trim(Coalesce(varCurrentUserRoles, ""))), ",", ";"), " ", "") & ";",
+                                _normTier: Upper(Trim(Coalesce(varCurrentUserTier, "")))
+                            },
+                            Set(varAuthIsStrictArchitect, (!IsBlank(Find(";ARQUITETO;", _normRoles)) || _normTier in ["ARC06", "ARC05"]))
+                        );
                         Set(varAuthIsSdm, ("SDM" in varCurrentUserRoles) || varAuthIsAdmin);
+                        Set(varCanAccessGovernanceAndDelivery, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
                         Set(varCanCreateBudget, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
                         Set(varCanEditEstimate, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
                         Set(varCanSendToTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
                         Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsArchitect);
                         Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsSdm);
                         Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsSdm);
+                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 IfError(Refresh('Notificações FitGap'), false);
                         IfError(Refresh(Projetos), false);
                         IfError(
@@ -1021,6 +1046,7 @@ ScrLogin As screen:
                                     'E-mail': "flavio.dantas@semantix.ai",
                                     'Nível / Cargo': "ARC06",
                                     'Perfis de acesso': "ADMIN;ARQUITETO",
+                                    'Capacidade base (%)': 100,
                                     'Senha de acesso': "Semantix@2026",
                                     'Ativo': "Sim",
                                     'Identificador Google Chat': ""
@@ -1036,6 +1062,7 @@ ScrLogin As screen:
                                     'E-mail': "fernando.guilhem@semantix.ai",
                                     'Nível / Cargo': "SDM",
                                     'Perfis de acesso': "SDM",
+                                    'Capacidade base (%)': 0,
                                     'Senha de acesso': "Semantix@2026",
                                     'Ativo': "Sim",
                                     'Identificador Google Chat': ""
@@ -1084,6 +1111,13 @@ ScrLogin As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -1399,6 +1433,13 @@ ScrLogin As screen:
                                                     Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                                     Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                                     Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                                    BaseCapPct: If(
+                                                        !IsBlank(_u.'Capacidade base (%)'),
+                                                        Value(_u.'Capacidade base (%)'),
+                                                        Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                                        0,
+                                                        100
+                                                    ),
                                                     AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                                     ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                                     GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),

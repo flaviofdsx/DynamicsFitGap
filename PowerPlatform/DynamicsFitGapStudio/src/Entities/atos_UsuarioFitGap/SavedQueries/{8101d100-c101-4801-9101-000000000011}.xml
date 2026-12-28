@@ -16,6 +16,7 @@
           <cell name="atos_googlechatid" width="150" />
           <cell name="atos_nivelcargo" width="150" />
           <cell name="atos_perfisacesso" width="150" />
+          <cell name="atos_capacidadebasepct" width="130" />
           <cell name="atos_senhaacesso" width="150" />
         </row>
       </grid>
@@ -32,6 +33,7 @@
           <attribute name="atos_googlechatid" />
           <attribute name="atos_nivelcargo" />
           <attribute name="atos_perfisacesso" />
+          <attribute name="atos_capacidadebasepct" />
           <attribute name="atos_senhaacesso" />
           <order attribute="atos_nomecompleto" descending="false" />
           <filter type="and">

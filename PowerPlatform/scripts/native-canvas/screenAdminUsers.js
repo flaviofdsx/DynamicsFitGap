@@ -80,6 +80,7 @@ function buildScrAdminUsers() {
         "Reset(s10_txtUserName)",
         "Reset(s10_txtUserEmail)",
         "Reset(s10_ddUserTier)",
+        "Reset(s10_txtUserBaseCapPct)",
         "Reset(s10_txtUserPass)",
         "Reset(s10_ddUserActive)",
         "Reset(s10_txtUserChatId)"
@@ -118,6 +119,7 @@ function buildScrAdminUsers() {
             Set(varEditUserName, _curLoggedUser.FullName);
             Set(varEditUserEmail, _curLoggedUser.Email);
             Set(varEditUserTier, If(!IsBlank(Trim(_curLoggedUser.Tier)), _curLoggedUser.Tier, "ARC06"));
+            Set(varEditUserBaseCapPct, Text(Round(Coalesce(_curLoggedUser.BaseCapPct, If(Upper(Trim(_curLoggedUser.Tier)) in ["SDM", "ADMIN"], 0, 100)), 0)));
             Set(varEditUserPass, _curLoggedUser.AccessPass);
             Set(varEditUserActive, If(_curLoggedUser.ActiveFlag = "Não", "Não", "Sim"));
             Set(varEditUserChatId, _curLoggedUser.GoogleChatId);
@@ -135,6 +137,7 @@ function buildScrAdminUsers() {
         "Set(varEditUserName, \"\")",
         "Set(varEditUserEmail, \"\")",
         "Set(varEditUserTier, \"AD04\")",
+        "Set(varEditUserBaseCapPct, \"100\")",
         "Set(varEditUserPass, \"Semantix@2026\")",
         "Set(varEditUserActive, \"Sim\")",
         "Set(varEditUserChatId, \"\")",
@@ -148,6 +151,7 @@ function buildScrAdminUsers() {
         "Set(varEditUserName, ThisItem.FullName)",
         "Set(varEditUserEmail, ThisItem.Email)",
         "Set(varEditUserTier, If(!IsBlank(Trim(ThisItem.Tier)), ThisItem.Tier, \"AD04\"))",
+        "Set(varEditUserBaseCapPct, Text(Round(Coalesce(ThisItem.BaseCapPct, If(Upper(Trim(ThisItem.Tier)) in [\"SDM\", \"ADMIN\"], 0, 100)), 0)))",
         "Set(varEditUserPass, ThisItem.AccessPass)",
         "Set(varEditUserActive, If(ThisItem.ActiveFlag = \"Não\", \"Não\", \"Sim\"))",
         "Set(varEditUserChatId, ThisItem.GoogleChatId)",
@@ -161,6 +165,20 @@ function buildScrAdminUsers() {
         _uName: Trim(s10_txtUserName.Text),
         _uEmail: Lower(Trim(s10_txtUserEmail.Text)),
         _uTier: Upper(Trim(Coalesce(s10_ddUserTier.Selected.Value, "AD04"))),
+        _uBaseCapPct: Min(
+            100,
+            Max(
+                0,
+                Round(
+                    If(
+                        IsBlank(Trim(s10_txtUserBaseCapPct.Text)),
+                        If(Upper(Trim(Coalesce(s10_ddUserTier.Selected.Value, "AD04"))) in ["SDM", "ADMIN"], 0, 100),
+                        IfError(Value(s10_txtUserBaseCapPct.Text), 100)
+                    ),
+                    2
+                )
+            )
+        ),
         _uPass: If(IsBlank(Trim(s10_txtUserPass.Text)), "Semantix@2026", Trim(s10_txtUserPass.Text)),
         _uActive: Coalesce(s10_ddUserActive.Selected.Value, "Sim"),
         _uChat: Trim(s10_txtUserChatId.Text),
@@ -191,6 +209,7 @@ function buildScrAdminUsers() {
                         'E-mail': Left(_uEmail, 195),
                         'Nível / Cargo': Left(_uTier, 45),
                         'Perfis de acesso': Left(_uRoles, 195),
+                        'Capacidade base (%)': _uBaseCapPct,
                         'Senha de acesso': Left(_uPass, 195),
                         'Ativo': _uActive,
                         'Identificador Google Chat': Left(_uChat, 295)
@@ -200,6 +219,8 @@ function buildScrAdminUsers() {
             Refresh('Usuários FitGap');
             ${indentLines(stripSemi(fxRefreshUsersAndParams()), 12)};
             If(!IsBlank(_savedUsrId), Set(varEditingUserGuidStr, Text(_savedUsrId)));
+            Set(varEditUserBaseCapPct, Text(Round(_uBaseCapPct, 0)));
+            Reset(s10_txtUserBaseCapPct);
             Set(varAdminFeedback, "Usuário '" & _uName & "' salvo com sucesso (" & _uRoles & ").");
             Set(varStatus, "Cadastro de usuários atualizado.")
         );
@@ -515,7 +536,7 @@ ${yamlProp("Items", usersFilterItemsFx, 16)}
                     FontWeight: =FontWeight.Semibold
                     Height: =26
                     Size: =7.8
-                    Text: =ThisItem.Email & "  •  Perfis: " & ThisItem.Roles
+                    Text: =ThisItem.Email & "  •  Perfis: " & ThisItem.Roles & "  •  Cap.: " & Text(Round(Coalesce(ThisItem.BaseCapPct, 100), 0)) & "%"
                     Width: =496
                     X: =12
                     Y: =32
@@ -629,7 +650,7 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
                 Height: =18
                 Size: =8.2
                 Text: ="Nível / Cargo"
-                Width: =195
+                Width: =150
                 X: =20
                 Y: =120
 
@@ -641,10 +662,44 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =36
                 Items: =["ARC06","ARC05","AD05","AD04","AD03","AD02","AD01","IN01","PM06","PM05","PM04","SDM","ADMIN"]
+                OnChange: |-
+                    =If(
+                        IsBlank(Trim(varEditingUserGuidStr)),
+                        Set(varEditUserBaseCapPct, If(Upper(Trim(Self.Selected.Value)) in ["SDM", "ADMIN"], "0", "100"));
+                        Reset(s10_txtUserBaseCapPct)
+                    )
                 Size: =9
                 Value: =Value
-                Width: =195
+                Width: =150
                 X: =20
+                Y: =140
+
+            s10_lblUserBaseCapPctCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Capacidade base (%)"
+                Width: =140
+                X: =182
+                Y: =120
+
+            s10_txtUserBaseCapPct As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varEditUserBaseCapPct
+                Fill: =RGBA(251, 250, 253, 1)
+                Format: =TextFormat.Number
+                Height: =36
+                HintText: ="0 a 100"
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =9
+                Width: =140
+                X: =182
                 Y: =140
 
             s10_lblUserPassCap As label:
@@ -653,8 +708,8 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
                 Height: =18
                 Size: =8.2
                 Text: ="Senha Inicial / Redefinição"
-                Width: =250
-                X: =230
+                Width: =184
+                X: =334
                 Y: =120
 
             s10_txtUserPass As text:
@@ -670,8 +725,8 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
                 RadiusTopLeft: =5
                 RadiusTopRight: =5
                 Size: =9
-                Width: =250
-                X: =230
+                Width: =184
+                X: =334
                 Y: =140
 
             s10_lblUserActiveCap As label:
@@ -680,8 +735,8 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
                 Height: =18
                 Size: =8.2
                 Text: ="Status"
-                Width: =155
-                X: =495
+                Width: =120
+                X: =530
                 Y: =120
 
             s10_ddUserActive As dropdown:
@@ -694,8 +749,8 @@ ${yamlProp("OnSelect", editUserRowActionFx, 20)}
                 Items: =["Sim","Não"]
                 Size: =9
                 Value: =Value
-                Width: =155
-                X: =495
+                Width: =120
+                X: =530
                 Y: =140
 
             s10_lblUserChatCap As label:

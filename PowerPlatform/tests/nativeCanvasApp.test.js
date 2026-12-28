@@ -24,7 +24,9 @@ const EXPECTED_TABLES = [
     { displayName: "Usuários FitGap", logicalName: "atos_usuariofitgap", entitySetName: "atos_usuariofitgaps", metadataId: "96288570-7824-5399-b371-e79af265ca7e", objectTypeCode: 12081 },
     { displayName: "Parâmetros FitGap", logicalName: "atos_parametrofitgap", entitySetName: "atos_parametrofitgaps", metadataId: "0933b365-8503-51bf-9530-e02f5d941361", objectTypeCode: 12082 },
     { displayName: "Anexos do Orçamento", logicalName: "atos_anexoorcamento", entitySetName: "atos_anexoorcamentos", metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c", objectTypeCode: 12083 },
-    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d", objectTypeCode: 12084 }
+    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d", objectTypeCode: 12084 },
+    { displayName: "Alocações Nominais", logicalName: "atos_alocacaonominal", entitySetName: "atos_alocacaonominals", metadataId: "c1749e8a-41b2-4e95-83d1-90b54162e105", objectTypeCode: 12085 },
+    { displayName: "Férias e Ausências", logicalName: "atos_feriasausencia", entitySetName: "atos_feriasausencias", metadataId: "d285af9b-52c3-4fa6-94e2-a1c65273f216", objectTypeCode: 12086 }
 ];
 
 const FORBIDDEN_PERSONA_PATTERNS = [
@@ -53,12 +55,12 @@ function collectFilesRecursive(dir) {
     return out;
 }
 
-test("generateNativeDataSources exports reusable generator function and returns all 12 Dataverse table descriptors", () => {
+test("generateNativeDataSources exports reusable generator function and returns all 14 Dataverse table descriptors", () => {
     const mod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     assert.equal(typeof mod.generateNativeDataSources, "function");
     const result = mod.generateNativeDataSources();
     assert.ok(result && Array.isArray(result.tables));
-    assert.equal(result.tables.length, 12);
+    assert.equal(result.tables.length, 14);
 });
 
 test("generateNativeDataSources updates DatabaseReferences and CdsDependencies in place while preserving existing AppVersion, Description, and CommitMessage", () => {
@@ -689,7 +691,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     const props = JSON.parse(entries["Properties.json"].toString("utf8"));
     const packedDbRefs = JSON.parse(props.LocalDatabaseReferences || "{}");
     assert.ok(packedDbRefs["default.cds"] && packedDbRefs["default.cds"].dataSources);
-    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 12);
+    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 14);
 
     const controlFiles = Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"));
     assert.equal(controlFiles.length, 12, "Expected 12 top-level control JSON files (App + 11 screens) inside .msapp");
@@ -1950,15 +1952,15 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
     assert.ok(zipEntries["References/QualifiedValues.json"], "References/QualifiedValues.json must exist in .msapp");
 
     const packedQv = JSON.parse(zipEntries["References/QualifiedValues.json"].toString("utf8"));
-    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 12);
+    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 14);
 
     const packedDs = JSON.parse(zipEntries["References/DataSources.json"].toString("utf8")).DataSources;
     const packedNative = packedDs.filter((d) => d.Type === "NativeCDSDataSourceInfo");
     const packedViews = packedDs.filter((d) => d.Type === "ViewInfo");
     const packedOptionSets = packedDs.filter((d) => d.Type === "OptionSetInfo");
 
-    assert.equal(packedNative.length, 12, "Packed .msapp must contain 12 NativeCDSDataSourceInfo entries");
-    assert.equal(packedViews.length, 12, "Packed .msapp must contain 12 ViewInfo entries");
+    assert.equal(packedNative.length, 14, "Packed .msapp must contain 14 NativeCDSDataSourceInfo entries");
+    assert.equal(packedViews.length, 14, "Packed .msapp must contain 14 ViewInfo entries");
     assert.ok(packedOptionSets.length >= 17, "Packed .msapp must contain state/status/picklist OptionSetInfo entries");
 
     for (const d of packedNative) {
@@ -2921,9 +2923,9 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
     const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
 
-    // 1. 11 screens in SCREEN_DEFINITIONS (Task 3) & 12 Dataverse tables in generator
+    // 1. 11 screens in SCREEN_DEFINITIONS (Task 3) & 14 Dataverse tables in generator
     const genResult = dsMod.generateNativeDataSources();
-    assert.equal(genResult.tables.length, 12, "generateNativeDataSources() must return 12 Dataverse tables");
+    assert.equal(genResult.tables.length, 14, "generateNativeDataSources() must return 14 Dataverse tables");
     assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 11, "SCREEN_DEFINITIONS must define 11 screens with ScrLogin first");
 
     // 2. Solution.xml version 4.0.0 + 4 new RootComponents (type=1)
@@ -3412,10 +3414,12 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
         saveAttFx.includes("'Categoria do anexo': \"Apoio PM\""),
         "fxSaveAttachmentsFromControl must upload binary file into Arquivo column via two-step Patch, patch Anexos do Orçamento, and Reset control"
     );
-    assert.match(
-        transTechFx,
-        /DateDiff\(\s*DateTimeValue\([\s\S]*?varEstStartedIso[\s\S]*?\)\s*,\s*Now\(\)\s*,\s*TimeUnit\.Minutes\s*\)/,
-        "Advancing Em Estimativa -> Em Validação Técnica must accumulate net elapsed minutes via DateDiff(DateTimeValue(varEstStartedIso), Now(), TimeUnit.Minutes)"
+    assert.ok(
+        transTechFx.includes("_mornMin") &&
+        transTechFx.includes("_aftMin") &&
+        transTechFx.includes("Weekday(_curD, StartOfWeek.Monday) <= 5") &&
+        !transTechFx.includes("TimeUnit.Minutes"),
+        "Advancing Em Estimativa -> Em Validação Técnica must accumulate net 8h/day business minutes via fxCalcOpenBusinessMinutesExpr (not raw 24h TimeUnit.Minutes)"
     );
     assert.ok(
         transReturnFx.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
@@ -6900,5 +6904,317 @@ test("v4.1.0 Task 3: Hierarchical RQ-1 / RQ-1.1.. Numbering, Dual-Grid Reorderin
     } finally {
         if (fs.existsSync(tmpDocx)) fs.unlinkSync(tmpDocx);
         if (fs.existsSync(tmpXlsx)) fs.unlinkSync(tmpXlsx);
+    }
+});
+
+test("v5.0.0 Task 1: 14-table Relational Dataverse Schema (Alocações Nominais & Férias e Ausências), Post-Go RBAC Freeze, 8h/day Analyst Elapsed Time, BaseCapPct in ScrAdminUsers, and Capacity/KPIs/Delivery Engine", () => {
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const masterSeedPath = path.join(powerPlatformDir, "scripts", "master-data-seed.js");
+
+    // 1. Verify 14 Dataverse tables + Solution.xml + Relationships + 4-section Card Forms + DefaultPublicViews
+    const genRes = dsMod.generateNativeDataSources();
+    assert.equal(genRes.tables.length, 14, "Must generate 14 Dataverse tables");
+
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    for (const schemaName of ["atos_alocacaonominal", "atos_feriasausencia"]) {
+        assert.match(
+            solutionXml,
+            new RegExp(`<RootComponent type="1" schemaName="${schemaName}" behavior="0" \\/>`),
+            `Solution.xml missing RootComponent type="1" for ${schemaName}`
+        );
+    }
+
+    for (const relFile of ["atos_AlocacaoNominal.xml", "atos_FeriasAusencia.xml", "atos_Projeto.xml", "atos_UsuarioFitGap.xml"]) {
+        const relFilePath = path.join(solutionSrcDir, "Other", "Relationships", relFile);
+        assert.ok(fs.existsSync(relFilePath), `Missing Other/Relationships/${relFile}`);
+    }
+    const projRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships", "atos_Projeto.xml"), "utf8");
+    const usrRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships", "atos_UsuarioFitGap.xml"), "utf8");
+    const masterRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships.xml"), "utf8");
+    assert.match(projRelsXml, /<EntityRelationship Name="atos_alocacaonominal_Projeto_atos_projeto">/);
+    assert.match(usrRelsXml, /<EntityRelationship Name="atos_alocacaonominal_Usuario_atos_usuariofitgap">/);
+    assert.match(usrRelsXml, /<EntityRelationship Name="atos_feriasausencia_Usuario_atos_usuariofitgap">/);
+    for (const relName of [
+        "atos_alocacaonominal_Projeto_atos_projeto",
+        "atos_alocacaonominal_Usuario_atos_usuariofitgap",
+        "atos_feriasausencia_Usuario_atos_usuariofitgap",
+        "business_unit_atos_alocacaonominal",
+        "business_unit_atos_feriasausencia",
+        "owner_atos_alocacaonominal",
+        "owner_atos_feriasausencia",
+        "lk_atos_alocacaonominal_createdby",
+        "lk_atos_alocacaonominal_modifiedby",
+        "lk_atos_feriasausencia_createdby",
+        "lk_atos_feriasausencia_modifiedby",
+        "team_atos_alocacaonominal",
+        "team_atos_feriasausencia",
+        "user_atos_alocacaonominal",
+        "user_atos_feriasausencia"
+    ]) {
+        assert.ok(masterRelsXml.includes(`<EntityRelationship Name="${relName}" />`), `Relationships.xml missing ${relName}`);
+    }
+
+    for (const entityFolder of ["atos_AlocacaoNominal", "atos_FeriasAusencia"]) {
+        const cardDir = path.join(solutionSrcDir, "Entities", entityFolder, "FormXml", "card");
+        assert.ok(fs.existsSync(cardDir), `Missing FormXml/card for ${entityFolder}`);
+        const cardFiles = fs.readdirSync(cardDir).filter((f) => f.endsWith(".xml"));
+        assert.equal(cardFiles.length, 1);
+        const cardXml = fs.readFileSync(path.join(cardDir, cardFiles[0]), "utf8");
+        for (const sec of ["ColorStrip", "CardHeader", "CardDetails", "CardFooter"]) {
+            assert.match(cardXml, new RegExp(`<section[^>]*\\bname="${sec}"`), `${entityFolder} Card Form missing ${sec}`);
+        }
+    }
+
+    // Verify exact NativeCDSDataSourceInfoNameMapping on new & extended tables + Lookup Targets
+    const dsDir = path.join(nativeSrcDir, "DataSources");
+    const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const expectedNewMappings = {
+        "Alocações Nominais": {
+            atos_alocacaonominalid: "Alocação Nominal",
+            atos_name: "Identificação da alocação",
+            atos_Projeto: "Projeto",
+            atos_Usuario: "Funcionário",
+            atos_emailprofissional: "E-mail do profissional",
+            atos_nomeprofissional: "Nome do profissional",
+            atos_cargosigla: "Cargo / Nível",
+            atos_papelprojeto: "Papel no projeto",
+            atos_datainicio: "Data de início",
+            atos_datatermino: "Data de término",
+            atos_percentualalocacao: "Percentual de alocação (%)",
+            atos_horasestimadasalocadas: "Horas planejadas",
+            atos_observacoes: "Observações"
+        },
+        "Férias e Ausências": {
+            atos_feriasausenciaid: "Férias e Ausência",
+            atos_name: "Identificação da ausência",
+            atos_Usuario: "Funcionário",
+            atos_emailprofissional: "E-mail do profissional",
+            atos_nomeprofissional: "Nome do profissional",
+            atos_tipoausencia: "Tipo de ausência",
+            atos_datainicio: "Data de início",
+            atos_datatermino: "Data de término",
+            atos_observacao: "Observação"
+        },
+        "Usuários FitGap": {
+            atos_capacidadebasepct: "Capacidade base (%)"
+        },
+        Projetos: {
+            atos_statusexecucao: "Status da execução",
+            atos_farolexecucao: "Farol da execução",
+            atos_datainicioexecucao: "Início da execução",
+            atos_dataterminoexecucao: "Término da execução",
+            atos_percentualexecucao: "Percentual de execução",
+            atos_notasexecucao: "Notas da execução"
+        },
+        Requisitos: {
+            atos_percentualconcluido: "Percentual concluído",
+            atos_statusentrega: "Status da entrega",
+            atos_responsavelentrega: "Responsável pela entrega"
+        }
+    };
+
+    for (const [tblName, colMap] of Object.entries(expectedNewMappings)) {
+        const dsEntries = JSON.parse(fs.readFileSync(path.join(dsDir, `${tblName}.json`), "utf8"));
+        const nativeDs = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+        assert.ok(nativeDs, `Missing NativeCDSDataSourceInfo in ${tblName}.json`);
+        for (const [k, v] of Object.entries(colMap)) {
+            assert.equal(nativeDs.NativeCDSDataSourceInfoNameMapping[k], v, `${tblName} mapping ${k} !== ${v}`);
+        }
+    }
+
+    for (const tblName of ["Alocações Nominais", "Férias e Ausências"]) {
+        const tdObj = JSON.parse(fs.readFileSync(path.join(tdDir, `${tblName}.json`), "utf8"));
+        const entMeta = JSON.parse(tdObj.TableDefinition.EntityMetadata);
+        const usrAttr = entMeta.Attributes.find((a) => a.LogicalName === "atos_usuario");
+        assert.ok(usrAttr && Array.isArray(usrAttr.Targets) && usrAttr.Targets.includes("atos_usuariofitgap"), `${tblName} atos_usuario lookup must target atos_usuariofitgap`);
+    }
+
+    // 2. Verify master-data-seed.js & engineFormulas user seeding BaseCapPct defaults (0 for pure SDM/ADMIN, 100 for technical/PM)
+    assert.ok(fs.existsSync(masterSeedPath), "PowerPlatform/scripts/master-data-seed.js must exist");
+    const masterSeedMod = require(masterSeedPath);
+    assert.equal(typeof masterSeedMod.resolveDefaultBaseCapacityPct, "function");
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("SDM", "SDM"), 0);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("ADMIN", "ADMIN"), 0);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("", "ADMIN"), 0);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("ARC06", "ADMIN;ARQUITETO"), 100);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("AD04", "ANALISTA"), 100);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("AD05", "ARQUITETO;ANALISTA"), 100);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("PM05", "PM"), 100);
+
+    const seedTenantFx = engineFx.fxEnsureMasterDataInTenant();
+    assert.match(seedTenantFx, /'Nome completo':\s*"Flavio Dantas"[\s\S]*?'Capacidade base \(%\)':\s*100/);
+    assert.match(seedTenantFx, /'Nome completo':\s*"Fernando Guilhem"[\s\S]*?'Capacidade base \(%\)':\s*0/);
+
+    // 3. Verify ScrAdminUsers s10_txtUserBaseCapPct inside s10_cntUsersTab / s10_cntUserFormCard with zero overlap
+    const scrAdminYaml = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrAdminUsers.fx.yaml"), "utf8");
+    assert.ok(scrAdminYaml.includes("s10_txtUserBaseCapPct As text:"), "ScrAdminUsers must declare s10_txtUserBaseCapPct");
+    assert.ok(scrAdminYaml.includes("\"Capacidade base (%)\""), "ScrAdminUsers must display 'Capacidade base (%)'");
+    assert.ok(scrAdminYaml.includes("'Capacidade base (%)':"), "ScrAdminUsers must persist 'Capacidade base (%)' on user save");
+
+    const formSectionMatch = scrAdminYaml.match(/s10_cntUserFormCard As groupContainer\.manualLayoutContainer:([\s\S]*?)s10_cntParamsTab As groupContainer/);
+    assert.ok(formSectionMatch, "s10_cntUserFormCard must exist in ScrAdminUsers.fx.yaml");
+    const formCtrls = [];
+    const formLines = formSectionMatch[1].split(/\r?\n/);
+    let curCtrl = null;
+    let blkInd = -1;
+    for (const ln of formLines) {
+        if (!ln.trim()) continue;
+        const ind = ln.match(/^(\s*)/)[1].length;
+        if (blkInd >= 0 && ind > blkInd) continue;
+        blkInd = -1;
+        if (/:\s*\|[-+]?\s*$/.test(ln)) {
+            blkInd = ind;
+            continue;
+        }
+        const cm = ln.match(/^\s{12}([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+        if (cm) {
+            if (curCtrl && curCtrl.type !== "rectangle") formCtrls.push(curCtrl);
+            curCtrl = { name: cm[1], type: cm[2], x: 0, y: 0, w: 0, h: 0 };
+            continue;
+        }
+        if (curCtrl) {
+            const pm = ln.match(/^\s{16}(X|Y|Width|Height):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (pm) {
+                const v = Number(pm[2]);
+                if (pm[1] === "X") curCtrl.x = v;
+                if (pm[1] === "Y") curCtrl.y = v;
+                if (pm[1] === "Width") curCtrl.w = v;
+                if (pm[1] === "Height") curCtrl.h = v;
+            }
+        }
+    }
+    if (curCtrl && curCtrl.type !== "rectangle") formCtrls.push(curCtrl);
+    assert.ok(formCtrls.some((c) => c.name === "s10_txtUserBaseCapPct"), "s10_txtUserBaseCapPct must be parsed in s10_cntUserFormCard");
+    for (let i = 0; i < formCtrls.length; i++) {
+        const a = formCtrls[i];
+        assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= 670 && a.y + a.h <= 604, `s10_cntUserFormCard control ${a.name} out of bounds`);
+        for (let j = i + 1; j < formCtrls.length; j++) {
+            const b = formCtrls[j];
+            const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+            const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+            assert.ok(!(ox && oy), `Sibling overlap inside s10_cntUserFormCard between ${a.name} and ${b.name}`);
+        }
+    }
+
+    // 4. Verify RBAC variables & Post-Go Scope Freeze + 8h/day business minutes elapsed time
+    const loginFx = engineFx.fxLoginWithCredentials("txtEmail.Text", "txtPass.Text");
+    assert.ok(loginFx.includes("Set(varAuthIsStrictArchitect,"), "fxLoginWithCredentials must set varAuthIsStrictArchitect");
+    assert.ok(loginFx.includes("[\"ARC06\", \"ARC05\"]") && loginFx.includes(";ARQUITETO;"), "varAuthIsStrictArchitect must require ;ARQUITETO; role or ARC06/ARC05 tier (excluding pure AD05)");
+    assert.ok(loginFx.includes("Set(varCanAccessGovernanceAndDelivery,"), "fxLoginWithCredentials must set varCanAccessGovernanceAndDelivery");
+    assert.match(loginFx, /Set\(\s*varCanAccessGovernanceAndDelivery\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\|\|\s*varAuthIsSdm\s*\)/);
+
+    const canEditExpr = constantsMod.fxCanEditActiveProjectExpr();
+    assert.ok(
+        canEditExpr.includes("\"No-Go\"") &&
+        canEditExpr.includes("\"Go\"") &&
+        canEditExpr.includes("varAuthIsStrictArchitect"),
+        "fxCanEditActiveProjectExpr must lock No-Go to varAuthIsAdmin and Go to varAuthIsAdmin || varAuthIsPm || varAuthIsStrictArchitect"
+    );
+
+    const transSdmFx = engineFx.fxTransitionStageWithGovernance("Em Revisão SDM", "\"\"");
+    const respApproveFx = engineFx.fxRespondPushDecision("ThisItem", true, "\"\"");
+    assert.ok(!transSdmFx.includes("TimeUnit.Minutes"), "fxTransitionStageWithGovernance(Em Revisão SDM) must use 8h/day business minutes, not raw 24h TimeUnit.Minutes");
+    assert.ok(!respApproveFx.includes("TimeUnit.Minutes"), "fxRespondPushDecision(approve) must use 8h/day business minutes, not raw 24h TimeUnit.Minutes");
+
+    // 5. Verify Static App.OnStart declarations (ZERO Dataverse calls) + Capacity/KPIs/Delivery helpers
+    const appFxYaml = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+    for (const tableRef of [
+        "'Alocações Nominais'", "'Férias e Ausências'", "'Usuários FitGap'", "'Parâmetros FitGap'",
+        "'Anexos do Orçamento'", "'Notificações FitGap'", "Projetos", "Requisitos", "'FitGap Items'"
+    ]) {
+        assert.ok(!appFxYaml.includes(`Filter(${tableRef}`) && !appFxYaml.includes(`LookUp(${tableRef}`) && !appFxYaml.includes(`Refresh(${tableRef}`), `App.OnStart must have ZERO Dataverse calls (${tableRef})`);
+    }
+    for (const reqToken of [
+        "Set(varAuthIsStrictArchitect, false)",
+        "Set(varCanAccessGovernanceAndDelivery, false)",
+        "Set(varCanEditActiveProject, false)",
+        "Set(varCapRefYear, 2026)",
+        "Set(varCapRefMonth, 12)",
+        "Set(varCapTierFilter, \"Todos\")",
+        "Set(varCapStatusFilter, \"Todos\")",
+        "Set(varCapActiveTab, \"CALENDARIO\")",
+        "Set(varShowAllocModal, false)",
+        "Set(varEditingAllocId,",
+        "Set(varAllocTargetUserEmail, \"\")",
+        "Set(varSelectedDeliveryProjId,",
+        "Set(varDeliveryActiveTab, \"RQ_PROGRESS\")",
+        "Set(varDelivRisksText, \"\")",
+        "Set(varDelivDecisionsText, \"\")",
+        "colTeamUsersCapacity",
+        "colNominalAllocations",
+        "colTeamVacations",
+        "colCapacityMonthlyGrid",
+        "colAnalystKpisGrid",
+        "colGoProjectsDelivery",
+        "colDeliveryReqs",
+        "colDeliveryActionPlan"
+    ]) {
+        assert.ok(appFxYaml.includes(reqToken), `App.fx.yaml missing static declaration for '${reqToken}'`);
+    }
+
+    assert.equal(typeof engineFx.fxRefreshCapacityAndKpis, "function");
+    assert.equal(typeof engineFx.fxRefreshDeliveryWorkspace, "function");
+    assert.equal(typeof engineFx.fxRecalcDeliveryWeightedPct, "function");
+
+    const capKpisFx = engineFx.fxRefreshCapacityAndKpis();
+    const delivWsFx = engineFx.fxRefreshDeliveryWorkspace("varSelectedDeliveryProjId");
+    const recalcPctFx = engineFx.fxRecalcDeliveryWeightedPct();
+
+    for (const [label, fxCode] of [
+        ["fxRefreshCapacityAndKpis", capKpisFx],
+        ["fxRefreshDeliveryWorkspace", delivWsFx],
+        ["fxRecalcDeliveryWeightedPct", recalcPctFx]
+    ]) {
+        assert.ok(!/\/\*[\s\S]*?\*\//.test(fxCode), `${label} must contain zero block comments`);
+        assert.ok(!/\b(Char|Split|Match)\s*\(/.test(fxCode), `${label} must contain zero unsupported functions (Char/Split/Match)`);
+    }
+
+    assert.ok(capKpisFx.includes("BaseCapPct > 0"), "fxRefreshCapacityAndKpis must exclude BaseCapPct <= 0 from colCapacityMonthlyGrid / Bench");
+    assert.ok(capKpisFx.includes("8.01"), "fxRefreshCapacityAndKpis must detect HasDailyConflict when daily allocated hours > 8.01");
+    assert.ok(capKpisFx.includes("S1Pct") && capKpisFx.includes("S5Pct") && capKpisFx.includes("S1HasVac") && capKpisFx.includes("S5HasVac"), "fxRefreshCapacityAndKpis must compute S1..S5 weekly occupancy and vacation flags");
+    assert.ok(capKpisFx.includes("\"Sobrecarga\"") && capKpisFx.includes("\"Saudável\"") && capKpisFx.includes("\"Parcial\"") && capKpisFx.includes("\"Disponível\""), "fxRefreshCapacityAndKpis must compute StatusBadge");
+    assert.ok(capKpisFx.includes("FirstTimeRightPct") && capKpisFx.includes("WinRatePct"), "fxRefreshCapacityAndKpis must compute FirstTimeRightPct and WinRatePct in colAnalystKpisGrid");
+    assert.ok(capKpisFx.includes("colGoProjectsDelivery"), "fxRefreshCapacityAndKpis must populate colGoProjectsDelivery");
+    assert.ok(delivWsFx.includes("colDeliveryReqs") && delivWsFx.includes("colDeliveryActionPlan") && delivWsFx.includes("varDelivRisksText") && delivWsFx.includes("varDelivDecisionsText"), "fxRefreshDeliveryWorkspace must populate colDeliveryReqs, risks, decisions, and action plan");
+    assert.ok(recalcPctFx.includes("SoldHours * PctDone") && recalcPctFx.includes("Average(colDeliveryReqs, PctDone)"), "fxRecalcDeliveryWeightedPct must compute weighted PctDone with safe arithmetic fallback");
+
+    // 6. Packed .msapp must report ParserErrorCount=0 and BindingErrorCount=0, AND all 3 new engine helpers must compile with 0 parser/binding errors under pac canvas pack
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const probeTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "estimatix-t1-bind-"));
+    try {
+        const probeSrc = path.join(probeTmpDir, "CanvasAppNativeSrc");
+        fs.cpSync(nativeSrcDir, probeSrc, { recursive: true });
+        const probeScrPath = path.join(probeSrc, "Src", "ScrAdminUsers.fx.yaml");
+        const probeScrBase = fs.readFileSync(probeScrPath, "utf8");
+        const probeCombinedFx = [capKpisFx, delivWsFx, recalcPctFx].join("\n");
+        const probeBtnYaml = [
+            "",
+            "    s10_btnTask1BindProbe As button:",
+            constantsMod.yamlProp("OnSelect", probeCombinedFx, 8),
+            "        Text: =\"Probe\"",
+            "        Visible: =false",
+            "        Width: =1",
+            "        Height: =1",
+            "        X: =0",
+            "        Y: =0",
+            ""
+        ].join("\n");
+        fs.writeFileSync(probeScrPath, probeScrBase + probeBtnYaml, "utf8");
+        const probeMsapp = path.join(probeTmpDir, "probe.msapp");
+        execFileSync("pac", ["canvas", "pack", "--sources", probeSrc, "--msapp", probeMsapp, "--overwrite"], { encoding: "utf8" });
+        const probeEntries = readZipEntries(probeMsapp);
+        const probeProps = JSON.parse(probeEntries["Properties.json"].toString("utf8"));
+        assert.equal(probeProps.ParserErrorCount, 0, `Expected 0 ParserErrorCount on Task 1 engine helpers, got ${probeProps.ParserErrorCount}`);
+        assert.equal(probeProps.BindingErrorCount, 0, `Expected 0 BindingErrorCount on Task 1 engine helpers, got ${probeProps.BindingErrorCount}`);
+    } finally {
+        fs.rmSync(probeTmpDir, { recursive: true, force: true });
     }
 });

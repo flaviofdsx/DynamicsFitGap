@@ -88,6 +88,22 @@
         "Criação Rápida": "8404b100-c404-4804-9404-000000000002",
         "Informações": "8404a100-c404-4804-9404-000000000001"
       }
+    },
+    {
+      "Kind": "default.cds_atos_alocacaonominal_forms",
+      "Namespace": "Alocações Nominais (Forms)",
+      "Values": {
+        "Criação Rápida": "8505b100-c505-4805-9505-000000000002",
+        "Informações": "8505a100-c505-4805-9505-000000000001"
+      }
+    },
+    {
+      "Kind": "default.cds_atos_feriasausencia_forms",
+      "Namespace": "Férias e Ausências (Forms)",
+      "Values": {
+        "Criação Rápida": "8606b100-c606-4806-9606-000000000002",
+        "Informações": "8606a100-c606-4806-9606-000000000001"
+      }
     }
   ]
 }

@@ -18,7 +18,7 @@
  *   - s02_cntTemplatesOverlay (0,0,1366,768) + s02_cntTemplatesModal (X=243, Y=124, Width=880, Height=520)
  */
 
-const { BLANK_GUID_FX, fxBridgeUrlExpr, yamlProp, indentLines } = require("./constants");
+const { BLANK_GUID_FX, fxBridgeUrlExpr, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
     fxWithActionFeedback,
@@ -41,7 +41,7 @@ function stripSemi(fx) {
 }
 
 function buildScrFitGap() {
-    const canEditScopeExpr = `varCanEditEstimate && !(!varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa")`;
+    const canEditScopeExpr = `varCanEditEstimate && (${fxCanEditActiveProjectExpr()}) && (Coalesce(varAuthIsPm, false) || !(!varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa"))`;
     const editScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const viewOrEditScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.View)`;
     const supportUploadDisplayModeFx = `If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), DisplayMode.Edit, DisplayMode.Disabled)`;

@@ -422,7 +422,8 @@ DynamicsFitGap.Engine = (function () {
             SchemaVersion: 5,
             Name: proj.name || "Estimativa",
             Client: proj.client || "",
-            ProposalCode: proposal.code || "",
+            ProposalCode: String(proj.proposalCode || proposal.ProposalCode || proposal.code || "").trim(),
+            WbsCode: String(proj.wbsCode || proposal.WbsCode || proposal.wbsCode || "").trim(),
             UpdatedAtUtc: new Date().toISOString(),
             ScheduleStartDate: isoDateOnly(proj.startDate) + "T00:00:00",
             Settings: {
@@ -816,7 +817,7 @@ DynamicsFitGap.Engine = (function () {
         var proj = await xrm.WebApi.retrieveRecord(
             "atos_projeto",
             projectId,
-            "?$select=atos_nomedoprojeto,atos_cliente,atos_datadeinicio,atos_coeficientedeseguranca,atos_margem,atos_impostos,atos_adicional,atos_detalhesproposta"
+            "?$select=atos_nomedoprojeto,atos_cliente,atos_datadeinicio,atos_coeficientedeseguranca,atos_margem,atos_impostos,atos_adicional,atos_detalhesproposta,atos_codigoproposta,atos_governancacomercial,atos_codigowbs"
         );
         var reqRows = await retrieveFetch(xrm, "atos_requisito", [
             "<fetch count='5000'><entity name='atos_requisito'>",
@@ -875,11 +876,17 @@ DynamicsFitGap.Engine = (function () {
         if (proj.atos_detalhesproposta) {
             try { proposal = JSON.parse(proj.atos_detalhesproposta) || {}; } catch (_e) { proposal = {}; }
         }
+        var gov = {};
+        if (proj.atos_governancacomercial) {
+            try { gov = JSON.parse(proj.atos_governancacomercial) || {}; } catch (_e2) { gov = {}; }
+        }
 
         return buildDesktopJsonFromBundle({
             project: {
                 name: proj.atos_nomedoprojeto || "Estimativa",
                 client: proj.atos_cliente || "",
+                proposalCode: proj.atos_codigoproposta || proposal.ProposalCode || proposal.code || gov.ProposalCode || "",
+                wbsCode: proj.atos_codigowbs || gov.WbsCode || proposal.WbsCode || proposal.wbsCode || "",
                 startDate: proj.atos_datadeinicio || isoDateOnly(new Date()),
                 safety: percentFraction(proj.atos_coeficientedeseguranca),
                 margin: percentFraction(proj.atos_margem),
@@ -1444,6 +1451,7 @@ DynamicsFitGap.Engine = (function () {
             Name: doc.Name || doc.name || "Nova estimativa",
             Client: doc.Client || doc.client || "",
             ProposalCode: doc.ProposalCode || doc.proposalCode || "",
+            WbsCode: doc.WbsCode || doc.wbsCode || "",
             UpdatedAtUtc: doc.UpdatedAtUtc || new Date().toISOString(),
             ScheduleStartDate: normStart + "T00:00:00",
             Lifecycle: normalizeLifecycle(doc.Lifecycle || doc.lifecycle, normStart),

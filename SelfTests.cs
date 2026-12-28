@@ -167,15 +167,27 @@ public static class SelfTests
             commercialArchive.GetEntry("word/header1.xml") is null ||
             commercialArchive.GetEntry("word/footer1.xml") is null)
             throw new InvalidOperationException("O DOCX comercial deve preservar os elementos visuais do modelo.");
+        if (commercialDocument.Descendants(word + "dataBinding").Any() ||
+            commercialDocument.Descendants(word + "sdtPr").Elements(word + "placeholder").Any())
+            throw new InvalidOperationException("O DOCX comercial não deve manter bindings SDT legados (<w:dataBinding> / <w:placeholder>) que sobrescrevem capa e aceite no Word.");
         var propertiesEntry = commercialArchive.GetEntry("docProps/core.xml")
             ?? throw new InvalidOperationException("A proposta comercial deve conter metadados atualizados.");
         using var propertiesStream = propertiesEntry.Open();
         var propertiesDocument = XDocument.Load(propertiesStream);
         var propertiesText = string.Concat(propertiesDocument.DescendantNodes().OfType<XText>().Select(x => x.Value));
         if (!propertiesText.Contains("Proposta Comercial - PROP-01 - Projeto & Cliente", StringComparison.Ordinal) ||
+            !propertiesText.Contains("PROP-01 - Projeto & Cliente", StringComparison.Ordinal) ||
             propertiesText.Contains("AODXXXX.ANO", StringComparison.Ordinal) ||
             propertiesText.Contains("Nome do Projeto", StringComparison.Ordinal))
             throw new InvalidOperationException("Os metadados da proposta comercial não podem manter dados do documento de exemplo.");
+        var appPropertiesEntry = commercialArchive.GetEntry("docProps/app.xml")
+            ?? throw new InvalidOperationException("A proposta comercial deve conter docProps/app.xml.");
+        using var appPropertiesStream = appPropertiesEntry.Open();
+        var appPropertiesDocument = XDocument.Load(appPropertiesStream);
+        var companyElement = appPropertiesDocument.Descendants().FirstOrDefault(x => x.Name.LocalName == "Company")
+            ?? throw new InvalidOperationException("docProps/app.xml deve conter a propriedade <Company>.");
+        if (!string.Equals(companyElement.Value, "Cliente", StringComparison.Ordinal))
+            throw new InvalidOperationException($"docProps/app.xml <Company> deve refletir o cliente do projeto ('Cliente'), mas retornou '{companyElement.Value}'.");
         using var noEffortStream = new MemoryStream(
             CommercialProposalDocxExporter.CreateCommercialDocx(ProjectFactory.CreateNew()));
         using var noEffortArchive = new ZipArchive(noEffortStream, ZipArchiveMode.Read);
@@ -184,8 +196,9 @@ public static class SelfTests
             .Open();
         var noEffortDocument = XDocument.Load(noEffortXmlStream);
         var noEffortText = string.Concat(noEffortDocument.Descendants(word + "t").Select(x => x.Value));
-        if (!noEffortText.Contains("Sem esforço", StringComparison.Ordinal))
-            throw new InvalidOperationException("A tabela comercial deve indicar quando não há esforço alocado.");
+        if (!noEffortText.Contains("Sem esforço", StringComparison.Ordinal) ||
+            noEffortText.Contains("AODXXXX.ANO", StringComparison.Ordinal))
+            throw new InvalidOperationException("A tabela comercial deve indicar quando não há esforço alocado e não manter AODXXXX.ANO.");
         if (OperatingSystem.IsWindows() &&
             Environment.GetEnvironmentVariable("DYNAMICS_FITGAP_TEST_WORD_PDF") == "1")
             VerifyWordPdfExport(docx, commercialDocx);

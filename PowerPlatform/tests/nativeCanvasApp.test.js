@@ -2981,7 +2981,7 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
 
     // 2. Solution.xml version 4.0.0 / 5.0.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.0\.\d+\.0)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.0.x.0</Version>");
+    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.0)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.x.y.0</Version>");
     for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
         assert.match(
             solutionXml,
@@ -4650,7 +4650,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         );
 
         const solXml = zEntries["solution.xml"].toString("utf8");
-        assert.match(solXml, /<Version>(?:4\.0\.0|5\.0\.\d+\.0)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.0.x.0</Version>`);
+        assert.match(solXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.0)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.x.y.0</Version>`);
         assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
 
         const custXml = zEntries["customizations.xml"].toString("utf8");
@@ -7925,7 +7925,7 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
     // 3. Solution.xml (Version 5.0.0.0, UniqueName DynamicsFitGapStudio preserved, 14 atos_* entities intact) & AppModule.xml
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
     assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
-    assert.match(solutionXml, /<Version>5\.0\.\d+\.0<\/Version>/);
+    assert.match(solutionXml, /<Version>5\.\d+\.\d+\.0<\/Version>/);
     assert.match(solutionXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     assert.match(solutionXml, /<Description description="Plataforma corporativa Semantix \| Estimatix[\s\S]*?" languagecode="1046" \/>/);
     for (const tbl of EXPECTED_TABLES) {
@@ -8025,7 +8025,7 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
 
     for (const zipName of ["DynamicsFitGapStudio_unmanaged.zip", "DynamicsFitGapStudio_managed.zip"]) {
         const zipSolXml = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName))["solution.xml"].toString("utf8");
-        assert.match(zipSolXml, /<Version>5\.0\.\d+\.0<\/Version>/, `${zipName} must pack Version 5.0.x.0`);
+        assert.match(zipSolXml, /<Version>5\.\d+\.\d+\.0<\/Version>/, `${zipName} must pack Version 5.x.y.0`);
         assert.match(zipSolXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     }
 });
@@ -8416,6 +8416,27 @@ test("v5.1.0 Task 1: Perfis & Tarifas e Matriz de Complexidade exclusivos em Scr
     }
 });
 
+test("v5.1.0 Task 3: Solution.xml Version 5.1.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
+    assert.match(solutionXml, /<Version>5\.1\.0\.0<\/Version>/, "Solution.xml must declare <Version>5.1.0.0</Version>");
+
+    const custXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Customizations.xml"), "utf8");
+    assert.match(custXml, /<SolutionPluginAssemblies\s*\/>/, "Customizations.xml must keep <SolutionPluginAssemblies />");
+
+    for (const [zipName, managedFlag] of [
+        ["DynamicsFitGapStudio_unmanaged.zip", "0"],
+        ["DynamicsFitGapStudio_managed.zip", "1"]
+    ]) {
+        const entries = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName));
+        const zipSolXml = entries["solution.xml"].toString("utf8");
+        assert.match(zipSolXml, /<Version>5\.1\.0\.0<\/Version>/, `${zipName} must pack <Version>5.1.0.0</Version>`);
+        assert.match(zipSolXml, new RegExp(`<Managed>${managedFlag}<\\/Managed>`));
+        const bridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
+        assert.ok(bridgeKey && entries[bridgeKey].length < 15360, `${zipName} packed atos_DocxExportBridge.html must stay < 15,360 bytes`);
+    }
+});
+
 test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleções, trava pós-Go AD05 em ScrDeliveryExec e botão Exportar Capacity (.xlsx)", () => {
     const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
     const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
@@ -8714,6 +8735,27 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
         for (const tp of uiTextProps) {
             assert.ok(!/\b(Dataverse|SQL|Oracle|atos_)\b/i.test(tp), `${scrLbl} visible UI text must not expose DB jargon: ${tp}`);
         }
+    }
+});
+
+test("v5.1.0 Task 3: Solution.xml Version 5.1.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
+    assert.match(solutionXml, /<Version>5\.1\.0\.0<\/Version>/, "Solution.xml must declare <Version>5.1.0.0</Version>");
+
+    const custXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Customizations.xml"), "utf8");
+    assert.match(custXml, /<SolutionPluginAssemblies\s*\/>/, "Customizations.xml must keep <SolutionPluginAssemblies />");
+
+    for (const [zipName, managedFlag] of [
+        ["DynamicsFitGapStudio_unmanaged.zip", "0"],
+        ["DynamicsFitGapStudio_managed.zip", "1"]
+    ]) {
+        const entries = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName));
+        const zipSolXml = entries["solution.xml"].toString("utf8");
+        assert.match(zipSolXml, /<Version>5\.1\.0\.0<\/Version>/, `${zipName} must pack <Version>5.1.0.0</Version>`);
+        assert.match(zipSolXml, new RegExp(`<Managed>${managedFlag}<\\/Managed>`));
+        const bridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
+        assert.ok(bridgeKey && entries[bridgeKey].length < 15360, `${zipName} packed atos_DocxExportBridge.html must stay < 15,360 bytes`);
     }
 });
 

@@ -690,9 +690,9 @@ ScrLogin As screen:
                         Set(varCanCreateBudget, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
                         Set(varCanEditEstimate, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
                         Set(varCanSendToTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
-                        Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
-                        Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
-                        Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
+                        Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsArchitect);
+                        Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsSdm);
+                        Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsSdm);
                                 IfError(Refresh('Notificações FitGap'), false);
                         IfError(Refresh(Projetos), false);
                         IfError(
@@ -791,31 +791,64 @@ ScrLogin As screen:
                                 Filter(
                                     colAllPushAudit,
                                     varIsAuthenticated &&
-                                    Status = "Pendente" &&
-                                    RequerDecisao = "Sim" &&
                                     ProjectExists &&
-                                    !IsBlank(EtapaCorrespondente) &&
-                                    CurrentProjectStage = EtapaCorrespondente &&
-                                    If(
-                                        (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
-                                        !IsBlank(Trim(varCurrentUserEmail)) &&
-                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                    (
                                         (
-                                            !IsBlank(Trim(varCurrentUserEmail)) &&
-                                            (
-                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
-                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                            Status = "Pendente" &&
+                                            RequerDecisao = "Sim" &&
+                                            !IsBlank(EtapaCorrespondente) &&
+                                            CurrentProjectStage = EtapaCorrespondente &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                    (
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                    )
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Validação Técnica" &&
+                                                    ("ARQUITETO" in PerfisAlvo) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Revisão SDM" &&
+                                                    ("SDM" in PerfisAlvo) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
                                             )
                                         ) ||
                                         (
-                                            EtapaCorrespondente = "Em Validação Técnica" &&
-                                            ("ARQUITETO" in PerfisAlvo) &&
-                                            (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
-                                        ) ||
-                                        (
-                                            EtapaCorrespondente = "Em Revisão SDM" &&
-                                            ("SDM" in PerfisAlvo) &&
-                                            ("SDM" in varCurrentUserRoles)
+                                            Status = "Informativa" &&
+                                            RequerDecisao = "Não" &&
+                                            !IsBlank(Trim(varCurrentUserEmail)) &&
+                                            !(
+                                                (";" & Lower(Trim(varCurrentUserEmail)) & ";") in
+                                                (";" & Lower(Substitute(Coalesce(RespondedBy, ""), " ", "")) & ";")
+                                            ) &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                ) ||
+                                                (
+                                                    (";ARQUITETO;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    (";PM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("PM" in varCurrentUserRoles)
+                                                ) ||
+                                                (
+                                                    (";SDM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
+                                            )
                                         )
                                     )
                                 )

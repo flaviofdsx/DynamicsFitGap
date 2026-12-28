@@ -714,8 +714,8 @@
           <IsRetrievable>0</IsRetrievable>
           <IsLocalizable>0</IsLocalizable>
           <Format>text</Format>
-          <MaxLength>200</MaxLength>
-          <Length>400</Length>
+          <MaxLength>2000</MaxLength>
+          <Length>4000</Length>
           <displaynames>
             <displayname description="Respondido por" languagecode="1046" />
             <displayname description="Respondido por" languagecode="1033" />

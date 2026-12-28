@@ -3315,10 +3315,11 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     const logoutFx = engineFx.fxLogoutSession();
     validatePowerFxSyntaxBalance(loginFx, "fxLoginWithCredentials");
     validatePowerFxSyntaxBalance(logoutFx, "fxLogoutSession");
-    assert.match(loginFx, /Set\(\s*varAuthIsAdmin\s*,\s*\(?\s*"ADMIN"\s+in\s+varCurrentUserRoles\s*\)?\s*\)/);
+    assert.match(loginFx, /Set\(\s*varAuthIsAdmin\s*,\s*\(?\s*"ADMIN"\s+in\s+varCurrentUserRoles\s*\)?/);
     assert.match(loginFx, /varCurrentUserTier\s+in\s+\[\s*"ARC06"\s*,\s*"ARC05"\s*,\s*"AD05"\s*\]/);
-    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\)/);
-    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsArchitect\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanAdvanceSdm\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsSdm\s*\)/);
     assert.ok(loginFx.includes("colMyPendingPushes"), "fxLoginWithCredentials must refresh colMyPendingPushes right after login");
     assert.ok(
         logoutFx.includes("Set(varIsAuthenticated, false)") &&
@@ -3332,14 +3333,14 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     const summaryFx = engineFx.fxBuildDecisionSummaryExpr();
     validatePowerFxSyntaxBalance(fmtMinFx, "fxFormatElapsedMinutes");
     validatePowerFxSyntaxBalance(summaryFx, "fxBuildDecisionSummaryExpr");
-    assert.ok(fmtMinFx.includes("\"Em andamento\"") && fmtMinFx.includes("1440"), "fxFormatElapsedMinutes must format ongoing, minutes, hours, and days");
+    assert.ok(!fmtMinFx.includes("\"Em andamento\"") && fmtMinFx.includes("h úteis") && fmtMinFx.includes("d úteis"), "fxFormatElapsedMinutes must format 8h/day business hours & days and never emit 'Em andamento'");
     assert.ok(!summaryFx.includes("[$-pt-BR]"), "fxBuildDecisionSummaryExpr must use 3-arg pt-BR Text() instead of [$-pt-BR]");
     for (const sumPiece of [
         "Orçamento: ",
         " | Cliente: ",
         "PM Criador: ",
         " | Analista: ",
-        " | Tempo Líquido: ",
+        " | Tempo em Aberto: ",
         " | Validador Técnico: ",
         "Escopo: ",
         "Esforço: Otimista ",
@@ -3382,8 +3383,7 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     );
 
     assert.ok(approvePushFx.includes("\"Aprovada\"") && rejectPushFx.includes("\"Rejeitada\""), "fxRespondPushDecision must stamp Aprovada / Rejeitada");
-    assert.ok(rejectPushFx.includes("SOLICITACAO_AJUSTE_PM"), "Rejecting Em Estimativa push must enqueue SOLICITACAO_AJUSTE_PM to PM creator");
-    assert.ok(rejectPushFx.includes("DEVOLUCAO_ESTIMATIVA"), "Rejecting Em Validação Técnica push must return to Em Estimativa and enqueue DEVOLUCAO_ESTIMATIVA to Analyst");
+    assert.ok(rejectPushFx.includes("REGRESSAO_ESTIMATIVA"), "Rejecting Em Validação Técnica or Em Revisão SDM push must return to Em Estimativa and dispatch REGRESSAO_ESTIMATIVA");
     assert.ok(
         approvePushFx.includes("Set(varOverviewTab, \"APROVACAO\")") &&
         approvePushFx.includes("Navigate(ScrOverview") &&
@@ -4042,8 +4042,8 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
     const stage4Blk = getCtrlBlock(scrOverview, "s01_btnStage4");
     assert.ok(
         stage4Blk.includes("varCanAdvanceSdm") &&
-        stage4Blk.includes("\"AGUARDANDO_DECISAO_CLIENTE\""),
-        "s01_btnStage4 (Enviada ao Cliente) must be gated by varCanAdvanceSdm and push AGUARDANDO_DECISAO_CLIENTE"
+        stage4Blk.includes("\"ENVIADA_CLIENTE\""),
+        "s01_btnStage4 (Enviada ao Cliente) must be gated by varCanAdvanceSdm and push ENVIADA_CLIENTE"
     );
 
     const stage5Blk = getCtrlBlock(scrOverview, "s01_btnStage5");
@@ -4075,9 +4075,9 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
         returnBtnBlk.includes("varCanApproveTechVal") &&
         returnBtnBlk.includes("\"Em Validação Técnica\"") &&
         returnBtnBlk.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
-        returnBtnBlk.includes("\"DEVOLUCAO_ESTIMATIVA\"") &&
+        returnBtnBlk.includes("\"REGRESSAO_ESTIMATIVA\"") &&
         !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(returnBtnBlk),
-        "Review Focus #4: s01_btnReturnToEst must be gated by varCanApproveTechVal, restart varEstStartedIso without zeroing varEstElapsedMin, and push DEVOLUCAO_ESTIMATIVA"
+        "Review Focus #4: s01_btnReturnToEst must be gated by varCanApproveTechVal, restart varEstStartedIso without zeroing varEstElapsedMin, and push REGRESSAO_ESTIMATIVA"
     );
 
     // 3. Tracking Summary Strip + PO (Go) & E-mail (No-Go) Attachment Panels + s01_galDecisionAttachments
@@ -5618,5 +5618,253 @@ test("v4.0.2 Logout Confirmation Modal: clicking Sair opens confirmation dialog 
             btnConfirmMatch[1].includes("Navigate(ScrLogin, ScreenTransition.None)"),
             `${name}: ${prefix}_btnConfirmLogout must execute fxLogoutSession and Navigate(ScrLogin)`
         );
+    }
+});
+
+test("v4.1.0 Task 1: Dataverse Schema (atos_fitgapitem Ordem/Código do Item & 2000-char RespondidoPor), Cumulative RBAC, 8h/day Business Hours Counter, 7-Event Push Matrix with Individual Read Receipts, and RQ-1 / RQ-1.1 Hierarchy + Schedule (ReqOrder, ActivityOrder)", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const srcDir = path.join(nativeSrcDir, "Src");
+
+    // 1. Dataverse Schema: atos_fitgapitem (atos_Ordem + atos_CodigoItem) & atos_NotificacaoFitGap (atos_RespondidoPor = 2000)
+    const fitGapItemXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_fitgapitem", "Entity.xml"),
+        "utf8"
+    );
+    const ordemMatch = fitGapItemXml.match(/<attribute PhysicalName="atos_Ordem">([\s\S]*?)<\/attribute>/);
+    assert.ok(ordemMatch, "atos_fitgapitem/Entity.xml must define PhysicalName='atos_Ordem'");
+    assert.match(ordemMatch[1], /<Type>int<\/Type>/);
+    assert.match(ordemMatch[1], /<MinValue>0<\/MinValue>/);
+    assert.match(ordemMatch[1], /<IsLocalizable>0<\/IsLocalizable>/);
+    assert.match(ordemMatch[1], /<IntroducedVersion>4\.1\.0<\/IntroducedVersion>/);
+    assert.match(ordemMatch[1], /<displayname description="Ordem" languagecode="1046" \/>/);
+
+    const codItemMatch = fitGapItemXml.match(/<attribute PhysicalName="atos_CodigoItem">([\s\S]*?)<\/attribute>/);
+    assert.ok(codItemMatch, "atos_fitgapitem/Entity.xml must define PhysicalName='atos_CodigoItem'");
+    assert.match(codItemMatch[1], /<Type>nvarchar<\/Type>/);
+    assert.match(codItemMatch[1], /<MaxLength>50<\/MaxLength>/);
+    assert.match(codItemMatch[1], /<Length>100<\/Length>/);
+    assert.match(codItemMatch[1], /<IsLocalizable>0<\/IsLocalizable>/);
+    assert.match(codItemMatch[1], /<IntroducedVersion>4\.1\.0<\/IntroducedVersion>/);
+    assert.match(codItemMatch[1], /<displayname description="Código do Item" languagecode="1046" \/>/);
+
+    const fitGapPublicViewXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_fitgapitem", "SavedQueries", "{cd658c87-69fa-44e8-b250-1708b8227e93}.xml"),
+        "utf8"
+    );
+    assert.ok(
+        fitGapPublicViewXml.includes("<attribute name=\"atos_ordem\" />") &&
+        fitGapPublicViewXml.includes("<attribute name=\"atos_codigoitem\" />"),
+        "atos_fitgapitem default public view fetchxml must include atos_ordem and atos_codigoitem"
+    );
+
+    const dsFitGapItems = JSON.parse(
+        fs.readFileSync(path.join(nativeSrcDir, "DataSources", "FitGap Items.json"), "utf8")
+    ).find((d) => d.Type === "NativeCDSDataSourceInfo");
+    assert.equal(dsFitGapItems.NativeCDSDataSourceInfoNameMapping.atos_ordem, "Ordem");
+    assert.equal(dsFitGapItems.NativeCDSDataSourceInfoNameMapping.atos_codigoitem, "Código do Item");
+
+    const notifXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_NotificacaoFitGap", "Entity.xml"),
+        "utf8"
+    );
+    const respPorMatch = notifXml.match(/<attribute PhysicalName="atos_RespondidoPor">([\s\S]*?)<\/attribute>/);
+    assert.ok(respPorMatch, "atos_NotificacaoFitGap/Entity.xml must contain atos_RespondidoPor");
+    assert.match(respPorMatch[1], /<MaxLength>2000<\/MaxLength>/);
+    assert.match(respPorMatch[1], /<Length>4000<\/Length>/);
+
+    const tdNotif = JSON.parse(
+        fs.readFileSync(path.join(nativeSrcDir, "pkgs", "TableDefinitions", "Notificações FitGap.json"), "utf8")
+    );
+    const notifEntityMeta = JSON.parse(tdNotif.TableDefinition.EntityMetadata);
+    const respPorMeta = notifEntityMeta.Attributes.find((a) => a.LogicalName === "atos_respondidopor");
+    assert.ok(respPorMeta && respPorMeta.MaxLength === 2000, "TableDefinitions/Notificações FitGap.json must set atos_respondidopor MaxLength = 2000");
+
+    // 2. Cumulative RBAC Gates
+    const loginFx = engineFx.fxLoginWithCredentials("txtEmail.Text", "txtPass.Text");
+    validatePowerFxSyntaxBalance(loginFx, "fxLoginWithCredentials");
+    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsArchitect\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanAdvanceSdm\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsSdm\s*\)/);
+
+    const evalCumulativeRbac = (rolesStr, tierStr = "", emailStr = "user@semantix.ai") => {
+        const roles = rolesStr.toUpperCase();
+        const tier = tierStr.toUpperCase();
+        const isAdmin = roles.includes("ADMIN") || roles.includes("ADMINISTRADOR") || emailStr.toLowerCase().trim() === "flavio.dantas@semantix.ai";
+        const isPm = roles.includes("PM") || isAdmin;
+        const isAnalyst = roles.includes("ANALISTA") || isAdmin;
+        const isArchitect = roles.includes("ARQUITETO") || ["ARC06", "ARC05", "AD05"].includes(tier) || isAdmin;
+        const isSdm = roles.includes("SDM") || isAdmin;
+        return {
+            canCreateBudget: isAdmin || isPm || isArchitect,
+            canEditEstimate: isAdmin || isPm || isArchitect || isAnalyst,
+            canSendToTechVal: isAdmin || isPm || isArchitect || isAnalyst,
+            canApproveTechVal: isAdmin || isArchitect,
+            canAdvanceSdm: isAdmin || isSdm,
+            canDecideGoNoGo: isAdmin || isPm || isSdm
+        };
+    };
+    const purePm = evalCumulativeRbac("PM", "PM05");
+    assert.equal(purePm.canApproveTechVal, false, "Pure PM must NOT approve Technical Validation");
+    assert.equal(purePm.canAdvanceSdm, false, "Pure PM must NOT approve SDM Review");
+    assert.equal(purePm.canDecideGoNoGo, true, "Pure PM MUST decide Go/No-Go");
+    const pmArch = evalCumulativeRbac("PM;ARQUITETO", "ARC05");
+    assert.equal(pmArch.canApproveTechVal, true, "Cumulative PM;ARQUITETO MUST approve Technical Validation");
+    assert.equal(pmArch.canDecideGoNoGo, true, "Cumulative PM;ARQUITETO MUST decide Go/No-Go");
+    assert.equal(pmArch.canAdvanceSdm, false, "Cumulative PM;ARQUITETO without SDM/ADMIN must NOT approve SDM Review");
+    const pureSdm = evalCumulativeRbac("SDM", "SDM");
+    assert.equal(pureSdm.canAdvanceSdm, true, "SDM MUST approve SDM Review");
+    assert.equal(pureSdm.canDecideGoNoGo, true, "SDM MUST decide Go/No-Go");
+    assert.equal(pureSdm.canApproveTechVal, false, "Pure SDM must NOT approve Technical Validation");
+
+    // 3. 8h/day Open Business Hours & Days Counter + ZERO 'Em andamento'
+    assert.equal(typeof engineFx.fxCalcOpenBusinessHoursExpr, "function", "engineFormulas.js must export fxCalcOpenBusinessHoursExpr");
+    const openBizFx = engineFx.fxCalcOpenBusinessHoursExpr("DateTimeValue(varProjCreatedIso)", "Now()", "varStage in [\"Go\", \"No-Go\"]");
+    validatePowerFxSyntaxBalance(openBizFx, "fxCalcOpenBusinessHoursExpr");
+    for (const token of ["540", "720", "780", "1080", "480", "StartOfWeek.Monday", "colProjHolidays", "colNationalHolidaysSeed", "h úteis", "d úteis"]) {
+        assert.ok(openBizFx.includes(token), `fxCalcOpenBusinessHoursExpr missing '${token}'`);
+    }
+
+    for (const yml of fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"))) {
+        const ymlText = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        assert.ok(!ymlText.includes("Em andamento"), `${yml} must NEVER emit 'Em andamento'`);
+    }
+    const engineSrcText = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"), "utf8");
+    assert.ok(!engineSrcText.includes("\"Em andamento\""), "engineFormulas.js must NEVER emit '\"Em andamento\"'");
+
+    // 4. 7-Event Push Matrix, Individual Read Receipts & SDM Reject Regression to 'Em Estimativa'
+    for (const pushFn of [
+        "fxDispatchStagePushMatrix",
+        "fxMarkPushInfoAsRead",
+        "fxMarkAllInfoPushesAsRead",
+        "fxEnqueuePushNotification"
+    ]) {
+        assert.equal(typeof engineFx[pushFn], "function", `engineFormulas.js must export ${pushFn}()`);
+    }
+
+    const markOneFx = engineFx.fxMarkPushInfoAsRead("ThisItem");
+    const markAllFx = engineFx.fxMarkAllInfoPushesAsRead();
+    validatePowerFxSyntaxBalance(markOneFx, "fxMarkPushInfoAsRead");
+    validatePowerFxSyntaxBalance(markAllFx, "fxMarkAllInfoPushesAsRead");
+    assert.ok(markOneFx.includes("'Respondido por'") && markOneFx.includes("varCurrentUserEmail"), "fxMarkPushInfoAsRead must append user email to 'Respondido por'");
+    assert.ok(markAllFx.includes("'Respondido por'") && markAllFx.includes("colMyPendingPushes"), "fxMarkAllInfoPushesAsRead must mark unread informative pushes for current user");
+
+    for (const evtKey of [
+        "CRIACAO_ORCAMENTO",
+        "ATRIBUICAO_ESTIMATIVA",
+        "REGRESSAO_ESTIMATIVA",
+        "VALIDACAO_TECNICA",
+        "REVISAO_SDM",
+        "ENVIADA_CLIENTE",
+        "DECISAO_GO",
+        "DECISAO_NOGO"
+    ]) {
+        const evtFx = engineFx.fxDispatchStagePushMatrix(evtKey, "\"Observação\"");
+        validatePowerFxSyntaxBalance(evtFx, `fxDispatchStagePushMatrix(${evtKey})`);
+        assert.ok(evtFx.includes(evtKey), `fxDispatchStagePushMatrix(${evtKey}) must emit event code ${evtKey}`);
+    }
+    const valTecMatrixFx = engineFx.fxDispatchStagePushMatrix("VALIDACAO_TECNICA", "\"\"");
+    assert.ok(
+        valTecMatrixFx.includes("\"Sim\"") && valTecMatrixFx.includes("\"ARQUITETO\"") &&
+        valTecMatrixFx.includes("\"Não\"") && valTecMatrixFx.includes("\"PM\""),
+        "VALIDACAO_TECNICA must dispatch Actionable push to ARQUITETO and Informative push to PM"
+    );
+    const revSdmMatrixFx = engineFx.fxDispatchStagePushMatrix("REVISAO_SDM", "\"\"");
+    assert.ok(
+        revSdmMatrixFx.includes("\"Sim\"") && revSdmMatrixFx.includes("\"SDM\"") &&
+        revSdmMatrixFx.includes("\"Não\"") && revSdmMatrixFx.includes("ARQUITETO;PM"),
+        "REVISAO_SDM must dispatch Actionable push to SDM and Informative push to ARQUITETO;PM"
+    );
+
+    const rejectPushDecisionFx = engineFx.fxRespondPushDecision("ThisItem", false, "\"Ajustar escopo\"");
+    validatePowerFxSyntaxBalance(rejectPushDecisionFx, "fxRespondPushDecision(false)");
+    assert.match(
+        rejectPushDecisionFx,
+        /_pdStage\s*=\s*"Em Revisão SDM"[\s\S]*?Set\(\s*varStage\s*,\s*"Em Estimativa"\s*\)/,
+        "Rejecting in 'Em Revisão SDM' must regress directly to 'Em Estimativa'"
+    );
+    assert.ok(
+        !/_pdStage\s*=\s*"Em Revisão SDM"[\s\S]{0,260}Set\(\s*varStage\s*,\s*"Em Validação Técnica"\s*\)/.test(rejectPushDecisionFx),
+        "Rejecting in 'Em Revisão SDM' must NOT stop at 'Em Validação Técnica'"
+    );
+
+    const refreshPushFx = engineFx.fxRefreshMyPushNotifications();
+    assert.ok(
+        refreshPushFx.includes("Status = \"Informativa\"") &&
+        refreshPushFx.includes("RequerDecisao = \"Não\"") &&
+        refreshPushFx.includes("RespondedBy"),
+        "fxRefreshMyPushNotifications must include Case B unread Informative notifications checking RespondedBy"
+    );
+    assert.ok(
+        !/\("ANALISTA"\s+in\s+PerfisAlvo\)\s*&&\s*\("ANALISTA"\s+in\s+varCurrentUserRoles\)/.test(refreshPushFx),
+        "fxRefreshMyPushNotifications must NEVER broadcast ANALISTA notifications by role to unallocated analysts"
+    );
+
+    // 5. Hierarchical Numbering (RQ-1 -> RQ-1.1, RQ-1.2...), Normalization Helpers, and Schedule (ReqOrder, ActivityOrder) + ReqItemsSummary
+    for (const normFn of ["fxNormalizeAndSyncReqsOrder", "fxNormalizeReqItemsOrder"]) {
+        assert.equal(typeof engineFx[normFn], "function", `engineFormulas.js must export ${normFn}()`);
+    }
+    const normReqsFx = engineFx.fxNormalizeAndSyncReqsOrder();
+    const normItemsFx = engineFx.fxNormalizeReqItemsOrder("varSelectedReqId");
+    validatePowerFxSyntaxBalance(normReqsFx, "fxNormalizeAndSyncReqsOrder");
+    validatePowerFxSyntaxBalance(normItemsFx, "fxNormalizeReqItemsOrder");
+
+    const appFx = engineFx.buildAppFxYaml();
+    for (const sym of ["varMovingReqId", "varMovingItemId", "varProjCreatedIso", "varDecisionIso", "varOpenBizLabel", "ItemOrder:", "ItemCode:", "ReqItemsSummary:", "OpenBizLabel:"]) {
+        assert.ok(appFx.includes(sym), `App.fx.yaml must initialize ${sym}`);
+    }
+
+    const reloadReqsFx = engineFx.fxReloadProjectReqs();
+    const recalcFx = engineFx.fxRecalculateMemory();
+    const reloadSchedFx = engineFx.fxReloadProjectSchedule();
+    validatePowerFxSyntaxBalance(reloadReqsFx, "fxReloadProjectReqs");
+    validatePowerFxSyntaxBalance(recalcFx, "fxRecalculateMemory");
+    validatePowerFxSyntaxBalance(reloadSchedFx, "fxReloadProjectSchedule");
+
+    assert.ok(reloadReqsFx.includes("\"RQ-\" & Text(") && reloadReqsFx.includes("RawCode"), "fxReloadProjectReqs must normalize RQ-1..RQ-N and preserve RawCode");
+    assert.ok(recalcFx.includes("RawCode"), "fxRecalculateMemory must match colSavedAssignments by RawCode as well as normalized Code");
+    assert.ok(recalcFx.includes("ItemOrder:") && recalcFx.includes("ItemCode:") && recalcFx.includes("\".\" & Text("), "fxRecalculateMemory must assign sequential ItemOrder and hierarchical ItemCode RQ-k.m");
+    assert.ok(reloadSchedFx.includes("ReqItemsSummary:"), "fxReloadProjectSchedule must populate ReqItemsSummary on every schedule row");
+    assert.ok(
+        !/ActivityOrder,\s*SortOrder\.Ascending\s*\),\s*ReqOrder,\s*SortOrder\.Ascending\s*\),\s*StartDate/.test(reloadSchedFx),
+        "fxReloadProjectSchedule must keep ReqOrder as outermost (primary) sort key and ActivityOrder as secondary sort key (never overridden by outer StartDate)"
+    );
+
+    // 6. Verify pac canvas pack compiles ALL new Task 1 Power Fx helpers cleanly (0 Parser / 0 Binding errors)
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitgap-v410-t1-pack-"));
+    const tmpSrcCopy = path.join(tmpDir, "CanvasAppNativeSrc");
+    const tmpMsappOut = path.join(tmpDir, "test_v410_t1.msapp");
+    try {
+        fs.cpSync(nativeSrcDir, tmpSrcCopy, { recursive: true });
+        const { yamlProp } = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+        const allNewHelpersFx = [
+            `Set(varOpenBizLabel, ${engineFx.fxCalcOpenBusinessHoursExpr("Now()", "Now()", "false")})`,
+            engineFx.fxDispatchStagePushMatrix("CRIACAO_ORCAMENTO", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("ATRIBUICAO_ESTIMATIVA", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("REGRESSAO_ESTIMATIVA", "\"Ajuste\""),
+            engineFx.fxDispatchStagePushMatrix("VALIDACAO_TECNICA", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("REVISAO_SDM", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("ENVIADA_CLIENTE", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("DECISAO_GO", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("DECISAO_NOGO", "\"\""),
+            engineFx.fxMarkPushInfoAsRead("First(colMyPendingPushes)"),
+            engineFx.fxMarkAllInfoPushesAsRead(),
+            engineFx.fxNormalizeAndSyncReqsOrder(),
+            engineFx.fxNormalizeReqItemsOrder("First(colProjReqs).ReqId")
+        ]
+            .map((s) => String(s).trim().replace(/;+\s*$/, ""))
+            .join(";\n");
+
+        const extraBtnYaml = `\n    s00_tmpBtnVerifyV410Task1 As button:\n        Height: =24\n${yamlProp("OnSelect", allNewHelpersFx, 8)}\n        Text: ="VerifyV410T1"\n        Visible: =false\n        Width: =80\n        X: =0\n        Y: =0\n`;
+        const tmpPortPath = path.join(tmpSrcCopy, "Src", "ScrPortfolio.fx.yaml");
+        fs.writeFileSync(tmpPortPath, fs.readFileSync(tmpPortPath, "utf8") + extraBtnYaml, "utf8");
+
+        execFileSync("pac", ["canvas", "pack", "--sources", tmpSrcCopy, "--msapp", tmpMsappOut], { encoding: "utf8" });
+        const tmpProps = JSON.parse(readZipEntries(tmpMsappOut)["Properties.json"].toString("utf8"));
+        assert.equal(tmpProps.ParserErrorCount, 0, "Packed v4.1.0 Task 1 helpers must have ParserErrorCount === 0");
+        assert.equal(tmpProps.BindingErrorCount, 0, "Packed v4.1.0 Task 1 helpers must have BindingErrorCount === 0");
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
     }
 });

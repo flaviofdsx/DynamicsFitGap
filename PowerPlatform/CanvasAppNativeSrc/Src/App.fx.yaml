@@ -5,6 +5,8 @@ App As appinfo:
         Set(varProjGuidStr, "");
         Set(varNewProjId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varSelectedReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varMovingReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varMovingItemId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varEditingItemId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varEditingItemPrevReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varIsAuthenticated, false);
@@ -93,6 +95,9 @@ App As appinfo:
         Set(varCreatedByPm, "");
         Set(varEstimatorName, "");
         Set(varEstimatorEmail, "");
+        Set(varProjCreatedIso, "");
+        Set(varDecisionIso, "");
+        Set(varOpenBizLabel, "0,0 h úteis (0,0 d úteis)");
         Set(varEstStartedIso, "");
         Set(varEstFinishedIso, "");
         Set(varEstElapsedMin, 0);
@@ -413,6 +418,10 @@ App As appinfo:
                         CreatedByPm: "",
                         EstimatorName: "",
                         EstimatorEmail: "",
+                        CreatedAtIso: "",
+                        DecisionIso: "",
+                        OpenBizMinutes: 0,
+                        OpenBizLabel: "",
                         EstStartedIso: "",
                         EstFinishedIso: "",
                         EstElapsedMin: 0,
@@ -502,6 +511,7 @@ App As appinfo:
                         Requisito: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
                         'Código RQ': "",
+                        RawCode: "",
                         Título: "",
                         Descrição: "",
                         Ordem: 1
@@ -514,6 +524,9 @@ App As appinfo:
                     {
                         ItemId: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
+                        ItemOrder: 1,
+                        ItemCode: "",
+                        RawItemCode: "",
                         Title: "",
                         Description: "",
                         Platform: "",
@@ -534,6 +547,8 @@ App As appinfo:
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqCode: "",
                         ReqTitle: "",
+                        ItemOrder: 1,
+                        ItemCode: "",
                         Title: "",
                         Description: "",
                         Platform: "",
@@ -608,6 +623,7 @@ App As appinfo:
                         LineIdentifier: "",
                         ReqCode: "",
                         ReqTitle: "",
+                        ReqItemsSummary: "",
                         ReqOrder: 1,
                         ActivityOrder: 1,
                         ActivityName: "",
@@ -625,6 +641,7 @@ App As appinfo:
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
                         Order: 1,
                         Code: "",
+                        RawCode: "",
                         Title: "",
                         FuncO: 0,
                         FuncP: 0,

@@ -21,12 +21,12 @@ const EXPECTED_TABLES = [
     { displayName: "Taxas de Complexidade", logicalName: "atos_taxadecomplexidade", entitySetName: "atos_taxadecomplexidades", metadataId: "c7e4afbf-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11588 },
     { displayName: "Feriados", logicalName: "atos_feriado", entitySetName: "atos_feriados", metadataId: "62eb90c6-81b8-4865-88a7-ff54c55a21d4", objectTypeCode: 12070 },
     { displayName: "Item de Cronogramas", logicalName: "atos_itemdecronograma", entitySetName: "atos_itemdecronogramas", metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11563 },
-    { displayName: "Usuários FitGap", logicalName: "atos_usuariofitgap", entitySetName: "atos_usuariofitgaps", metadataId: "96288570-7824-5399-b371-e79af265ca7e", objectTypeCode: 12081 },
-    { displayName: "Parâmetros FitGap", logicalName: "atos_parametrofitgap", entitySetName: "atos_parametrofitgaps", metadataId: "0933b365-8503-51bf-9530-e02f5d941361", objectTypeCode: 12082 },
-    { displayName: "Anexos do Orçamento", logicalName: "atos_anexoorcamento", entitySetName: "atos_anexoorcamentos", metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c", objectTypeCode: 12083 },
-    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d", objectTypeCode: 12084 },
-    { displayName: "Alocações Nominais", logicalName: "atos_alocacaonominal", entitySetName: "atos_alocacaonominals", metadataId: "c1749e8a-41b2-4e95-83d1-90b54162e105", objectTypeCode: 12085 },
-    { displayName: "Férias e Ausências", logicalName: "atos_feriasausencia", entitySetName: "atos_feriasausencias", metadataId: "d285af9b-52c3-4fa6-94e2-a1c65273f216", objectTypeCode: 12086 }
+    { displayName: "Usuários FitGap", logicalName: "atos_usuariofitgap", entitySetName: "atos_usuariofitgaps", metadataId: "379844c1-56d2-4b8a-b696-022555c2b473", objectTypeCode: 12076 },
+    { displayName: "Parâmetros FitGap", logicalName: "atos_parametrofitgap", entitySetName: "atos_parametrofitgaps", metadataId: "becd1d2d-608e-433e-a96a-af72c7d49194", objectTypeCode: 12075 },
+    { displayName: "Anexos do Orçamento", logicalName: "atos_anexoorcamento", entitySetName: "atos_anexoorcamentos", metadataId: "bdf9f40e-5e02-45f2-9625-fceafbad75d5", objectTypeCode: 12073 },
+    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "94223f9b-b882-4b4e-9c99-ba8d4b9500c2", objectTypeCode: 12074 },
+    { displayName: "Alocações Nominais", logicalName: "atos_alocacaonominal", entitySetName: "atos_alocacaonominals", metadataId: "cf5f3dbb-8348-4128-823e-a806340f5b24", objectTypeCode: 12077 },
+    { displayName: "Férias e Ausências", logicalName: "atos_feriasausencia", entitySetName: "atos_feriasausencias", metadataId: "745c6649-f529-401b-87bd-9950014c13aa", objectTypeCode: 12078 }
 ];
 
 const FORBIDDEN_PERSONA_PATTERNS = [
@@ -2962,7 +2962,7 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
 
     // 2. Solution.xml version 4.0.0 / 5.0.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.0\.0\.0)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.0.0.0</Version>");
+    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.0\.\d+\.0)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.0.x.0</Version>");
     for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
         assert.match(
             solutionXml,
@@ -4628,7 +4628,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         );
 
         const solXml = zEntries["solution.xml"].toString("utf8");
-        assert.match(solXml, /<Version>(?:4\.0\.0|5\.0\.0\.0)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.0.0.0</Version>`);
+        assert.match(solXml, /<Version>(?:4\.0\.0|5\.0\.\d+\.0)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.0.x.0</Version>`);
         assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
 
         const custXml = zEntries["customizations.xml"].toString("utf8");
@@ -5151,9 +5151,9 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
         const fx = fs.readFileSync(path.join(srcDir, `${s.name}.fx.yaml`), "utf8");
         const p = s.prefix;
 
-        // Timer de conclusão (1250ms)
+        // Timer de conclusão com failsafe anti-travamento
         assert.ok(fx.includes(`${p}_tmrActionDone As timer:`), `${s.name} must include ${p}_tmrActionDone timer`);
-        assert.ok(fx.includes("Duration: =1250"), `${s.name} ${p}_tmrActionDone must have Duration: =1250`);
+        assert.ok(fx.includes("Duration: =If(varActionModalPhase = \"DONE\", 1250, 12000)"), `${s.name} ${p}_tmrActionDone must have DONE=1250ms and LOADING failsafe=12000ms`);
         assert.ok(
             fx.includes("Set(varActionModalPhase, \"\"); Set(varActionDoneTick, false)"),
             `${s.name} ${p}_tmrActionDone.OnTimerEnd must clear varActionModalPhase and varActionDoneTick`
@@ -5185,10 +5185,11 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
             const doneTmrIdx = fx.indexOf(`${p}_tmrActionDone As timer:`);
             assert.ok(pushPollIdx >= 0 && doneTmrIdx > pushPollIdx, `${s.name} must keep ${p}_tmrPushPoll before ${p}_tmrActionDone`);
 
-            // OnVisible preserves DONE and clears orphaned LOADING
-            assert.ok(
-                fx.includes(`If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`),
-                `${s.name} OnVisible must clear orphaned LOADING and re-arm DONE timer`
+            // OnVisible unconditionally clears leftover action modal overlay on screen arrival so buttons are never blocked
+            assert.match(
+                fx,
+                /Set\(varActionModalPhase, ""\);\r?\n\s+Set\(varActionDoneTick, false\)/,
+                `${s.name} OnVisible must clear varActionModalPhase and varActionDoneTick on screen arrival`
             );
 
             // Push modal approve/reject wrapped
@@ -7887,14 +7888,14 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
     }
 
     // 2. CanvasManifest.json, MIN_APP_VERSION, atos_fitgapnativo_b8f42.meta.xml, and atos_canvasapp_ed7e5.meta.xml
-    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T13:15:00Z");
+    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T14:40:00Z");
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
     assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
     assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
 
     const nativeMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
     assert.match(nativeMetaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
-    assert.match(nativeMetaXml, /<AppVersion>2026-12-28T13:15:00Z<\/AppVersion>/);
+    assert.match(nativeMetaXml, /<AppVersion>2026-12-28T14:40:00Z<\/AppVersion>/);
 
     const studioMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml"), "utf8");
     assert.match(studioMetaXml, /<DisplayName>Semantix \| Estimatix \(Studio Web\)<\/DisplayName>/);
@@ -7902,7 +7903,7 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
     // 3. Solution.xml (Version 5.0.0.0, UniqueName DynamicsFitGapStudio preserved, 14 atos_* entities intact) & AppModule.xml
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
     assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
-    assert.match(solutionXml, /<Version>5\.0\.0\.0<\/Version>/);
+    assert.match(solutionXml, /<Version>5\.0\.\d+\.0<\/Version>/);
     assert.match(solutionXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     assert.match(solutionXml, /<Description description="Plataforma corporativa Semantix \| Estimatix[\s\S]*?" languagecode="1046" \/>/);
     for (const tbl of EXPECTED_TABLES) {
@@ -8002,7 +8003,7 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
 
     for (const zipName of ["DynamicsFitGapStudio_unmanaged.zip", "DynamicsFitGapStudio_managed.zip"]) {
         const zipSolXml = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName))["solution.xml"].toString("utf8");
-        assert.match(zipSolXml, /<Version>5\.0\.0\.0<\/Version>/, `${zipName} must pack Version 5.0.0.0`);
+        assert.match(zipSolXml, /<Version>5\.0\.\d+\.0<\/Version>/, `${zipName} must pack Version 5.0.x.0`);
         assert.match(zipSolXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     }
 });
@@ -8060,5 +8061,64 @@ test("Final Review Fix: ScrFitGap support attachment upload/save controls enforc
     assert.ok(
         lockExpr.includes(`Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false)`),
         "fxCanEditActiveProjectExpr must restrict No-Go stage strictly to Admin"
+    );
+});
+
+test("v5.0.1 Runtime Fix: Zero destructive self-referencing ClearCollect, HeaderLastSavedDateTimeUTC synced with AppVersion, non-blocking ActionOverlay, and Dataverse FitGap Items cascade renumbering on RQ reorder", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const msappEntries = readZipEntries(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp"));
+    const headerJson = JSON.parse(msappEntries["Header.json"].toString("utf8"));
+    assert.equal(
+        headerJson.LastSavedDateTimeUTC,
+        "12/28/2026 14:40:00",
+        "Header.json LastSavedDateTimeUTC must derive from MIN_APP_VERSION so Power Apps Server recompiles the web player bundle"
+    );
+
+    // 1. Zero destructive self-referencing ClearCollect(colX, ... colX ...) across all .fx.yaml files
+    for (const f of fs.readdirSync(srcDir).filter((x) => x.endsWith(".fx.yaml"))) {
+        const txt = fs.readFileSync(path.join(srcDir, f), "utf8");
+        const re = /ClearCollect\(\s*([a-zA-Z0-9_]+)\s*,/g;
+        let m;
+        while ((m = re.exec(txt)) !== null) {
+            const colName = m[1];
+            let depth = 1;
+            let i = re.lastIndex;
+            let inStr = false;
+            while (i < txt.length && depth > 0) {
+                const ch = txt[i];
+                if (ch === "\"") {
+                    if (inStr && txt[i + 1] === "\"") { i += 2; continue; }
+                    inStr = !inStr;
+                } else if (!inStr) {
+                    if (ch === "(") depth++;
+                    else if (ch === ")") depth--;
+                }
+                i++;
+            }
+            const body = txt.slice(re.lastIndex, i - 1);
+            const stripped = body.replace(new RegExp(`Filter\\(\\s*${colName}\\s*,\\s*false\\s*\\)`, "g"), "");
+            assert.ok(
+                !new RegExp(`\\b${colName}\\b`).test(stripped),
+                `Destructive self-referencing ClearCollect(${colName}, ...) found in ${f}`
+            );
+        }
+        assert.ok(!/GUID\(\s*\)/.test(txt), `${f} must not use zero-argument GUID()`);
+    }
+
+    // 2. ActionOverlay dismiss button is always visible whenever varActionModalPhase is non-blank
+    const s00 = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const dismissMatch = s00.match(/s00_btnActionDismiss As button:([\s\S]*?)(?:\n {4}[a-zA-Z0-9_]+ As |\n*$)/);
+    assert.ok(dismissMatch, "s00_btnActionDismiss must exist");
+    assert.ok(
+        dismissMatch[1].includes("Visible: =!IsBlank(varActionModalPhase)"),
+        "s00_btnActionDismiss must be visible in both LOADING and DONE phases as an escape hatch"
+    );
+
+    // 3. fxNormalizeAndSyncReqsOrder cascades 'Código do Item' (RQ-k.m) to Dataverse 'FitGap Items' when requirements are reordered
+    const engineMod = require("../scripts/native-canvas/engineFormulas");
+    const normReqsFx = engineMod.fxNormalizeAndSyncReqsOrder();
+    assert.ok(
+        normReqsFx.includes("'FitGap Items'") && normReqsFx.includes("'Código do Item'"),
+        "fxNormalizeAndSyncReqsOrder must persist cascading 'Código do Item' (RQ-1.1, RQ-1.2...) to Dataverse 'FitGap Items' on RQ reorder"
     );
 });

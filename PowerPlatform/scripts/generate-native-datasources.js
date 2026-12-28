@@ -26,7 +26,13 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-28T13:15:00Z";
+const MIN_APP_VERSION = "2026-12-28T14:40:00Z";
+
+function formatHeaderLastSavedUtc(isoStr) {
+    const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return "12/28/2026 14:40:00";
+    return `${m[2]}/${m[3]}/${m[1]} ${m[4]}:${m[5]}:${m[6]}`;
+}
 const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
@@ -99,48 +105,48 @@ const TABLE_SPECS = [
         displayName: "Usuários FitGap",
         logicalName: "atos_usuariofitgap",
         entitySetName: "atos_usuariofitgaps",
-        metadataId: "96288570-7824-5399-b371-e79af265ca7e",
-        objectTypeCode: 12081
+        metadataId: "379844c1-56d2-4b8a-b696-022555c2b473",
+        objectTypeCode: 12076
     },
     {
         folderName: "atos_ParametroFitGap",
         displayName: "Parâmetros FitGap",
         logicalName: "atos_parametrofitgap",
         entitySetName: "atos_parametrofitgaps",
-        metadataId: "0933b365-8503-51bf-9530-e02f5d941361",
-        objectTypeCode: 12082
+        metadataId: "becd1d2d-608e-433e-a96a-af72c7d49194",
+        objectTypeCode: 12075
     },
     {
         folderName: "atos_AnexoOrcamento",
         displayName: "Anexos do Orçamento",
         logicalName: "atos_anexoorcamento",
         entitySetName: "atos_anexoorcamentos",
-        metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c",
-        objectTypeCode: 12083
+        metadataId: "bdf9f40e-5e02-45f2-9625-fceafbad75d5",
+        objectTypeCode: 12073
     },
     {
         folderName: "atos_NotificacaoFitGap",
         displayName: "Notificações FitGap",
         logicalName: "atos_notificacaofitgap",
         entitySetName: "atos_notificacaofitgaps",
-        metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d",
-        objectTypeCode: 12084
+        metadataId: "94223f9b-b882-4b4e-9c99-ba8d4b9500c2",
+        objectTypeCode: 12074
     },
     {
         folderName: "atos_AlocacaoNominal",
         displayName: "Alocações Nominais",
         logicalName: "atos_alocacaonominal",
         entitySetName: "atos_alocacaonominals",
-        metadataId: "c1749e8a-41b2-4e95-83d1-90b54162e105",
-        objectTypeCode: 12085
+        metadataId: "cf5f3dbb-8348-4128-823e-a806340f5b24",
+        objectTypeCode: 12077
     },
     {
         folderName: "atos_FeriasAusencia",
         displayName: "Férias e Ausências",
         logicalName: "atos_feriasausencia",
         entitySetName: "atos_feriasausencias",
-        metadataId: "d285af9b-52c3-4fa6-94e2-a1c65273f216",
-        objectTypeCode: 12086
+        metadataId: "745c6649-f529-401b-87bd-9950014c13aa",
+        objectTypeCode: 12078
     }
 ];
 
@@ -1722,7 +1728,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/27/2026 02:30:00",
+        HeaderLastSavedDateTimeUTC: formatHeaderLastSavedUtc(MIN_APP_VERSION),
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,

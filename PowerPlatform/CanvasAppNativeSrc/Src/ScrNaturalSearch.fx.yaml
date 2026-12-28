@@ -5,7 +5,8 @@ ScrNaturalSearch As screen:
         =If(
             !varIsAuthenticated,
             Navigate(ScrLogin, ScreenTransition.None),
-            If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true));
+            Set(varActionModalPhase, "");
+            Set(varActionDoneTick, false);
             Set(varShowLogoutConfirm, false);
             Reset(s08_txtQuery);
             If(
@@ -1810,96 +1811,97 @@ ScrNaturalSearch As screen:
                             }
                         )
                     },
-                    ClearCollect(
-                        colNominalAllocations,
-                        Filter(
-                            ForAll(
-                                Filter('Alocações Nominais', !IsBlank('Alocação Nominal')) As _al,
-                                With(
-                                    {
-                                        _alProjId: If(!IsBlank(_al.Projeto), _al.Projeto.Projeto, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
-                                        _alUserId: If(!IsBlank(_al.Funcionário), _al.Funcionário.'Usuário FitGap', If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
-                                        _alStart: If(
-                                            !IsBlank(_al.'Data de início'),
-                                            Date(Year(_al.'Data de início'), Month(_al.'Data de início'), Day(_al.'Data de início')),
-                                            Today()
-                                        )
-                                    },
+                    With(
+                        {
+                            _rawActiveAllocs: Filter(
+                                ForAll(
+                                    Filter('Alocações Nominais', !IsBlank('Alocação Nominal')) As _al,
                                     With(
                                         {
-                                            _gpMatch: LookUp(_goProjsScalar, ProjGuid = _alProjId),
-                                            _uMatch: LookUp(colTeamUsersCapacity, UserId = _alUserId),
-                                            _alEndRaw: If(
-                                                !IsBlank(_al.'Data de término'),
-                                                Date(Year(_al.'Data de término'), Month(_al.'Data de término'), Day(_al.'Data de término')),
-                                                _alStart
+                                            _alProjId: If(!IsBlank(_al.Projeto), _al.Projeto.Projeto, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
+                                            _alUserId: If(!IsBlank(_al.Funcionário), _al.Funcionário.'Usuário FitGap', If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())),
+                                            _alStart: If(
+                                                !IsBlank(_al.'Data de início'),
+                                                Date(Year(_al.'Data de início'), Month(_al.'Data de início'), Day(_al.'Data de início')),
+                                                Today()
                                             )
                                         },
-                                        {
-                                            AllocId: _al.'Alocação Nominal',
-                                            ProjectId: _alProjId,
-                                            IsActiveGoProject: !IsBlank(_gpMatch),
-                                            ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
-                                            ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
-                                            ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
-                                            UserId: _alUserId,
-                                            UserEmail: Lower(
-                                                Trim(
-                                                    Coalesce(
-                                                        If(!IsBlank(Trim(_al.'E-mail do profissional')), _al.'E-mail do profissional', Blank()),
-                                                        If(!IsBlank(_uMatch), _uMatch.UserEmail, Blank()),
-                                                        ""
-                                                    )
+                                        With(
+                                            {
+                                                _gpMatch: LookUp(_goProjsScalar, ProjGuid = _alProjId),
+                                                _uMatch: LookUp(colTeamUsersCapacity, UserId = _alUserId),
+                                                _alEndRaw: If(
+                                                    !IsBlank(_al.'Data de término'),
+                                                    Date(Year(_al.'Data de término'), Month(_al.'Data de término'), Day(_al.'Data de término')),
+                                                    _alStart
                                                 )
-                                            ),
-                                            UserName: Coalesce(
-                                                If(!IsBlank(Trim(_al.'Nome do profissional')), Trim(_al.'Nome do profissional'), Blank()),
-                                                If(!IsBlank(_uMatch), _uMatch.UserName, Blank()),
-                                                "Profissional"
-                                            ),
-                                            CargoSigla: Upper(
-                                                Trim(
-                                                    Coalesce(
-                                                        If(!IsBlank(Trim(_al.'Cargo / Nível')), _al.'Cargo / Nível', Blank()),
-                                                        If(!IsBlank(_uMatch), _uMatch.Tier, Blank()),
-                                                        ""
+                                            },
+                                            {
+                                                AllocId: _al.'Alocação Nominal',
+                                                ProjectId: _alProjId,
+                                                IsActiveGoProject: !IsBlank(_gpMatch),
+                                                ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                                ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
+                                                ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
+                                                UserId: _alUserId,
+                                                UserEmail: Lower(
+                                                    Trim(
+                                                        Coalesce(
+                                                            If(!IsBlank(Trim(_al.'E-mail do profissional')), _al.'E-mail do profissional', Blank()),
+                                                            If(!IsBlank(_uMatch), _uMatch.UserEmail, Blank()),
+                                                            ""
+                                                        )
                                                     )
-                                                )
-                                            ),
-                                            RoleInProject: Coalesce(_al.'Papel no projeto', ""),
-                                            StartDate: _alStart,
-                                            EndDate: If(_alEndRaw < _alStart, _alStart, _alEndRaw),
-                                            AllocPct: If(!IsBlank(_al.'Percentual de alocação (%)'), Value(_al.'Percentual de alocação (%)'), 100),
-                                            PlannedHrs: If(!IsBlank(_al.'Horas planejadas'), Value(_al.'Horas planejadas'), 0),
-                                            Notes: Coalesce(_al.Observações, "")
-                                        }
+                                                ),
+                                                UserName: Coalesce(
+                                                    If(!IsBlank(Trim(_al.'Nome do profissional')), Trim(_al.'Nome do profissional'), Blank()),
+                                                    If(!IsBlank(_uMatch), _uMatch.UserName, Blank()),
+                                                    "Profissional"
+                                                ),
+                                                CargoSigla: Upper(
+                                                    Trim(
+                                                        Coalesce(
+                                                            If(!IsBlank(Trim(_al.'Cargo / Nível')), _al.'Cargo / Nível', Blank()),
+                                                            If(!IsBlank(_uMatch), _uMatch.Tier, Blank()),
+                                                            ""
+                                                        )
+                                                    )
+                                                ),
+                                                RoleInProject: Coalesce(_al.'Papel no projeto', ""),
+                                                StartDate: _alStart,
+                                                EndDate: If(_alEndRaw < _alStart, _alStart, _alEndRaw),
+                                                AllocPct: If(!IsBlank(_al.'Percentual de alocação (%)'), Value(_al.'Percentual de alocação (%)'), 100),
+                                                PlannedHrs: If(!IsBlank(_al.'Horas planejadas'), Value(_al.'Horas planejadas'), 0),
+                                                Notes: Coalesce(_al.Observações, "")
+                                            }
+                                        )
                                     )
-                                )
-                            ),
-                            IsActiveGoProject
-                        )
-                    );
-                    ClearCollect(
-                        colNominalAllocations,
-                        ForAll(
-                            colNominalAllocations As _naClean,
-                            {
-                                AllocId: _naClean.AllocId,
-                                ProjectId: _naClean.ProjectId,
-                                ProjectCode: _naClean.ProjectCode,
-                                ProjectName: _naClean.ProjectName,
-                                ClientName: _naClean.ClientName,
-                                UserId: _naClean.UserId,
-                                UserEmail: _naClean.UserEmail,
-                                UserName: _naClean.UserName,
-                                CargoSigla: _naClean.CargoSigla,
-                                RoleInProject: _naClean.RoleInProject,
-                                StartDate: _naClean.StartDate,
-                                EndDate: _naClean.EndDate,
-                                AllocPct: _naClean.AllocPct,
-                                PlannedHrs: _naClean.PlannedHrs,
-                                Notes: _naClean.Notes
-                            }
+                                ),
+                                IsActiveGoProject
+                            )
+                        },
+                        ClearCollect(
+                            colNominalAllocations,
+                            ForAll(
+                                _rawActiveAllocs As _naClean,
+                                {
+                                    AllocId: _naClean.AllocId,
+                                    ProjectId: _naClean.ProjectId,
+                                    ProjectCode: _naClean.ProjectCode,
+                                    ProjectName: _naClean.ProjectName,
+                                    ClientName: _naClean.ClientName,
+                                    UserId: _naClean.UserId,
+                                    UserEmail: _naClean.UserEmail,
+                                    UserName: _naClean.UserName,
+                                    CargoSigla: _naClean.CargoSigla,
+                                    RoleInProject: _naClean.RoleInProject,
+                                    StartDate: _naClean.StartDate,
+                                    EndDate: _naClean.EndDate,
+                                    AllocPct: _naClean.AllocPct,
+                                    PlannedHrs: _naClean.PlannedHrs,
+                                    Notes: _naClean.Notes
+                                }
+                            )
                         )
                     );
                     ClearCollect(
@@ -3642,12 +3644,12 @@ ScrNaturalSearch As screen:
         Y: =0
 
     s08_tmrActionDone As timer:
-        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
-        Duration: =1250
+        AutoStart: =!IsBlank(varActionModalPhase)
+        Duration: =If(varActionModalPhase = "DONE", 1250, 12000)
         Height: =1
         OnTimerEnd: |-
             =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
-        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Start: =!IsBlank(varActionModalPhase)
         Visible: =false
         Width: =1
         X: =0
@@ -31414,8 +31416,8 @@ ScrNaturalSearch As screen:
                 RadiusTopLeft: =14
                 RadiusTopRight: =14
                 Size: =8
-                Text: ="✓ Concluído"
-                Visible: =varActionModalPhase = "DONE"
+                Text: =If(varActionModalPhase = "DONE", "✓ Concluído", "✕ Fechar")
+                Visible: =!IsBlank(varActionModalPhase)
                 Width: =132
                 X: =128
                 Y: =172

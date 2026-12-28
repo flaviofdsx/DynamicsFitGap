@@ -5,7 +5,8 @@ ScrFitGap As screen:
         =If(
             !varIsAuthenticated,
             Navigate(ScrLogin, ScreenTransition.None),
-            If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true));
+            Set(varActionModalPhase, "");
+            Set(varActionDoneTick, false);
             Set(varShowProjMetaModal, false);
             Set(varShowLogoutConfirm, false);
             Reset(s02_txtHdrProject);
@@ -371,12 +372,12 @@ ScrFitGap As screen:
         Y: =0
 
     s02_tmrActionDone As timer:
-        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
-        Duration: =1250
+        AutoStart: =!IsBlank(varActionModalPhase)
+        Duration: =If(varActionModalPhase = "DONE", 1250, 12000)
         Height: =1
         OnTimerEnd: |-
             =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
-        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Start: =!IsBlank(varActionModalPhase)
         Visible: =false
         Width: =1
         X: =0
@@ -7090,26 +7091,28 @@ ScrFitGap As screen:
                                 );
                                 If(
                                     CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-                                    ClearCollect(
-                                        colSavedAssignments,
-                                        ForAll(
-                                            colSavedAssignments As _saNorm,
-                                            With(
-                                                {
-                                                    _rqByRaw: LookUp(
-                                                        colProjReqs,
-                                                        !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                                                    )
-                                                },
-                                                {
-                                                    RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                                                    ActivityName: _saNorm.ActivityName,
-                                                    ProfessionalProfile: _saNorm.ProfessionalProfile,
-                                                    HasOverride: _saNorm.HasOverride,
-                                                    HoursOverride: _saNorm.HoursOverride
-                                                }
+                                    With(
+                                        {
+                                            _normSaRows: ForAll(
+                                                colSavedAssignments As _saNorm,
+                                                With(
+                                                    {
+                                                        _rqByRaw: LookUp(
+                                                            colProjReqs,
+                                                            !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                                                        )
+                                                    },
+                                                    {
+                                                        RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                                                        ActivityName: _saNorm.ActivityName,
+                                                        ProfessionalProfile: _saNorm.ProfessionalProfile,
+                                                        HasOverride: _saNorm.HasOverride,
+                                                        HoursOverride: _saNorm.HoursOverride
+                                                    }
+                                                )
                                             )
-                                        )
+                                        },
+                                        ClearCollect(colSavedAssignments, _normSaRows)
                                     )
                                 );
                                 ForAll(
@@ -7141,7 +7144,7 @@ ScrFitGap As screen:
                                 );
                                 Refresh(Requisitos);
                                 Refresh('Estimativas de Atividade');
-                                Refresh('Item de Cronogramas');
+                                Refresh('FitGap Items');
                                     If(
                                     !IsBlank(varCurrentProjectId),
                                     With(
@@ -7193,6 +7196,118 @@ ScrFitGap As screen:
                                     ),
                                     Clear(colProjReqs)
                                 );
+                                    If(
+                                    CountRows(colProjReqs) > 0,
+                                    ClearCollect(
+                                        colProjItemsRaw,
+                                        Ungroup(
+                                            ForAll(
+                                                colProjReqs As _rqIdRef,
+                                                {
+                                                    Items: With(
+                                                        {
+                                                            _rqRawItems: ForAll(
+                                                                Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId) As _fi,
+                                                                {
+                                                                    ItemId: _fi.'FitGap Item (atos_fitgapitemid)',
+                                                                    ReqId: _rqIdRef.ReqId,
+                                                                    RawOrder: If(!IsBlank(_fi.Ordem), Value(_fi.Ordem), 999999),
+                                                                    RawItemCode: Coalesce(_fi.'Código do Item', ""),
+                                                                    Title: Coalesce(_fi.'FitGap Item (atos_fitgapitem)', _fi.Descrição, "Item Fit-Gap"),
+                                                                    Description: Coalesce(_fi.Descrição, _fi.'FitGap Item (atos_fitgapitem)', ""),
+                                                                    Platform: Coalesce(_fi.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                                                    Category: Coalesce(_fi.Categoria, "Desenvolvimento"),
+                                                                    Complexity: Coalesce(_fi.Complexidade, "Média"),
+                                                                    MeasuredOpt: If(!IsBlank(_fi.'Horas otimistas medidas'), Value(_fi.'Horas otimistas medidas'), 0),
+                                                                    HasMeasuredOpt: !IsBlank(_fi.'Horas otimistas medidas') && Value(_fi.'Horas otimistas medidas') > 0,
+                                                                    MeasuredPess: If(!IsBlank(_fi.'Horas pessimistas medidas'), Value(_fi.'Horas pessimistas medidas'), 0),
+                                                                    HasMeasuredPess: !IsBlank(_fi.'Horas pessimistas medidas') && Value(_fi.'Horas pessimistas medidas') > 0
+                                                                }
+                                                            )
+                                                        },
+                                                        If(
+                                                            CountRows(_rqRawItems) > 0,
+                                                            With(
+                                                                {
+                                                                    _sortedRqItems: Sort(
+                                                                        ForAll(
+                                                                            Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                                                            With(
+                                                                                {
+                                                                                    _liRow: Index(_rqRawItems, _liIdx.Value)
+                                                                                },
+                                                                                {
+                                                                                    ItemId: _liRow.ItemId,
+                                                                                    ReqId: _liRow.ReqId,
+                                                                                    SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                                                    RawItemCode: _liRow.RawItemCode,
+                                                                                    Title: _liRow.Title,
+                                                                                    Description: _liRow.Description,
+                                                                                    Platform: _liRow.Platform,
+                                                                                    Category: _liRow.Category,
+                                                                                    Complexity: _liRow.Complexity,
+                                                                                    MeasuredOpt: _liRow.MeasuredOpt,
+                                                                                    HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                                                    MeasuredPess: _liRow.MeasuredPess,
+                                                                                    HasMeasuredPess: _liRow.HasMeasuredPess
+                                                                                }
+                                                                            )
+                                                                        ),
+                                                                        SortKey,
+                                                                        SortOrder.Ascending
+                                                                    )
+                                                                },
+                                                                ForAll(
+                                                                    Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                                                    With(
+                                                                        {
+                                                                            _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                                                        },
+                                                                        {
+                                                                            ItemId: _sfi.ItemId,
+                                                                            ReqId: _sfi.ReqId,
+                                                                            ItemOrder: _itSeq.Value,
+                                                                            ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                                                            RawItemCode: _sfi.RawItemCode,
+                                                                            Title: _sfi.Title,
+                                                                            Description: _sfi.Description,
+                                                                            Platform: _sfi.Platform,
+                                                                            Category: _sfi.Category,
+                                                                            Complexity: _sfi.Complexity,
+                                                                            MeasuredOpt: _sfi.MeasuredOpt,
+                                                                            HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                                                            MeasuredPess: _sfi.MeasuredPess,
+                                                                            HasMeasuredPess: _sfi.HasMeasuredPess
+                                                                        }
+                                                                    )
+                                                                )
+                                                            ),
+                                                            Filter(colProjItemsRaw, false)
+                                                        )
+                                                    )
+                                                }
+                                            ),
+                                            Items
+                                        )
+                                    ),
+                                    Clear(colProjItemsRaw)
+                                );
+                                ForAll(
+                                    Filter(
+                                        colProjItemsRaw,
+                                        RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+                                    ) As _fiCascade,
+                                    Patch(
+                                        'FitGap Items',
+                                        LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+                                        {
+                                            Ordem: _fiCascade.ItemOrder,
+                                            'Código do Item': Left(_fiCascade.ItemCode, 48)
+                                        }
+                                    )
+                                );
+                                Refresh('FitGap Items');
+                                Refresh('Item de Cronogramas');
                                     If(
                                     CountRows(colProjReqs) > 0,
                                     ClearCollect(
@@ -11263,26 +11378,28 @@ ScrFitGap As screen:
                                         );
                                         If(
                                             CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-                                            ClearCollect(
-                                                colSavedAssignments,
-                                                ForAll(
-                                                    colSavedAssignments As _saNorm,
-                                                    With(
-                                                        {
-                                                            _rqByRaw: LookUp(
-                                                                colProjReqs,
-                                                                !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                                                            )
-                                                        },
-                                                        {
-                                                            RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                                                            ActivityName: _saNorm.ActivityName,
-                                                            ProfessionalProfile: _saNorm.ProfessionalProfile,
-                                                            HasOverride: _saNorm.HasOverride,
-                                                            HoursOverride: _saNorm.HoursOverride
-                                                        }
+                                            With(
+                                                {
+                                                    _normSaRows: ForAll(
+                                                        colSavedAssignments As _saNorm,
+                                                        With(
+                                                            {
+                                                                _rqByRaw: LookUp(
+                                                                    colProjReqs,
+                                                                    !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                                                                )
+                                                            },
+                                                            {
+                                                                RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                                                                ActivityName: _saNorm.ActivityName,
+                                                                ProfessionalProfile: _saNorm.ProfessionalProfile,
+                                                                HasOverride: _saNorm.HasOverride,
+                                                                HoursOverride: _saNorm.HoursOverride
+                                                            }
+                                                        )
                                                     )
-                                                )
+                                                },
+                                                ClearCollect(colSavedAssignments, _normSaRows)
                                             )
                                         );
                                         ForAll(
@@ -11314,7 +11431,7 @@ ScrFitGap As screen:
                                         );
                                         Refresh(Requisitos);
                                         Refresh('Estimativas de Atividade');
-                                        Refresh('Item de Cronogramas');
+                                        Refresh('FitGap Items');
                                             If(
                                             !IsBlank(varCurrentProjectId),
                                             With(
@@ -11366,6 +11483,118 @@ ScrFitGap As screen:
                                             ),
                                             Clear(colProjReqs)
                                         );
+                                            If(
+                                            CountRows(colProjReqs) > 0,
+                                            ClearCollect(
+                                                colProjItemsRaw,
+                                                Ungroup(
+                                                    ForAll(
+                                                        colProjReqs As _rqIdRef,
+                                                        {
+                                                            Items: With(
+                                                                {
+                                                                    _rqRawItems: ForAll(
+                                                                        Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId) As _fi,
+                                                                        {
+                                                                            ItemId: _fi.'FitGap Item (atos_fitgapitemid)',
+                                                                            ReqId: _rqIdRef.ReqId,
+                                                                            RawOrder: If(!IsBlank(_fi.Ordem), Value(_fi.Ordem), 999999),
+                                                                            RawItemCode: Coalesce(_fi.'Código do Item', ""),
+                                                                            Title: Coalesce(_fi.'FitGap Item (atos_fitgapitem)', _fi.Descrição, "Item Fit-Gap"),
+                                                                            Description: Coalesce(_fi.Descrição, _fi.'FitGap Item (atos_fitgapitem)', ""),
+                                                                            Platform: Coalesce(_fi.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                                                            Category: Coalesce(_fi.Categoria, "Desenvolvimento"),
+                                                                            Complexity: Coalesce(_fi.Complexidade, "Média"),
+                                                                            MeasuredOpt: If(!IsBlank(_fi.'Horas otimistas medidas'), Value(_fi.'Horas otimistas medidas'), 0),
+                                                                            HasMeasuredOpt: !IsBlank(_fi.'Horas otimistas medidas') && Value(_fi.'Horas otimistas medidas') > 0,
+                                                                            MeasuredPess: If(!IsBlank(_fi.'Horas pessimistas medidas'), Value(_fi.'Horas pessimistas medidas'), 0),
+                                                                            HasMeasuredPess: !IsBlank(_fi.'Horas pessimistas medidas') && Value(_fi.'Horas pessimistas medidas') > 0
+                                                                        }
+                                                                    )
+                                                                },
+                                                                If(
+                                                                    CountRows(_rqRawItems) > 0,
+                                                                    With(
+                                                                        {
+                                                                            _sortedRqItems: Sort(
+                                                                                ForAll(
+                                                                                    Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                                                                    With(
+                                                                                        {
+                                                                                            _liRow: Index(_rqRawItems, _liIdx.Value)
+                                                                                        },
+                                                                                        {
+                                                                                            ItemId: _liRow.ItemId,
+                                                                                            ReqId: _liRow.ReqId,
+                                                                                            SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                                                            RawItemCode: _liRow.RawItemCode,
+                                                                                            Title: _liRow.Title,
+                                                                                            Description: _liRow.Description,
+                                                                                            Platform: _liRow.Platform,
+                                                                                            Category: _liRow.Category,
+                                                                                            Complexity: _liRow.Complexity,
+                                                                                            MeasuredOpt: _liRow.MeasuredOpt,
+                                                                                            HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                                                            MeasuredPess: _liRow.MeasuredPess,
+                                                                                            HasMeasuredPess: _liRow.HasMeasuredPess
+                                                                                        }
+                                                                                    )
+                                                                                ),
+                                                                                SortKey,
+                                                                                SortOrder.Ascending
+                                                                            )
+                                                                        },
+                                                                        ForAll(
+                                                                            Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                                                            With(
+                                                                                {
+                                                                                    _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                                                                },
+                                                                                {
+                                                                                    ItemId: _sfi.ItemId,
+                                                                                    ReqId: _sfi.ReqId,
+                                                                                    ItemOrder: _itSeq.Value,
+                                                                                    ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                                                                    RawItemCode: _sfi.RawItemCode,
+                                                                                    Title: _sfi.Title,
+                                                                                    Description: _sfi.Description,
+                                                                                    Platform: _sfi.Platform,
+                                                                                    Category: _sfi.Category,
+                                                                                    Complexity: _sfi.Complexity,
+                                                                                    MeasuredOpt: _sfi.MeasuredOpt,
+                                                                                    HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                                                                    MeasuredPess: _sfi.MeasuredPess,
+                                                                                    HasMeasuredPess: _sfi.HasMeasuredPess
+                                                                                }
+                                                                            )
+                                                                        )
+                                                                    ),
+                                                                    Filter(colProjItemsRaw, false)
+                                                                )
+                                                            )
+                                                        }
+                                                    ),
+                                                    Items
+                                                )
+                                            ),
+                                            Clear(colProjItemsRaw)
+                                        );
+                                        ForAll(
+                                            Filter(
+                                                colProjItemsRaw,
+                                                RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+                                            ) As _fiCascade,
+                                            Patch(
+                                                'FitGap Items',
+                                                LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+                                                {
+                                                    Ordem: _fiCascade.ItemOrder,
+                                                    'Código do Item': Left(_fiCascade.ItemCode, 48)
+                                                }
+                                            )
+                                        );
+                                        Refresh('FitGap Items');
+                                        Refresh('Item de Cronogramas');
                                             If(
                                             CountRows(colProjReqs) > 0,
                                             ClearCollect(
@@ -15406,26 +15635,28 @@ ScrFitGap As screen:
                                             );
                                             If(
                                                 CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-                                                ClearCollect(
-                                                    colSavedAssignments,
-                                                    ForAll(
-                                                        colSavedAssignments As _saNorm,
-                                                        With(
-                                                            {
-                                                                _rqByRaw: LookUp(
-                                                                    colProjReqs,
-                                                                    !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                                                                )
-                                                            },
-                                                            {
-                                                                RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                                                                ActivityName: _saNorm.ActivityName,
-                                                                ProfessionalProfile: _saNorm.ProfessionalProfile,
-                                                                HasOverride: _saNorm.HasOverride,
-                                                                HoursOverride: _saNorm.HoursOverride
-                                                            }
+                                                With(
+                                                    {
+                                                        _normSaRows: ForAll(
+                                                            colSavedAssignments As _saNorm,
+                                                            With(
+                                                                {
+                                                                    _rqByRaw: LookUp(
+                                                                        colProjReqs,
+                                                                        !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                                                                    )
+                                                                },
+                                                                {
+                                                                    RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                                                                    ActivityName: _saNorm.ActivityName,
+                                                                    ProfessionalProfile: _saNorm.ProfessionalProfile,
+                                                                    HasOverride: _saNorm.HasOverride,
+                                                                    HoursOverride: _saNorm.HoursOverride
+                                                                }
+                                                            )
                                                         )
-                                                    )
+                                                    },
+                                                    ClearCollect(colSavedAssignments, _normSaRows)
                                                 )
                                             );
                                             ForAll(
@@ -15457,7 +15688,7 @@ ScrFitGap As screen:
                                             );
                                             Refresh(Requisitos);
                                             Refresh('Estimativas de Atividade');
-                                            Refresh('Item de Cronogramas');
+                                            Refresh('FitGap Items');
                                                 If(
                                                 !IsBlank(varCurrentProjectId),
                                                 With(
@@ -15509,6 +15740,118 @@ ScrFitGap As screen:
                                                 ),
                                                 Clear(colProjReqs)
                                             );
+                                                If(
+                                                CountRows(colProjReqs) > 0,
+                                                ClearCollect(
+                                                    colProjItemsRaw,
+                                                    Ungroup(
+                                                        ForAll(
+                                                            colProjReqs As _rqIdRef,
+                                                            {
+                                                                Items: With(
+                                                                    {
+                                                                        _rqRawItems: ForAll(
+                                                                            Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId) As _fi,
+                                                                            {
+                                                                                ItemId: _fi.'FitGap Item (atos_fitgapitemid)',
+                                                                                ReqId: _rqIdRef.ReqId,
+                                                                                RawOrder: If(!IsBlank(_fi.Ordem), Value(_fi.Ordem), 999999),
+                                                                                RawItemCode: Coalesce(_fi.'Código do Item', ""),
+                                                                                Title: Coalesce(_fi.'FitGap Item (atos_fitgapitem)', _fi.Descrição, "Item Fit-Gap"),
+                                                                                Description: Coalesce(_fi.Descrição, _fi.'FitGap Item (atos_fitgapitem)', ""),
+                                                                                Platform: Coalesce(_fi.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                                                                Category: Coalesce(_fi.Categoria, "Desenvolvimento"),
+                                                                                Complexity: Coalesce(_fi.Complexidade, "Média"),
+                                                                                MeasuredOpt: If(!IsBlank(_fi.'Horas otimistas medidas'), Value(_fi.'Horas otimistas medidas'), 0),
+                                                                                HasMeasuredOpt: !IsBlank(_fi.'Horas otimistas medidas') && Value(_fi.'Horas otimistas medidas') > 0,
+                                                                                MeasuredPess: If(!IsBlank(_fi.'Horas pessimistas medidas'), Value(_fi.'Horas pessimistas medidas'), 0),
+                                                                                HasMeasuredPess: !IsBlank(_fi.'Horas pessimistas medidas') && Value(_fi.'Horas pessimistas medidas') > 0
+                                                                            }
+                                                                        )
+                                                                    },
+                                                                    If(
+                                                                        CountRows(_rqRawItems) > 0,
+                                                                        With(
+                                                                            {
+                                                                                _sortedRqItems: Sort(
+                                                                                    ForAll(
+                                                                                        Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                                                                        With(
+                                                                                            {
+                                                                                                _liRow: Index(_rqRawItems, _liIdx.Value)
+                                                                                            },
+                                                                                            {
+                                                                                                ItemId: _liRow.ItemId,
+                                                                                                ReqId: _liRow.ReqId,
+                                                                                                SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                                                                RawItemCode: _liRow.RawItemCode,
+                                                                                                Title: _liRow.Title,
+                                                                                                Description: _liRow.Description,
+                                                                                                Platform: _liRow.Platform,
+                                                                                                Category: _liRow.Category,
+                                                                                                Complexity: _liRow.Complexity,
+                                                                                                MeasuredOpt: _liRow.MeasuredOpt,
+                                                                                                HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                                                                MeasuredPess: _liRow.MeasuredPess,
+                                                                                                HasMeasuredPess: _liRow.HasMeasuredPess
+                                                                                            }
+                                                                                        )
+                                                                                    ),
+                                                                                    SortKey,
+                                                                                    SortOrder.Ascending
+                                                                                )
+                                                                            },
+                                                                            ForAll(
+                                                                                Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                                                                With(
+                                                                                    {
+                                                                                        _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                                                                    },
+                                                                                    {
+                                                                                        ItemId: _sfi.ItemId,
+                                                                                        ReqId: _sfi.ReqId,
+                                                                                        ItemOrder: _itSeq.Value,
+                                                                                        ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                                                                        RawItemCode: _sfi.RawItemCode,
+                                                                                        Title: _sfi.Title,
+                                                                                        Description: _sfi.Description,
+                                                                                        Platform: _sfi.Platform,
+                                                                                        Category: _sfi.Category,
+                                                                                        Complexity: _sfi.Complexity,
+                                                                                        MeasuredOpt: _sfi.MeasuredOpt,
+                                                                                        HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                                                                        MeasuredPess: _sfi.MeasuredPess,
+                                                                                        HasMeasuredPess: _sfi.HasMeasuredPess
+                                                                                    }
+                                                                                )
+                                                                            )
+                                                                        ),
+                                                                        Filter(colProjItemsRaw, false)
+                                                                    )
+                                                                )
+                                                            }
+                                                        ),
+                                                        Items
+                                                    )
+                                                ),
+                                                Clear(colProjItemsRaw)
+                                            );
+                                            ForAll(
+                                                Filter(
+                                                    colProjItemsRaw,
+                                                    RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+                                                ) As _fiCascade,
+                                                Patch(
+                                                    'FitGap Items',
+                                                    LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+                                                    {
+                                                        Ordem: _fiCascade.ItemOrder,
+                                                        'Código do Item': Left(_fiCascade.ItemCode, 48)
+                                                    }
+                                                )
+                                            );
+                                            Refresh('FitGap Items');
+                                            Refresh('Item de Cronogramas');
                                                 If(
                                                 CountRows(colProjReqs) > 0,
                                                 ClearCollect(
@@ -19514,26 +19857,28 @@ ScrFitGap As screen:
                                             );
                                             If(
                                                 CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-                                                ClearCollect(
-                                                    colSavedAssignments,
-                                                    ForAll(
-                                                        colSavedAssignments As _saNorm,
-                                                        With(
-                                                            {
-                                                                _rqByRaw: LookUp(
-                                                                    colProjReqs,
-                                                                    !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                                                                )
-                                                            },
-                                                            {
-                                                                RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                                                                ActivityName: _saNorm.ActivityName,
-                                                                ProfessionalProfile: _saNorm.ProfessionalProfile,
-                                                                HasOverride: _saNorm.HasOverride,
-                                                                HoursOverride: _saNorm.HoursOverride
-                                                            }
+                                                With(
+                                                    {
+                                                        _normSaRows: ForAll(
+                                                            colSavedAssignments As _saNorm,
+                                                            With(
+                                                                {
+                                                                    _rqByRaw: LookUp(
+                                                                        colProjReqs,
+                                                                        !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                                                                    )
+                                                                },
+                                                                {
+                                                                    RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                                                                    ActivityName: _saNorm.ActivityName,
+                                                                    ProfessionalProfile: _saNorm.ProfessionalProfile,
+                                                                    HasOverride: _saNorm.HasOverride,
+                                                                    HoursOverride: _saNorm.HoursOverride
+                                                                }
+                                                            )
                                                         )
-                                                    )
+                                                    },
+                                                    ClearCollect(colSavedAssignments, _normSaRows)
                                                 )
                                             );
                                             ForAll(
@@ -19565,7 +19910,7 @@ ScrFitGap As screen:
                                             );
                                             Refresh(Requisitos);
                                             Refresh('Estimativas de Atividade');
-                                            Refresh('Item de Cronogramas');
+                                            Refresh('FitGap Items');
                                                 If(
                                                 !IsBlank(varCurrentProjectId),
                                                 With(
@@ -19617,6 +19962,118 @@ ScrFitGap As screen:
                                                 ),
                                                 Clear(colProjReqs)
                                             );
+                                                If(
+                                                CountRows(colProjReqs) > 0,
+                                                ClearCollect(
+                                                    colProjItemsRaw,
+                                                    Ungroup(
+                                                        ForAll(
+                                                            colProjReqs As _rqIdRef,
+                                                            {
+                                                                Items: With(
+                                                                    {
+                                                                        _rqRawItems: ForAll(
+                                                                            Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId) As _fi,
+                                                                            {
+                                                                                ItemId: _fi.'FitGap Item (atos_fitgapitemid)',
+                                                                                ReqId: _rqIdRef.ReqId,
+                                                                                RawOrder: If(!IsBlank(_fi.Ordem), Value(_fi.Ordem), 999999),
+                                                                                RawItemCode: Coalesce(_fi.'Código do Item', ""),
+                                                                                Title: Coalesce(_fi.'FitGap Item (atos_fitgapitem)', _fi.Descrição, "Item Fit-Gap"),
+                                                                                Description: Coalesce(_fi.Descrição, _fi.'FitGap Item (atos_fitgapitem)', ""),
+                                                                                Platform: Coalesce(_fi.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                                                                Category: Coalesce(_fi.Categoria, "Desenvolvimento"),
+                                                                                Complexity: Coalesce(_fi.Complexidade, "Média"),
+                                                                                MeasuredOpt: If(!IsBlank(_fi.'Horas otimistas medidas'), Value(_fi.'Horas otimistas medidas'), 0),
+                                                                                HasMeasuredOpt: !IsBlank(_fi.'Horas otimistas medidas') && Value(_fi.'Horas otimistas medidas') > 0,
+                                                                                MeasuredPess: If(!IsBlank(_fi.'Horas pessimistas medidas'), Value(_fi.'Horas pessimistas medidas'), 0),
+                                                                                HasMeasuredPess: !IsBlank(_fi.'Horas pessimistas medidas') && Value(_fi.'Horas pessimistas medidas') > 0
+                                                                            }
+                                                                        )
+                                                                    },
+                                                                    If(
+                                                                        CountRows(_rqRawItems) > 0,
+                                                                        With(
+                                                                            {
+                                                                                _sortedRqItems: Sort(
+                                                                                    ForAll(
+                                                                                        Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                                                                        With(
+                                                                                            {
+                                                                                                _liRow: Index(_rqRawItems, _liIdx.Value)
+                                                                                            },
+                                                                                            {
+                                                                                                ItemId: _liRow.ItemId,
+                                                                                                ReqId: _liRow.ReqId,
+                                                                                                SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                                                                RawItemCode: _liRow.RawItemCode,
+                                                                                                Title: _liRow.Title,
+                                                                                                Description: _liRow.Description,
+                                                                                                Platform: _liRow.Platform,
+                                                                                                Category: _liRow.Category,
+                                                                                                Complexity: _liRow.Complexity,
+                                                                                                MeasuredOpt: _liRow.MeasuredOpt,
+                                                                                                HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                                                                MeasuredPess: _liRow.MeasuredPess,
+                                                                                                HasMeasuredPess: _liRow.HasMeasuredPess
+                                                                                            }
+                                                                                        )
+                                                                                    ),
+                                                                                    SortKey,
+                                                                                    SortOrder.Ascending
+                                                                                )
+                                                                            },
+                                                                            ForAll(
+                                                                                Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                                                                With(
+                                                                                    {
+                                                                                        _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                                                                    },
+                                                                                    {
+                                                                                        ItemId: _sfi.ItemId,
+                                                                                        ReqId: _sfi.ReqId,
+                                                                                        ItemOrder: _itSeq.Value,
+                                                                                        ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                                                                        RawItemCode: _sfi.RawItemCode,
+                                                                                        Title: _sfi.Title,
+                                                                                        Description: _sfi.Description,
+                                                                                        Platform: _sfi.Platform,
+                                                                                        Category: _sfi.Category,
+                                                                                        Complexity: _sfi.Complexity,
+                                                                                        MeasuredOpt: _sfi.MeasuredOpt,
+                                                                                        HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                                                                        MeasuredPess: _sfi.MeasuredPess,
+                                                                                        HasMeasuredPess: _sfi.HasMeasuredPess
+                                                                                    }
+                                                                                )
+                                                                            )
+                                                                        ),
+                                                                        Filter(colProjItemsRaw, false)
+                                                                    )
+                                                                )
+                                                            }
+                                                        ),
+                                                        Items
+                                                    )
+                                                ),
+                                                Clear(colProjItemsRaw)
+                                            );
+                                            ForAll(
+                                                Filter(
+                                                    colProjItemsRaw,
+                                                    RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+                                                ) As _fiCascade,
+                                                Patch(
+                                                    'FitGap Items',
+                                                    LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+                                                    {
+                                                        Ordem: _fiCascade.ItemOrder,
+                                                        'Código do Item': Left(_fiCascade.ItemCode, 48)
+                                                    }
+                                                )
+                                            );
+                                            Refresh('FitGap Items');
+                                            Refresh('Item de Cronogramas');
                                                 If(
                                                 CountRows(colProjReqs) > 0,
                                                 ClearCollect(
@@ -23600,26 +24057,28 @@ ScrFitGap As screen:
                             );
                             If(
                                 CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-                                ClearCollect(
-                                    colSavedAssignments,
-                                    ForAll(
-                                        colSavedAssignments As _saNorm,
-                                        With(
-                                            {
-                                                _rqByRaw: LookUp(
-                                                    colProjReqs,
-                                                    !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                                                )
-                                            },
-                                            {
-                                                RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                                                ActivityName: _saNorm.ActivityName,
-                                                ProfessionalProfile: _saNorm.ProfessionalProfile,
-                                                HasOverride: _saNorm.HasOverride,
-                                                HoursOverride: _saNorm.HoursOverride
-                                            }
+                                With(
+                                    {
+                                        _normSaRows: ForAll(
+                                            colSavedAssignments As _saNorm,
+                                            With(
+                                                {
+                                                    _rqByRaw: LookUp(
+                                                        colProjReqs,
+                                                        !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                                                    )
+                                                },
+                                                {
+                                                    RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                                                    ActivityName: _saNorm.ActivityName,
+                                                    ProfessionalProfile: _saNorm.ProfessionalProfile,
+                                                    HasOverride: _saNorm.HasOverride,
+                                                    HoursOverride: _saNorm.HoursOverride
+                                                }
+                                            )
                                         )
-                                    )
+                                    },
+                                    ClearCollect(colSavedAssignments, _normSaRows)
                                 )
                             );
                             ForAll(
@@ -23651,7 +24110,7 @@ ScrFitGap As screen:
                             );
                             Refresh(Requisitos);
                             Refresh('Estimativas de Atividade');
-                            Refresh('Item de Cronogramas');
+                            Refresh('FitGap Items');
                                 If(
                                 !IsBlank(varCurrentProjectId),
                                 With(
@@ -23703,6 +24162,118 @@ ScrFitGap As screen:
                                 ),
                                 Clear(colProjReqs)
                             );
+                                If(
+                                CountRows(colProjReqs) > 0,
+                                ClearCollect(
+                                    colProjItemsRaw,
+                                    Ungroup(
+                                        ForAll(
+                                            colProjReqs As _rqIdRef,
+                                            {
+                                                Items: With(
+                                                    {
+                                                        _rqRawItems: ForAll(
+                                                            Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId) As _fi,
+                                                            {
+                                                                ItemId: _fi.'FitGap Item (atos_fitgapitemid)',
+                                                                ReqId: _rqIdRef.ReqId,
+                                                                RawOrder: If(!IsBlank(_fi.Ordem), Value(_fi.Ordem), 999999),
+                                                                RawItemCode: Coalesce(_fi.'Código do Item', ""),
+                                                                Title: Coalesce(_fi.'FitGap Item (atos_fitgapitem)', _fi.Descrição, "Item Fit-Gap"),
+                                                                Description: Coalesce(_fi.Descrição, _fi.'FitGap Item (atos_fitgapitem)', ""),
+                                                                Platform: Coalesce(_fi.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                                                Category: Coalesce(_fi.Categoria, "Desenvolvimento"),
+                                                                Complexity: Coalesce(_fi.Complexidade, "Média"),
+                                                                MeasuredOpt: If(!IsBlank(_fi.'Horas otimistas medidas'), Value(_fi.'Horas otimistas medidas'), 0),
+                                                                HasMeasuredOpt: !IsBlank(_fi.'Horas otimistas medidas') && Value(_fi.'Horas otimistas medidas') > 0,
+                                                                MeasuredPess: If(!IsBlank(_fi.'Horas pessimistas medidas'), Value(_fi.'Horas pessimistas medidas'), 0),
+                                                                HasMeasuredPess: !IsBlank(_fi.'Horas pessimistas medidas') && Value(_fi.'Horas pessimistas medidas') > 0
+                                                            }
+                                                        )
+                                                    },
+                                                    If(
+                                                        CountRows(_rqRawItems) > 0,
+                                                        With(
+                                                            {
+                                                                _sortedRqItems: Sort(
+                                                                    ForAll(
+                                                                        Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                                                        With(
+                                                                            {
+                                                                                _liRow: Index(_rqRawItems, _liIdx.Value)
+                                                                            },
+                                                                            {
+                                                                                ItemId: _liRow.ItemId,
+                                                                                ReqId: _liRow.ReqId,
+                                                                                SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                                                RawItemCode: _liRow.RawItemCode,
+                                                                                Title: _liRow.Title,
+                                                                                Description: _liRow.Description,
+                                                                                Platform: _liRow.Platform,
+                                                                                Category: _liRow.Category,
+                                                                                Complexity: _liRow.Complexity,
+                                                                                MeasuredOpt: _liRow.MeasuredOpt,
+                                                                                HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                                                MeasuredPess: _liRow.MeasuredPess,
+                                                                                HasMeasuredPess: _liRow.HasMeasuredPess
+                                                                            }
+                                                                        )
+                                                                    ),
+                                                                    SortKey,
+                                                                    SortOrder.Ascending
+                                                                )
+                                                            },
+                                                            ForAll(
+                                                                Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                                                With(
+                                                                    {
+                                                                        _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                                                    },
+                                                                    {
+                                                                        ItemId: _sfi.ItemId,
+                                                                        ReqId: _sfi.ReqId,
+                                                                        ItemOrder: _itSeq.Value,
+                                                                        ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                                                        RawItemCode: _sfi.RawItemCode,
+                                                                        Title: _sfi.Title,
+                                                                        Description: _sfi.Description,
+                                                                        Platform: _sfi.Platform,
+                                                                        Category: _sfi.Category,
+                                                                        Complexity: _sfi.Complexity,
+                                                                        MeasuredOpt: _sfi.MeasuredOpt,
+                                                                        HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                                                        MeasuredPess: _sfi.MeasuredPess,
+                                                                        HasMeasuredPess: _sfi.HasMeasuredPess
+                                                                    }
+                                                                )
+                                                            )
+                                                        ),
+                                                        Filter(colProjItemsRaw, false)
+                                                    )
+                                                )
+                                            }
+                                        ),
+                                        Items
+                                    )
+                                ),
+                                Clear(colProjItemsRaw)
+                            );
+                            ForAll(
+                                Filter(
+                                    colProjItemsRaw,
+                                    RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+                                ) As _fiCascade,
+                                Patch(
+                                    'FitGap Items',
+                                    LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+                                    {
+                                        Ordem: _fiCascade.ItemOrder,
+                                        'Código do Item': Left(_fiCascade.ItemCode, 48)
+                                    }
+                                )
+                            );
+                            Refresh('FitGap Items');
+                            Refresh('Item de Cronogramas');
                                 If(
                                 CountRows(colProjReqs) > 0,
                                 ClearCollect(
@@ -60264,26 +60835,28 @@ ScrFitGap As screen:
                                     );
                                     If(
                                         CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-                                        ClearCollect(
-                                            colSavedAssignments,
-                                            ForAll(
-                                                colSavedAssignments As _saNorm,
-                                                With(
-                                                    {
-                                                        _rqByRaw: LookUp(
-                                                            colProjReqs,
-                                                            !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                                                        )
-                                                    },
-                                                    {
-                                                        RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                                                        ActivityName: _saNorm.ActivityName,
-                                                        ProfessionalProfile: _saNorm.ProfessionalProfile,
-                                                        HasOverride: _saNorm.HasOverride,
-                                                        HoursOverride: _saNorm.HoursOverride
-                                                    }
+                                        With(
+                                            {
+                                                _normSaRows: ForAll(
+                                                    colSavedAssignments As _saNorm,
+                                                    With(
+                                                        {
+                                                            _rqByRaw: LookUp(
+                                                                colProjReqs,
+                                                                !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                                                            )
+                                                        },
+                                                        {
+                                                            RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                                                            ActivityName: _saNorm.ActivityName,
+                                                            ProfessionalProfile: _saNorm.ProfessionalProfile,
+                                                            HasOverride: _saNorm.HasOverride,
+                                                            HoursOverride: _saNorm.HoursOverride
+                                                        }
+                                                    )
                                                 )
-                                            )
+                                            },
+                                            ClearCollect(colSavedAssignments, _normSaRows)
                                         )
                                     );
                                     ForAll(
@@ -60315,7 +60888,7 @@ ScrFitGap As screen:
                                     );
                                     Refresh(Requisitos);
                                     Refresh('Estimativas de Atividade');
-                                    Refresh('Item de Cronogramas');
+                                    Refresh('FitGap Items');
                                         If(
                                         !IsBlank(varCurrentProjectId),
                                         With(
@@ -60367,6 +60940,118 @@ ScrFitGap As screen:
                                         ),
                                         Clear(colProjReqs)
                                     );
+                                        If(
+                                        CountRows(colProjReqs) > 0,
+                                        ClearCollect(
+                                            colProjItemsRaw,
+                                            Ungroup(
+                                                ForAll(
+                                                    colProjReqs As _rqIdRef,
+                                                    {
+                                                        Items: With(
+                                                            {
+                                                                _rqRawItems: ForAll(
+                                                                    Filter('FitGap Items', Requisito.Requisito = _rqIdRef.ReqId) As _fi,
+                                                                    {
+                                                                        ItemId: _fi.'FitGap Item (atos_fitgapitemid)',
+                                                                        ReqId: _rqIdRef.ReqId,
+                                                                        RawOrder: If(!IsBlank(_fi.Ordem), Value(_fi.Ordem), 999999),
+                                                                        RawItemCode: Coalesce(_fi.'Código do Item', ""),
+                                                                        Title: Coalesce(_fi.'FitGap Item (atos_fitgapitem)', _fi.Descrição, "Item Fit-Gap"),
+                                                                        Description: Coalesce(_fi.Descrição, _fi.'FitGap Item (atos_fitgapitem)', ""),
+                                                                        Platform: Coalesce(_fi.'Plataforma ou recurso', "Dynamics 365 Sales"),
+                                                                        Category: Coalesce(_fi.Categoria, "Desenvolvimento"),
+                                                                        Complexity: Coalesce(_fi.Complexidade, "Média"),
+                                                                        MeasuredOpt: If(!IsBlank(_fi.'Horas otimistas medidas'), Value(_fi.'Horas otimistas medidas'), 0),
+                                                                        HasMeasuredOpt: !IsBlank(_fi.'Horas otimistas medidas') && Value(_fi.'Horas otimistas medidas') > 0,
+                                                                        MeasuredPess: If(!IsBlank(_fi.'Horas pessimistas medidas'), Value(_fi.'Horas pessimistas medidas'), 0),
+                                                                        HasMeasuredPess: !IsBlank(_fi.'Horas pessimistas medidas') && Value(_fi.'Horas pessimistas medidas') > 0
+                                                                    }
+                                                                )
+                                                            },
+                                                            If(
+                                                                CountRows(_rqRawItems) > 0,
+                                                                With(
+                                                                    {
+                                                                        _sortedRqItems: Sort(
+                                                                            ForAll(
+                                                                                Sequence(CountRows(_rqRawItems)) As _liIdx,
+                                                                                With(
+                                                                                    {
+                                                                                        _liRow: Index(_rqRawItems, _liIdx.Value)
+                                                                                    },
+                                                                                    {
+                                                                                        ItemId: _liRow.ItemId,
+                                                                                        ReqId: _liRow.ReqId,
+                                                                                        SortKey: _liRow.RawOrder * 10000 + _liIdx.Value,
+                                                                                        RawItemCode: _liRow.RawItemCode,
+                                                                                        Title: _liRow.Title,
+                                                                                        Description: _liRow.Description,
+                                                                                        Platform: _liRow.Platform,
+                                                                                        Category: _liRow.Category,
+                                                                                        Complexity: _liRow.Complexity,
+                                                                                        MeasuredOpt: _liRow.MeasuredOpt,
+                                                                                        HasMeasuredOpt: _liRow.HasMeasuredOpt,
+                                                                                        MeasuredPess: _liRow.MeasuredPess,
+                                                                                        HasMeasuredPess: _liRow.HasMeasuredPess
+                                                                                    }
+                                                                                )
+                                                                            ),
+                                                                            SortKey,
+                                                                            SortOrder.Ascending
+                                                                        )
+                                                                    },
+                                                                    ForAll(
+                                                                        Sequence(CountRows(_sortedRqItems)) As _itSeq,
+                                                                        With(
+                                                                            {
+                                                                                _sfi: Index(_sortedRqItems, _itSeq.Value)
+                                                                            },
+                                                                            {
+                                                                                ItemId: _sfi.ItemId,
+                                                                                ReqId: _sfi.ReqId,
+                                                                                ItemOrder: _itSeq.Value,
+                                                                                ItemCode: Coalesce(_rqIdRef.'Código RQ', "RQ-" & Text(_rqIdRef.Ordem)) & "." & Text(_itSeq.Value),
+                                                                                RawItemCode: _sfi.RawItemCode,
+                                                                                Title: _sfi.Title,
+                                                                                Description: _sfi.Description,
+                                                                                Platform: _sfi.Platform,
+                                                                                Category: _sfi.Category,
+                                                                                Complexity: _sfi.Complexity,
+                                                                                MeasuredOpt: _sfi.MeasuredOpt,
+                                                                                HasMeasuredOpt: _sfi.HasMeasuredOpt,
+                                                                                MeasuredPess: _sfi.MeasuredPess,
+                                                                                HasMeasuredPess: _sfi.HasMeasuredPess
+                                                                            }
+                                                                        )
+                                                                    )
+                                                                ),
+                                                                Filter(colProjItemsRaw, false)
+                                                            )
+                                                        )
+                                                    }
+                                                ),
+                                                Items
+                                            )
+                                        ),
+                                        Clear(colProjItemsRaw)
+                                    );
+                                    ForAll(
+                                        Filter(
+                                            colProjItemsRaw,
+                                            RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+                                        ) As _fiCascade,
+                                        Patch(
+                                            'FitGap Items',
+                                            LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+                                            {
+                                                Ordem: _fiCascade.ItemOrder,
+                                                'Código do Item': Left(_fiCascade.ItemCode, 48)
+                                            }
+                                        )
+                                    );
+                                    Refresh('FitGap Items');
+                                    Refresh('Item de Cronogramas');
                                         If(
                                         CountRows(colProjReqs) > 0,
                                         ClearCollect(
@@ -83261,8 +83946,8 @@ ScrFitGap As screen:
                 RadiusTopLeft: =14
                 RadiusTopRight: =14
                 Size: =8
-                Text: ="✓ Concluído"
-                Visible: =varActionModalPhase = "DONE"
+                Text: =If(varActionModalPhase = "DONE", "✓ Concluído", "✕ Fechar")
+                Visible: =!IsBlank(varActionModalPhase)
                 Width: =132
                 X: =128
                 Y: =172

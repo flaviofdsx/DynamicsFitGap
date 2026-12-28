@@ -1738,26 +1738,28 @@ function fxNormalizeAndSyncReqsOrder() {
     ${indentLines(stripSemi(fxReloadProjectReqs()), 4)};
     If(
         CountRows(colSavedAssignments) > 0 && CountRows(colProjReqs) > 0,
-        ClearCollect(
-            colSavedAssignments,
-            ForAll(
-                colSavedAssignments As _saNorm,
-                With(
-                    {
-                        _rqByRaw: LookUp(
-                            colProjReqs,
-                            !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
-                        )
-                    },
-                    {
-                        RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
-                        ActivityName: _saNorm.ActivityName,
-                        ProfessionalProfile: _saNorm.ProfessionalProfile,
-                        HasOverride: _saNorm.HasOverride,
-                        HoursOverride: _saNorm.HoursOverride
-                    }
+        With(
+            {
+                _normSaRows: ForAll(
+                    colSavedAssignments As _saNorm,
+                    With(
+                        {
+                            _rqByRaw: LookUp(
+                                colProjReqs,
+                                !IsBlank(Trim(RawCode)) && Lower(Trim(RawCode)) = Lower(Trim(_saNorm.RequirementCode))
+                            )
+                        },
+                        {
+                            RequirementCode: If(!IsBlank(_rqByRaw), _rqByRaw.'Código RQ', _saNorm.RequirementCode),
+                            ActivityName: _saNorm.ActivityName,
+                            ProfessionalProfile: _saNorm.ProfessionalProfile,
+                            HasOverride: _saNorm.HasOverride,
+                            HoursOverride: _saNorm.HoursOverride
+                        }
+                    )
                 )
-            )
+            },
+            ClearCollect(colSavedAssignments, _normSaRows)
         )
     );
     ForAll(
@@ -1789,8 +1791,25 @@ function fxNormalizeAndSyncReqsOrder() {
     );
     Refresh(Requisitos);
     Refresh('Estimativas de Atividade');
-    Refresh('Item de Cronogramas');
+    Refresh('FitGap Items');
     ${indentLines(stripSemi(fxReloadProjectReqs()), 4)};
+    ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 4)};
+    ForAll(
+        Filter(
+            colProjItemsRaw,
+            RawOrder <> ItemOrder || Coalesce(RawItemCode, "") <> ItemCode
+        ) As _fiCascade,
+        Patch(
+            'FitGap Items',
+            LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _fiCascade.ItemId),
+            {
+                Ordem: _fiCascade.ItemOrder,
+                'Código do Item': Left(_fiCascade.ItemCode, 48)
+            }
+        )
+    );
+    Refresh('FitGap Items');
+    Refresh('Item de Cronogramas');
     ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 4)};
     ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
@@ -5416,48 +5435,73 @@ If(
                             )
                         );
                         Clear(colDeliveryActionPlan);
-                        With(
-                            {
-                                _rawActArr: If(
-                                    IfError(!IsBlank(_notesJson.actions), false),
-                                    _notesJson.actions,
-                                    IfError(_notesJson.Actions, Blank())
+                        If(
+                            IfError(CountRows(Table(_notesJson.actions)), 0) > 0,
+                            ClearCollect(
+                                colDeliveryActionPlan,
+                                ForAll(
+                                    FirstN(Table(_notesJson.actions), 30) As _apRow,
+                                    {
+                                        ActionId: Coalesce(
+                                            IfError(Text(_apRow.Value.id), Blank()),
+                                            IfError(Text(_apRow.Value.ActionId), Blank()),
+                                            "ACT-" & Text(Now(), "hhnnss") & "-" & Left(Coalesce(IfError(Text(_apRow.Value.item), Blank()), IfError(Text(_apRow.Value.ItemText), Blank()), "1"), 8)
+                                        ),
+                                        ItemText: Coalesce(
+                                            IfError(Text(_apRow.Value.item), Blank()),
+                                            IfError(Text(_apRow.Value.ItemText), Blank()),
+                                            ""
+                                        ),
+                                        OwnerName: Coalesce(
+                                            IfError(Text(_apRow.Value.owner), Blank()),
+                                            IfError(Text(_apRow.Value.OwnerName), Blank()),
+                                            ""
+                                        ),
+                                        DueDateText: Coalesce(
+                                            IfError(Text(_apRow.Value.dueDate), Blank()),
+                                            IfError(Text(_apRow.Value.DueDateText), Blank()),
+                                            ""
+                                        ),
+                                        StatusText: Coalesce(
+                                            IfError(Text(_apRow.Value.status), Blank()),
+                                            IfError(Text(_apRow.Value.StatusText), Blank()),
+                                            "Aberto"
+                                        )
+                                    }
                                 )
-                            },
-                            If(
-                                !IsBlank(_rawActArr) && IfError(CountRows(Table(_rawActArr)), 0) > 0,
-                                ClearCollect(
-                                    colDeliveryActionPlan,
-                                    ForAll(
-                                        FirstN(Table(_rawActArr), 30) As _apRow,
-                                        {
-                                            ActionId: Coalesce(
-                                                IfError(Text(_apRow.Value.id), Blank()),
-                                                IfError(Text(_apRow.Value.ActionId), Blank()),
-                                                Text(GUID())
-                                            ),
-                                            ItemText: Coalesce(
-                                                IfError(Text(_apRow.Value.item), Blank()),
-                                                IfError(Text(_apRow.Value.ItemText), Blank()),
-                                                ""
-                                            ),
-                                            OwnerName: Coalesce(
-                                                IfError(Text(_apRow.Value.owner), Blank()),
-                                                IfError(Text(_apRow.Value.OwnerName), Blank()),
-                                                ""
-                                            ),
-                                            DueDateText: Coalesce(
-                                                IfError(Text(_apRow.Value.dueDate), Blank()),
-                                                IfError(Text(_apRow.Value.DueDateText), Blank()),
-                                                ""
-                                            ),
-                                            StatusText: Coalesce(
-                                                IfError(Text(_apRow.Value.status), Blank()),
-                                                IfError(Text(_apRow.Value.StatusText), Blank()),
-                                                "Aberto"
-                                            )
-                                        }
-                                    )
+                            ),
+                            IfError(CountRows(Table(_notesJson.Actions)), 0) > 0,
+                            ClearCollect(
+                                colDeliveryActionPlan,
+                                ForAll(
+                                    FirstN(Table(_notesJson.Actions), 30) As _apRow2,
+                                    {
+                                        ActionId: Coalesce(
+                                            IfError(Text(_apRow2.Value.id), Blank()),
+                                            IfError(Text(_apRow2.Value.ActionId), Blank()),
+                                            "ACT-" & Text(Now(), "hhnnss") & "-" & Left(Coalesce(IfError(Text(_apRow2.Value.item), Blank()), IfError(Text(_apRow2.Value.ItemText), Blank()), "1"), 8)
+                                        ),
+                                        ItemText: Coalesce(
+                                            IfError(Text(_apRow2.Value.item), Blank()),
+                                            IfError(Text(_apRow2.Value.ItemText), Blank()),
+                                            ""
+                                        ),
+                                        OwnerName: Coalesce(
+                                            IfError(Text(_apRow2.Value.owner), Blank()),
+                                            IfError(Text(_apRow2.Value.OwnerName), Blank()),
+                                            ""
+                                        ),
+                                        DueDateText: Coalesce(
+                                            IfError(Text(_apRow2.Value.dueDate), Blank()),
+                                            IfError(Text(_apRow2.Value.DueDateText), Blank()),
+                                            ""
+                                        ),
+                                        StatusText: Coalesce(
+                                            IfError(Text(_apRow2.Value.status), Blank()),
+                                            IfError(Text(_apRow2.Value.StatusText), Blank()),
+                                            "Aberto"
+                                        )
+                                    }
                                 )
                             )
                         )
@@ -5563,96 +5607,97 @@ With(
             }
         )
     },
-    ClearCollect(
-        colNominalAllocations,
-        Filter(
-            ForAll(
-                Filter('Alocações Nominais', !IsBlank('Alocação Nominal')) As _al,
-                With(
-                    {
-                        _alProjId: If(!IsBlank(_al.Projeto), _al.Projeto.Projeto, ${BLANK_GUID_FX}),
-                        _alUserId: If(!IsBlank(_al.Funcionário), _al.Funcionário.'Usuário FitGap', ${BLANK_GUID_FX}),
-                        _alStart: If(
-                            !IsBlank(_al.'Data de início'),
-                            Date(Year(_al.'Data de início'), Month(_al.'Data de início'), Day(_al.'Data de início')),
-                            Today()
-                        )
-                    },
+    With(
+        {
+            _rawActiveAllocs: Filter(
+                ForAll(
+                    Filter('Alocações Nominais', !IsBlank('Alocação Nominal')) As _al,
                     With(
                         {
-                            _gpMatch: LookUp(_goProjsScalar, ProjGuid = _alProjId),
-                            _uMatch: LookUp(colTeamUsersCapacity, UserId = _alUserId),
-                            _alEndRaw: If(
-                                !IsBlank(_al.'Data de término'),
-                                Date(Year(_al.'Data de término'), Month(_al.'Data de término'), Day(_al.'Data de término')),
-                                _alStart
+                            _alProjId: If(!IsBlank(_al.Projeto), _al.Projeto.Projeto, ${BLANK_GUID_FX}),
+                            _alUserId: If(!IsBlank(_al.Funcionário), _al.Funcionário.'Usuário FitGap', ${BLANK_GUID_FX}),
+                            _alStart: If(
+                                !IsBlank(_al.'Data de início'),
+                                Date(Year(_al.'Data de início'), Month(_al.'Data de início'), Day(_al.'Data de início')),
+                                Today()
                             )
                         },
-                        {
-                            AllocId: _al.'Alocação Nominal',
-                            ProjectId: _alProjId,
-                            IsActiveGoProject: !IsBlank(_gpMatch),
-                            ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
-                            ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
-                            ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
-                            UserId: _alUserId,
-                            UserEmail: Lower(
-                                Trim(
-                                    Coalesce(
-                                        If(!IsBlank(Trim(_al.'E-mail do profissional')), _al.'E-mail do profissional', Blank()),
-                                        If(!IsBlank(_uMatch), _uMatch.UserEmail, Blank()),
-                                        ""
-                                    )
+                        With(
+                            {
+                                _gpMatch: LookUp(_goProjsScalar, ProjGuid = _alProjId),
+                                _uMatch: LookUp(colTeamUsersCapacity, UserId = _alUserId),
+                                _alEndRaw: If(
+                                    !IsBlank(_al.'Data de término'),
+                                    Date(Year(_al.'Data de término'), Month(_al.'Data de término'), Day(_al.'Data de término')),
+                                    _alStart
                                 )
-                            ),
-                            UserName: Coalesce(
-                                If(!IsBlank(Trim(_al.'Nome do profissional')), Trim(_al.'Nome do profissional'), Blank()),
-                                If(!IsBlank(_uMatch), _uMatch.UserName, Blank()),
-                                "Profissional"
-                            ),
-                            CargoSigla: Upper(
-                                Trim(
-                                    Coalesce(
-                                        If(!IsBlank(Trim(_al.'Cargo / Nível')), _al.'Cargo / Nível', Blank()),
-                                        If(!IsBlank(_uMatch), _uMatch.Tier, Blank()),
-                                        ""
+                            },
+                            {
+                                AllocId: _al.'Alocação Nominal',
+                                ProjectId: _alProjId,
+                                IsActiveGoProject: !IsBlank(_gpMatch),
+                                ProjectCode: If(!IsBlank(_gpMatch), _gpMatch.PropCode, "S/C"),
+                                ProjectName: If(!IsBlank(_gpMatch), _gpMatch.ProjTitle, ""),
+                                ClientName: If(!IsBlank(_gpMatch), _gpMatch.CliName, ""),
+                                UserId: _alUserId,
+                                UserEmail: Lower(
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_al.'E-mail do profissional')), _al.'E-mail do profissional', Blank()),
+                                            If(!IsBlank(_uMatch), _uMatch.UserEmail, Blank()),
+                                            ""
+                                        )
                                     )
-                                )
-                            ),
-                            RoleInProject: Coalesce(_al.'Papel no projeto', ""),
-                            StartDate: _alStart,
-                            EndDate: If(_alEndRaw < _alStart, _alStart, _alEndRaw),
-                            AllocPct: If(!IsBlank(_al.'Percentual de alocação (%)'), Value(_al.'Percentual de alocação (%)'), 100),
-                            PlannedHrs: If(!IsBlank(_al.'Horas planejadas'), Value(_al.'Horas planejadas'), 0),
-                            Notes: Coalesce(_al.Observações, "")
-                        }
+                                ),
+                                UserName: Coalesce(
+                                    If(!IsBlank(Trim(_al.'Nome do profissional')), Trim(_al.'Nome do profissional'), Blank()),
+                                    If(!IsBlank(_uMatch), _uMatch.UserName, Blank()),
+                                    "Profissional"
+                                ),
+                                CargoSigla: Upper(
+                                    Trim(
+                                        Coalesce(
+                                            If(!IsBlank(Trim(_al.'Cargo / Nível')), _al.'Cargo / Nível', Blank()),
+                                            If(!IsBlank(_uMatch), _uMatch.Tier, Blank()),
+                                            ""
+                                        )
+                                    )
+                                ),
+                                RoleInProject: Coalesce(_al.'Papel no projeto', ""),
+                                StartDate: _alStart,
+                                EndDate: If(_alEndRaw < _alStart, _alStart, _alEndRaw),
+                                AllocPct: If(!IsBlank(_al.'Percentual de alocação (%)'), Value(_al.'Percentual de alocação (%)'), 100),
+                                PlannedHrs: If(!IsBlank(_al.'Horas planejadas'), Value(_al.'Horas planejadas'), 0),
+                                Notes: Coalesce(_al.Observações, "")
+                            }
+                        )
                     )
-                )
-            ),
-            IsActiveGoProject
-        )
-    );
-    ClearCollect(
-        colNominalAllocations,
-        ForAll(
-            colNominalAllocations As _naClean,
-            {
-                AllocId: _naClean.AllocId,
-                ProjectId: _naClean.ProjectId,
-                ProjectCode: _naClean.ProjectCode,
-                ProjectName: _naClean.ProjectName,
-                ClientName: _naClean.ClientName,
-                UserId: _naClean.UserId,
-                UserEmail: _naClean.UserEmail,
-                UserName: _naClean.UserName,
-                CargoSigla: _naClean.CargoSigla,
-                RoleInProject: _naClean.RoleInProject,
-                StartDate: _naClean.StartDate,
-                EndDate: _naClean.EndDate,
-                AllocPct: _naClean.AllocPct,
-                PlannedHrs: _naClean.PlannedHrs,
-                Notes: _naClean.Notes
-            }
+                ),
+                IsActiveGoProject
+            )
+        },
+        ClearCollect(
+            colNominalAllocations,
+            ForAll(
+                _rawActiveAllocs As _naClean,
+                {
+                    AllocId: _naClean.AllocId,
+                    ProjectId: _naClean.ProjectId,
+                    ProjectCode: _naClean.ProjectCode,
+                    ProjectName: _naClean.ProjectName,
+                    ClientName: _naClean.ClientName,
+                    UserId: _naClean.UserId,
+                    UserEmail: _naClean.UserEmail,
+                    UserName: _naClean.UserName,
+                    CargoSigla: _naClean.CargoSigla,
+                    RoleInProject: _naClean.RoleInProject,
+                    StartDate: _naClean.StartDate,
+                    EndDate: _naClean.EndDate,
+                    AllocPct: _naClean.AllocPct,
+                    PlannedHrs: _naClean.PlannedHrs,
+                    Notes: _naClean.Notes
+                }
+            )
         )
     );
     ClearCollect(

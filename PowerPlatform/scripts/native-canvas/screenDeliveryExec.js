@@ -1560,7 +1560,7 @@ function renderGovernanceNotesTab() {
     Collect(
         colDeliveryActionPlan,
         {
-            ActionId: Text(GUID()),
+            ActionId: "ACT-" & Text(Now(), "yyyymmddhhnnss") & "-" & Text(CountRows(colDeliveryActionPlan) + 1),
             ItemText: Left(Trim(s12_txtActItem.Text), 350),
             OwnerName: Left(
                 If(

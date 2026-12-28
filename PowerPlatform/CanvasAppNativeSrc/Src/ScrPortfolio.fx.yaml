@@ -5,7 +5,8 @@ ScrPortfolio As screen:
         =If(
             !varIsAuthenticated,
             Navigate(ScrLogin, ScreenTransition.None),
-            If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true));
+            Set(varActionModalPhase, "");
+            Set(varActionDoneTick, false);
             Set(varShowLogoutConfirm, false);
             Set(varShowCompareModal, false);
             If(
@@ -3722,12 +3723,12 @@ ScrPortfolio As screen:
         Y: =0
 
     s00_tmrActionDone As timer:
-        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
-        Duration: =1250
+        AutoStart: =!IsBlank(varActionModalPhase)
+        Duration: =If(varActionModalPhase = "DONE", 1250, 12000)
         Height: =1
         OnTimerEnd: |-
             =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
-        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Start: =!IsBlank(varActionModalPhase)
         Visible: =false
         Width: =1
         X: =0
@@ -51096,8 +51097,8 @@ ScrPortfolio As screen:
                 RadiusTopLeft: =14
                 RadiusTopRight: =14
                 Size: =8
-                Text: ="✓ Concluído"
-                Visible: =varActionModalPhase = "DONE"
+                Text: =If(varActionModalPhase = "DONE", "✓ Concluído", "✕ Fechar")
+                Visible: =!IsBlank(varActionModalPhase)
                 Width: =132
                 X: =128
                 Y: =172

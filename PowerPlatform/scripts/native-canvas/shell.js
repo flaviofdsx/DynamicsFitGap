@@ -87,12 +87,12 @@ ${yamlProp("OnTimerEnd", pollFx, 8)}
 
 function renderActionDoneTimer(prefix) {
     return `    ${prefix}_tmrActionDone As timer:
-        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
-        Duration: =1250
+        AutoStart: =!IsBlank(varActionModalPhase)
+        Duration: =If(varActionModalPhase = "DONE", 1250, 12000)
         Height: =1
         OnTimerEnd: |-
             =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
-        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Start: =!IsBlank(varActionModalPhase)
         Visible: =false
         Width: =1
         X: =0
@@ -180,8 +180,8 @@ ${yamlProp("Image", shimmerImgFx, 16)}
                 RadiusTopLeft: =14
                 RadiusTopRight: =14
                 Size: =8
-                Text: ="✓ Concluído"
-                Visible: =varActionModalPhase = "DONE"
+                Text: =If(varActionModalPhase = "DONE", "✓ Concluído", "✕ Fechar")
+                Visible: =!IsBlank(varActionModalPhase)
                 Width: =132
                 X: =128
                 Y: =172`;
@@ -610,7 +610,8 @@ function renderHubShell(screenPrefix, activeHubTab, options = {}) {
     const logoSvgFormula = `"data:image/svg+xml;utf8," & EncodeUrl("${SEMANTIX_LOGO_SVG}")`;
 
     const innerOnVisibleParts = [
-        `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`,
+        "Set(varActionModalPhase, \"\")",
+        "Set(varActionDoneTick, false)",
         "Set(varShowLogoutConfirm, false)"
     ];
     if (options.extraResetFx) innerOnVisibleParts.push(stripSemi(options.extraResetFx));
@@ -973,7 +974,8 @@ function renderWorkspaceShell(screenPrefix, activeStep, options = {}) {
     const overlayYaml = options.overlayYaml || "";
 
     const innerOnVisibleParts = [
-        `If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`,
+        "Set(varActionModalPhase, \"\")",
+        "Set(varActionDoneTick, false)",
         "Set(varShowProjMetaModal, false)",
         "Set(varShowLogoutConfirm, false)",
         `Reset(${screenPrefix}_txtHdrProject)`,

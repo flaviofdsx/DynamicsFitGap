@@ -943,8 +943,6 @@ ScrFitGap As screen:
                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
-                            Set(varAdminParamSection, "GERAL");
-                            Set(varShowAdoPatPlain, false);
                             Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
                             Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
                             Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));

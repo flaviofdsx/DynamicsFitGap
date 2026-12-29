@@ -51,7 +51,14 @@
                 if (mode === "test") {
                     log("Testando conexão...");
                     const res = await syncEngine.testConnection(xrm, fetchFn, null);
-                    if (res.ok) log("Sucesso: " + res.orgUrl);
+                    if (res.ok) {
+                        log("Sucesso: " + res.orgUrl);
+                        log("Projetos acessíveis: " + (res.projects ? res.projects.length : 0));
+                        log("Processos localizados: " + (res.processes ? res.processes.length : 0));
+                        if (res.defaultProjectName) {
+                            log("Projeto padrão '" + res.defaultProjectName + "': " + (res.defaultProjectExists ? "✅ Localizado" : "⚠️ Não localizado"));
+                        }
+                    }
                     else log("Erro: " + res.error);
                 } else if (mode === "sync") {
                     const projectId = parsedParams.get("projectId");

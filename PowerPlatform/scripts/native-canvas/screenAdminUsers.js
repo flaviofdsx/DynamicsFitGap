@@ -91,6 +91,16 @@ function buildScrAdminUsers() {
         "Reset(s10_txtUserChatId)"
     ].join(";\n");
 
+    const resetAdoParamControlsFx = [
+        "Reset(s10_txtAdoOrgUrl)",
+        "Reset(s10_txtAdoPat)",
+        "Reset(s10_ddAdoDefaultMode)",
+        "Reset(s10_txtAdoDefaultProject)",
+        "Reset(s10_ddAdoProcess)",
+        "Reset(s10_txtAdoWorkItemTypes)",
+        "Reset(s10_txtAdoAreaBase)"
+    ].join(";\n");
+
     const resetParamControlsFx = [
         "Reset(s10_ddPushMode)",
         "Reset(s10_txtSdmDefaultName)",
@@ -98,13 +108,7 @@ function buildScrAdminUsers() {
         "Reset(s10_txtArchExtraEmail)",
         "Reset(s10_txtSenderMailbox)",
         "Reset(s10_txtTestMailbox)",
-        "Reset(s10_txtAdoOrgUrl)",
-        "Reset(s10_txtAdoPat)",
-        "Reset(s10_ddAdoDefaultMode)",
-        "Reset(s10_txtAdoDefaultProject)",
-        "Reset(s10_ddAdoProcess)",
-        "Reset(s10_txtAdoWorkItemTypes)",
-        "Reset(s10_txtAdoAreaBase)",
+        resetAdoParamControlsFx,
         "Reset(s10_txtDefaultDomain)",
         "Reset(s10_txtEnvBaseUrl)",
         "Reset(s10_txtChatWebhook)"
@@ -302,6 +306,50 @@ function buildScrAdminUsers() {
     )
 )`
     );
+
+    const saveAdoParamsCoreFx = `With(
+    {
+        _adoOrg: Trim(s10_txtAdoOrgUrl.Text),
+        _adoPatVal: Trim(s10_txtAdoPat.Text),
+        _adoMode: Coalesce(s10_ddAdoDefaultMode.Selected.Value, "PROJETO_EXISTENTE"),
+        _adoProj: Trim(s10_txtAdoDefaultProject.Text),
+        _adoProc: Coalesce(s10_ddAdoProcess.Selected.Value, "Agile"),
+        _adoWits: If(IsBlank(Trim(s10_txtAdoWorkItemTypes.Text)), "Epic;Feature;User Story", Trim(s10_txtAdoWorkItemTypes.Text)),
+        _adoArea: Trim(s10_txtAdoAreaBase.Text)
+    },
+    With(
+        {
+            _savedAdoParamId: Patch(
+                'Parâmetros FitGap',
+                Coalesce(
+                    If(
+                        !IsBlank(Trim(varParamGuidStr)),
+                        LookUp('Parâmetros FitGap', 'Parâmetro FitGap' = GUID(Trim(varParamGuidStr))),
+                        Blank()
+                    ),
+                    LookUp('Parâmetros FitGap', 'Chave de configuração' = "GLOBAL"),
+                    Defaults('Parâmetros FitGap')
+                ),
+                {
+                    'Chave de configuração': "GLOBAL",
+                    'URL da Organização Azure DevOps': Left(_adoOrg, 295),
+                    'Token PAT Azure DevOps': Left(_adoPatVal, 295),
+                    'Modo padrão Azure DevOps': Left(_adoMode, 55),
+                    'Projeto padrão Azure DevOps': Left(_adoProj, 195),
+                    'Processo Azure DevOps': Left(_adoProc, 95),
+                    'Tipos de Work Item Azure DevOps': Left(_adoWits, 195),
+                    'Area Path base Azure DevOps': Left(_adoArea, 295)
+                }
+            ).'Parâmetro FitGap'
+        },
+        Refresh('Parâmetros FitGap');
+        ${indentLines(stripSemi(fxRefreshUsersAndParams()), 8)};
+        If(!IsBlank(_savedAdoParamId), Set(varParamGuidStr, Text(_savedAdoParamId)));
+        ${indentLines(resetAdoParamControlsFx, 8)};
+        Set(varAdminFeedback, "Parâmetros do Azure DevOps salvos com sucesso.");
+        Set(varStatus, "Configurações do Azure DevOps Boards atualizadas.")
+    )
+)`;
 
     const preserveCustomProfilesTailFx = `With(
     {
@@ -810,7 +858,6 @@ ${yamlProp("Items", usersFilterItemsFx, 16)}
                     Y: =7
 
                 s10_btnUserRowActive As button:
-                    BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
                     DisplayMode: =DisplayMode.View
                     Fill: =If(ThisItem.ActiveFlag = "Sim", RGBA(16, 124, 65, 1), RGBA(148, 163, 184, 1))
@@ -1109,7 +1156,6 @@ ${roleButtonsYaml}
                 Y: =408
 
             s10_btnSaveUser As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
@@ -1485,8 +1531,9 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
                 X: =18
                 Y: =34
 
-        s10_btnSaveParams As button:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
+        s10_btnSaveParams As button:
             BorderThickness: =0
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
@@ -1505,6 +1552,7 @@ ${yamlProp("OnSelect", saveParamsActionFx, 12)}
             Y: =538
 
         s10_btnRestoreMasterData As button:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(127, 53, 253, 1)
             BorderThickness: =2
             Color: =RGBA(90, 23, 154, 1)
@@ -1523,9 +1571,6 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
             Width: =620
             X: =682
             Y: =538
-
-
-            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
 
 
         s10_cntAdoParamsPanel As groupContainer.manualLayoutContainer:
@@ -1694,8 +1739,9 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
                 Width: =300
                 X: =24
                 Y: =174
-                OnSelect: |-
-                    =Set(varParamAdoWorkItemTypes, If(Self.Selected.Value = "Agile", "Epic;Feature;User Story", Self.Selected.Value = "Scrum", "Epic;Feature;Product Backlog Item", Self.Selected.Value = "CMMI", "Epic;Feature;Requirement", "Epic;Issue;Task"))
+                OnChange: |-
+                    =Set(varParamAdoWorkItemTypes, If(Self.Selected.Value = "Agile", "Epic;Feature;User Story", Self.Selected.Value = "Scrum", "Epic;Feature;Product Backlog Item", Self.Selected.Value = "CMMI", "Epic;Feature;Requirement", "Epic;Issue;Task"));
+                    Reset(s10_txtAdoWorkItemTypes)
 
             s10_lblAdoWiTypesCap As label:
                 Color: =RGBA(18, 4, 42, 1)
@@ -1738,35 +1784,7 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
                 Height: =36
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
-                OnSelect: |-
-                    =Set(varActionModalTitle, "Salvando configurações Azure DevOps...");
-                    Set(varActionModalDoneTitle, "Configurações Azure DevOps atualizadas com sucesso!");
-                    Set(varActionDoneTick, false);
-                    Set(varActionModalPhase, "LOADING");
-                    If(!IsBlank(LookUp('Parâmetros FitGap', Nome = "GLOBAL")),
-                        Patch('Parâmetros FitGap', LookUp('Parâmetros FitGap', Nome = "GLOBAL"), {
-                            'URL da Organização Azure DevOps': s10_txtAdoOrgUrl.Text,
-                            'Token PAT Azure DevOps': If(s10_txtAdoPat.Text <> varParamAdoPat, s10_txtAdoPat.Text, varParamAdoPat),
-                            'Modo padrão Azure DevOps': s10_ddAdoDefaultMode.Selected.Value,
-                            'Projeto padrão Azure DevOps': s10_txtAdoDefaultProject.Text,
-                            'Processo Azure DevOps': s10_ddAdoProcess.Selected.Value,
-                            'Tipos de Work Item Azure DevOps': s10_txtAdoWorkItemTypes.Text,
-                            'Area Path base Azure DevOps': s10_txtAdoAreaBase.Text
-                        })
-                    );
-                    ClearCollect(colMasterParams, 'Parâmetros FitGap');
-                    With({ _pRec: LookUp(colMasterParams, Nome = "GLOBAL") },
-                        Set(varParamAdoOrgUrl, Coalesce(_pRec.'URL da Organização Azure DevOps', ""));
-                        Set(varParamAdoPat, If(varAuthIsAdmin, _pRec.'Token PAT Azure DevOps', ""));
-                        Set(varParamHasAdoPat, !IsBlank(Trim(_pRec.'Token PAT Azure DevOps')));
-                        Set(varParamAdoDefaultMode, Coalesce(_pRec.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE"));
-                        Set(varParamAdoDefaultProject, Coalesce(_pRec.'Projeto padrão Azure DevOps', ""));
-                        Set(varParamAdoProcess, Coalesce(_pRec.'Processo Azure DevOps', "Agile"));
-                        Set(varParamAdoWorkItemTypes, Coalesce(_pRec.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story"));
-                        Set(varParamAdoAreaBase, Coalesce(_pRec.'Area Path base Azure DevOps', ""))
-                    );
-                    Set(varActionModalPhase, "DONE");
-                    Set(varActionDoneTick, true)
+${yamlProp("OnSelect", fxWithActionFeedback("\"Salvando configurações Azure DevOps...\"", "\"Configurações Azure DevOps salvas com sucesso!\"", saveAdoParamsCoreFx), 16)}
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
@@ -1786,9 +1804,7 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
                 Height: =36
                 HoverColor: =RGBA(18, 4, 42, 1)
                 HoverFill: =RGBA(255, 255, 255, 1)
-                OnSelect: |-
-                    =Select(s10_btnSaveAdoParams);
-                    Launch(${fxAdoBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=test"), {}, LaunchTarget.New)
+${yamlProp("OnSelect", `${saveAdoParamsCoreFx};\nLaunch(${fxAdoBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=test"), {}, LaunchTarget.New)`, 16)}
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
@@ -1894,7 +1910,6 @@ ${yamlProp("OnSelect", stripSemi(fxRefreshMyPushNotifications()), 12)}
                 Y: =0
 
             s10_btnAuditStatusBadge As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 DisplayMode: =DisplayMode.View
                 Fill: =Switch(ThisItem.Status, "Aprovada", RGBA(16, 124, 65, 1), "Rejeitada", RGBA(197, 48, 48, 1), "Pendente", RGBA(127, 53, 253, 1), "Substituída", RGBA(100, 116, 139, 1), RGBA(37, 8, 74, 1))
@@ -2138,7 +2153,6 @@ ${yamlProp("OnSelect", syncOfficialProfilesFx, 16)}
                 Y: =54
 
             s10_btnAddProfile As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 DisplayMode: =${editNoPrivBtnModeFx}
                 Fill: =RGBA(90, 23, 154, 1)
@@ -2435,7 +2449,6 @@ ${yamlProp("Items", compFilterItemsFx, 16)}
                 Y: =12
 
             s10_btnSyncDefaultRates As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 DisplayMode: =DisplayMode.Edit
                 Fill: =RGBA(90, 23, 154, 1)

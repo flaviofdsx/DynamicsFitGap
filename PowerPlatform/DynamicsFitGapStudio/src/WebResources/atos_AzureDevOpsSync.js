@@ -29,7 +29,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             if (!params || !params.atos_adoorgurl || !params.atos_adopat) return { ok: false, error: "Parâmetros globais não configurados." };
 
             const orgUrl = normalizeOrgUrl(params.atos_adoorgurl);
-            const headers = { "Authorization": "Basic " + btoa(":" + params.atos_adopat), "Content-Type": "application/json" };
+            const headers = { "Authorization": "Basic " + btoa(unescape(encodeURIComponent(":" + params.atos_adopat))), "Content-Type": "application/json" };
             const projRes = await fetchFn(`${orgUrl}/_apis/projects?$top=10&api-version=7.1`, { headers });
             if (!projRes.ok) throw new Error("Falha de autenticação no Azure DevOps.");
             const projData = await projRes.json();
@@ -37,7 +37,14 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             const procRes = await fetchFn(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers });
             const procData = procRes.ok ? await procRes.json() : { value: [] };
             
-            return { ok: true, orgUrl, projects: projData.value || [], processes: procData.value || [], defaultProjectExists: true, defaultProjectName: params.atos_adoprojetopadrao || "" };
+            let dpExists = false;
+            if (params.atos_adoprojetopadrao) {
+                const dpRes = await fetchFn(`${orgUrl}/_apis/projects/${encodeURIComponent(params.atos_adoprojetopadrao)}?api-version=7.1`, { headers });
+                dpExists = dpRes.ok;
+            } else {
+                dpExists = true;
+            }
+            return { ok: true, orgUrl, projects: projData.value || [], processes: procData.value || [], defaultProjectExists: dpExists, defaultProjectName: params.atos_adoprojetopadrao || "" };
         } catch (e) {
             return { ok: false, error: e.message };
         }
@@ -53,7 +60,8 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             const odata = async (path) => {
                 const r = await fetchFn(`/api/data/v9.2/${path}`);
                 if (!r.ok) throw new Error(`OData Error: ${path}`);
-                return (await r.json()).value || await r.json();
+                const payload = await r.json();
+                return (payload && Array.isArray(payload.value)) ? payload.value : payload;
             };
             const paramArr = await odata("atos_parametrofitgaps?$filter=atos_chaveconfiguracao eq 'GLOBAL' and statecode eq 0");
             if (!paramArr.length) throw new Error("Parâmetros globais não encontrados.");
@@ -139,7 +147,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             const patchWi = async (wiType, id, ops, email) => {
                 let currentOps = [...ops];
                 const isCreate = !id;
-                let url = isCreate ? `${orgUrl}/${encProj}/_apis/wit/workitems/$${wiType}?api-version=7.1` : `${orgUrl}/${encProj}/_apis/wit/workitems/${id}?api-version=7.1`;
+                let url = isCreate ? `${orgUrl}/${encProj}/_apis/wit/workitems/$${encodeURIComponent(wiType)}?api-version=7.1` : `${orgUrl}/${encProj}/_apis/wit/workitems/${id}?api-version=7.1`;
                 
                 // Assign
                 if (email && !unresolvableEmails.has(email.toLowerCase())) {
@@ -163,22 +171,22 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
                 }
 
-                if (!res.ok) throw new Error(`Falha ao salvar ${wiType}: ${res.status} - ${await res.text()}`);
+                if (!res.ok) throw new Error(`Falha ao salvar $${encodeURIComponent(wiType)}: ${res.status} - ${await res.text()}`);
                 return await res.json();
             };
 
             // EPIC
             const epicName = sanitizeFinancial(`[${project.atos_codigowbs || project.atos_codigoproposta}] ${project.atos_nomedoprojeto}`);
-            const pmAloc = alocacoes.find(a => a.atos_papelprojeto === "PM" || a.atos_cargosigla === "PM");
+            const pmAloc = alocacoes.find(a => ((a.atos_papelprojeto || "").toUpperCase().includes("PM") || (a.atos_cargosigla || "").toUpperCase().startsWith("PM")));
             const epicEmail = pmAloc ? pmAloc.atos_emailprofissional : null;
             let epicOps = [
                 { op: "add", path: "/fields/System.Title", value: epicName },
                 { op: "add", path: "/fields/System.Description", value: sanitizeFinancial("Gerado via DynamicsFitGap") }
             ];
-            if (epicEmail && !users.some(u => u.atos_email === epicEmail)) {
+            if (epicEmail && !users.some(u => (u.atos_email || "").trim().toLowerCase() === epicEmail.trim().toLowerCase())) {
                 warnings.push(`Aviso: PM ${epicEmail} não encontrado localmente. Epic sem alocação.`);
             }
-            const epicEmailFinal = (epicEmail && users.some(u => u.atos_email === epicEmail)) ? epicEmail : null;
+            const epicEmailFinal = (epicEmail && users.some(u => (u.atos_email || "").trim().toLowerCase() === epicEmail.trim().toLowerCase())) ? epicEmail : null;
             const epicWi = await patchWi(epicType, syncMeta.epicId, epicOps, epicEmailFinal);
             syncMeta.epicId = epicWi.id;
             syncMeta.epicUrl = epicWi._links ? epicWi._links.html.href : "";
@@ -198,7 +206,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                 const rqEmailRaw = rq.atos_responsavelentrega;
                 let rqEmail = null;
                 if (rqEmailRaw && rqEmailRaw !== "Não atribuído") {
-                    const u = users.find(u => u.atos_nomecompleto === rqEmailRaw);
+                    const u = users.find(u => (u.atos_nomecompleto || "").trim().toLowerCase() === rqEmailRaw.trim().toLowerCase());
                     if (u) rqEmail = u.atos_email;
                     else warnings.push(`Aviso: ${rqEmailRaw} sem email. Feature sem alocação.`);
                 } else if (pmAloc) {

@@ -42,9 +42,17 @@ test("Task 3: syncProjectToAzureDevOps Scenarios 3A & 3B and Zero Financials", a
         if (url.includes("atos_parametrofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_adoorgurl: "org", atos_adopat: "pat" }] }) };
         if (url.includes("atos_projetos")) {
             if (options && options.method === "PATCH") return { ok: true };
-            return { ok: true, json: async () => ({ atos_statusaprovacao: 100000003, atos_nomedoprojeto: "R$ 100", atos_adosyncmeta: null }) };
+            let jsonRead = false;
+            return {
+                ok: true,
+                json: async () => {
+                    if (jsonRead) throw new TypeError("body stream already read");
+                    jsonRead = true;
+                    return { atos_statusaprovacao: 100000003, atos_nomedoprojeto: "R$ 100", atos_adosyncmeta: null };
+                }
+            };
         }
-        if (url.includes("atos_alocacaonominals")) return { ok: true, json: async () => ({ value: [{ atos_papelprojeto: "PM", atos_emailprofissional: "pm@test.com" }, { atos_papelprojeto: "Dev", atos_emailprofissional: "dev@test.com" }] }) };
+        if (url.includes("atos_alocacaonominals")) return { ok: true, json: async () => ({ value: [{ atos_papelprojeto: "PM04", atos_emailprofissional: "pm@test.com" }, { atos_papelprojeto: "Dev", atos_emailprofissional: "dev@test.com" }] }) };
         if (url.includes("atos_usuariofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_nomecompleto: "PM", atos_email: "pm@test.com" }] }) };
         if (url.includes("atos_requisitos")) return { ok: true, json: async () => ({ value: [{ atos_requisitoid: "r1", atos_titulo: "RQ 1 R$ 50", atos_responsavelentrega: "Não atribuído" }] }) };
         if (url.includes("atos_fitgapitems")) return { ok: true, json: async () => ({ value: [{ _atos_requisito_value: "r1", atos_fitgapitemid: "i1", atos_descricao: "Item R$ 10", atos_horasotimistasmedidas: 5, atos_horaspessimistasmedidas: 15 }, { _atos_requisito_value: "r1", atos_fitgapitemid: "i2", atos_descricao: "Item 2" }] }) };
@@ -114,10 +122,10 @@ test("Task 3: syncProjectToAzureDevOps Scenarios 3A & 3B and Zero Financials", a
     assert.ok(res.warnings.length > 0, "Should record warnings for 400 fallback");
 });
 
-test("Task 3: WebResources exist and Solution XML is 5.2.0.0", () => {
+test("Task 3: WebResources exist and Solution XML is 5.2.0.1", () => {
     const solPath = path.join(__dirname, "../DynamicsFitGapStudio/src/Other/Solution.xml");
     const solXml = fs.readFileSync(solPath, "utf8");
-    assert.match(solXml, /<Version>5\.2\.0\.0<\/Version>/);
+    assert.match(solXml, /<Version>5\.2\.0\.\d+<\/Version>/);
 });
 
 test("Task 3: Bridge HTML execution in VM", () => {

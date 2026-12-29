@@ -2985,7 +2985,7 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
 
     // 2. Solution.xml version 4.0.0 / 5.0.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.0)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.x.y.0</Version>");
+    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.\d+)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.x.y.0</Version>");
     for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
         assert.match(
             solutionXml,
@@ -4654,7 +4654,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         );
 
         const solXml = zEntries["solution.xml"].toString("utf8");
-        assert.match(solXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.0)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.x.y.0</Version>`);
+        assert.match(solXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.\d+)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.x.y.0</Version>`);
         assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
 
         const custXml = zEntries["customizations.xml"].toString("utf8");
@@ -7937,7 +7937,7 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
     // 3. Solution.xml (Version 5.0.0.0, UniqueName DynamicsFitGapStudio preserved, 14 atos_* entities intact) & AppModule.xml
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
     assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
-    assert.match(solutionXml, /<Version>5\.\d+\.\d+\.0<\/Version>/);
+    assert.match(solutionXml, /<Version>5\.\d+\.\d+\.\d+<\/Version>/);
     assert.match(solutionXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     assert.match(solutionXml, /<Description description="Plataforma corporativa Semantix \| Estimatix[\s\S]*?" languagecode="1046" \/>/);
     for (const tbl of EXPECTED_TABLES) {
@@ -8037,7 +8037,7 @@ test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, So
 
     for (const zipName of ["DynamicsFitGapStudio_unmanaged.zip", "DynamicsFitGapStudio_managed.zip"]) {
         const zipSolXml = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName))["solution.xml"].toString("utf8");
-        assert.match(zipSolXml, /<Version>5\.\d+\.\d+\.0<\/Version>/, `${zipName} must pack Version 5.x.y.0`);
+        assert.match(zipSolXml, /<Version>5\.\d+\.\d+\.\d+<\/Version>/, `${zipName} must pack Version 5.x.y.0`);
         assert.match(zipSolXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
     }
 });
@@ -8753,7 +8753,7 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
 test("v5.2.0 Task 3: Solution.xml Version 5.2.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
     assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
-    assert.match(solutionXml, /<Version>5\.2\.0\.0<\/Version>/, "Solution.xml must declare <Version>5.2.0.0</Version>");
+    assert.match(solutionXml, /<Version>5\.2\.0\.\d+<\/Version>/, "Solution.xml must declare <Version>5.2.0.0</Version>");
 
     const custXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Customizations.xml"), "utf8");
     assert.match(custXml, /<SolutionPluginAssemblies\s*\/>/, "Customizations.xml must keep <SolutionPluginAssemblies />");
@@ -8764,7 +8764,7 @@ test("v5.2.0 Task 3: Solution.xml Version 5.2.0.0, Customizations.xml SolutionPl
     ]) {
         const entries = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName));
         const zipSolXml = entries["solution.xml"].toString("utf8");
-        assert.match(zipSolXml, /<Version>5\.2\.0\.0<\/Version>/, `${zipName} must pack <Version>5.2.0.0</Version>`);
+        assert.match(zipSolXml, /<Version>5\.2\.0\.\d+<\/Version>/, `${zipName} must pack <Version>5.2.0.0</Version>`);
         assert.match(zipSolXml, new RegExp(`<Managed>${managedFlag}<\\/Managed>`));
         const bridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
         assert.ok(bridgeKey && entries[bridgeKey].length < 15360, `${zipName} packed atos_DocxExportBridge.html must stay < 15,360 bytes`);
@@ -8846,4 +8846,19 @@ test("v5.2.0 Task 2: Aba 4. Azure DevOps Board em ScrDeliveryExec com suporte ao
     assert.ok(refreshFx.includes("AdoSyncSummary:"), "AdoSyncSummary field");
     assert.ok(!refreshFx.includes("ParseJSON(_gp.'Metadados Azure DevOps')"), "No ParseJSON on Metadados");
     assert.ok(refreshFx.includes("Mid(_adoMeta, _st"), "Uses Mid string parsing");
+});
+
+test("v5.2.0.1 Hotfix: s10_btnSaveAdoParams & s10_btnTestAdoConn persist via Chave de configuração = GLOBAL synchronously without resetting varAdminParamSection", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrAdmin = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const refreshFx = engineFx.fxRefreshUsersAndParams();
+
+    assert.match(scrAdmin, /\'Chave de configuração\'\s*=\s*"GLOBAL"/, "Must use Chave de configuração for global param matching");
+    assert.ok(!scrAdmin.includes("LookUp(\'Parâmetros FitGap\', Nome = \"GLOBAL\")"), "Must not use non-existent Nome column");
+    assert.ok(!scrAdmin.includes("Select(s10_btnSaveAdoParams)"), "s10_btnTestAdoConn must NOT use deferred Select(s10_btnSaveAdoParams)");
+    assert.match(scrAdmin, /OnChange:\s*(?:\|-\s*)?=\s*Set\(varParamAdoWorkItemTypes/, "s10_ddAdoProcess must update varParamAdoWorkItemTypes OnChange, not OnSelect");
+    assert.ok(scrAdmin.includes("Reset(s10_txtAdoWorkItemTypes)"), "s10_ddAdoProcess must reset s10_txtAdoWorkItemTypes");
+    assert.ok(!scrAdmin.includes("s10_btnSaveParams As button:\n            Visible:"), "Must remove orphan Visible property newline bug");
+    assert.ok(!refreshFx.includes("Set(varAdminParamSection, \"GERAL\")"), "fxRefreshUsersAndParams must NOT reset varAdminParamSection");
 });

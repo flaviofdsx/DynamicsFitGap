@@ -291,8 +291,6 @@ ScrAdminUsers As screen:
                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
-                            Set(varAdminParamSection, "GERAL");
-                            Set(varShowAdoPatPlain, false);
                             Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
                             Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
                             Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
@@ -1272,8 +1270,6 @@ ScrAdminUsers As screen:
                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
-                            Set(varAdminParamSection, "GERAL");
-                            Set(varShowAdoPatPlain, false);
                             Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
                             Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
                             Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
@@ -4980,7 +4976,6 @@ ScrAdminUsers As screen:
                     Y: =7
 
                 s10_btnUserRowActive As button:
-                    BorderThickness: =0
                     Color: =RGBA(255, 255, 255, 1)
                     DisplayMode: =DisplayMode.View
                     Fill: =If(ThisItem.ActiveFlag = "Sim", RGBA(16, 124, 65, 1), RGBA(148, 163, 184, 1))
@@ -5489,7 +5484,6 @@ ScrAdminUsers As screen:
                 Y: =408
 
             s10_btnSaveUser As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 Fill: =RGBA(90, 23, 154, 1)
                 FontWeight: =FontWeight.Bold
@@ -5646,8 +5640,6 @@ ScrAdminUsers As screen:
                                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
-                                            Set(varAdminParamSection, "GERAL");
-                                            Set(varShowAdoPatPlain, false);
                                             Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
                                             Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
                                             Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
@@ -6045,8 +6037,8 @@ ScrAdminUsers As screen:
                 Y: =34
 
         s10_btnSaveParams As button:
-            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderThickness: =0
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
@@ -6190,8 +6182,6 @@ ScrAdminUsers As screen:
                                     Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                                     Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                                     Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
-                                    Set(varAdminParamSection, "GERAL");
-                                    Set(varShowAdoPatPlain, false);
                                     Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
                                     Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
                                     Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
@@ -6239,6 +6229,7 @@ ScrAdminUsers As screen:
             Y: =538
 
         s10_btnRestoreMasterData As button:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(127, 53, 253, 1)
             BorderThickness: =2
             Color: =RGBA(90, 23, 154, 1)
@@ -6511,8 +6502,6 @@ ScrAdminUsers As screen:
                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
-                            Set(varAdminParamSection, "GERAL");
-                            Set(varShowAdoPatPlain, false);
                             Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
                             Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
                             Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
@@ -7376,9 +7365,6 @@ ScrAdminUsers As screen:
             Y: =538
 
 
-            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
-
-
         s10_cntAdoParamsPanel As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
             LayoutMode: =LayoutMode.Manual
@@ -7545,8 +7531,9 @@ ScrAdminUsers As screen:
                 Width: =300
                 X: =24
                 Y: =174
-                OnSelect: |-
-                    =Set(varParamAdoWorkItemTypes, If(Self.Selected.Value = "Agile", "Epic;Feature;User Story", Self.Selected.Value = "Scrum", "Epic;Feature;Product Backlog Item", Self.Selected.Value = "CMMI", "Epic;Feature;Requirement", "Epic;Issue;Task"))
+                OnChange: |-
+                    =Set(varParamAdoWorkItemTypes, If(Self.Selected.Value = "Agile", "Epic;Feature;User Story", Self.Selected.Value = "Scrum", "Epic;Feature;Product Backlog Item", Self.Selected.Value = "CMMI", "Epic;Feature;Requirement", "Epic;Issue;Task"));
+                    Reset(s10_txtAdoWorkItemTypes)
 
             s10_lblAdoWiTypesCap As label:
                 Color: =RGBA(18, 4, 42, 1)
@@ -7591,30 +7578,161 @@ ScrAdminUsers As screen:
                 HoverFill: =RGBA(127, 53, 253, 1)
                 OnSelect: |-
                     =Set(varActionModalTitle, "Salvando configurações Azure DevOps...");
-                    Set(varActionModalDoneTitle, "Configurações Azure DevOps atualizadas com sucesso!");
+                    Set(varActionModalDoneTitle, "Configurações Azure DevOps salvas com sucesso!");
                     Set(varActionDoneTick, false);
                     Set(varActionModalPhase, "LOADING");
-                    If(!IsBlank(LookUp('Parâmetros FitGap', Nome = "GLOBAL")),
-                        Patch('Parâmetros FitGap', LookUp('Parâmetros FitGap', Nome = "GLOBAL"), {
-                            'URL da Organização Azure DevOps': s10_txtAdoOrgUrl.Text,
-                            'Token PAT Azure DevOps': If(s10_txtAdoPat.Text <> varParamAdoPat, s10_txtAdoPat.Text, varParamAdoPat),
-                            'Modo padrão Azure DevOps': s10_ddAdoDefaultMode.Selected.Value,
-                            'Projeto padrão Azure DevOps': s10_txtAdoDefaultProject.Text,
-                            'Processo Azure DevOps': s10_ddAdoProcess.Selected.Value,
-                            'Tipos de Work Item Azure DevOps': s10_txtAdoWorkItemTypes.Text,
-                            'Area Path base Azure DevOps': s10_txtAdoAreaBase.Text
-                        })
-                    );
-                    ClearCollect(colMasterParams, 'Parâmetros FitGap');
-                    With({ _pRec: LookUp(colMasterParams, Nome = "GLOBAL") },
-                        Set(varParamAdoOrgUrl, Coalesce(_pRec.'URL da Organização Azure DevOps', ""));
-                        Set(varParamAdoPat, If(varAuthIsAdmin, _pRec.'Token PAT Azure DevOps', ""));
-                        Set(varParamHasAdoPat, !IsBlank(Trim(_pRec.'Token PAT Azure DevOps')));
-                        Set(varParamAdoDefaultMode, Coalesce(_pRec.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE"));
-                        Set(varParamAdoDefaultProject, Coalesce(_pRec.'Projeto padrão Azure DevOps', ""));
-                        Set(varParamAdoProcess, Coalesce(_pRec.'Processo Azure DevOps', "Agile"));
-                        Set(varParamAdoWorkItemTypes, Coalesce(_pRec.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story"));
-                        Set(varParamAdoAreaBase, Coalesce(_pRec.'Area Path base Azure DevOps', ""))
+                    With(
+                        {
+                            _adoOrg: Trim(s10_txtAdoOrgUrl.Text),
+                            _adoPatVal: Trim(s10_txtAdoPat.Text),
+                            _adoMode: Coalesce(s10_ddAdoDefaultMode.Selected.Value, "PROJETO_EXISTENTE"),
+                            _adoProj: Trim(s10_txtAdoDefaultProject.Text),
+                            _adoProc: Coalesce(s10_ddAdoProcess.Selected.Value, "Agile"),
+                            _adoWits: If(IsBlank(Trim(s10_txtAdoWorkItemTypes.Text)), "Epic;Feature;User Story", Trim(s10_txtAdoWorkItemTypes.Text)),
+                            _adoArea: Trim(s10_txtAdoAreaBase.Text)
+                        },
+                        With(
+                            {
+                                _savedAdoParamId: Patch(
+                                    'Parâmetros FitGap',
+                                    Coalesce(
+                                        If(
+                                            !IsBlank(Trim(varParamGuidStr)),
+                                            LookUp('Parâmetros FitGap', 'Parâmetro FitGap' = GUID(Trim(varParamGuidStr))),
+                                            Blank()
+                                        ),
+                                        LookUp('Parâmetros FitGap', 'Chave de configuração' = "GLOBAL"),
+                                        Defaults('Parâmetros FitGap')
+                                    ),
+                                    {
+                                        'Chave de configuração': "GLOBAL",
+                                        'URL da Organização Azure DevOps': Left(_adoOrg, 295),
+                                        'Token PAT Azure DevOps': Left(_adoPatVal, 295),
+                                        'Modo padrão Azure DevOps': Left(_adoMode, 55),
+                                        'Projeto padrão Azure DevOps': Left(_adoProj, 195),
+                                        'Processo Azure DevOps': Left(_adoProc, 95),
+                                        'Tipos de Work Item Azure DevOps': Left(_adoWits, 195),
+                                        'Area Path base Azure DevOps': Left(_adoArea, 295)
+                                    }
+                                ).'Parâmetro FitGap'
+                            },
+                            Refresh('Parâmetros FitGap');
+                                    IfError(Refresh('Usuários FitGap'), false);
+                            IfError(Refresh('Parâmetros FitGap'), false);
+                            IfError(
+                                CountRows(
+                                    ClearCollect(
+                                        colFitGapUsers,
+                                        Sort(
+                                            ForAll(
+                                                Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                                                {
+                                                    UserGuidStr: Text(_u.'Usuário FitGap'),
+                                                    FullName: Coalesce(_u.'Nome completo', ""),
+                                                    Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                                    Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                                    Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                                    BaseCapPct: If(
+                                                        !IsBlank(_u.'Capacidade base (%)'),
+                                                        Value(_u.'Capacidade base (%)'),
+                                                        Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                                        0,
+                                                        100
+                                                    ),
+                                                    AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                                    ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                                    GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                                    DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                                                }
+                                            ),
+                                            FullName,
+                                            SortOrder.Ascending
+                                        )
+                                    )
+                                ) >= 0,
+                                false
+                            );
+                            ClearCollect(
+                                colNonPmEstimators,
+                                Filter(
+                                    colFitGapUsers,
+                                    ActiveFlag = "Sim" &&
+                                    (
+                                        ("ANALISTA" in Roles) ||
+                                        ("ARQUITETO" in Roles) ||
+                                        ("ADMIN" in Roles) ||
+                                        (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                                    )
+                                )
+                            );
+                            IfError(
+                                With(
+                                    {
+                                        _paramRows: ForAll(
+                                            Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                                            {
+                                                ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                                                CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                                                PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                                                SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                                                TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                                                SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                                                SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                                                ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                                                DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                                                EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                                AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                                                AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                                                HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                                                AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                                                AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                                                AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                                                AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                                                AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
+                                                ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                                            }
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _globPrm: Coalesce(
+                                                LookUp(_paramRows, CfgKey = "GLOBAL"),
+                                                First(_paramRows)
+                                            )
+                                        },
+                                        Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                                        Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                                        Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                                        Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                                        Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                                        Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                                        Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                                        Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                                        Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                                        Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+                                        Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+                                        Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+                                        Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+                                        Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+                                        Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+                                        Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+                                        Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
+                                        Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                                    )
+                                ),
+                                false
+                            );
+                            If(!IsBlank(_savedAdoParamId), Set(varParamGuidStr, Text(_savedAdoParamId)));
+                                    Reset(s10_txtAdoOrgUrl);
+                            Reset(s10_txtAdoPat);
+                            Reset(s10_ddAdoDefaultMode);
+                            Reset(s10_txtAdoDefaultProject);
+                            Reset(s10_ddAdoProcess);
+                            Reset(s10_txtAdoWorkItemTypes);
+                            Reset(s10_txtAdoAreaBase);
+                            Set(varAdminFeedback, "Parâmetros do Azure DevOps salvos com sucesso.");
+                            Set(varStatus, "Configurações do Azure DevOps Boards atualizadas.")
+                        )
                     );
                     Set(varActionModalPhase, "DONE");
                     Set(varActionDoneTick, true)
@@ -7638,7 +7756,159 @@ ScrAdminUsers As screen:
                 HoverColor: =RGBA(18, 4, 42, 1)
                 HoverFill: =RGBA(255, 255, 255, 1)
                 OnSelect: |-
-                    =Select(s10_btnSaveAdoParams);
+                    =With(
+                        {
+                            _adoOrg: Trim(s10_txtAdoOrgUrl.Text),
+                            _adoPatVal: Trim(s10_txtAdoPat.Text),
+                            _adoMode: Coalesce(s10_ddAdoDefaultMode.Selected.Value, "PROJETO_EXISTENTE"),
+                            _adoProj: Trim(s10_txtAdoDefaultProject.Text),
+                            _adoProc: Coalesce(s10_ddAdoProcess.Selected.Value, "Agile"),
+                            _adoWits: If(IsBlank(Trim(s10_txtAdoWorkItemTypes.Text)), "Epic;Feature;User Story", Trim(s10_txtAdoWorkItemTypes.Text)),
+                            _adoArea: Trim(s10_txtAdoAreaBase.Text)
+                        },
+                        With(
+                            {
+                                _savedAdoParamId: Patch(
+                                    'Parâmetros FitGap',
+                                    Coalesce(
+                                        If(
+                                            !IsBlank(Trim(varParamGuidStr)),
+                                            LookUp('Parâmetros FitGap', 'Parâmetro FitGap' = GUID(Trim(varParamGuidStr))),
+                                            Blank()
+                                        ),
+                                        LookUp('Parâmetros FitGap', 'Chave de configuração' = "GLOBAL"),
+                                        Defaults('Parâmetros FitGap')
+                                    ),
+                                    {
+                                        'Chave de configuração': "GLOBAL",
+                                        'URL da Organização Azure DevOps': Left(_adoOrg, 295),
+                                        'Token PAT Azure DevOps': Left(_adoPatVal, 295),
+                                        'Modo padrão Azure DevOps': Left(_adoMode, 55),
+                                        'Projeto padrão Azure DevOps': Left(_adoProj, 195),
+                                        'Processo Azure DevOps': Left(_adoProc, 95),
+                                        'Tipos de Work Item Azure DevOps': Left(_adoWits, 195),
+                                        'Area Path base Azure DevOps': Left(_adoArea, 295)
+                                    }
+                                ).'Parâmetro FitGap'
+                            },
+                            Refresh('Parâmetros FitGap');
+                                    IfError(Refresh('Usuários FitGap'), false);
+                            IfError(Refresh('Parâmetros FitGap'), false);
+                            IfError(
+                                CountRows(
+                                    ClearCollect(
+                                        colFitGapUsers,
+                                        Sort(
+                                            ForAll(
+                                                Filter('Usuários FitGap', !IsBlank('Usuário FitGap')) As _u,
+                                                {
+                                                    UserGuidStr: Text(_u.'Usuário FitGap'),
+                                                    FullName: Coalesce(_u.'Nome completo', ""),
+                                                    Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
+                                                    Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
+                                                    Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                                    BaseCapPct: If(
+                                                        !IsBlank(_u.'Capacidade base (%)'),
+                                                        Value(_u.'Capacidade base (%)'),
+                                                        Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                                        0,
+                                                        100
+                                                    ),
+                                                    AccessPass: Coalesce(_u.'Senha de acesso', ""),
+                                                    ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
+                                                    GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
+                                                    DisplayLabel: Coalesce(_u.'Nome completo', "") & If(!IsBlank(Trim(_u.'Nível / Cargo')), " (" & Upper(Trim(_u.'Nível / Cargo')) & ")", "")
+                                                }
+                                            ),
+                                            FullName,
+                                            SortOrder.Ascending
+                                        )
+                                    )
+                                ) >= 0,
+                                false
+                            );
+                            ClearCollect(
+                                colNonPmEstimators,
+                                Filter(
+                                    colFitGapUsers,
+                                    ActiveFlag = "Sim" &&
+                                    (
+                                        ("ANALISTA" in Roles) ||
+                                        ("ARQUITETO" in Roles) ||
+                                        ("ADMIN" in Roles) ||
+                                        (Tier in ["ARC06", "ARC05", "AD05", "AD04", "AD03", "AD02", "AD01", "IN01"])
+                                    )
+                                )
+                            );
+                            IfError(
+                                With(
+                                    {
+                                        _paramRows: ForAll(
+                                            Filter('Parâmetros FitGap', !IsBlank('Parâmetro FitGap')) As _pf,
+                                            {
+                                                ParamGuidStr: Text(_pf.'Parâmetro FitGap'),
+                                                CfgKey: Upper(Trim(Coalesce(_pf.'Chave de configuração', "GLOBAL"))),
+                                                PushMode: Trim(Coalesce(_pf.'Modo de disparo de e-mail', "")),
+                                                SenderMbx: Trim(Coalesce(_pf.'Caixa de correio remetente', "")),
+                                                TestMbx: Trim(Coalesce(_pf.'Caixa de correio de homologação', "")),
+                                                SdmEmail: Lower(Trim(Coalesce(_pf.'Caixa de correio SDM padrão', ""))),
+                                                SdmName: Trim(Coalesce(_pf.'Nome SDM padrão', "")),
+                                                ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
+                                                DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
+                                                EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                                AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                                                AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                                                HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                                                AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                                                AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                                                AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                                                AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                                                AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
+                                                ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
+                                            }
+                                        )
+                                    },
+                                    With(
+                                        {
+                                            _globPrm: Coalesce(
+                                                LookUp(_paramRows, CfgKey = "GLOBAL"),
+                                                First(_paramRows)
+                                            )
+                                        },
+                                        Set(varParamGuidStr, If(!IsBlank(_globPrm), _globPrm.ParamGuidStr, ""));
+                                        Set(varParamPushMode, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.PushMode), _globPrm.PushMode, "PUSH_ATIVO"));
+                                        Set(varParamSenderMailbox, If(!IsBlank(_globPrm), _globPrm.SenderMbx, ""));
+                                        Set(varParamTestMailbox, If(!IsBlank(_globPrm), _globPrm.TestMbx, ""));
+                                        Set(varParamSdmDefaultEmail, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmEmail), _globPrm.SdmEmail, "fernando.guilhem@semantix.ai"));
+                                        Set(varParamSdmDefaultName, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.SdmName), _globPrm.SdmName, "Fernando Guilhem"));
+                                        Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
+                                        Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
+                                        Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                                        Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+                                        Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+                                        Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+                                        Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+                                        Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+                                        Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+                                        Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+                                        Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
+                                        Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
+                                    )
+                                ),
+                                false
+                            );
+                            If(!IsBlank(_savedAdoParamId), Set(varParamGuidStr, Text(_savedAdoParamId)));
+                                    Reset(s10_txtAdoOrgUrl);
+                            Reset(s10_txtAdoPat);
+                            Reset(s10_ddAdoDefaultMode);
+                            Reset(s10_txtAdoDefaultProject);
+                            Reset(s10_ddAdoProcess);
+                            Reset(s10_txtAdoWorkItemTypes);
+                            Reset(s10_txtAdoAreaBase);
+                            Set(varAdminFeedback, "Parâmetros do Azure DevOps salvos com sucesso.");
+                            Set(varStatus, "Configurações do Azure DevOps Boards atualizadas.")
+                        )
+                    );
                     Launch(If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_AzureDevOpsBridge.html", "https://labce.crm2.dynamics.com/WebResources/atos_AzureDevOpsBridge.html") & "?data=" & EncodeUrl("mode=test"), {}, LaunchTarget.New)
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
@@ -7907,7 +8177,6 @@ ScrAdminUsers As screen:
                 Y: =0
 
             s10_btnAuditStatusBadge As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 DisplayMode: =DisplayMode.View
                 Fill: =Switch(ThisItem.Status, "Aprovada", RGBA(16, 124, 65, 1), "Rejeitada", RGBA(197, 48, 48, 1), "Pendente", RGBA(127, 53, 253, 1), "Substituída", RGBA(100, 116, 139, 1), RGBA(37, 8, 74, 1))
@@ -9015,7 +9284,6 @@ ScrAdminUsers As screen:
                 Y: =54
 
             s10_btnAddProfile As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 DisplayMode: =If(!varPrivacyMode, DisplayMode.Edit, DisplayMode.Disabled)
                 Fill: =RGBA(90, 23, 154, 1)
@@ -11038,7 +11306,6 @@ ScrAdminUsers As screen:
                 Y: =12
 
             s10_btnSyncDefaultRates As button:
-                BorderThickness: =0
                 Color: =RGBA(255, 255, 255, 1)
                 DisplayMode: =DisplayMode.Edit
                 Fill: =RGBA(90, 23, 154, 1)

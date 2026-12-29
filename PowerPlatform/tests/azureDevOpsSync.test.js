@@ -1,4 +1,4 @@
-const test = require("node:test");
+﻿const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -91,6 +91,12 @@ test("Task 3: syncProjectToAzureDevOps Scenarios 3A & 3B and Zero Financials", a
         }
         if (url.includes("workitems/$Epic") || url.includes("workitems/$Feature") || url.includes("workitems/")) {
             const body = JSON.parse(options.body);
+            if (url.includes("workitems/$Feature")) {
+                assert.ok(!JSON.stringify(body).includes("R$"));
+                assert.ok(!JSON.stringify(body).includes("StoryPoints"));
+                const featEffort = body.find(o => o.path === "/fields/Microsoft.VSTS.Scheduling.Effort");
+                assert.ok(featEffort && typeof featEffort.value === "number" && featEffort.value > 0, "Feature Effort must be > 0");
+            }
             // Scenario 3B test: fail first time if assigned to pm@test.com
             const assigned = body.find(o => o.path === "/fields/System.AssignedTo");
             if (assigned && assigned.value === "pm@test.com") {
@@ -155,4 +161,45 @@ test("Task 3: syncProjectToAzureDevOps gracefully retries if Effort or OriginalE
     
     assert.strictEqual(res.ok, true);
     assert.ok(fallbackTriggered, "Fallback logic should have triggered on 400 effort rejection");
+});
+
+test("Task 3: Feature effort proportional distribution to User Stories", async () => {
+    const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
+    const recordedEfforts = {};
+    const fetchFn = async (url, options) => {
+        if (url.includes("atos_parametrofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_adoorgurl: "org", atos_adopat: "pat" }] }) };
+        if (url.includes("atos_projetos")) return { ok: true, json: async () => ({ atos_statusaprovacao: 100000003, atos_nomedoprojeto: "Proportional Effort Test" }) };
+        if (url.includes("atos_alocacaonominals")) return { ok: true, json: async () => ({ value: [{ atos_papelprojeto: "PM", atos_emailprofissional: "pm@test.com" }] }) };
+        if (url.includes("atos_usuariofitgaps")) return { ok: true, json: async () => ({ value: [] }) };
+        if (url.includes("atos_requisitos")) return { ok: true, json: async () => ({ value: [{ atos_requisitoid: "r1", atos_titulo: "Feature 1", atos_codigo: "RQ1", atos_responsavelentrega: "Não atribuído" }] }) };
+        if (url.includes("atos_fitgapitems")) return { ok: true, json: async () => ({ value: [
+            { _atos_requisito_value: "r1", atos_fitgapitemid: "i1", atos_descricao: "US 1", atos_ordem: 1, atos_horasotimistasmedidas: 5, atos_horaspessimistasmedidas: 5 },
+            { _atos_requisito_value: "r1", atos_fitgapitemid: "i2", atos_descricao: "US 2", atos_ordem: 2, atos_horasotimistasmedidas: 15, atos_horaspessimistasmedidas: 15 }
+        ] }) };
+        if (url.includes("atos_estimativadeatividades")) return { ok: true, json: async () => ({ value: [
+            { _atos_requisito_value: "r1", atos_esforcoprovavelh: 40, atos_coeficienteseguranca: 0 }
+        ] }) };
+        if (url.includes("atos_taxadecomplexidades")) return { ok: true, json: async () => ({ value: [] }) };
+        
+        if (url.includes("_apis/projects/")) return { ok: true, json: async () => ({ id: "guid" }) };
+        if (url.includes("classificationnodes")) return { ok: true };
+        if (url.includes("workitemtypes")) return { ok: true, json: async () => ({ value: [{name:"Epic"},{name:"Feature"},{name:"User Story"}] }) };
+        
+        if (url.includes("workitems/")) {
+            const body = JSON.parse(options.body);
+            const titleObj = body.find(o => o.path === "/fields/System.Title");
+            const effortObj = body.find(o => o.path === "/fields/Microsoft.VSTS.Scheduling.Effort");
+            if (titleObj && effortObj) {
+                recordedEfforts[titleObj.value] = effortObj.value;
+            }
+            return { ok: true, json: async () => ({ id: 99, _links: { html: { href: "url" } }, url: "apiurl" }) };
+        }
+        return { ok: true, json: async () => ({}) };
+    };
+
+    const res = await sync.syncProjectToAzureDevOps({}, fetchFn, { projectId: "p1", provMode: "PROJETO_EXISTENTE", targetProject: "T1", pollIntervalMs: 5 });
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(recordedEfforts["undefined — Feature 1"], 40);
+    assert.strictEqual(recordedEfforts["undefined.1 — US 1"], 10);
+    assert.strictEqual(recordedEfforts["undefined.2 — US 2"], 30);
 });

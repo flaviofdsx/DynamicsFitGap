@@ -8772,6 +8772,8 @@ test("v5.2.0 Task 3: Solution.xml Version 5.2.0.0, Customizations.xml SolutionPl
         assert.ok(adoBridgeKey, `${zipName} must pack atos_AzureDevOpsBridge.html`);
         const adoSyncKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_AzureDevOpsSyncjs"));
         assert.ok(adoSyncKey, `${zipName} must pack atos_AzureDevOpsSync.js`);
+        assert.strictEqual(Buffer.compare(entries[adoBridgeKey], fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_AzureDevOpsBridge.html"))), 0, `${zipName} packed atos_AzureDevOpsBridge.html must match source byte-for-byte`);
+        assert.strictEqual(Buffer.compare(entries[adoSyncKey], fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_AzureDevOpsSync.js"))), 0, `${zipName} packed atos_AzureDevOpsSync.js must match source byte-for-byte`);
     }
 });
 

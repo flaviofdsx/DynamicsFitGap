@@ -387,7 +387,7 @@ ${yamlProp("OnSelect", refreshPushFx, 12)}
                 RadiusTopLeft: =12
                 RadiusTopRight: =12
                 Size: =7.4
-                Text: =If(ThisItem.RequerDecisao = "Sim", "DECISÃO • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
+                Text: =If(ThisItem.RequerDecisao = "Sim", "Decisão • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
                 Width: =246
                 X: =14
                 Y: =8

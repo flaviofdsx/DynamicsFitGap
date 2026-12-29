@@ -6244,9 +6244,9 @@ test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspac
 
         const badgeBlk = extractCtrl(fx, `${p}_btnPushStageBadge As button:`);
         assert.ok(
-            badgeBlk.includes("\"DECISÃO • \" & ThisItem.StageName") &&
+            badgeBlk.includes("\"Decisão • \" & ThisItem.StageName") &&
             badgeBlk.includes("\"INFORMATIVO • \" & ThisItem.StageName"),
-            `${name}.btnPushStageBadge must distinguish DECISÃO vs INFORMATIVO`
+            `${name}.btnPushStageBadge must distinguish Decisão vs INFORMATIVO`
         );
 
         const openBtnBlk = extractCtrl(fx, `${p}_btnPushOpenProj As button:`);
@@ -8825,6 +8825,13 @@ test("v5.2.0 Task 2: Aba 4. Azure DevOps Board em ScrDeliveryExec com suporte ao
     assert.ok(scrExec.includes("s12_btnSubAdo As button:"), "s12_btnSubAdo must exist");
     assert.ok(scrExec.includes("\"4. Azure DevOps Board\""), "Button text must exist");
     assert.ok(scrExec.includes("Set(varDeliveryActiveTab, \"ADO_SYNC\")"), "Button must set active tab");
+    assert.ok(scrExec.includes('Find("""summary"":""", _adoMeta)'), "Must contain exact Find for summary");
+    assert.ok(scrExec.includes('Find("""", _adoMeta'), "Must contain exact Find for quote");
+    assert.ok(!scrExec.includes('""""summary'), "Must not contain 4 quotes for summary");
+    assert.ok(!scrExec.includes('""""""'), "Must not contain 6 quotes");
+    assert.ok(scrExec.includes('Reset(s12_txtProjAdoTarget)'), "Must reset s12_txtProjAdoTarget");
+    assert.ok(!/Ã.|â€¢/.test(scrExec), "ScrDeliveryExec.fx.yaml must not contain UTF-8 mojibake");
+
     
     const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
 

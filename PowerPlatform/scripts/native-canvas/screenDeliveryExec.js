@@ -1798,7 +1798,7 @@ ${yamlProp("OnSelect", delProjAllocFx, 20)}
 function renderAdoBoardTab() {
     const canEditPostGoFx = fxCanEditPostGoExpr();
     const isReadyFx = `${canEditPostGoFx} && !IsBlank(varSelectedDeliveryProjId) && CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) > 0 && !IsBlank(Trim(varParamAdoOrgUrl)) && varParamHasAdoPat && !IsBlank(Trim(s12_txtProjAdoTarget.Text))`;
-    const launchFx = `With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Ãrea & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(varParamEnvBaseUrl & "/WebResources/atos_AzureDevOpsBridge.html?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))`;
+    const launchFx = `With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Área & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(varParamEnvBaseUrl & "/WebResources/atos_AzureDevOpsBridge.html?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))`;
     return `        s12_cntTabAdo As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
             LayoutMode: =LayoutMode.Manual
@@ -1820,7 +1820,7 @@ function renderAdoBoardTab() {
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 Size: =9.0
-                Text: =If(!IsBlank(Trim(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl)), "Azure DevOps Board sincronizado", "Azure DevOps Board nÃ£o sincronizado")
+                Text: =If(!IsBlank(Trim(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl)), "Azure DevOps Board sincronizado", "Azure DevOps Board não sincronizado")
                 Width: =600
                 X: =14
                 Y: =10
@@ -1830,7 +1830,7 @@ function renderAdoBoardTab() {
                 FontWeight: =FontWeight.Semibold
                 Height: =36
                 Size: =7.8
-                Text: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSyncSummary, "Ainda nÃ£o hÃ¡ sincronizaÃ§Ã£o registrada para este projeto.")
+                Text: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSyncSummary, "Ainda não há sincronização registrada para este projeto.")
                 Width: =600
                 X: =14
                 Y: =34
@@ -1860,7 +1860,7 @@ function renderAdoBoardTab() {
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 Size: =9.0
-                Text: ="ConfiguraÃ§Ã£o de Destino"
+                Text: ="Configuração de Destino"
                 Width: =926
                 X: =14
                 Y: =96
@@ -1869,11 +1869,11 @@ function renderAdoBoardTab() {
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
-                Default: =If(Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSavedMode, varParamAdoDefaultMode) = "CRIAR_NOVO_PROJETO", "Criar Novo Projeto (Team Project)", "Projeto Existente (Criar Ãrea & Board)")
+                Default: =If(Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSavedMode, varParamAdoDefaultMode) = "CRIAR_NOVO_PROJETO", "Criar Novo Projeto (Team Project)", "Projeto Existente (Criar Área & Board)")
                 DisplayMode: =If(${canEditPostGoFx}, DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =34
-                Items: =["Projeto Existente (Criar Ãrea & Board)", "Criar Novo Projeto (Team Project)"]
+                Items: =["Projeto Existente (Criar Área & Board)", "Criar Novo Projeto (Team Project)"]
                 Size: =8.0
                 Value: =Value
                 Width: =300
@@ -1903,7 +1903,7 @@ function renderAdoBoardTab() {
                 FontWeight: =FontWeight.Semibold
                 Height: =34
                 Size: =7.8
-                Text: =If(IsBlank(Trim(varParamAdoOrgUrl)) || !varParamHasAdoPat, "Admin: parametrize URL e PAT do Azure DevOps primeiro.", CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) = 0, "Aloque profissionais na aba 2. Time Nominal Alocado primeiro.", IsBlank(Trim(s12_txtProjAdoTarget.Text)), "Informe o nome do projeto destino.", "Pronto para sincronizar: 1 Epic â€¢ " & Text(CountRows(colDeliveryReqs)) & " Feature(s) (RQs) â€¢ " & Text(CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId))) & " profissional(is) alocado(s)")
+                Text: =If(IsBlank(Trim(varParamAdoOrgUrl)) || !varParamHasAdoPat, "Admin: parametrize URL e PAT do Azure DevOps primeiro.", CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) = 0, "Aloque profissionais na aba 2. Time Nominal Alocado primeiro.", IsBlank(Trim(s12_txtProjAdoTarget.Text)), "Informe o nome do projeto destino.", "Pronto para sincronizar: 1 Epic • " & Text(CountRows(colDeliveryReqs)) & " Feature(s) (RQs) • " & Text(CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId))) & " profissional(is) alocado(s)")
                 Width: =926
                 X: =14
                 Y: =174
@@ -1913,7 +1913,7 @@ function renderAdoBoardTab() {
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 Size: =9.0
-                Text: ="PrÃ©via de AlocaÃ§Ã£o"
+                Text: ="Prévia de Alocação"
                 Width: =926
                 X: =14
                 Y: =228
@@ -1976,7 +1976,7 @@ function renderAdoBoardTab() {
                     Height: =24
                     OnSelect: =Select(Parent)
                     Size: =7.8
-                    Text: =With({ _owner: LookUp(colNominalAllocations, ProjectId = varSelectedDeliveryProjId && ReqCode = ThisItem.ReqCode) }, If(!IsBlank(_owner.UserEmail), _owner.UserName, "Sem alocaÃ§Ã£o (serÃ¡ criado sem responsÃ¡vel)"))
+                    Text: =With({ _owner: LookUp(colNominalAllocations, ProjectId = varSelectedDeliveryProjId && ReqCode = ThisItem.ReqCode) }, If(!IsBlank(_owner.UserEmail), _owner.UserName, "Sem alocação (será criado sem responsável)"))
                     Width: =300
                     X: =600
                     Y: =9

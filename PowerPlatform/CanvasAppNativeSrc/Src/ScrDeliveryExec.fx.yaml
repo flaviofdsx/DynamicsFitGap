@@ -911,48 +911,66 @@ ScrDeliveryExec As screen:
                                     {
                                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                     },
-                                    Coalesce(
-                                        If(
-                                            !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
-                                            With(
-                                                {
-                                                    _st: Find(""""summary"":"""", _adoMeta) + 11
-                                                },
-                                                Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                    With(
+                                        {
+                                            _idx: If(IsBlank(_adoMeta), 0, Find("""summary"":""", _adoMeta))
+                                        },
+                                        Coalesce(
+                                            If(
+                                                !IsBlank(_idx) && _idx > 0,
+                                                With(
+                                                    {
+                                                        _st: _idx + 11,
+                                                        _en: Find("""", _adoMeta, _idx + 11)
+                                                    },
+                                                    If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), Blank())
+                                                ),
+                                                Blank()
                                             ),
-                                            Blank()
-                                        ),
-                                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                            If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                        )
                                     )
                                 ),
                                 AdoSavedMode: With(
                                     {
                                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                     },
-                                    If(
-                                        !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
-                                        With(
-                                            {
-                                                _st: Find(""""mode"":"""", _adoMeta) + 8
-                                            },
-                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                        ),
-                                        ""
+                                    With(
+                                        {
+                                            _idx: If(IsBlank(_adoMeta), 0, Find("""mode"":""", _adoMeta))
+                                        },
+                                        If(
+                                            !IsBlank(_idx) && _idx > 0,
+                                            With(
+                                                {
+                                                    _st: _idx + 8,
+                                                    _en: Find("""", _adoMeta, _idx + 8)
+                                                },
+                                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                            ),
+                                            ""
+                                        )
                                     )
                                 ),
                                 AdoSavedTarget: With(
                                     {
                                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                     },
-                                    If(
-                                        !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
-                                        With(
-                                            {
-                                                _st: Find(""""target"":"""", _adoMeta) + 10
-                                            },
-                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                        ),
-                                        ""
+                                    With(
+                                        {
+                                            _idx: If(IsBlank(_adoMeta), 0, Find("""targetProject"":""", _adoMeta))
+                                        },
+                                        If(
+                                            !IsBlank(_idx) && _idx > 0,
+                                            With(
+                                                {
+                                                    _st: _idx + 17,
+                                                    _en: Find("""", _adoMeta, _idx + 17)
+                                                },
+                                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                            ),
+                                            ""
+                                        )
                                     )
                                 )
                             }
@@ -3473,48 +3491,66 @@ ScrDeliveryExec As screen:
                                     {
                                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                     },
-                                    Coalesce(
-                                        If(
-                                            !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
-                                            With(
-                                                {
-                                                    _st: Find(""""summary"":"""", _adoMeta) + 11
-                                                },
-                                                Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                    With(
+                                        {
+                                            _idx: If(IsBlank(_adoMeta), 0, Find("""summary"":""", _adoMeta))
+                                        },
+                                        Coalesce(
+                                            If(
+                                                !IsBlank(_idx) && _idx > 0,
+                                                With(
+                                                    {
+                                                        _st: _idx + 11,
+                                                        _en: Find("""", _adoMeta, _idx + 11)
+                                                    },
+                                                    If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), Blank())
+                                                ),
+                                                Blank()
                                             ),
-                                            Blank()
-                                        ),
-                                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                            If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                        )
                                     )
                                 ),
                                 AdoSavedMode: With(
                                     {
                                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                     },
-                                    If(
-                                        !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
-                                        With(
-                                            {
-                                                _st: Find(""""mode"":"""", _adoMeta) + 8
-                                            },
-                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                        ),
-                                        ""
+                                    With(
+                                        {
+                                            _idx: If(IsBlank(_adoMeta), 0, Find("""mode"":""", _adoMeta))
+                                        },
+                                        If(
+                                            !IsBlank(_idx) && _idx > 0,
+                                            With(
+                                                {
+                                                    _st: _idx + 8,
+                                                    _en: Find("""", _adoMeta, _idx + 8)
+                                                },
+                                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                            ),
+                                            ""
+                                        )
                                     )
                                 ),
                                 AdoSavedTarget: With(
                                     {
                                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                     },
-                                    If(
-                                        !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
-                                        With(
-                                            {
-                                                _st: Find(""""target"":"""", _adoMeta) + 10
-                                            },
-                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                        ),
-                                        ""
+                                    With(
+                                        {
+                                            _idx: If(IsBlank(_adoMeta), 0, Find("""targetProject"":""", _adoMeta))
+                                        },
+                                        If(
+                                            !IsBlank(_idx) && _idx > 0,
+                                            With(
+                                                {
+                                                    _st: _idx + 17,
+                                                    _en: Find("""", _adoMeta, _idx + 17)
+                                                },
+                                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                            ),
+                                            ""
+                                        )
                                     )
                                 )
                             }
@@ -7208,48 +7244,66 @@ ScrDeliveryExec As screen:
                                                 {
                                                     _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                 },
-                                                Coalesce(
-                                                    If(
-                                                        !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
-                                                        With(
-                                                            {
-                                                                _st: Find(""""summary"":"""", _adoMeta) + 11
-                                                            },
-                                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                With(
+                                                    {
+                                                        _idx: If(IsBlank(_adoMeta), 0, Find("""summary"":""", _adoMeta))
+                                                    },
+                                                    Coalesce(
+                                                        If(
+                                                            !IsBlank(_idx) && _idx > 0,
+                                                            With(
+                                                                {
+                                                                    _st: _idx + 11,
+                                                                    _en: Find("""", _adoMeta, _idx + 11)
+                                                                },
+                                                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), Blank())
+                                                            ),
+                                                            Blank()
                                                         ),
-                                                        Blank()
-                                                    ),
-                                                    If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                    )
                                                 )
                                             ),
                                             AdoSavedMode: With(
                                                 {
                                                     _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                 },
-                                                If(
-                                                    !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
-                                                    With(
-                                                        {
-                                                            _st: Find(""""mode"":"""", _adoMeta) + 8
-                                                        },
-                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                                    ),
-                                                    ""
+                                                With(
+                                                    {
+                                                        _idx: If(IsBlank(_adoMeta), 0, Find("""mode"":""", _adoMeta))
+                                                    },
+                                                    If(
+                                                        !IsBlank(_idx) && _idx > 0,
+                                                        With(
+                                                            {
+                                                                _st: _idx + 8,
+                                                                _en: Find("""", _adoMeta, _idx + 8)
+                                                            },
+                                                            If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                                        ),
+                                                        ""
+                                                    )
                                                 )
                                             ),
                                             AdoSavedTarget: With(
                                                 {
                                                     _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                 },
-                                                If(
-                                                    !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
-                                                    With(
-                                                        {
-                                                            _st: Find(""""target"":"""", _adoMeta) + 10
-                                                        },
-                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                                    ),
-                                                    ""
+                                                With(
+                                                    {
+                                                        _idx: If(IsBlank(_adoMeta), 0, Find("""targetProject"":""", _adoMeta))
+                                                    },
+                                                    If(
+                                                        !IsBlank(_idx) && _idx > 0,
+                                                        With(
+                                                            {
+                                                                _st: _idx + 17,
+                                                                _en: Find("""", _adoMeta, _idx + 17)
+                                                            },
+                                                            If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                                        ),
+                                                        ""
+                                                    )
                                                 )
                                             )
                                         }
@@ -9726,48 +9780,66 @@ ScrDeliveryExec As screen:
                                                             {
                                                                 _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                             },
-                                                            Coalesce(
-                                                                If(
-                                                                    !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
-                                                                    With(
-                                                                        {
-                                                                            _st: Find(""""summary"":"""", _adoMeta) + 11
-                                                                        },
-                                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                            With(
+                                                                {
+                                                                    _idx: If(IsBlank(_adoMeta), 0, Find("""summary"":""", _adoMeta))
+                                                                },
+                                                                Coalesce(
+                                                                    If(
+                                                                        !IsBlank(_idx) && _idx > 0,
+                                                                        With(
+                                                                            {
+                                                                                _st: _idx + 11,
+                                                                                _en: Find("""", _adoMeta, _idx + 11)
+                                                                            },
+                                                                            If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), Blank())
+                                                                        ),
+                                                                        Blank()
                                                                     ),
-                                                                    Blank()
-                                                                ),
-                                                                If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                                    If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                                )
                                                             )
                                                         ),
                                                         AdoSavedMode: With(
                                                             {
                                                                 _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                             },
-                                                            If(
-                                                                !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
-                                                                With(
-                                                                    {
-                                                                        _st: Find(""""mode"":"""", _adoMeta) + 8
-                                                                    },
-                                                                    Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                                                ),
-                                                                ""
+                                                            With(
+                                                                {
+                                                                    _idx: If(IsBlank(_adoMeta), 0, Find("""mode"":""", _adoMeta))
+                                                                },
+                                                                If(
+                                                                    !IsBlank(_idx) && _idx > 0,
+                                                                    With(
+                                                                        {
+                                                                            _st: _idx + 8,
+                                                                            _en: Find("""", _adoMeta, _idx + 8)
+                                                                        },
+                                                                        If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                                                    ),
+                                                                    ""
+                                                                )
                                                             )
                                                         ),
                                                         AdoSavedTarget: With(
                                                             {
                                                                 _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                             },
-                                                            If(
-                                                                !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
-                                                                With(
-                                                                    {
-                                                                        _st: Find(""""target"":"""", _adoMeta) + 10
-                                                                    },
-                                                                    Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                                                ),
-                                                                ""
+                                                            With(
+                                                                {
+                                                                    _idx: If(IsBlank(_adoMeta), 0, Find("""targetProject"":""", _adoMeta))
+                                                                },
+                                                                If(
+                                                                    !IsBlank(_idx) && _idx > 0,
+                                                                    With(
+                                                                        {
+                                                                            _st: _idx + 17,
+                                                                            _en: Find("""", _adoMeta, _idx + 17)
+                                                                        },
+                                                                        If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                                                    ),
+                                                                    ""
+                                                                )
                                                             )
                                                         )
                                                     }
@@ -11476,48 +11548,66 @@ ScrDeliveryExec As screen:
                                                 {
                                                     _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                 },
-                                                Coalesce(
-                                                    If(
-                                                        !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
-                                                        With(
-                                                            {
-                                                                _st: Find(""""summary"":"""", _adoMeta) + 11
-                                                            },
-                                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                With(
+                                                    {
+                                                        _idx: If(IsBlank(_adoMeta), 0, Find("""summary"":""", _adoMeta))
+                                                    },
+                                                    Coalesce(
+                                                        If(
+                                                            !IsBlank(_idx) && _idx > 0,
+                                                            With(
+                                                                {
+                                                                    _st: _idx + 11,
+                                                                    _en: Find("""", _adoMeta, _idx + 11)
+                                                                },
+                                                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), Blank())
+                                                            ),
+                                                            Blank()
                                                         ),
-                                                        Blank()
-                                                    ),
-                                                    If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                    )
                                                 )
                                             ),
                                             AdoSavedMode: With(
                                                 {
                                                     _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                 },
-                                                If(
-                                                    !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
-                                                    With(
-                                                        {
-                                                            _st: Find(""""mode"":"""", _adoMeta) + 8
-                                                        },
-                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                                    ),
-                                                    ""
+                                                With(
+                                                    {
+                                                        _idx: If(IsBlank(_adoMeta), 0, Find("""mode"":""", _adoMeta))
+                                                    },
+                                                    If(
+                                                        !IsBlank(_idx) && _idx > 0,
+                                                        With(
+                                                            {
+                                                                _st: _idx + 8,
+                                                                _en: Find("""", _adoMeta, _idx + 8)
+                                                            },
+                                                            If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                                        ),
+                                                        ""
+                                                    )
                                                 )
                                             ),
                                             AdoSavedTarget: With(
                                                 {
                                                     _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                                                 },
-                                                If(
-                                                    !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
-                                                    With(
-                                                        {
-                                                            _st: Find(""""target"":"""", _adoMeta) + 10
-                                                        },
-                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
-                                                    ),
-                                                    ""
+                                                With(
+                                                    {
+                                                        _idx: If(IsBlank(_adoMeta), 0, Find("""targetProject"":""", _adoMeta))
+                                                    },
+                                                    If(
+                                                        !IsBlank(_idx) && _idx > 0,
+                                                        With(
+                                                            {
+                                                                _st: _idx + 17,
+                                                                _en: Find("""", _adoMeta, _idx + 17)
+                                                            },
+                                                            If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                                                        ),
+                                                        ""
+                                                    )
                                                 )
                                             )
                                         }
@@ -12546,7 +12636,7 @@ ScrDeliveryExec As screen:
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 Size: =9.0
-                Text: =If(!IsBlank(Trim(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl)), "Azure DevOps Board sincronizado", "Azure DevOps Board nÃ£o sincronizado")
+                Text: =If(!IsBlank(Trim(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl)), "Azure DevOps Board sincronizado", "Azure DevOps Board não sincronizado")
                 Width: =600
                 X: =14
                 Y: =10
@@ -12556,7 +12646,7 @@ ScrDeliveryExec As screen:
                 FontWeight: =FontWeight.Semibold
                 Height: =36
                 Size: =7.8
-                Text: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSyncSummary, "Ainda nÃ£o hÃ¡ sincronizaÃ§Ã£o registrada para este projeto.")
+                Text: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSyncSummary, "Ainda não há sincronização registrada para este projeto.")
                 Width: =600
                 X: =14
                 Y: =34
@@ -12586,7 +12676,7 @@ ScrDeliveryExec As screen:
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 Size: =9.0
-                Text: ="ConfiguraÃ§Ã£o de Destino"
+                Text: ="Configuração de Destino"
                 Width: =926
                 X: =14
                 Y: =96
@@ -12595,11 +12685,11 @@ ScrDeliveryExec As screen:
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
                 Color: =RGBA(18, 4, 42, 1)
-                Default: =If(Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSavedMode, varParamAdoDefaultMode) = "CRIAR_NOVO_PROJETO", "Criar Novo Projeto (Team Project)", "Projeto Existente (Criar Ãrea & Board)")
+                Default: =If(Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSavedMode, varParamAdoDefaultMode) = "CRIAR_NOVO_PROJETO", "Criar Novo Projeto (Team Project)", "Projeto Existente (Criar Área & Board)")
                 DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
                 Fill: =RGBA(251, 250, 253, 1)
                 Height: =34
-                Items: =["Projeto Existente (Criar Ãrea & Board)", "Criar Novo Projeto (Team Project)"]
+                Items: =["Projeto Existente (Criar Área & Board)", "Criar Novo Projeto (Team Project)"]
                 Size: =8.0
                 Value: =Value
                 Width: =300
@@ -12629,7 +12719,7 @@ ScrDeliveryExec As screen:
                 FontWeight: =FontWeight.Semibold
                 Height: =34
                 Size: =7.8
-                Text: =If(IsBlank(Trim(varParamAdoOrgUrl)) || !varParamHasAdoPat, "Admin: parametrize URL e PAT do Azure DevOps primeiro.", CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) = 0, "Aloque profissionais na aba 2. Time Nominal Alocado primeiro.", IsBlank(Trim(s12_txtProjAdoTarget.Text)), "Informe o nome do projeto destino.", "Pronto para sincronizar: 1 Epic â€¢ " & Text(CountRows(colDeliveryReqs)) & " Feature(s) (RQs) â€¢ " & Text(CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId))) & " profissional(is) alocado(s)")
+                Text: =If(IsBlank(Trim(varParamAdoOrgUrl)) || !varParamHasAdoPat, "Admin: parametrize URL e PAT do Azure DevOps primeiro.", CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) = 0, "Aloque profissionais na aba 2. Time Nominal Alocado primeiro.", IsBlank(Trim(s12_txtProjAdoTarget.Text)), "Informe o nome do projeto destino.", "Pronto para sincronizar: 1 Epic • " & Text(CountRows(colDeliveryReqs)) & " Feature(s) (RQs) • " & Text(CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId))) & " profissional(is) alocado(s)")
                 Width: =926
                 X: =14
                 Y: =174
@@ -12639,7 +12729,7 @@ ScrDeliveryExec As screen:
                 FontWeight: =FontWeight.Bold
                 Height: =24
                 Size: =9.0
-                Text: ="PrÃ©via de AlocaÃ§Ã£o"
+                Text: ="Prévia de Alocação"
                 Width: =926
                 X: =14
                 Y: =228
@@ -12702,7 +12792,7 @@ ScrDeliveryExec As screen:
                     Height: =24
                     OnSelect: =Select(Parent)
                     Size: =7.8
-                    Text: =With({ _owner: LookUp(colNominalAllocations, ProjectId = varSelectedDeliveryProjId && ReqCode = ThisItem.ReqCode) }, If(!IsBlank(_owner.UserEmail), _owner.UserName, "Sem alocaÃ§Ã£o (serÃ¡ criado sem responsÃ¡vel)"))
+                    Text: =With({ _owner: LookUp(colNominalAllocations, ProjectId = varSelectedDeliveryProjId && ReqCode = ThisItem.ReqCode) }, If(!IsBlank(_owner.UserEmail), _owner.UserName, "Sem alocação (será criado sem responsável)"))
                     Width: =300
                     X: =600
                     Y: =9
@@ -12716,7 +12806,7 @@ ScrDeliveryExec As screen:
                 Height: =36
                 HoverColor: =RGBA(255, 255, 255, 1)
                 HoverFill: =RGBA(127, 53, 253, 1)
-                OnSelect: =With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Ãrea & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(varParamEnvBaseUrl & "/WebResources/atos_AzureDevOpsBridge.html?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))
+                OnSelect: =With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Área & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(varParamEnvBaseUrl & "/WebResources/atos_AzureDevOpsBridge.html?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))
                 RadiusBottomLeft: =6
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
@@ -13279,7 +13369,7 @@ ScrDeliveryExec As screen:
                 RadiusTopLeft: =12
                 RadiusTopRight: =12
                 Size: =7.4
-                Text: =If(ThisItem.RequerDecisao = "Sim", "DECISÃO • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
+                Text: =If(ThisItem.RequerDecisao = "Sim", "Decisão • " & ThisItem.StageName, "INFORMATIVO • " & ThisItem.StageName)
                 Width: =246
                 X: =14
                 Y: =8

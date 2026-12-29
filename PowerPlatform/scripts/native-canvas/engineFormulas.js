@@ -5711,48 +5711,66 @@ With(
                     {
                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                     },
-                    Coalesce(
-                        If(
-                            !IsBlank(_adoMeta) && Find("\"\"\"summary\"\":\"\"\"", _adoMeta) > 0,
-                            With(
-                                {
-                                    _st: Find("\"\"\"summary\"\":\"\"\"", _adoMeta) + 11
-                                },
-                                Mid(_adoMeta, _st, Find("\"\"\"\"", _adoMeta, _st) - _st)
+                    With(
+                        {
+                            _idx: If(IsBlank(_adoMeta), 0, Find("""summary"":""", _adoMeta))
+                        },
+                        Coalesce(
+                            If(
+                                !IsBlank(_idx) && _idx > 0,
+                                With(
+                                    {
+                                        _st: _idx + 11,
+                                        _en: Find("""", _adoMeta, _idx + 11)
+                                    },
+                                    If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), Blank())
+                                ),
+                                Blank()
                             ),
-                            Blank()
-                        ),
-                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                            If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                        )
                     )
                 ),
                 AdoSavedMode: With(
                     {
                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                     },
-                    If(
-                        !IsBlank(_adoMeta) && Find("\"\"\"mode\"\":\"\"\"", _adoMeta) > 0,
-                        With(
-                            {
-                                _st: Find("\"\"\"mode\"\":\"\"\"", _adoMeta) + 8
-                            },
-                            Mid(_adoMeta, _st, Find("\"\"\"\"", _adoMeta, _st) - _st)
-                        ),
-                        ""
+                    With(
+                        {
+                            _idx: If(IsBlank(_adoMeta), 0, Find("""mode"":""", _adoMeta))
+                        },
+                        If(
+                            !IsBlank(_idx) && _idx > 0,
+                            With(
+                                {
+                                    _st: _idx + 8,
+                                    _en: Find("""", _adoMeta, _idx + 8)
+                                },
+                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                            ),
+                            ""
+                        )
                     )
                 ),
                 AdoSavedTarget: With(
                     {
                         _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
                     },
-                    If(
-                        !IsBlank(_adoMeta) && Find("\"\"\"target\"\":\"\"\"", _adoMeta) > 0,
-                        With(
-                            {
-                                _st: Find("\"\"\"target\"\":\"\"\"", _adoMeta) + 10
-                            },
-                            Mid(_adoMeta, _st, Find("\"\"\"\"", _adoMeta, _st) - _st)
-                        ),
-                        ""
+                    With(
+                        {
+                            _idx: If(IsBlank(_adoMeta), 0, Find("""targetProject"":""", _adoMeta))
+                        },
+                        If(
+                            !IsBlank(_idx) && _idx > 0,
+                            With(
+                                {
+                                    _st: _idx + 17,
+                                    _en: Find("""", _adoMeta, _idx + 17)
+                                },
+                                If(!IsBlank(_en) && _en > _st, Mid(_adoMeta, _st, _en - _st), "")
+                            ),
+                            ""
+                        )
                     )
                 )
             }

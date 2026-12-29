@@ -199,7 +199,7 @@ test("Task 3: Feature effort proportional distribution to User Stories", async (
 
     const res = await sync.syncProjectToAzureDevOps({}, fetchFn, { projectId: "p1", provMode: "PROJETO_EXISTENTE", targetProject: "T1", pollIntervalMs: 5 });
     assert.strictEqual(res.ok, true);
-    assert.strictEqual(recordedEfforts["undefined — Feature 1"], 40);
-    assert.strictEqual(recordedEfforts["undefined.1 — US 1"], 10);
-    assert.strictEqual(recordedEfforts["undefined.2 — US 2"], 30);
+    assert.strictEqual(recordedEfforts["RQ-1 — Feature 1"], 40);
+    assert.strictEqual(recordedEfforts["RQ-1.1 — US 1"], 10);
+    assert.strictEqual(recordedEfforts["RQ-1.2 — US 2"], 30);
 });

@@ -8,7 +8,7 @@
 //     2. TEAM_ALLOC: Time Nominal Alocado com alerta de férias e sobrecarga >100%
 //     3. GOVERNANCE_NOTES: Riscos, Decisões & Plano de Ação
 
-const { BLANK_GUID_FX, fxCanEditPostGoExpr, indentLines, yamlProp } = require("./constants");
+const { BLANK_GUID_FX, fxAdoBridgeUrlExpr, fxCanEditPostGoExpr, indentLines, yamlProp } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
     fxWithActionFeedback,
@@ -1798,7 +1798,7 @@ ${yamlProp("OnSelect", delProjAllocFx, 20)}
 function renderAdoBoardTab() {
     const canEditPostGoFx = fxCanEditPostGoExpr();
     const isReadyFx = `${canEditPostGoFx} && !IsBlank(varSelectedDeliveryProjId) && CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) > 0 && !IsBlank(Trim(varParamAdoOrgUrl)) && varParamHasAdoPat && !IsBlank(Trim(s12_txtProjAdoTarget.Text))`;
-    const launchFx = `With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Área & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(varParamEnvBaseUrl & "/WebResources/atos_AzureDevOpsBridge.html?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))`;
+    const launchFx = `With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Área & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(${fxAdoBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))`;
     return `        s12_cntTabAdo As groupContainer.manualLayoutContainer:
             LayoutDirection: =LayoutDirection.Horizontal
             LayoutMode: =LayoutMode.Manual

@@ -192,8 +192,9 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
 
             for (let i = 0; i < requirements.length; i++) {
                 const rq = requirements[i];
+                const rqCode = rq.atos_codigorq || ("RQ-" + (i + 1));
                 currentRqIds.add(rq.atos_requisitoid);
-                const featTitle = sanitizeFinancial(`${rq.atos_codigorq} — ${rq.atos_titulo}`);
+                const featTitle = sanitizeFinancial(`${rqCode} — ${rq.atos_titulo || "Requisito"}`);
                 const rqEmailRaw = rq.atos_responsavelentrega;
                 let rqEmail = null;
                 if (rqEmailRaw && rqEmailRaw !== "Não atribuído") {
@@ -268,7 +269,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     let sDesc = sanitizeFinancial(rq.atos_descricao || "");
                     if (!rqEmail) sDesc += "<br/><b>Responsável: Não alocado</b>";
                     let sOps = [
-                        { op: "add", path: "/fields/System.Title", value: sanitizeFinancial(`${rq.atos_codigorq}.1 — Escopo consolidado: ${rq.atos_titulo}`) },
+                        { op: "add", path: "/fields/System.Title", value: sanitizeFinancial(`${rqCode}.1 — Escopo consolidado: ${rq.atos_titulo || "Requisito"}`) },
                         { op: "add", path: "/fields/System.Tags", value: "Dynamics 365" }
                     ];
                     if (rqSoldHours > 0) {
@@ -288,7 +289,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     for (let j = 0; j < rqItems.length; j++) {
                         const item = rqItems[j];
                         currentItemIds.add(item.atos_fitgapitemid);
-                        const sTitle = sanitizeFinancial(`${rq.atos_codigorq}.${j+1} — ${item.atos_descricao}`);
+                        const sTitle = sanitizeFinancial(`${rqCode}.${j + 1} — ${item.atos_descricao}`);
                         
                         let opt = item._optHours;
                         let pess = item._pessHours;

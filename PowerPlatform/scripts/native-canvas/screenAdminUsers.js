@@ -1224,6 +1224,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =78
 
         s10_lblDefaultDomainCap As label:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1234,6 +1235,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =58
 
         s10_txtDefaultDomain As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1251,6 +1253,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =78
 
         s10_lblSdmNameCap As label:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1261,6 +1264,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =128
 
         s10_txtSdmDefaultName As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1278,6 +1282,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =148
 
         s10_lblSdmEmailCap As label:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1288,6 +1293,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =128
 
         s10_txtSdmDefaultEmail As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1315,6 +1321,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =198
 
         s10_txtArchExtraEmail As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1332,6 +1339,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =218
 
         s10_lblEnvBaseUrlCap As label:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1342,6 +1350,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =198
 
         s10_txtEnvBaseUrl As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1369,6 +1378,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =268
 
         s10_txtSenderMailbox As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1396,6 +1406,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =268
 
         s10_txtTestMailbox As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1413,6 +1424,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =288
 
         s10_lblChatWebhookCap As label:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1423,6 +1435,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =338
 
         s10_txtChatWebhook As text:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1440,6 +1453,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             Y: =358
 
         s10_cntPortabilityBanner As groupContainer.manualLayoutContainer:
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             LayoutDirection: =LayoutDirection.Horizontal
             LayoutMode: =LayoutMode.Manual
             BorderColor: =RGBA(218, 206, 248, 1)

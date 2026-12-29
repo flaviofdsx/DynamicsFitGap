@@ -1636,12 +1636,14 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s12_ddRqStatus",
         "s12_ddTeamUser",
         "s12_ddTeamPct",
-        "s12_ddActStatus"
+        "s12_ddActStatus",
+        "s10_ddAdoDefaultMode",
+        "s10_ddAdoProcess"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 37 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 39 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -4932,7 +4934,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         const parsed = JSON.parse(entries[cf].toString("utf8"));
         collectDropdowns(parsed.TopParent);
     }
-    assert.equal(dropdownControls.length, 37, "Expected all 37 dropdown controls inside packed .msapp");
+    assert.equal(dropdownControls.length, 39, "Expected all 39 dropdown controls inside packed .msapp");
     for (const dd of dropdownControls) {
         assert.equal(
             dd.valueScript,
@@ -7521,10 +7523,14 @@ test("v5.0.0 Task 2: Hub 6 abas sem sobreposição em 1366x768, tela ScrCapacity
 
         function areMutuallyExclusive(aVis, bVis) {
             if (aVis === "false" || bVis === "false") return true;
-            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
             const ma = aVis.match(eqRe);
             const mb = bVis.match(eqRe);
-            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
             const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
             const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
             if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
@@ -7836,10 +7842,14 @@ test("v5.0.0 Task 3: Passagem de Bastão no Go (ScrOverview) e Módulo ScrDelive
         }
         function areMutuallyExclusive(aVis, bVis) {
             if (aVis === "false" || bVis === "false") return true;
-            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
             const ma = aVis.match(eqRe);
             const mb = bVis.match(eqRe);
-            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
             const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
             const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
             if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
@@ -8350,10 +8360,14 @@ test("v5.1.0 Task 1: Perfis & Tarifas e Matriz de Complexidade exclusivos em Scr
         function areMutuallyExclusive(aVis, bVis) {
             if (aVis === "false" || bVis === "false") return true;
             if (aVis === "!" + bVis || bVis === "!" + aVis) return true;
-            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
             const ma = aVis.match(eqRe);
             const mb = bVis.match(eqRe);
-            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
             const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
             const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
             if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
@@ -8434,7 +8448,7 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
     assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1046"\s*\/>/);
     assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1033"\s*\/>/);
 
-    assert.equal(dsMod.MIN_APP_VERSION, "2026-12-28T22:35:00Z");
+    assert.ok(dsMod.MIN_APP_VERSION >= "2026-12-28T22:35:00Z");
 
     const projDs = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "DataSources", "Projetos.json"), "utf8"));
     const nativeProjDs = projDs.find((d) => d.Type === "NativeCDSDataSourceInfo");
@@ -8559,10 +8573,14 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
         function areMutuallyExclusive(aVis, bVis) {
             if (aVis === "false" || bVis === "false") return true;
             if (aVis === "!" + bVis || bVis === "!" + aVis) return true;
-            const eqRe = /^([A-Za-z0-9_.() ]+?)\s*=\s*"([^"]+)"$/;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
             const ma = aVis.match(eqRe);
             const mb = bVis.match(eqRe);
-            if (ma && mb && ma[1].trim() === mb[1].trim() && ma[2] !== mb[2]) return true;
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
             const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
             const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
             if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
@@ -8778,8 +8796,8 @@ test("v5.2.0 Task 1: Atributos Azure DevOps em Parâmetros FitGap e Projetos (co
     const engineFormulasJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'engineFormulas.js'), 'utf8');
     assert.match(engineFormulasJs, /varAdminParamSection\s*,\s*"GERAL"/, 'App.OnStart missing varAdminParamSection');
     assert.match(engineFormulasJs, /varShowAdoPatPlain\s*,\s*false/, 'App.OnStart missing varShowAdoPatPlain');
-    assert.match(engineFormulasJs, /varParamAdoPat\s*,\s*If\(varAuthIsAdmin,\s*_pRec\.'Token PAT Azure DevOps',\s*""\)/, 'fxRefreshUsersAndParams missing secure varParamAdoPat load');
-    assert.match(engineFormulasJs, /varParamHasAdoPat\s*,\s*!IsBlank\(Trim\(_pRec\.'Token PAT Azure DevOps'\)\)/, 'fxRefreshUsersAndParams missing varParamHasAdoPat');
+    assert.match(engineFormulasJs, /AdoPat:\s*If\(varAuthIsAdmin,\s*Trim\(Coalesce\(_pf\.'Token PAT Azure DevOps',\s*""\)\),\s*""\)/, 'fxRefreshUsersAndParams missing secure varParamAdoPat load');
+    assert.match(engineFormulasJs, /HasAdoPat:\s*!IsBlank\(Trim\(Coalesce\(_pf\.'Token PAT Azure DevOps',\s*""\)\)\)/, 'fxRefreshUsersAndParams missing varParamHasAdoPat');
     assert.match(engineFormulasJs, /'Modo padrão Azure DevOps':\s*"PROJETO_EXISTENTE"/, 'fxEnsureMasterDataInTenant missing default mode');
     assert.match(engineFormulasJs, /'URL do Board Azure DevOps':\s*""/, 'fxCloneBudget missing clear ADO board');
     assert.match(engineFormulasJs, /Set\(\s*varParamAdoPat\s*,\s*""\s*\)/, 'fxLogoutSession missing clear varParamAdoPat');

@@ -29,17 +29,26 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             if (!params || !params.atos_adoorgurl || !params.atos_adopat) return { ok: false, error: "Parâmetros globais não configurados." };
 
             const orgUrl = normalizeOrgUrl(params.atos_adoorgurl);
-            const headers = { "Authorization": "Basic " + btoa(unescape(encodeURIComponent(":" + params.atos_adopat))), "Content-Type": "application/json" };
-            const projRes = await fetchFn(`${orgUrl}/_apis/projects?$top=10&api-version=7.1`, { headers });
+            const authHeader = "Basic " + btoa(unescape(encodeURIComponent(":" + params.atos_adopat)));
+            const getHeaders = { "Authorization": authHeader, "Accept": "application/json" };
+            const adoFetch = async (url, init, urlForError) => {
+                try { return await fetchFn(url, init); } catch(e) {
+                    if (/failed to fetch|networkerror|load failed/i.test(e.message)) {
+                        throw new Error("Falha de rede/TLS ao conectar em " + (urlForError || orgUrl) + " pelo navegador (Failed to fetch). Verifique se há entrada antiga de dev.azure.com no arquivo C:\\Windows\\System32\\drivers\\etc\\hosts (ex.: 13.107.42.20) ou bloqueio de DNS/VPN.");
+                    }
+                    throw e;
+                }
+            };
+            const projRes = await adoFetch(`${orgUrl}/_apis/projects?$top=10&api-version=7.1`, { headers: getHeaders }, orgUrl);
             if (!projRes.ok) throw new Error("Falha de autenticação no Azure DevOps.");
             const projData = await projRes.json();
             
-            const procRes = await fetchFn(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers });
+            const procRes = await adoFetch(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers: getHeaders });
             const procData = procRes.ok ? await procRes.json() : { value: [] };
             
             let dpExists = false;
             if (params.atos_adoprojetopadrao) {
-                const dpRes = await fetchFn(`${orgUrl}/_apis/projects/${encodeURIComponent(params.atos_adoprojetopadrao)}?api-version=7.1`, { headers });
+                const dpRes = await adoFetch(`${orgUrl}/_apis/projects/${encodeURIComponent(params.atos_adoprojetopadrao)}?api-version=7.1`, { headers: getHeaders });
                 dpExists = dpRes.ok;
             } else {
                 dpExists = true;
@@ -68,11 +77,24 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             const params = paramArr[0];
             const orgUrl = normalizeOrgUrl(params.atos_adoorgurl);
             const pat = params.atos_adopat;
-            const authHeaders = { "Authorization": "Basic " + btoa(":" + pat), "Content-Type": "application/json-patch+json" };
-            const jsonHeaders = { "Authorization": "Basic " + btoa(":" + pat), "Content-Type": "application/json" };
+            const authHeader = "Basic " + btoa(":" + pat);
+            const getHeaders = { "Authorization": authHeader, "Accept": "application/json" };
+            const jsonPostHeaders = { "Authorization": authHeader, "Content-Type": "application/json" };
+            const patchWiHeaders = { "Authorization": authHeader, "Content-Type": "application/json-patch+json" };
+            const adoFetch = async (url, init, urlForError) => {
+                try { return await fetchFn(url, init); } catch(e) {
+                    if (/failed to fetch|networkerror|load failed/i.test(e.message)) {
+                        throw new Error("Falha de rede/TLS ao conectar em " + (urlForError || orgUrl) + " pelo navegador (Failed to fetch). Verifique se há entrada antiga de dev.azure.com no arquivo C:\\Windows\\System32\\drivers\\etc\\hosts (ex.: 13.107.42.20) ou bloqueio de DNS/VPN.");
+                    }
+                    throw e;
+                }
+            };
 
             const project = await odata(`atos_projetos(${options.projectId})`);
-            if (project.atos_statusaprovacao !== 100000003 && project.atos_statusaprovacao !== "Go") throw new Error("Projeto não está aprovado (Go).");
+            const rawStage = String(project.atos_etapacomercial || project.atos_statusaprovacao || "").trim();
+            if (rawStage.toLowerCase() !== "go" && project.atos_statusaprovacao !== 100000003) {
+                throw new Error(`Projeto não está aprovado em Go (etapa atual: ${rawStage || "indefinida"}).`);
+            }
             
             const alocacoes = await odata(`atos_alocacaonominals?$filter=_atos_projeto_value eq ${options.projectId} and statecode eq 0`);
             if (!alocacoes.length) throw new Error("Projeto não possui alocações nominais.");
@@ -83,21 +105,29 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             const projItems = items.filter(i => i._atos_requisito_value === options.projectId || requirements.some(r => r.atos_requisitoid === i._atos_requisito_value));
             const activities = await odata(`atos_estimativadeatividades?$filter=statecode eq 0`);
             const taxes = await odata(`atos_taxadecomplexidades?$filter=statecode eq 0`);
-            const safety = 1 + (project.atos_coeficienteseguranca || 0) / 100;
+            let cSeg = 0;
+            if (project.atos_coeficientedeseguranca !== undefined && project.atos_coeficientedeseguranca !== null) cSeg = project.atos_coeficientedeseguranca;
+            else if (project.atos_coeficienteseguranca !== undefined && project.atos_coeficienteseguranca !== null) cSeg = project.atos_coeficienteseguranca;
+            const safety = 1 + (cSeg / 100);
             
             emitProgress("Verificando projeto no Azure DevOps...", 15);
             const targetProj = sanitizeAdoName(options.targetProject || project.atos_nomedoprojeto);
             const encProj = encodeURIComponent(targetProj);
             let projGuid = null;
+            let syncMeta = project.atos_adosyncmeta ? JSON.parse(project.atos_adosyncmeta) : { rqFeatureMap: {}, itemStoryMap: {} };
+            if (syncMeta.orgUrl !== orgUrl || syncMeta.targetProject !== targetProj) {
+                syncMeta = { orgUrl, targetProject: targetProj, rqFeatureMap: {}, itemStoryMap: {}, counts: { epics: 0, features: 0, stories: 0 } };
+            }
+            
 
             if (options.provMode === "CRIAR_NOVO_PROJETO") {
-                const getRes = await fetchFn(`${orgUrl}/_apis/projects/${encProj}?api-version=7.1`, { headers: jsonHeaders });
+                const getRes = await adoFetch(`${orgUrl}/_apis/projects/${encProj}?api-version=7.1`, { headers: getHeaders });
                 if (getRes.status === 404) {
-                    const procRes = await fetchFn(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers: jsonHeaders });
+                    const procRes = await adoFetch(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers: getHeaders });
                     const procs = (await procRes.json()).value || [];
                     const process = procs.find(p => p.name === params.atos_adoprocesso) || procs[0];
-                    const postRes = await fetchFn(`${orgUrl}/_apis/projects?api-version=7.1`, {
-                        method: "POST", headers: jsonHeaders,
+                    const postRes = await adoFetch(`${orgUrl}/_apis/projects?api-version=7.1`, {
+                        method: "POST", headers: jsonPostHeaders,
                         body: JSON.stringify({ name: targetProj, description: "Gerado pelo Estimatix", capabilities: { versioncontrol: { sourceControlType: "Git" }, processTemplate: { templateTypeId: process ? process.id : "" } } })
                     });
                     const op = await postRes.json();
@@ -105,32 +135,49 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     let attempts = 0;
                     while (status !== "succeeded" && attempts < 20) {
                         await new Promise(r => setTimeout(r, options.pollIntervalMs || 2000));
-                        const poll = await fetchFn(`${orgUrl}/_apis/operations/${op.id}?api-version=7.1`, { headers: jsonHeaders });
+                        const poll = await adoFetch(`${orgUrl}/_apis/operations/${op.id}?api-version=7.1`, { headers: getHeaders });
                         status = (await poll.json()).status;
                         attempts++;
                     }
                 }
             } else {
-                const getRes = await fetchFn(`${orgUrl}/_apis/projects/${encProj}?api-version=7.1`, { headers: jsonHeaders });
+                const getRes = await adoFetch(`${orgUrl}/_apis/projects/${encProj}?api-version=7.1`, { headers: getHeaders });
                 if (!getRes.ok) throw new Error("Projeto existente não encontrado no Azure DevOps.");
                 projGuid = (await getRes.json()).id;
                 
-                // Fallback area
-                await fetchFn(`${orgUrl}/${encProj}/_apis/wit/classificationnodes/areas/Area?api-version=7.1`, {
-                    method: "POST", headers: jsonHeaders, body: JSON.stringify({ name: "Area" })
-                });
-
-                // Fallback team
-                const teamRes = await fetchFn(`${orgUrl}/_apis/projects/${projGuid}/teams?api-version=7.1`, {
-                    method: "POST", headers: jsonHeaders, body: JSON.stringify({ name: `Team ${targetProj}` })
-                });
-                if (teamRes.status === 401 || teamRes.status === 403) {
-                    warnings.push("Aviso: PAT não tem permissão para criar Teams. Usando Board padrão.");
+                const projFolder = sanitizeAdoName(((project.atos_codigoproposta ? project.atos_codigoproposta + " - " : "") + (project.atos_nomedoprojeto || "Projeto"))).slice(0, 110) || "Estimatix";
+                const areaBase = sanitizeAdoName(params.atos_adoareabase || "");
+                
+                if (areaBase) {
+                    await adoFetch(`${orgUrl}/${encProj}/_apis/wit/classificationnodes/areas?api-version=7.1`, { method: "POST", headers: jsonPostHeaders, body: JSON.stringify({ name: areaBase }) });
                 }
+                const areaUrl = `${orgUrl}/${encProj}/_apis/wit/classificationnodes/areas${areaBase ? "/" + encodeURIComponent(areaBase) : ""}?api-version=7.1`;
+                const areaRes = await adoFetch(areaUrl, { method: "POST", headers: jsonPostHeaders, body: JSON.stringify({ name: projFolder }) });
+                
+                let effectiveAreaPath = targetProj;
+                if (areaRes.status === 200 || areaRes.status === 201 || areaRes.status === 409) {
+                    effectiveAreaPath = areaBase ? `${targetProj}\\${areaBase}\\${projFolder}` : `${targetProj}\\${projFolder}`;
+                }
+
+                const teamName = `Estimatix - ${projFolder}`;
+                const teamRes = await adoFetch(`${orgUrl}/_apis/projects/${projGuid}/teams?api-version=7.1`, { method: "POST", headers: jsonPostHeaders, body: JSON.stringify({ name: teamName }) });
+                
+                if (teamRes.status === 401 || teamRes.status === 403 || !teamRes.ok) {
+                    warnings.push("Aviso: PAT não tem permissão para criar Teams. Usando Board padrão.");
+                } else {
+                    const teamData = await teamRes.json();
+                    if (teamData && teamData.name) {
+                        const patchTeamRes = await adoFetch(`${orgUrl}/${encProj}/${encodeURIComponent(teamData.name)}/_apis/work/teamsettings/teamfieldvalues?api-version=7.1`, {
+                            method: "PATCH", headers: jsonPostHeaders, body: JSON.stringify({ defaultValue: effectiveAreaPath, values: [{ value: effectiveAreaPath, includeChildren: true }] })
+                        });
+                        syncMeta.boardUrl = `${orgUrl}/${encProj}/_boards/board/t/${encodeURIComponent(teamData.name)}/Stories`;
+                    }
+                }
+                syncMeta.effectiveAreaPath = effectiveAreaPath;
             }
 
             emitProgress("Resolvendo Work Item Types...", 30);
-            const witRes = await fetchFn(`${orgUrl}/${encProj}/_apis/wit/workitemtypes?api-version=7.1`, { headers: jsonHeaders });
+            const witRes = await adoFetch(`${orgUrl}/${encProj}/_apis/wit/workitemtypes?api-version=7.1`, { headers: getHeaders });
             const wits = (witRes.ok ? await witRes.json() : {value:[]}).value || [];
             const witNames = wits.map(w => w.name);
             let [epicType, featureType, storyType] = (params.atos_adomapeamentotipos || "Epic;Feature;User Story").split(";");
@@ -139,13 +186,11 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             if (!witNames.includes(storyType)) storyType = witNames.find(n => n === "User Story" || n === "Product Backlog Item" || n === "Task") || "Task";
 
             emitProgress("Processando Work Items...", 40);
-            let syncMeta = project.atos_adosyncmeta ? JSON.parse(project.atos_adosyncmeta) : { rqFeatureMap: {}, itemStoryMap: {} };
-            if (syncMeta.orgUrl !== orgUrl || syncMeta.targetProject !== targetProj) {
-                syncMeta = { orgUrl, targetProject: targetProj, rqFeatureMap: {}, itemStoryMap: {}, counts: { epics: 0, features: 0, stories: 0 } };
-            }
-
-            const patchWi = async (wiType, id, ops, email) => {
+const patchWi = async (wiType, id, ops, email) => {
                 let currentOps = [...ops];
+                if (syncMeta.effectiveAreaPath && !currentOps.some(o => o.path === "/fields/System.AreaPath")) {
+                    currentOps.push({ op: "add", path: "/fields/System.AreaPath", value: syncMeta.effectiveAreaPath });
+                }
                 const isCreate = !id;
                 let url = isCreate ? `${orgUrl}/${encProj}/_apis/wit/workitems/$${encodeURIComponent(wiType)}?api-version=7.1` : `${orgUrl}/${encProj}/_apis/wit/workitems/${id}?api-version=7.1`;
                 
@@ -154,7 +199,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     currentOps.push({ op: "add", path: "/fields/System.AssignedTo", value: email });
                 }
 
-                let res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
+                let res = await adoFetch(url, { method: isCreate ? "POST" : "PATCH", headers: patchWiHeaders, body: JSON.stringify(currentOps) });
                 if (res.status === 400 && email && !unresolvableEmails.has(email.toLowerCase())) {
                     // Scenario 3B: Retry without email
                     unresolvableEmails.add(email.toLowerCase());
@@ -162,13 +207,13 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     currentOps = currentOps.filter(o => o.path !== "/fields/System.AssignedTo");
                     const htmlOp = currentOps.find(o => o.path === "/fields/System.Description");
                     if (htmlOp) htmlOp.value += "<br/><b>Responsável: Não alocado (ADO 400)</b>";
-                    res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
+                    res = await adoFetch(url, { method: isCreate ? "POST" : "PATCH", headers: patchWiHeaders, body: JSON.stringify(currentOps) });
                 }
                 
                 // Retry without Effort if rejected
                 if (res.status === 400 && currentOps.some(o => o.path.includes("Effort") || o.path.includes("OriginalEstimate"))) {
                     currentOps = currentOps.filter(o => !o.path.includes("Effort") && !o.path.includes("OriginalEstimate") && !o.path.includes("StoryPoints"));
-                    res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
+                    res = await adoFetch(url, { method: isCreate ? "POST" : "PATCH", headers: patchWiHeaders, body: JSON.stringify(currentOps) });
                 }
 
                 if (!res.ok) throw new Error(`Falha ao salvar $${encodeURIComponent(wiType)}: ${res.status} - ${await res.text()}`);
@@ -176,12 +221,23 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             };
 
             // EPIC
-            const epicName = sanitizeFinancial(`[${project.atos_codigowbs || project.atos_codigoproposta}] ${project.atos_nomedoprojeto}`);
+            let epicTitle = project.atos_nomedoprojeto || "Projeto Sincronizado";
+            if (project.atos_codigoproposta && project.atos_codigowbs) epicTitle = `[${project.atos_codigoproposta} • WBS: ${project.atos_codigowbs}] ${project.atos_nomedoprojeto}`;
+            else if (project.atos_codigoproposta || project.atos_codigowbs) epicTitle = `[${project.atos_codigoproposta || project.atos_codigowbs}] ${project.atos_nomedoprojeto}`;
+            const epicName = sanitizeFinancial(epicTitle);
             const pmAloc = alocacoes.find(a => ((a.atos_papelprojeto || "").toUpperCase().includes("PM") || (a.atos_cargosigla || "").toUpperCase().startsWith("PM")));
             const epicEmail = pmAloc ? pmAloc.atos_emailprofissional : null;
             let epicOps = [
                 { op: "add", path: "/fields/System.Title", value: epicName },
-                { op: "add", path: "/fields/System.Description", value: sanitizeFinancial("Gerado via DynamicsFitGap") }
+                { op: "add", path: "/fields/System.Description", value: (function() {
+                    let epicDesc = sanitizeFinancial(project.atos_descricao || "");
+                    const descLines = [];
+                    if (project.atos_codigoproposta) descLines.push(`<b>Código da Proposta:</b> ${project.atos_codigoproposta}`);
+                    if (project.atos_codigowbs) descLines.push(`<b>Código WBS:</b> ${project.atos_codigowbs}`);
+                    if (project.atos_cliente) descLines.push(`<b>Cliente:</b> ${project.atos_cliente}`);
+                    if (descLines.length) epicDesc = descLines.join("<br/>") + "<br/><br/>" + epicDesc;
+                    return epicDesc || sanitizeFinancial("Gerado via DynamicsFitGap");
+                })() }
             ];
             if (epicEmail && !users.some(u => (u.atos_email || "").trim().toLowerCase() === epicEmail.trim().toLowerCase())) {
                 warnings.push(`Aviso: PM ${epicEmail} não encontrado localmente. Epic sem alocação.`);
@@ -298,6 +354,13 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                         const item = rqItems[j];
                         currentItemIds.add(item.atos_fitgapitemid);
                         const sTitle = sanitizeFinancial(`${rqCode}.${j + 1} — ${item.atos_descricao}`);
+                        let storyEmail = rqEmail;
+                        if (!rqEmail || rq.atos_responsavelentrega === "Não atribuído" || !rq.atos_responsavelentrega) {
+                            if (item.atos_categoria === "Desenvolvimento") {
+                                const devAloc = alocacoes.find(a => a.atos_emailprofissional && (a.atos_papelprojeto.toLowerCase().includes("dev") || a.atos_papelprojeto.toLowerCase().includes("ad")));
+                                if (devAloc) storyEmail = devAloc.atos_emailprofissional;
+                            }
+                        }
                         
                         let opt = item._optHours;
                         let pess = item._pessHours;
@@ -328,7 +391,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                             sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", value: avg });
                         }
                         if (syncMeta.itemStoryMap[item.atos_fitgapitemid]) {
-                            const exWiRes = await fetchFn(`${orgUrl}/${encProj}/_apis/wit/workitems/${syncMeta.itemStoryMap[item.atos_fitgapitemid]}?$expand=relations&api-version=7.1`, { headers: jsonHeaders });
+                            const exWiRes = await adoFetch(`${orgUrl}/${encProj}/_apis/wit/workitems/${syncMeta.itemStoryMap[item.atos_fitgapitemid]}?$expand=relations&api-version=7.1`, { headers: getHeaders });
                             if (exWiRes.ok) {
                                 const exWi = await exWiRes.json();
                                 const relIdx = (exWi.relations || []).findIndex(r => r.rel === "System.LinkTypes.Hierarchy-Reverse");
@@ -344,7 +407,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                             sOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: featWi.url } });
                         }
 
-                        const sWi = await patchWi(storyType, syncMeta.itemStoryMap[item.atos_fitgapitemid], sOps, rqEmail);
+                        const sWi = await patchWi(storyType, syncMeta.itemStoryMap[item.atos_fitgapitemid], sOps, storyEmail);
                         syncMeta.itemStoryMap[item.atos_fitgapitemid] = sWi.id;
                         storyCount++;
                     }

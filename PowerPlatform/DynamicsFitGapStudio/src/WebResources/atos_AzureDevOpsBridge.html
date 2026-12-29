@@ -52,11 +52,11 @@
                     log("Testando conexão...");
                     const res = await syncEngine.testConnection(xrm, fetchFn, null);
                     if (res.ok) {
-                        log("Sucesso: " + res.orgUrl);
+                        log("Conectado com sucesso: " + res.orgUrl);
                         log("Projetos acessíveis: " + (res.projects ? res.projects.length : 0));
-                        log("Processos localizados: " + (res.processes ? res.processes.length : 0));
+                        log("Processos disponíveis: " + (res.processes && res.processes.length ? res.processes.map(p => p.name).join(", ") : "Padrão"));
                         if (res.defaultProjectName) {
-                            log("Projeto padrão '" + res.defaultProjectName + "': " + (res.defaultProjectExists ? "✅ Localizado" : "⚠️ Não localizado"));
+                            log("Projeto padrão '" + res.defaultProjectName + "': " + (res.defaultProjectExists ? "Localizado com sucesso" : "Não localizado na organização"));
                         }
                     }
                     else log("Erro: " + res.error);

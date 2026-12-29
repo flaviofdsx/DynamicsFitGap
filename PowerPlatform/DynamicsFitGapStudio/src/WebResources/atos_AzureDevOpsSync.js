@@ -73,6 +73,9 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
             const requirements = await odata(`atos_requisitos?$filter=_atos_projeto_value eq ${options.projectId} and statecode eq 0&$orderby=atos_ordem asc`);
             const items = await odata(`atos_fitgapitems?$filter=statecode eq 0`);
             const projItems = items.filter(i => i._atos_requisito_value === options.projectId || requirements.some(r => r.atos_requisitoid === i._atos_requisito_value));
+            const activities = await odata(`atos_estimativadeatividades?$filter=statecode eq 0`);
+            const taxes = await odata(`atos_taxadecomplexidades?$filter=statecode eq 0`);
+            const safety = 1 + (project.atos_coeficienteseguranca || 0) / 100;
             
             emitProgress("Verificando projeto no Azure DevOps...", 15);
             const targetProj = sanitizeAdoName(options.targetProject || project.atos_nomedoprojeto);
@@ -202,12 +205,48 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                 }
 
                 let desc = sanitizeFinancial(rq.atos_descricao || "");
+
+                let rqAvgHours = 0;
+                let rqOptHours = 0;
+                let rqPessHours = 0;
+                
+                const reqActs = activities.filter(a => a._atos_requisito_value === rq.atos_requisitoid);
+                const rqItems = projItems.filter(item => item._atos_requisito_value === rq.atos_requisitoid);
+
+                if (reqActs.length > 0) {
+                    reqActs.forEach(a => {
+                        rqAvgHours += a.atos_horasajustadas !== null && a.atos_horasajustadas !== undefined ? a.atos_horasajustadas : (a.atos_esforcoprovavelh || 0);
+                        rqOptHours += (a.atos_esforcootimistah || 0);
+                        rqPessHours += (a.atos_esforcopessimistah || 0);
+                    });
+                } else {
+                    rqItems.forEach(item => {
+                        let opt = item.atos_horasotimistasmedidas || 0;
+                        let pess = item.atos_horaspessimistasmedidas || 0;
+                        if (!opt && !pess) {
+                            const tax = taxes.find(t => t.atos_categoria === item.atos_categoria && t.atos_complexidade === item.atos_complexidade);
+                            if (tax) {
+                                opt = tax.atos_horasotimistas || 0;
+                                pess = tax.atos_horaspessimistas || 0;
+                            }
+                        }
+                        rqAvgHours += (opt + pess) / 2;
+                        rqOptHours += opt;
+                        rqPessHours += pess;
+                    });
+                }
+                const rqSoldHours = Number((rqAvgHours * safety).toFixed(1));
+
+                if (rqSoldHours > 0) desc += `<br/><b>Horas Vendidas Totais:</b> ${rqSoldHours} h`;
                 if (!rqEmail) desc += "<br/><b>Responsável: Não alocado</b>";
 
                 let featOps = [
                     { op: "add", path: "/fields/System.Title", value: featTitle },
                     { op: "add", path: "/fields/System.Description", value: desc }
                 ];
+                if (rqSoldHours > 0) {
+                    featOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.Effort", value: rqSoldHours });
+                }
                 if (!syncMeta.rqFeatureMap[rq.atos_requisitoid] && epicWi.url) {
                     featOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: epicWi.url } });
                 }
@@ -215,16 +254,22 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                 syncMeta.rqFeatureMap[rq.atos_requisitoid] = featWi.id;
                 featCount++;
 
-                const rqItems = projItems.filter(item => item._atos_requisito_value === rq.atos_requisitoid);
+                /* duplicate declaration removed */
                 if (rqItems.length === 0) {
                     // Consolidated story
                     const sId = rq.atos_requisitoid + "_consolidado";
                     currentItemIds.add(sId);
+                    let sDesc = desc;
                     let sOps = [
                         { op: "add", path: "/fields/System.Title", value: sanitizeFinancial(`${rq.atos_codigorq}.1 — Escopo consolidado: ${rq.atos_titulo}`) },
-                        { op: "add", path: "/fields/System.Description", value: desc },
                         { op: "add", path: "/fields/System.Tags", value: "Dynamics 365" }
                     ];
+                    if (rqSoldHours > 0) {
+                        sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.Effort", value: rqSoldHours });
+                        sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", value: rqAvgHours });
+                        sDesc += `<br/><b>Otimista / Provável / Pessimista:</b> ${rqOptHours}h / ${rqAvgHours}h / ${rqPessHours}h`;
+                    }
+                    sOps.push({ op: "add", path: "/fields/System.Description", value: sDesc });
                     if (!syncMeta.itemStoryMap[sId] && featWi.url) {
                         sOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: featWi.url } });
                     }
@@ -237,12 +282,34 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                         currentItemIds.add(item.atos_fitgapitemid);
                         const sTitle = sanitizeFinancial(`${rq.atos_codigorq}.${j+1} — ${item.atos_descricao}`);
                         
+                        let opt = item.atos_horasotimistasmedidas || 0;
+                        let pess = item.atos_horaspessimistasmedidas || 0;
+                        if (!opt && !pess) {
+                            const tax = taxes.find(t => t.atos_categoria === item.atos_categoria && t.atos_complexidade === item.atos_complexidade);
+                            if (tax) {
+                                opt = tax.atos_horasotimistas || 0;
+                                pess = tax.atos_horaspessimistas || 0;
+                            }
+                        }
+                        const avg = (opt + pess) / 2;
+                        const storySoldHours = Number((avg * safety).toFixed(1));
+
+                        let sDesc = desc;
+                        if (storySoldHours > 0) {
+                            sDesc += `<br/><b>Otimista / Provável / Pessimista:</b> ${opt}h / ${avg}h / ${pess}h`;
+                            sDesc += `<br/><b>Quota Horas Vendidas:</b> ${storySoldHours}h`;
+                        }
+
                         // Reparenting
                         let sOps = [
                             { op: "add", path: "/fields/System.Title", value: sTitle },
-                            { op: "add", path: "/fields/System.Description", value: desc },
+                            { op: "add", path: "/fields/System.Description", value: sDesc },
                             { op: "add", path: "/fields/System.Tags", value: "Dynamics 365" }
                         ];
+                        if (storySoldHours > 0) {
+                            sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.Effort", value: storySoldHours });
+                            sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", value: avg });
+                        }
                         if (syncMeta.itemStoryMap[item.atos_fitgapitemid]) {
                             const exWiRes = await fetchFn(`${orgUrl}/${encProj}/_apis/wit/workitems/${syncMeta.itemStoryMap[item.atos_fitgapitemid]}?$expand=relations&api-version=7.1`, { headers: jsonHeaders });
                             if (exWiRes.ok) {

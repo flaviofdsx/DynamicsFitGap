@@ -47,7 +47,9 @@ test("Task 3: syncProjectToAzureDevOps Scenarios 3A & 3B and Zero Financials", a
         if (url.includes("atos_alocacaonominals")) return { ok: true, json: async () => ({ value: [{ atos_papelprojeto: "PM", atos_emailprofissional: "pm@test.com" }, { atos_papelprojeto: "Dev", atos_emailprofissional: "dev@test.com" }] }) };
         if (url.includes("atos_usuariofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_nomecompleto: "PM", atos_email: "pm@test.com" }] }) };
         if (url.includes("atos_requisitos")) return { ok: true, json: async () => ({ value: [{ atos_requisitoid: "r1", atos_titulo: "RQ 1 R$ 50", atos_responsavelentrega: "Não atribuído" }] }) };
-        if (url.includes("atos_fitgapitems")) return { ok: true, json: async () => ({ value: [{ _atos_requisito_value: "r1", atos_fitgapitemid: "i1", atos_descricao: "Item R$ 10" }, { _atos_requisito_value: "r1", atos_fitgapitemid: "i2", atos_descricao: "Item 2" }] }) };
+        if (url.includes("atos_fitgapitems")) return { ok: true, json: async () => ({ value: [{ _atos_requisito_value: "r1", atos_fitgapitemid: "i1", atos_descricao: "Item R$ 10", atos_horasotimistasmedidas: 5, atos_horaspessimistasmedidas: 15 }, { _atos_requisito_value: "r1", atos_fitgapitemid: "i2", atos_descricao: "Item 2" }] }) };
+        if (url.includes("atos_estimativadeatividades")) return { ok: true, json: async () => ({ value: [] }) };
+        if (url.includes("atos_taxadecomplexidades")) return { ok: true, json: async () => ({ value: [{ atos_categoria: "C", atos_complexidade: "A", atos_horasotimistas: 10, atos_horaspessimistas: 20 }] }) };
         
         // Mock ADO
         if (url.includes("_apis/projects?api-version")) {
@@ -68,6 +70,17 @@ test("Task 3: syncProjectToAzureDevOps Scenarios 3A & 3B and Zero Financials", a
             const body = JSON.parse(options.body);
             // Verify zero R$
             assert.ok(!JSON.stringify(body).includes("R$"), "Payload must not contain R$");
+            assert.ok(!JSON.stringify(body).includes("StoryPoints"), "Payload must not contain StoryPoints");
+            
+            const effort = body.find(o => o.path === "/fields/Microsoft.VSTS.Scheduling.Effort");
+            const originalEstimate = body.find(o => o.path === "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate");
+            
+            if (!url.includes("retry")) {
+                if (body.some(o => o.path === "/fields/System.Title" && o.value.includes("Item [CONFIDENCIAL]"))) {
+                    assert.ok(effort && typeof effort.value === "number" && effort.value > 0, "Effort must be mapped");
+                    assert.ok(originalEstimate && typeof originalEstimate.value === "number" && originalEstimate.value > 0, "OriginalEstimate must be mapped");
+                }
+            }
             
             // Scenario 3B test: fail first time if assigned to pm@test.com
             const assigned = body.find(o => o.path === "/fields/System.AssignedTo");
@@ -105,4 +118,41 @@ test("Task 3: Bridge HTML execution in VM", () => {
     const html = fs.readFileSync(bridgeHtmlPath, "utf8");
     assert.match(html, /<button[^>]*id="btn-board"/);
     assert.match(html, /<script[^>]*src="atos_AzureDevOpsSync.js"/);
+});
+
+test("Task 3: syncProjectToAzureDevOps gracefully retries if Effort or OriginalEstimate is rejected", async () => {
+    const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
+    let fallbackTriggered = false;
+    const fetchFn = async (url, options) => {
+        if (url.includes("atos_parametrofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_adoorgurl: "org", atos_adopat: "pat" }] }) };
+        if (url.includes("atos_projetos")) return { ok: true, json: async () => ({ atos_statusaprovacao: 100000003, atos_nomedoprojeto: "Retry Test", atos_adosyncmeta: null }) };
+        if (url.includes("atos_alocacaonominals")) return { ok: true, json: async () => ({ value: [{ atos_papelprojeto: "PM", atos_emailprofissional: "pm@test.com" }] }) };
+        if (url.includes("atos_usuariofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_nomecompleto: "PM", atos_email: "pm@test.com" }] }) };
+        if (url.includes("atos_requisitos")) return { ok: true, json: async () => ({ value: [{ atos_requisitoid: "r1", atos_titulo: "RQ 1", atos_responsavelentrega: "Não atribuído" }] }) };
+        if (url.includes("atos_fitgapitems")) return { ok: true, json: async () => ({ value: [{ _atos_requisito_value: "r1", atos_fitgapitemid: "i1", atos_descricao: "Item", atos_horasotimistasmedidas: 10, atos_horaspessimistasmedidas: 30 }] }) };
+        if (url.includes("atos_estimativadeatividades")) return { ok: true, json: async () => ({ value: [] }) };
+        if (url.includes("atos_taxadecomplexidades")) return { ok: true, json: async () => ({ value: [] }) };
+        
+        if (url.includes("_apis/projects/")) return { ok: true, json: async () => ({ id: "guid" }) };
+        if (url.includes("classificationnodes")) return { ok: true };
+        if (url.includes("workitemtypes")) return { ok: true, json: async () => ({ value: [{name:"Epic"},{name:"Feature"},{name:"User Story"}] }) };
+        
+        if (url.includes("workitems/")) {
+            if (options && options.body) {
+                const body = JSON.parse(options.body);
+                const hasEffort = body.some(o => o.path.includes("Effort") || o.path.includes("OriginalEstimate"));
+                if (hasEffort) {
+                    fallbackTriggered = true;
+                    return { ok: false, status: 400, text: async () => "Field rejected" };
+                }
+            }
+            return { ok: true, json: async () => ({ id: 99, _links: { html: { href: "url" } }, url: "apiurl" }) };
+        }
+        return { ok: true, json: async () => ({}) };
+    };
+
+    const res = await sync.syncProjectToAzureDevOps({}, fetchFn, { projectId: "p1", provMode: "PROJETO_EXISTENTE", targetProject: "T1", pollIntervalMs: 5 });
+    
+    assert.strictEqual(res.ok, true);
+    assert.ok(fallbackTriggered, "Fallback logic should have triggered on 400 effort rejection");
 });

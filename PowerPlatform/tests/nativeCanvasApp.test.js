@@ -1637,13 +1637,14 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s12_ddTeamUser",
         "s12_ddTeamPct",
         "s12_ddActStatus",
+        "s12_ddProjAdoMode",
         "s10_ddAdoDefaultMode",
         "s10_ddAdoProcess"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 39 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 40 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -4934,7 +4935,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         const parsed = JSON.parse(entries[cf].toString("utf8"));
         collectDropdowns(parsed.TopParent);
     }
-    assert.equal(dropdownControls.length, 39, "Expected all 39 dropdown controls inside packed .msapp");
+    assert.equal(dropdownControls.length, 40, "Expected all 40 dropdown controls inside packed .msapp");
     for (const dd of dropdownControls) {
         assert.equal(
             dd.valueScript,
@@ -8810,4 +8811,18 @@ test("v5.2.0 Task 1: Atributos Azure DevOps em Parâmetros FitGap e Projetos (co
     assert.match(scrAdminJs, /TextMode\.Password/, 'Missing TextMode.Password for PAT');
     assert.match(scrAdminJs, /Visible:\s*=Coalesce\(varAdminParamSection,\s*"GERAL"\)\s*=\s*"GERAL"/, 'Missing mutually exclusive GERAL visibility');
     assert.match(scrAdminJs, /Visible:\s*=varAdminParamSection\s*=\s*"ADO"/, 'Missing mutually exclusive ADO visibility');
+});
+
+
+test("v5.2.0 Task 2: Aba 4. Azure DevOps Board em ScrDeliveryExec com suporte aos 2 modelos, prévia de alocação, trava de time alocado/AD05 e atalho Abrir Board", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrExec = fs.readFileSync(path.join(srcDir, "ScrDeliveryExec.fx.yaml"), "utf8");
+
+    assert.ok(scrExec.includes("s12_cntTabAdo As groupContainer.manualLayoutContainer:"), "s12_cntTabAdo must exist");
+    assert.ok(scrExec.includes("varDeliveryActiveTab = \"ADO_SYNC\""), "Ado tab visible condition");
+    
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const resetWs = engineFx.buildResetWorkspaceControlsFx("ScrDeliveryExec");
+    assert.ok(resetWs.includes("Reset(s12_ddProjAdoMode)"), "Must reset s12_ddProjAdoMode");
+    assert.ok(resetWs.includes("Reset(s12_txtProjAdoTarget)"), "Must reset s12_txtProjAdoTarget");
 });

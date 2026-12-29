@@ -26,6 +26,8 @@ function buildResetWorkspaceControlsFx() {
         "Reset(s12_ddExecStatus)",
         "Reset(s12_ddExecRag)",
         "Reset(s12_txtExecWbs)",
+        "Reset(s12_ddProjAdoMode)",
+        "Reset(s12_txtProjAdoTarget)",
         "Reset(s12_dpExecStart)",
         "Reset(s12_dpExecEnd)",
         "Reset(s12_txtRisks)",
@@ -715,9 +717,9 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.0
+                Size: =7.5
                 Text: ="1. Andamento por Requisito (RQ)"
-                Width: =306
+                Width: =236
                 X: =6
                 Y: =3
 
@@ -735,10 +737,10 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.0
+                Size: =7.5
                 Text: ="2. Time Nominal Alocado"
-                Width: =296
-                X: =320
+                Width: =196
+                X: =248
                 Y: =3
 
             s12_btnSubGov As button:
@@ -755,10 +757,30 @@ ${yamlProp("OnSelect", saveHeaderFx, 16)}
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.0
+                Size: =7.5
                 Text: ="3. Riscos, Decisões & Plano de Ação"
-                Width: =326
-                X: =624
+                Width: =264
+                X: =450
+                Y: =3
+
+            s12_btnSubAdo As button:
+                BorderColor: =If(varDeliveryActiveTab = "ADO_SYNC", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+                BorderThickness: =1
+                Color: =If(varDeliveryActiveTab = "ADO_SYNC", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+                Fill: =If(varDeliveryActiveTab = "ADO_SYNC", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Set(varDeliveryActiveTab, "ADO_SYNC")
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =7.5
+                Text: ="4. Azure DevOps Board"
+                Width: =230
+                X: =720
                 Y: =3`;
 }
 
@@ -1787,7 +1809,7 @@ function renderAdoBoardTab() {
             Y: =132
 
             s12_rectAdoStatusCard As rectangle:
-                Fill: =RGBA(246, 242, 255, 1)
+                Fill: =RGBA(251, 250, 253, 1)
                 Height: =86
                 Width: =956
                 X: =0

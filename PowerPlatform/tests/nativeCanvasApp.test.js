@@ -756,6 +756,7 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s11_galVacations: 1,
         s11_galMyPushes: 1,
         s12_galDeliveryProjs: 1,
+            s12_galAdoPreview: 1,
         s12_galDeliveryReqs: 1,
         s12_galProjAllocations: 1,
         s12_galActionPlan: 1,
@@ -8676,6 +8677,7 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
         ![...restoreMasterBtnBlk.matchAll(/Patch\(\s*Projetos/g)].length,
         "s10_btnRestoreMasterData must invoke fxRefreshMasterCatalogs() (colEffectiveRates/colMasterProfiles) with zero Patch(Projetos)"
     );
+    assert.ok(scrDeliv.includes("Reset(s12_ddProjAdoMode)"));
     assert.ok(scrDeliv.includes("Reset(s12_txtExecWbs)"), "ScrDeliveryExec buildResetWorkspaceControlsFx must include Reset(s12_txtExecWbs)");
     assert.ok(
         scrDeliv.includes("ThisItem.ProposalCode & If(!IsBlank(Trim(ThisItem.WbsCode)), \" • WBS: \" & Trim(ThisItem.WbsCode), \" • Sem WBS\")"),
@@ -8820,9 +8822,15 @@ test("v5.2.0 Task 2: Aba 4. Azure DevOps Board em ScrDeliveryExec com suporte ao
 
     assert.ok(scrExec.includes("s12_cntTabAdo As groupContainer.manualLayoutContainer:"), "s12_cntTabAdo must exist");
     assert.ok(scrExec.includes("varDeliveryActiveTab = \"ADO_SYNC\""), "Ado tab visible condition");
+    assert.ok(scrExec.includes("s12_btnSubAdo As button:"), "s12_btnSubAdo must exist");
+    assert.ok(scrExec.includes("\"4. Azure DevOps Board\""), "Button text must exist");
+    assert.ok(scrExec.includes("Set(varDeliveryActiveTab, \"ADO_SYNC\")"), "Button must set active tab");
     
     const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
-    const resetWs = engineFx.buildResetWorkspaceControlsFx("ScrDeliveryExec");
-    assert.ok(resetWs.includes("Reset(s12_ddProjAdoMode)"), "Must reset s12_ddProjAdoMode");
-    assert.ok(resetWs.includes("Reset(s12_txtProjAdoTarget)"), "Must reset s12_txtProjAdoTarget");
+
+    const refreshFx = engineFx.fxRefreshCapacityAndKpis();
+    assert.ok(refreshFx.includes("AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', \"\"))"), "AdoBoardUrl parsing");
+    assert.ok(refreshFx.includes("AdoSyncSummary:"), "AdoSyncSummary field");
+    assert.ok(!refreshFx.includes("ParseJSON(_gp.'Metadados Azure DevOps')"), "No ParseJSON on Metadados");
+    assert.ok(refreshFx.includes("Mid(_adoMeta, _st"), "Uses Mid string parsing");
 });

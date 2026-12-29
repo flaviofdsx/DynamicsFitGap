@@ -905,7 +905,56 @@ ScrDeliveryExec As screen:
                                     DateAdd(Date(Year(_gp.'Início da execução'), Month(_gp.'Início da execução'), Day(_gp.'Início da execução')), 30, TimeUnit.Days),
                                     DateAdd(Today(), 30, TimeUnit.Days)
                                 ),
-                                ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0)
+                                ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0),
+                                AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', "")),
+                                AdoSyncSummary: With(
+                                    {
+                                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                    },
+                                    Coalesce(
+                                        If(
+                                            !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
+                                            With(
+                                                {
+                                                    _st: Find(""""summary"":"""", _adoMeta) + 11
+                                                },
+                                                Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                            ),
+                                            Blank()
+                                        ),
+                                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                    )
+                                ),
+                                AdoSavedMode: With(
+                                    {
+                                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                    },
+                                    If(
+                                        !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
+                                        With(
+                                            {
+                                                _st: Find(""""mode"":"""", _adoMeta) + 8
+                                            },
+                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                        ),
+                                        ""
+                                    )
+                                ),
+                                AdoSavedTarget: With(
+                                    {
+                                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                    },
+                                    If(
+                                        !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
+                                        With(
+                                            {
+                                                _st: Find(""""target"":"""", _adoMeta) + 10
+                                            },
+                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                        ),
+                                        ""
+                                    )
+                                )
                             }
                         )
                     },
@@ -1026,6 +1075,10 @@ ScrDeliveryExec As screen:
                                         ExecStartDate: _gpr.ExecStartDt,
                                         ExecEndDate: _gpr.ExecEndDt,
                                         ExecWeightedPct: _gpr.ExecPctVal,
+                                        AdoBoardUrl: _gpr.AdoBoardUrl,
+                                        AdoSyncSummary: _gpr.AdoSyncSummary,
+                                        AdoSavedMode: _gpr.AdoSavedMode,
+                                        AdoSavedTarget: _gpr.AdoSavedTarget,
                                         SoldHoursTotal: If(!IsBlank(_portMatch), Round(Coalesce(_portMatch.AverageHours, 0), 1), 0),
                                         AllocCount: _alCnt
                                     }
@@ -1688,6 +1741,8 @@ ScrDeliveryExec As screen:
                 Reset(s12_ddExecStatus);
                 Reset(s12_ddExecRag);
                 Reset(s12_txtExecWbs);
+                Reset(s12_ddProjAdoMode);
+                Reset(s12_txtProjAdoTarget);
                 Reset(s12_dpExecStart);
                 Reset(s12_dpExecEnd);
                 Reset(s12_txtRisks);
@@ -3412,7 +3467,56 @@ ScrDeliveryExec As screen:
                                     DateAdd(Date(Year(_gp.'Início da execução'), Month(_gp.'Início da execução'), Day(_gp.'Início da execução')), 30, TimeUnit.Days),
                                     DateAdd(Today(), 30, TimeUnit.Days)
                                 ),
-                                ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0)
+                                ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0),
+                                AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', "")),
+                                AdoSyncSummary: With(
+                                    {
+                                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                    },
+                                    Coalesce(
+                                        If(
+                                            !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
+                                            With(
+                                                {
+                                                    _st: Find(""""summary"":"""", _adoMeta) + 11
+                                                },
+                                                Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                            ),
+                                            Blank()
+                                        ),
+                                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                    )
+                                ),
+                                AdoSavedMode: With(
+                                    {
+                                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                    },
+                                    If(
+                                        !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
+                                        With(
+                                            {
+                                                _st: Find(""""mode"":"""", _adoMeta) + 8
+                                            },
+                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                        ),
+                                        ""
+                                    )
+                                ),
+                                AdoSavedTarget: With(
+                                    {
+                                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                    },
+                                    If(
+                                        !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
+                                        With(
+                                            {
+                                                _st: Find(""""target"":"""", _adoMeta) + 10
+                                            },
+                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                        ),
+                                        ""
+                                    )
+                                )
                             }
                         )
                     },
@@ -3533,6 +3637,10 @@ ScrDeliveryExec As screen:
                                         ExecStartDate: _gpr.ExecStartDt,
                                         ExecEndDate: _gpr.ExecEndDt,
                                         ExecWeightedPct: _gpr.ExecPctVal,
+                                        AdoBoardUrl: _gpr.AdoBoardUrl,
+                                        AdoSyncSummary: _gpr.AdoSyncSummary,
+                                        AdoSavedMode: _gpr.AdoSavedMode,
+                                        AdoSavedTarget: _gpr.AdoSavedTarget,
                                         SoldHoursTotal: If(!IsBlank(_portMatch), Round(Coalesce(_portMatch.AverageHours, 0), 1), 0),
                                         AllocCount: _alCnt
                                     }
@@ -4641,6 +4749,8 @@ ScrDeliveryExec As screen:
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
                     Reset(s12_txtExecWbs);
+                    Reset(s12_ddProjAdoMode);
+                    Reset(s12_txtProjAdoTarget);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -4968,6 +5078,8 @@ ScrDeliveryExec As screen:
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
                     Reset(s12_txtExecWbs);
+                    Reset(s12_ddProjAdoMode);
+                    Reset(s12_txtProjAdoTarget);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5274,6 +5386,8 @@ ScrDeliveryExec As screen:
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
                     Reset(s12_txtExecWbs);
+                    Reset(s12_ddProjAdoMode);
+                    Reset(s12_txtProjAdoTarget);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5581,6 +5695,8 @@ ScrDeliveryExec As screen:
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
                     Reset(s12_txtExecWbs);
+                    Reset(s12_ddProjAdoMode);
+                    Reset(s12_txtProjAdoTarget);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -5905,6 +6021,8 @@ ScrDeliveryExec As screen:
                     Reset(s12_ddExecStatus);
                     Reset(s12_ddExecRag);
                     Reset(s12_txtExecWbs);
+                    Reset(s12_ddProjAdoMode);
+                    Reset(s12_txtProjAdoTarget);
                     Reset(s12_dpExecStart);
                     Reset(s12_dpExecEnd);
                     Reset(s12_txtRisks);
@@ -7084,7 +7202,56 @@ ScrDeliveryExec As screen:
                                                 DateAdd(Date(Year(_gp.'Início da execução'), Month(_gp.'Início da execução'), Day(_gp.'Início da execução')), 30, TimeUnit.Days),
                                                 DateAdd(Today(), 30, TimeUnit.Days)
                                             ),
-                                            ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0)
+                                            ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0),
+                                            AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', "")),
+                                            AdoSyncSummary: With(
+                                                {
+                                                    _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                },
+                                                Coalesce(
+                                                    If(
+                                                        !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
+                                                        With(
+                                                            {
+                                                                _st: Find(""""summary"":"""", _adoMeta) + 11
+                                                            },
+                                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                        ),
+                                                        Blank()
+                                                    ),
+                                                    If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                )
+                                            ),
+                                            AdoSavedMode: With(
+                                                {
+                                                    _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                },
+                                                If(
+                                                    !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
+                                                    With(
+                                                        {
+                                                            _st: Find(""""mode"":"""", _adoMeta) + 8
+                                                        },
+                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                    ),
+                                                    ""
+                                                )
+                                            ),
+                                            AdoSavedTarget: With(
+                                                {
+                                                    _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                },
+                                                If(
+                                                    !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
+                                                    With(
+                                                        {
+                                                            _st: Find(""""target"":"""", _adoMeta) + 10
+                                                        },
+                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                    ),
+                                                    ""
+                                                )
+                                            )
                                         }
                                     )
                                 },
@@ -7205,6 +7372,10 @@ ScrDeliveryExec As screen:
                                                     ExecStartDate: _gpr.ExecStartDt,
                                                     ExecEndDate: _gpr.ExecEndDt,
                                                     ExecWeightedPct: _gpr.ExecPctVal,
+                                                    AdoBoardUrl: _gpr.AdoBoardUrl,
+                                                    AdoSyncSummary: _gpr.AdoSyncSummary,
+                                                    AdoSavedMode: _gpr.AdoSavedMode,
+                                                    AdoSavedTarget: _gpr.AdoSavedTarget,
                                                     SoldHoursTotal: If(!IsBlank(_portMatch), Round(Coalesce(_portMatch.AverageHours, 0), 1), 0),
                                                     AllocCount: _alCnt
                                                 }
@@ -7757,9 +7928,9 @@ ScrDeliveryExec As screen:
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.0
+                Size: =7.5
                 Text: ="1. Andamento por Requisito (RQ)"
-                Width: =306
+                Width: =236
                 X: =6
                 Y: =3
 
@@ -7777,10 +7948,10 @@ ScrDeliveryExec As screen:
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.0
+                Size: =7.5
                 Text: ="2. Time Nominal Alocado"
-                Width: =296
-                X: =320
+                Width: =196
+                X: =248
                 Y: =3
 
             s12_btnSubGov As button:
@@ -7797,10 +7968,30 @@ ScrDeliveryExec As screen:
                 RadiusBottomRight: =6
                 RadiusTopLeft: =6
                 RadiusTopRight: =6
-                Size: =8.0
+                Size: =7.5
                 Text: ="3. Riscos, Decisões & Plano de Ação"
-                Width: =326
-                X: =624
+                Width: =264
+                X: =450
+                Y: =3
+
+            s12_btnSubAdo As button:
+                BorderColor: =If(varDeliveryActiveTab = "ADO_SYNC", RGBA(127, 240, 255, 1), RGBA(214, 198, 245, 1))
+                BorderThickness: =1
+                Color: =If(varDeliveryActiveTab = "ADO_SYNC", RGBA(255, 255, 255, 1), RGBA(90, 23, 154, 1))
+                Fill: =If(varDeliveryActiveTab = "ADO_SYNC", RGBA(90, 23, 154, 1), RGBA(246, 242, 255, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =30
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Set(varDeliveryActiveTab, "ADO_SYNC")
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =7.5
+                Text: ="4. Azure DevOps Board"
+                Width: =230
+                X: =720
                 Y: =3
 
         s12_cntTabRq As groupContainer.manualLayoutContainer:
@@ -9529,7 +9720,56 @@ ScrDeliveryExec As screen:
                                                             DateAdd(Date(Year(_gp.'Início da execução'), Month(_gp.'Início da execução'), Day(_gp.'Início da execução')), 30, TimeUnit.Days),
                                                             DateAdd(Today(), 30, TimeUnit.Days)
                                                         ),
-                                                        ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0)
+                                                        ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0),
+                                                        AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', "")),
+                                                        AdoSyncSummary: With(
+                                                            {
+                                                                _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                            },
+                                                            Coalesce(
+                                                                If(
+                                                                    !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
+                                                                    With(
+                                                                        {
+                                                                            _st: Find(""""summary"":"""", _adoMeta) + 11
+                                                                        },
+                                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                                    ),
+                                                                    Blank()
+                                                                ),
+                                                                If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                            )
+                                                        ),
+                                                        AdoSavedMode: With(
+                                                            {
+                                                                _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                            },
+                                                            If(
+                                                                !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
+                                                                With(
+                                                                    {
+                                                                        _st: Find(""""mode"":"""", _adoMeta) + 8
+                                                                    },
+                                                                    Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                                ),
+                                                                ""
+                                                            )
+                                                        ),
+                                                        AdoSavedTarget: With(
+                                                            {
+                                                                _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                            },
+                                                            If(
+                                                                !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
+                                                                With(
+                                                                    {
+                                                                        _st: Find(""""target"":"""", _adoMeta) + 10
+                                                                    },
+                                                                    Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                                ),
+                                                                ""
+                                                            )
+                                                        )
                                                     }
                                                 )
                                             },
@@ -9650,6 +9890,10 @@ ScrDeliveryExec As screen:
                                                                 ExecStartDate: _gpr.ExecStartDt,
                                                                 ExecEndDate: _gpr.ExecEndDt,
                                                                 ExecWeightedPct: _gpr.ExecPctVal,
+                                                                AdoBoardUrl: _gpr.AdoBoardUrl,
+                                                                AdoSyncSummary: _gpr.AdoSyncSummary,
+                                                                AdoSavedMode: _gpr.AdoSavedMode,
+                                                                AdoSavedTarget: _gpr.AdoSavedTarget,
                                                                 SoldHoursTotal: If(!IsBlank(_portMatch), Round(Coalesce(_portMatch.AverageHours, 0), 1), 0),
                                                                 AllocCount: _alCnt
                                                             }
@@ -11226,7 +11470,56 @@ ScrDeliveryExec As screen:
                                                 DateAdd(Date(Year(_gp.'Início da execução'), Month(_gp.'Início da execução'), Day(_gp.'Início da execução')), 30, TimeUnit.Days),
                                                 DateAdd(Today(), 30, TimeUnit.Days)
                                             ),
-                                            ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0)
+                                            ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0),
+                                            AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', "")),
+                                            AdoSyncSummary: With(
+                                                {
+                                                    _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                },
+                                                Coalesce(
+                                                    If(
+                                                        !IsBlank(_adoMeta) && Find(""""summary"":"""", _adoMeta) > 0,
+                                                        With(
+                                                            {
+                                                                _st: Find(""""summary"":"""", _adoMeta) + 11
+                                                            },
+                                                            Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                        ),
+                                                        Blank()
+                                                    ),
+                                                    If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                                                )
+                                            ),
+                                            AdoSavedMode: With(
+                                                {
+                                                    _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                },
+                                                If(
+                                                    !IsBlank(_adoMeta) && Find(""""mode"":"""", _adoMeta) > 0,
+                                                    With(
+                                                        {
+                                                            _st: Find(""""mode"":"""", _adoMeta) + 8
+                                                        },
+                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                    ),
+                                                    ""
+                                                )
+                                            ),
+                                            AdoSavedTarget: With(
+                                                {
+                                                    _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                                                },
+                                                If(
+                                                    !IsBlank(_adoMeta) && Find(""""target"":"""", _adoMeta) > 0,
+                                                    With(
+                                                        {
+                                                            _st: Find(""""target"":"""", _adoMeta) + 10
+                                                        },
+                                                        Mid(_adoMeta, _st, Find("""""", _adoMeta, _st) - _st)
+                                                    ),
+                                                    ""
+                                                )
+                                            )
                                         }
                                     )
                                 },
@@ -11347,6 +11640,10 @@ ScrDeliveryExec As screen:
                                                     ExecStartDate: _gpr.ExecStartDt,
                                                     ExecEndDate: _gpr.ExecEndDt,
                                                     ExecWeightedPct: _gpr.ExecPctVal,
+                                                    AdoBoardUrl: _gpr.AdoBoardUrl,
+                                                    AdoSyncSummary: _gpr.AdoSyncSummary,
+                                                    AdoSavedMode: _gpr.AdoSavedMode,
+                                                    AdoSavedTarget: _gpr.AdoSavedTarget,
                                                     SoldHoursTotal: If(!IsBlank(_portMatch), Round(Coalesce(_portMatch.AverageHours, 0), 1), 0),
                                                     AllocCount: _alCnt
                                                 }
@@ -12227,6 +12524,208 @@ ScrDeliveryExec As screen:
                 Width: =290
                 X: =656
                 Y: =484
+
+        s12_cntTabAdo As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            Height: =528
+            Visible: =varDeliveryActiveTab = "ADO_SYNC"
+            Width: =956
+            X: =0
+            Y: =132
+
+            s12_rectAdoStatusCard As rectangle:
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =86
+                Width: =956
+                X: =0
+                Y: =0
+
+            s12_lblAdoStatusTitle As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                Size: =9.0
+                Text: =If(!IsBlank(Trim(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl)), "Azure DevOps Board sincronizado", "Azure DevOps Board nÃ£o sincronizado")
+                Width: =600
+                X: =14
+                Y: =10
+
+            s12_lblAdoStatusDesc As label:
+                Color: =RGBA(98, 86, 132, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =36
+                Size: =7.8
+                Text: =Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSyncSummary, "Ainda nÃ£o hÃ¡ sincronizaÃ§Ã£o registrada para este projeto.")
+                Width: =600
+                X: =14
+                Y: =34
+
+            s12_btnOpenAdoBoard As button:
+                BorderThickness: =0
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =If(!IsBlank(Trim(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl)), DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =34
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =Launch(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoBoardUrl, {}, LaunchTarget.New)
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.2
+                Text: ="Abrir Board no Azure DevOps"
+                Width: =240
+                X: =700
+                Y: =26
+
+            s12_lblAdoConfigTitle As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                Size: =9.0
+                Text: ="ConfiguraÃ§Ã£o de Destino"
+                Width: =926
+                X: =14
+                Y: =96
+
+            s12_ddProjAdoMode As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =If(Coalesce(LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).AdoSavedMode, varParamAdoDefaultMode) = "CRIAR_NOVO_PROJETO", "Criar Novo Projeto (Team Project)", "Projeto Existente (Criar Ãrea & Board)")
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =34
+                Items: =["Projeto Existente (Criar Ãrea & Board)", "Criar Novo Projeto (Team Project)"]
+                Size: =8.0
+                Value: =Value
+                Width: =300
+                X: =14
+                Y: =130
+
+            s12_txtProjAdoTarget As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =With({ _sel: LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId) }, If(!IsBlank(Trim(_sel.AdoSavedTarget)), _sel.AdoSavedTarget, If(s12_ddProjAdoMode.Selected.Value = "Criar Novo Projeto (Team Project)", Substitute(Substitute(Substitute(_sel.ProposalCode & " - " & _sel.ProjectName, " ", "-"), "(", ""), ")", ""), varParamAdoDefaultProject)))
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), DisplayMode.Edit, DisplayMode.View)
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =34
+                HintText: ="Nome do projeto no Azure DevOps..."
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.0
+                Width: =300
+                X: =326
+                Y: =130
+
+            s12_lblAdoReadiness As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Semibold
+                Height: =34
+                Size: =7.8
+                Text: =If(IsBlank(Trim(varParamAdoOrgUrl)) || !varParamHasAdoPat, "Admin: parametrize URL e PAT do Azure DevOps primeiro.", CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) = 0, "Aloque profissionais na aba 2. Time Nominal Alocado primeiro.", IsBlank(Trim(s12_txtProjAdoTarget.Text)), "Informe o nome do projeto destino.", "Pronto para sincronizar: 1 Epic â€¢ " & Text(CountRows(colDeliveryReqs)) & " Feature(s) (RQs) â€¢ " & Text(CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId))) & " profissional(is) alocado(s)")
+                Width: =926
+                X: =14
+                Y: =174
+
+            s12_lblAdoPreviewTitle As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                Size: =9.0
+                Text: ="PrÃ©via de AlocaÃ§Ã£o"
+                Width: =926
+                X: =14
+                Y: =228
+
+            s12_galAdoPreview As gallery.galleryVertical:
+                DelayItemLoading: =true
+                Height: =180
+                Items: =colDeliveryReqs
+                Layout: =Layout.Vertical
+                LoadingSpinner: =LoadingSpinner.Data
+                TemplateSize: =46
+                Width: =926
+                X: =14
+                Y: =260
+
+                s12_rectAdoReqBg As rectangle:
+                    Fill: =RGBA(255, 255, 255, 1)
+                    Height: =42
+                    OnSelect: =Select(Parent)
+                    Width: =926
+                    X: =0
+                    Y: =2
+
+                s12_lblAdoReqCode As label:
+                    Color: =RGBA(90, 23, 154, 1)
+                    FontWeight: =FontWeight.Bold
+                    Height: =24
+                    OnSelect: =Select(Parent)
+                    Size: =8.2
+                    Text: =ThisItem.ReqCode
+                    Width: =120
+                    X: =10
+                    Y: =9
+
+                s12_lblAdoReqTitle As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =24
+                    OnSelect: =Select(Parent)
+                    Size: =7.8
+                    Text: =ThisItem.ReqTitle
+                    Width: =360
+                    X: =140
+                    Y: =9
+
+                s12_lblAdoReqHours As label:
+                    Color: =RGBA(98, 86, 132, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =24
+                    OnSelect: =Select(Parent)
+                    Size: =7.8
+                    Text: =Text(ThisItem.SoldHours, "0 h")
+                    Width: =80
+                    X: =510
+                    Y: =9
+
+                s12_lblAdoReqOwner As label:
+                    Color: =RGBA(18, 4, 42, 1)
+                    FontWeight: =FontWeight.Semibold
+                    Height: =24
+                    OnSelect: =Select(Parent)
+                    Size: =7.8
+                    Text: =With({ _owner: LookUp(colNominalAllocations, ProjectId = varSelectedDeliveryProjId && ReqCode = ThisItem.ReqCode) }, If(!IsBlank(_owner.UserEmail), _owner.UserName, "Sem alocaÃ§Ã£o (serÃ¡ criado sem responsÃ¡vel)"))
+                    Width: =300
+                    X: =600
+                    Y: =9
+
+            s12_btnGenerateAdoBoard As button:
+                BorderThickness: =0
+                Color: =RGBA(255, 255, 255, 1)
+                DisplayMode: =If((Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)) && !IsBlank(varSelectedDeliveryProjId) && CountRows(Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)) > 0 && !IsBlank(Trim(varParamAdoOrgUrl)) && varParamHasAdoPat && !IsBlank(Trim(s12_txtProjAdoTarget.Text)), DisplayMode.Edit, DisplayMode.Disabled)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: =With({ _modeCode: If(s12_ddProjAdoMode.Selected.Value = "Projeto Existente (Criar Ãrea & Board)", "PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO") }, Launch(varParamEnvBaseUrl & "/WebResources/atos_AzureDevOpsBridge.html?data=" & EncodeUrl("mode=sync&projectId=" & Lower(Text(varSelectedDeliveryProjId)) & "&provMode=" & _modeCode & "&targetProject=" & Trim(s12_txtProjAdoTarget.Text)), {}, LaunchTarget.New))
+                RadiusBottomLeft: =6
+                RadiusBottomRight: =6
+                RadiusTopLeft: =6
+                RadiusTopRight: =6
+                Size: =8.4
+                Text: ="Gerar / Sincronizar Board no Azure DevOps"
+                Width: =300
+                X: =640
+                Y: =468
 
     s12_cntPushCenterModal As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal

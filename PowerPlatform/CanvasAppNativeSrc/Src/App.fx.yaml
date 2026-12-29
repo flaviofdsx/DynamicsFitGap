@@ -766,7 +766,7 @@ App As appinfo:
         Clear(colAnalystKpisGrid);
         ClearCollect(
                     colGoProjectsDelivery,
-                    { ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProposalCode: "", WbsCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0 }
+                    { ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProposalCode: "", WbsCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0, AdoBoardUrl: "", AdoSyncSummary: "", AdoSavedMode: "", AdoSavedTarget: "" }
                 );
         Clear(colGoProjectsDelivery);
         ClearCollect(

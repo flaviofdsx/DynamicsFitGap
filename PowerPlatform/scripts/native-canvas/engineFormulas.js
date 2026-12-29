@@ -5705,7 +5705,56 @@ With(
                     DateAdd(Date(Year(_gp.'Início da execução'), Month(_gp.'Início da execução'), Day(_gp.'Início da execução')), 30, TimeUnit.Days),
                     DateAdd(Today(), 30, TimeUnit.Days)
                 ),
-                ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0)
+                ExecPctVal: If(!IsBlank(_gp.'Percentual de execução'), Round(Value(_gp.'Percentual de execução'), 1), 0),
+                AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', "")),
+                AdoSyncSummary: With(
+                    {
+                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                    },
+                    Coalesce(
+                        If(
+                            !IsBlank(_adoMeta) && Find("\"\"\"summary\"\":\"\"\"", _adoMeta) > 0,
+                            With(
+                                {
+                                    _st: Find("\"\"\"summary\"\":\"\"\"", _adoMeta) + 11
+                                },
+                                Mid(_adoMeta, _st, Find("\"\"\"\"", _adoMeta, _st) - _st)
+                            ),
+                            Blank()
+                        ),
+                        If(!IsBlank(Trim(Coalesce(_gp.'URL do Board Azure DevOps', ""))), "Board sincronizado no Azure DevOps", "Ainda não sincronizado com o Azure DevOps")
+                    )
+                ),
+                AdoSavedMode: With(
+                    {
+                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                    },
+                    If(
+                        !IsBlank(_adoMeta) && Find("\"\"\"mode\"\":\"\"\"", _adoMeta) > 0,
+                        With(
+                            {
+                                _st: Find("\"\"\"mode\"\":\"\"\"", _adoMeta) + 8
+                            },
+                            Mid(_adoMeta, _st, Find("\"\"\"\"", _adoMeta, _st) - _st)
+                        ),
+                        ""
+                    )
+                ),
+                AdoSavedTarget: With(
+                    {
+                        _adoMeta: Trim(Coalesce(_gp.'Metadados Azure DevOps', ""))
+                    },
+                    If(
+                        !IsBlank(_adoMeta) && Find("\"\"\"target\"\":\"\"\"", _adoMeta) > 0,
+                        With(
+                            {
+                                _st: Find("\"\"\"target\"\":\"\"\"", _adoMeta) + 10
+                            },
+                            Mid(_adoMeta, _st, Find("\"\"\"\"", _adoMeta, _st) - _st)
+                        ),
+                        ""
+                    )
+                )
             }
         )
     },

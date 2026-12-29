@@ -8750,10 +8750,10 @@ test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleç
     }
 });
 
-test("v5.1.0 Task 3: Solution.xml Version 5.1.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
+test("v5.2.0 Task 3: Solution.xml Version 5.2.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
     assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
-    assert.match(solutionXml, /<Version>5\.1\.0\.0<\/Version>/, "Solution.xml must declare <Version>5.1.0.0</Version>");
+    assert.match(solutionXml, /<Version>5\.2\.0\.0<\/Version>/, "Solution.xml must declare <Version>5.2.0.0</Version>");
 
     const custXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Customizations.xml"), "utf8");
     assert.match(custXml, /<SolutionPluginAssemblies\s*\/>/, "Customizations.xml must keep <SolutionPluginAssemblies />");
@@ -8764,10 +8764,14 @@ test("v5.1.0 Task 3: Solution.xml Version 5.1.0.0, Customizations.xml SolutionPl
     ]) {
         const entries = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName));
         const zipSolXml = entries["solution.xml"].toString("utf8");
-        assert.match(zipSolXml, /<Version>5\.1\.0\.0<\/Version>/, `${zipName} must pack <Version>5.1.0.0</Version>`);
+        assert.match(zipSolXml, /<Version>5\.2\.0\.0<\/Version>/, `${zipName} must pack <Version>5.2.0.0</Version>`);
         assert.match(zipSolXml, new RegExp(`<Managed>${managedFlag}<\\/Managed>`));
         const bridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
         assert.ok(bridgeKey && entries[bridgeKey].length < 15360, `${zipName} packed atos_DocxExportBridge.html must stay < 15,360 bytes`);
+        const adoBridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_AzureDevOpsBridgehtml"));
+        assert.ok(adoBridgeKey, `${zipName} must pack atos_AzureDevOpsBridge.html`);
+        const adoSyncKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_AzureDevOpsSyncjs"));
+        assert.ok(adoSyncKey, `${zipName} must pack atos_AzureDevOpsSync.js`);
     }
 });
 

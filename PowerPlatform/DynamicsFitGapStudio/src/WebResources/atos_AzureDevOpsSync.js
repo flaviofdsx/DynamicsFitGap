@@ -3,70 +3,303 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
     function normalizeOrgUrl(rawUrl) {
         if (!rawUrl) return "";
         let url = rawUrl.trim();
-        if (!url.startsWith("http")) {
-            url = "https://dev.azure.com/" + url;
-        }
-        if (url.endsWith("/")) {
-            url = url.slice(0, -1);
-        }
+        if (!url.startsWith("http")) url = "https://dev.azure.com/" + url;
+        if (url.endsWith("/")) url = url.slice(0, -1);
         return url;
     }
 
     function sanitizeAdoName(rawName) {
         if (!rawName) return "";
-        return rawName.replace(/[\/\\:*?"<>|]/g, " ").replace(/[\.\s]+$/, "");
+        return rawName.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").replace(/[\.\s]+$/, "");
+    }
+
+    function sanitizeFinancial(text) {
+        if (!text) return "";
+        return text.replace(/R\$\s?[\d.,]+/gi, "[CONFIDENCIAL]").replace(/custos?/gi, "esforço").replace(/tarifas?/gi, "perfil");
     }
 
     async function testConnection(xrmOrContext, fetchFn, overrides) {
         try {
             let params = overrides;
-            if (!params) {
-                const res = await xrmOrContext.WebApi.retrieveMultipleRecords("atos_parametrofitgap", "?$filter=atos_chaveconfiguracao eq 'GLOBAL'&$top=1");
-                params = res.entities[0];
+            if (!params || !params.atos_adoorgurl) {
+                const res = await fetchFn("/api/data/v9.2/atos_parametrofitgaps?$filter=atos_chaveconfiguracao eq 'GLOBAL'&$top=1");
+                const data = await res.json();
+                params = data.value ? data.value[0] : overrides;
             }
-            if (!params || !params.atos_adoorgurl || !params.atos_adopat) {
-                return { ok: false, error: "Parâmetros globais do Azure DevOps não configurados." };
-            }
+            if (!params || !params.atos_adoorgurl || !params.atos_adopat) return { ok: false, error: "Parâmetros globais não configurados." };
 
             const orgUrl = normalizeOrgUrl(params.atos_adoorgurl);
-            const pat = params.atos_adopat;
-            const headers = {
-                "Authorization": "Basic " + btoa(":" + pat),
-                "Content-Type": "application/json"
-            };
-
+            const headers = { "Authorization": "Basic " + btoa(":" + params.atos_adopat), "Content-Type": "application/json" };
             const projRes = await fetchFn(`${orgUrl}/_apis/projects?$top=10&api-version=7.1`, { headers });
-            if (!projRes.ok) throw new Error("Falha ao acessar Azure DevOps com a PAT fornecida.");
-            const projData = projRes.ok ? await projRes.json() : { value: [] };
-
+            if (!projRes.ok) throw new Error("Falha de autenticação no Azure DevOps.");
+            const projData = await projRes.json();
+            
             const procRes = await fetchFn(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers });
             const procData = procRes.ok ? await procRes.json() : { value: [] };
-
-            return {
-                ok: true,
-                orgUrl,
-                projects: projData.value || [],
-                processes: procData.value || [],
-                defaultProjectExists: true,
-                defaultProjectName: params.atos_adoprojetopadrao || ""
-            };
+            
+            return { ok: true, orgUrl, projects: projData.value || [], processes: procData.value || [], defaultProjectExists: true, defaultProjectName: params.atos_adoprojetopadrao || "" };
         } catch (e) {
             return { ok: false, error: e.message };
         }
     }
 
     async function syncProjectToAzureDevOps(xrmOrContext, fetchFn, options, onProgress) {
-        return { ok: true };
+        const emitProgress = (msg, pct) => { if (onProgress) onProgress(msg, pct); };
+        const warnings = [];
+        const unresolvableEmails = new Set();
+        try {
+            emitProgress("Lendo dados do projeto...", 5);
+            // 1. OData Reads
+            const odata = async (path) => {
+                const r = await fetchFn(`/api/data/v9.2/${path}`);
+                if (!r.ok) throw new Error(`OData Error: ${path}`);
+                return (await r.json()).value || await r.json();
+            };
+            const paramArr = await odata("atos_parametrofitgaps?$filter=atos_chaveconfiguracao eq 'GLOBAL' and statecode eq 0");
+            if (!paramArr.length) throw new Error("Parâmetros globais não encontrados.");
+            const params = paramArr[0];
+            const orgUrl = normalizeOrgUrl(params.atos_adoorgurl);
+            const pat = params.atos_adopat;
+            const authHeaders = { "Authorization": "Basic " + btoa(":" + pat), "Content-Type": "application/json-patch+json" };
+            const jsonHeaders = { "Authorization": "Basic " + btoa(":" + pat), "Content-Type": "application/json" };
+
+            const project = await odata(`atos_projetos(${options.projectId})`);
+            if (project.atos_statusaprovacao !== 100000003 && project.atos_statusaprovacao !== "Go") throw new Error("Projeto não está aprovado (Go).");
+            
+            const alocacoes = await odata(`atos_alocacaonominals?$filter=_atos_projeto_value eq ${options.projectId} and statecode eq 0`);
+            if (!alocacoes.length) throw new Error("Projeto não possui alocações nominais.");
+            
+            const users = await odata("atos_usuariofitgaps?$filter=statecode eq 0");
+            const requirements = await odata(`atos_requisitos?$filter=_atos_projeto_value eq ${options.projectId} and statecode eq 0&$orderby=atos_ordem asc`);
+            const items = await odata(`atos_fitgapitems?$filter=statecode eq 0`);
+            const projItems = items.filter(i => i._atos_requisito_value === options.projectId || requirements.some(r => r.atos_requisitoid === i._atos_requisito_value));
+            
+            emitProgress("Verificando projeto no Azure DevOps...", 15);
+            const targetProj = sanitizeAdoName(options.targetProject || project.atos_nomedoprojeto);
+            const encProj = encodeURIComponent(targetProj);
+            let projGuid = null;
+
+            if (options.provMode === "CRIAR_NOVO_PROJETO") {
+                const getRes = await fetchFn(`${orgUrl}/_apis/projects/${encProj}?api-version=7.1`, { headers: jsonHeaders });
+                if (getRes.status === 404) {
+                    const procRes = await fetchFn(`${orgUrl}/_apis/process/processes?api-version=7.1`, { headers: jsonHeaders });
+                    const procs = (await procRes.json()).value || [];
+                    const process = procs.find(p => p.name === params.atos_adoprocesso) || procs[0];
+                    const postRes = await fetchFn(`${orgUrl}/_apis/projects?api-version=7.1`, {
+                        method: "POST", headers: jsonHeaders,
+                        body: JSON.stringify({ name: targetProj, description: "Gerado pelo Estimatix", capabilities: { versioncontrol: { sourceControlType: "Git" }, processTemplate: { templateTypeId: process ? process.id : "" } } })
+                    });
+                    const op = await postRes.json();
+                    let status = op.status;
+                    let attempts = 0;
+                    while (status !== "succeeded" && attempts < 20) {
+                        await new Promise(r => setTimeout(r, options.pollIntervalMs || 2000));
+                        const poll = await fetchFn(`${orgUrl}/_apis/operations/${op.id}?api-version=7.1`, { headers: jsonHeaders });
+                        status = (await poll.json()).status;
+                        attempts++;
+                    }
+                }
+            } else {
+                const getRes = await fetchFn(`${orgUrl}/_apis/projects/${encProj}?api-version=7.1`, { headers: jsonHeaders });
+                if (!getRes.ok) throw new Error("Projeto existente não encontrado no Azure DevOps.");
+                projGuid = (await getRes.json()).id;
+                
+                // Fallback area
+                await fetchFn(`${orgUrl}/${encProj}/_apis/wit/classificationnodes/areas/Area?api-version=7.1`, {
+                    method: "POST", headers: jsonHeaders, body: JSON.stringify({ name: "Area" })
+                });
+
+                // Fallback team
+                const teamRes = await fetchFn(`${orgUrl}/_apis/projects/${projGuid}/teams?api-version=7.1`, {
+                    method: "POST", headers: jsonHeaders, body: JSON.stringify({ name: `Team ${targetProj}` })
+                });
+                if (teamRes.status === 401 || teamRes.status === 403) {
+                    warnings.push("Aviso: PAT não tem permissão para criar Teams. Usando Board padrão.");
+                }
+            }
+
+            emitProgress("Resolvendo Work Item Types...", 30);
+            const witRes = await fetchFn(`${orgUrl}/${encProj}/_apis/wit/workitemtypes?api-version=7.1`, { headers: jsonHeaders });
+            const wits = (witRes.ok ? await witRes.json() : {value:[]}).value || [];
+            const witNames = wits.map(w => w.name);
+            let [epicType, featureType, storyType] = (params.atos_adomapeamentotipos || "Epic;Feature;User Story").split(";");
+            if (!witNames.includes(epicType)) epicType = witNames.find(n => n === "Epic" || n === "Issue") || "Task";
+            if (!witNames.includes(featureType)) featureType = witNames.find(n => n === "Feature" || n === "Requirement" || n === "Issue") || "Task";
+            if (!witNames.includes(storyType)) storyType = witNames.find(n => n === "User Story" || n === "Product Backlog Item" || n === "Task") || "Task";
+
+            emitProgress("Processando Work Items...", 40);
+            let syncMeta = project.atos_adosyncmeta ? JSON.parse(project.atos_adosyncmeta) : { rqFeatureMap: {}, itemStoryMap: {} };
+            if (syncMeta.orgUrl !== orgUrl || syncMeta.targetProject !== targetProj) {
+                syncMeta = { orgUrl, targetProject: targetProj, rqFeatureMap: {}, itemStoryMap: {}, counts: { epics: 0, features: 0, stories: 0 } };
+            }
+
+            const patchWi = async (wiType, id, ops, email) => {
+                let currentOps = [...ops];
+                const isCreate = !id;
+                let url = isCreate ? `${orgUrl}/${encProj}/_apis/wit/workitems/$${wiType}?api-version=7.1` : `${orgUrl}/${encProj}/_apis/wit/workitems/${id}?api-version=7.1`;
+                
+                // Assign
+                if (email && !unresolvableEmails.has(email.toLowerCase())) {
+                    currentOps.push({ op: "add", path: "/fields/System.AssignedTo", value: email });
+                }
+
+                let res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
+                if (res.status === 400 && email && !unresolvableEmails.has(email.toLowerCase())) {
+                    // Scenario 3B: Retry without email
+                    unresolvableEmails.add(email.toLowerCase());
+                    warnings.push(`Aviso: E-mail não encontrado no ADO (${email}). Criando sem alocação.`);
+                    currentOps = currentOps.filter(o => o.path !== "/fields/System.AssignedTo");
+                    const htmlOp = currentOps.find(o => o.path === "/fields/System.Description");
+                    if (htmlOp) htmlOp.value += "<br/><b>Responsável: Não alocado (ADO 400)</b>";
+                    res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
+                }
+                
+                // Retry without Effort if rejected
+                if (res.status === 400 && currentOps.some(o => o.path.includes("Effort") || o.path.includes("OriginalEstimate"))) {
+                    currentOps = currentOps.filter(o => !o.path.includes("Effort") && !o.path.includes("OriginalEstimate") && !o.path.includes("StoryPoints"));
+                    res = await fetchFn(url, { method: isCreate ? "POST" : "PATCH", headers: authHeaders, body: JSON.stringify(currentOps) });
+                }
+
+                if (!res.ok) throw new Error(`Falha ao salvar ${wiType}: ${res.status} - ${await res.text()}`);
+                return await res.json();
+            };
+
+            // EPIC
+            const epicName = sanitizeFinancial(`[${project.atos_codigowbs || project.atos_codigoproposta}] ${project.atos_nomedoprojeto}`);
+            const pmAloc = alocacoes.find(a => a.atos_papelprojeto === "PM" || a.atos_cargosigla === "PM");
+            const epicEmail = pmAloc ? pmAloc.atos_emailprofissional : null;
+            let epicOps = [
+                { op: "add", path: "/fields/System.Title", value: epicName },
+                { op: "add", path: "/fields/System.Description", value: sanitizeFinancial("Gerado via DynamicsFitGap") }
+            ];
+            if (epicEmail && !users.some(u => u.atos_email === epicEmail)) {
+                warnings.push(`Aviso: PM ${epicEmail} não encontrado localmente. Epic sem alocação.`);
+            }
+            const epicEmailFinal = (epicEmail && users.some(u => u.atos_email === epicEmail)) ? epicEmail : null;
+            const epicWi = await patchWi(epicType, syncMeta.epicId, epicOps, epicEmailFinal);
+            syncMeta.epicId = epicWi.id;
+            syncMeta.epicUrl = epicWi._links ? epicWi._links.html.href : "";
+            if (!syncMeta.epicId) syncMeta.counts.epics = 1;
+
+            // Features and Stories
+            const currentRqIds = new Set();
+            const currentItemIds = new Set();
+            let featCount = 0;
+            let storyCount = 0;
+
+            for (let i = 0; i < requirements.length; i++) {
+                const rq = requirements[i];
+                currentRqIds.add(rq.atos_requisitoid);
+                const featTitle = sanitizeFinancial(`${rq.atos_codigorq} — ${rq.atos_titulo}`);
+                const rqEmailRaw = rq.atos_responsavelentrega;
+                let rqEmail = null;
+                if (rqEmailRaw && rqEmailRaw !== "Não atribuído") {
+                    const u = users.find(u => u.atos_nomecompleto === rqEmailRaw);
+                    if (u) rqEmail = u.atos_email;
+                    else warnings.push(`Aviso: ${rqEmailRaw} sem email. Feature sem alocação.`);
+                } else if (pmAloc) {
+                    rqEmail = pmAloc.atos_emailprofissional;
+                }
+
+                let desc = sanitizeFinancial(rq.atos_descricao || "");
+                if (!rqEmail) desc += "<br/><b>Responsável: Não alocado</b>";
+
+                let featOps = [
+                    { op: "add", path: "/fields/System.Title", value: featTitle },
+                    { op: "add", path: "/fields/System.Description", value: desc }
+                ];
+                if (!syncMeta.rqFeatureMap[rq.atos_requisitoid] && epicWi.url) {
+                    featOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: epicWi.url } });
+                }
+                const featWi = await patchWi(featureType, syncMeta.rqFeatureMap[rq.atos_requisitoid], featOps, rqEmail);
+                syncMeta.rqFeatureMap[rq.atos_requisitoid] = featWi.id;
+                featCount++;
+
+                const rqItems = projItems.filter(item => item._atos_requisito_value === rq.atos_requisitoid);
+                if (rqItems.length === 0) {
+                    // Consolidated story
+                    const sId = rq.atos_requisitoid + "_consolidado";
+                    currentItemIds.add(sId);
+                    let sOps = [
+                        { op: "add", path: "/fields/System.Title", value: sanitizeFinancial(`${rq.atos_codigorq}.1 — Escopo consolidado: ${rq.atos_titulo}`) },
+                        { op: "add", path: "/fields/System.Description", value: desc },
+                        { op: "add", path: "/fields/System.Tags", value: "Dynamics 365" }
+                    ];
+                    if (!syncMeta.itemStoryMap[sId] && featWi.url) {
+                        sOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: featWi.url } });
+                    }
+                    const sWi = await patchWi(storyType, syncMeta.itemStoryMap[sId], sOps, rqEmail);
+                    syncMeta.itemStoryMap[sId] = sWi.id;
+                    storyCount++;
+                } else {
+                    for (let j = 0; j < rqItems.length; j++) {
+                        const item = rqItems[j];
+                        currentItemIds.add(item.atos_fitgapitemid);
+                        const sTitle = sanitizeFinancial(`${rq.atos_codigorq}.${j+1} — ${item.atos_descricao}`);
+                        
+                        // Reparenting
+                        let sOps = [
+                            { op: "add", path: "/fields/System.Title", value: sTitle },
+                            { op: "add", path: "/fields/System.Description", value: desc },
+                            { op: "add", path: "/fields/System.Tags", value: "Dynamics 365" }
+                        ];
+                        if (syncMeta.itemStoryMap[item.atos_fitgapitemid]) {
+                            const exWiRes = await fetchFn(`${orgUrl}/${encProj}/_apis/wit/workitems/${syncMeta.itemStoryMap[item.atos_fitgapitemid]}?$expand=relations&api-version=7.1`, { headers: jsonHeaders });
+                            if (exWiRes.ok) {
+                                const exWi = await exWiRes.json();
+                                const relIdx = (exWi.relations || []).findIndex(r => r.rel === "System.LinkTypes.Hierarchy-Reverse");
+                                if (relIdx >= 0 && featWi.url) {
+                                    const currParentUrl = exWi.relations[relIdx].url;
+                                    if (currParentUrl !== featWi.url) {
+                                        sOps.push({ op: "remove", path: `/relations/${relIdx}` });
+                                        sOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: featWi.url } });
+                                    }
+                                }
+                            }
+                        } else if (featWi.url) {
+                            sOps.push({ op: "add", path: "/relations/-", value: { rel: "System.LinkTypes.Hierarchy-Reverse", url: featWi.url } });
+                        }
+
+                        const sWi = await patchWi(storyType, syncMeta.itemStoryMap[item.atos_fitgapitemid], sOps, rqEmail);
+                        syncMeta.itemStoryMap[item.atos_fitgapitemid] = sWi.id;
+                        storyCount++;
+                    }
+                }
+            }
+
+            // Removed scope tags
+            for (const oldRqId of Object.keys(syncMeta.rqFeatureMap)) {
+                if (!currentRqIds.has(oldRqId)) {
+                    await patchWi(featureType, syncMeta.rqFeatureMap[oldRqId], [{ op: "add", path: "/fields/System.Tags", value: "Escopo Removido Estimatix" }], null);
+                }
+            }
+            for (const oldItemId of Object.keys(syncMeta.itemStoryMap)) {
+                if (!currentItemIds.has(oldItemId)) {
+                    await patchWi(storyType, syncMeta.itemStoryMap[oldItemId], [{ op: "add", path: "/fields/System.Tags", value: "Escopo Removido Estimatix" }], null);
+                }
+            }
+
+            emitProgress("Finalizando...", 95);
+            syncMeta.counts = { epics: 1, features: featCount, stories: storyCount };
+            syncMeta.summary = `Epic #${syncMeta.epicId} • ${new Date().toISOString()} • ${featCount} Features • ${storyCount} Stories`;
+            syncMeta.syncedAt = new Date().toISOString();
+            syncMeta.boardUrl = `${orgUrl}/${encProj}/_boards/board`;
+
+            await fetchFn(`/api/data/v9.2/atos_projetos(${options.projectId})`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ atos_adoboardurl: syncMeta.boardUrl, atos_adosyncmeta: JSON.stringify(syncMeta) })
+            });
+
+            emitProgress("Concluído!", 100);
+            return { ok: true, summary: syncMeta.summary, warnings, boardUrl: syncMeta.boardUrl, epicUrl: syncMeta.epicUrl };
+
+        } catch (e) {
+            return { ok: false, error: e.message, warnings };
+        }
     }
 
-    return {
-        normalizeOrgUrl,
-        sanitizeAdoName,
-        testConnection,
-        syncProjectToAzureDevOps
-    };
+    return { normalizeOrgUrl, sanitizeAdoName, sanitizeFinancial, testConnection, syncProjectToAzureDevOps };
 })();
-if (typeof module !== "undefined" && module.exports) {
-    module.exports = DynamicsFitGap.AzureDevOpsSync;
-}
+if (typeof module !== "undefined" && module.exports) module.exports = DynamicsFitGap.AzureDevOpsSync;
 globalThis.DynamicsFitGap = DynamicsFitGap;

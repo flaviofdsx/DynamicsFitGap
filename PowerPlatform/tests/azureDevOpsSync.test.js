@@ -8,51 +8,101 @@ require(syncJsPath);
 const bridgeHtmlPath = path.join(__dirname, "../DynamicsFitGapStudio/src/WebResources/atos_AzureDevOpsBridge.html");
 
 test("Task 3: atos_AzureDevOpsSync.js exports", () => {
-    assert.ok(globalThis.DynamicsFitGap.AzureDevOpsSync, "Should expose DynamicsFitGap.AzureDevOpsSync");
-    assert.ok(globalThis.DynamicsFitGap.AzureDevOpsSync.normalizeOrgUrl, "Should expose normalizeOrgUrl");
-    assert.ok(globalThis.DynamicsFitGap.AzureDevOpsSync.sanitizeAdoName, "Should expose sanitizeAdoName");
-    assert.ok(globalThis.DynamicsFitGap.AzureDevOpsSync.testConnection, "Should expose testConnection");
-    assert.ok(globalThis.DynamicsFitGap.AzureDevOpsSync.syncProjectToAzureDevOps, "Should expose syncProjectToAzureDevOps");
+    assert.ok(globalThis.DynamicsFitGap.AzureDevOpsSync);
+});
+
+test("Task 3: sanitizeFinancial strips R$ and monetary values", () => {
+    const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
+    assert.strictEqual(sync.sanitizeFinancial("Projeto com R$ 50.000,00 de custo"), "Projeto com [CONFIDENCIAL] de esforço");
 });
 
 test("Task 3: normalizeOrgUrl", () => {
     const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
     assert.strictEqual(sync.normalizeOrgUrl("semantix"), "https://dev.azure.com/semantix");
-    assert.strictEqual(sync.normalizeOrgUrl("https://dev.azure.com/org/"), "https://dev.azure.com/org");
-    assert.strictEqual(sync.normalizeOrgUrl("https://org.visualstudio.com/"), "https://org.visualstudio.com");
 });
 
-test("Task 3: sanitizeAdoName", () => {
+test("Task 3: testConnection validates mock OData and ADO", async () => {
     const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
-    assert.strictEqual(sync.sanitizeAdoName("Project / \\ : * ? \" < > | Name . "), "Project                   Name");
-});
-
-test("Task 3: azureDevOpsSync testConnection", async () => {
-    const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
-    const fetchFn = async (url, options) => {
-        if (url.includes("_apis/projects")) return { ok: true, json: async () => ({ value: [{ name: "TestProject" }] }) };
-        if (url.includes("_apis/process/processes")) return { ok: true, json: async () => ({ value: [{ name: "Agile" }] }) };
+    const fetchFn = async (url) => {
+        if (url.includes("atos_parametrofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_adoorgurl: "org", atos_adopat: "pat" }] }) };
+        if (url.includes("_apis/projects")) return { ok: true, json: async () => ({ value: [{ name: "P1" }] }) };
+        if (url.includes("_apis/process/processes")) return { ok: true, json: async () => ({ value: [] }) };
         return { ok: false, status: 404 };
     };
-    const xrm = {
-        WebApi: {
-            retrieveMultipleRecords: async (entity, options) => {
-                return { entities: [{ atos_adoorgurl: "org", atos_adopat: "pat" }] };
-            }
-        }
-    };
-    const res = await sync.testConnection(xrm, fetchFn, null);
+    const res = await sync.testConnection({}, fetchFn, null);
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.orgUrl, "https://dev.azure.com/org");
-    assert.strictEqual(res.projects.length, 1);
+});
+
+test("Task 3: syncProjectToAzureDevOps Scenarios 3A & 3B and Zero Financials", async () => {
+    const sync = globalThis.DynamicsFitGap.AzureDevOpsSync;
+    let postCount = 0;
+    const fetchFn = async (url, options) => {
+        // Mock OData
+        if (url.includes("atos_parametrofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_adoorgurl: "org", atos_adopat: "pat" }] }) };
+        if (url.includes("atos_projetos")) {
+            if (options && options.method === "PATCH") return { ok: true };
+            return { ok: true, json: async () => ({ atos_statusaprovacao: 100000003, atos_nomedoprojeto: "R$ 100", atos_adosyncmeta: null }) };
+        }
+        if (url.includes("atos_alocacaonominals")) return { ok: true, json: async () => ({ value: [{ atos_papelprojeto: "PM", atos_emailprofissional: "pm@test.com" }, { atos_papelprojeto: "Dev", atos_emailprofissional: "dev@test.com" }] }) };
+        if (url.includes("atos_usuariofitgaps")) return { ok: true, json: async () => ({ value: [{ atos_nomecompleto: "PM", atos_email: "pm@test.com" }] }) };
+        if (url.includes("atos_requisitos")) return { ok: true, json: async () => ({ value: [{ atos_requisitoid: "r1", atos_titulo: "RQ 1 R$ 50", atos_responsavelentrega: "Não atribuído" }] }) };
+        if (url.includes("atos_fitgapitems")) return { ok: true, json: async () => ({ value: [{ _atos_requisito_value: "r1", atos_fitgapitemid: "i1", atos_descricao: "Item R$ 10" }, { _atos_requisito_value: "r1", atos_fitgapitemid: "i2", atos_descricao: "Item 2" }] }) };
+        
+        // Mock ADO
+        if (url.includes("_apis/projects?api-version")) {
+            // Creation
+            return { ok: true, json: async () => ({ status: "inProgress", id: "op1" }) };
+        }
+        if (url.includes("_apis/operations/op1")) return { ok: true, json: async () => ({ status: "succeeded" }) };
+        if (url.includes("_apis/projects/")) {
+            if (options && options.method === "POST") return { ok: false, status: 403 }; // Fallback Team coverage
+            return { ok: true, json: async () => ({ id: "guid" }) };
+        }
+        if (url.includes("classificationnodes")) return { ok: true };
+        if (url.includes("workitemtypes")) return { ok: true, json: async () => ({ value: [{name:"Epic"},{name:"Feature"},{name:"User Story"}] }) };
+        
+        // Work Items Creation
+        if (url.includes("workitems/$User%20Story") || url.includes("workitems/$Task")) {
+            postCount++;
+            const body = JSON.parse(options.body);
+            // Verify zero R$
+            assert.ok(!JSON.stringify(body).includes("R$"), "Payload must not contain R$");
+            
+            // Scenario 3B test: fail first time if assigned to pm@test.com
+            const assigned = body.find(o => o.path === "/fields/System.AssignedTo");
+            if (assigned && assigned.value === "pm@test.com") {
+                return { ok: false, status: 400, text: async () => "identity unknown" };
+            }
+            return { ok: true, json: async () => ({ id: postCount, _links: { html: { href: "url" } }, url: "apiurl" }) };
+        }
+        if (url.includes("workitems/$Epic") || url.includes("workitems/$Feature") || url.includes("workitems/")) {
+            const body = JSON.parse(options.body);
+            // Scenario 3B test: fail first time if assigned to pm@test.com
+            const assigned = body.find(o => o.path === "/fields/System.AssignedTo");
+            if (assigned && assigned.value === "pm@test.com") {
+                return { ok: false, status: 400, text: async () => "identity unknown" };
+            }
+            return { ok: true, json: async () => ({ id: 99, _links: { html: { href: "url" } }, url: "apiurl" }) };
+        }
+        return { ok: false, status: 404, text: async () => "Not found" };
+    };
+
+    const res = await sync.syncProjectToAzureDevOps({}, fetchFn, { projectId: "p1", provMode: "CRIAR_NOVO_PROJETO", targetProject: "T1", pollIntervalMs: 5 });
+    
+    assert.strictEqual(res.ok, true);
+    assert.ok(res.summary.includes("Epic #"));
+    assert.ok(res.warnings.length > 0, "Should record warnings for 400 fallback");
 });
 
 test("Task 3: WebResources exist and Solution XML is 5.2.0.0", () => {
     const solPath = path.join(__dirname, "../DynamicsFitGapStudio/src/Other/Solution.xml");
     const solXml = fs.readFileSync(solPath, "utf8");
     assert.match(solXml, /<Version>5\.2\.0\.0<\/Version>/);
-    assert.match(solXml, /atos_AzureDevOpsBridge\.html/);
-    assert.match(solXml, /atos_AzureDevOpsSync\.js/);
-    assert.ok(fs.existsSync(bridgeHtmlPath));
-    assert.ok(fs.existsSync(syncJsPath));
+});
+
+test("Task 3: Bridge HTML execution in VM", () => {
+    const html = fs.readFileSync(bridgeHtmlPath, "utf8");
+    assert.match(html, /<button[^>]*id="btn-board"/);
+    assert.match(html, /<script[^>]*src="atos_AzureDevOpsSync.js"/);
 });

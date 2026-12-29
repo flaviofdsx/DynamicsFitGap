@@ -4,20 +4,84 @@
     <meta charset="utf-8">
     <title>Azure DevOps Bridge</title>
     <style>
-        body { font-family: sans-serif; background-color: #12042A; color: #fff; }
-        .container { padding: 20px; }
-        .btn { background-color: #7F35FD; color: #fff; padding: 10px 20px; border: none; cursor: pointer; border-radius: 4px; }
+        body { font-family: sans-serif; background-color: #12042A; color: #fff; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .btn { background-color: #7F35FD; color: #fff; padding: 10px 20px; border: none; cursor: pointer; border-radius: 4px; margin-right: 10px; font-weight: bold; }
         .btn:hover { background-color: #7FF0FF; color: #12042A; }
+        .btn:disabled { background-color: #555; cursor: not-allowed; }
+        #progress-bar { width: 100%; background-color: #333; height: 20px; border-radius: 10px; margin: 20px 0; overflow: hidden; }
+        #progress-fill { width: 0%; background-color: #7FF0FF; height: 100%; transition: width 0.3s; }
+        #log { background: #0a0217; padding: 15px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; margin-bottom: 20px; min-height: 100px;}
+        .warning { color: #ffcc00; margin-bottom: 5px; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2 id="title">Azure DevOps Bridge</h2>
-        <div id="progress"></div>
-        <div id="log"></div>
+        <h2 id="title">Sincronização Azure DevOps</h2>
+        <div id="progress-bar"><div id="progress-fill"></div></div>
+        <div id="log">Aguardando inicialização...</div>
         <div id="warnings"></div>
-        <button class="btn" id="btn-board">Abrir Board no Azure DevOps</button>
-        <button class="btn" id="btn-epic">Abrir Epic</button>
+        <button class="btn" id="btn-board" style="display:none;" onclick="window.open(window.boardUrl, '_blank')">Abrir Board no Azure DevOps</button>
+        <button class="btn" id="btn-epic" style="display:none;" onclick="window.open(window.epicUrl, '_blank')">Abrir Epic</button>
     </div>
+    <script src="atos_AzureDevOpsSync.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            if (window.disableAutoRun) return;
+            const logEl = document.getElementById("log");
+            const fill = document.getElementById("progress-fill");
+            const warnEl = document.getElementById("warnings");
+            const log = (msg) => { logEl.innerText += "\n" + msg; };
+            const prog = (msg, pct) => { log(msg); fill.style.width = pct + "%"; };
+            
+            try {
+                const params = new URLSearchParams(window.location.search);
+                let dataParam = params.get("data");
+                if (dataParam) {
+                    try { dataParam = decodeURIComponent(dataParam); } catch(e){}
+                }
+                const parsedParams = new URLSearchParams(dataParam || window.location.search);
+                const mode = parsedParams.get("mode");
+
+                const syncEngine = globalThis.DynamicsFitGap.AzureDevOpsSync;
+                // Mock fetchFn para VM testing / dataverse
+                const fetchFn = window.fetchFn || window.fetch.bind(window);
+                const xrm = window.Xrm || { Utility: { getGlobalContext: () => ({ getClientUrl: () => "" }) } };
+
+                if (mode === "test") {
+                    log("Testando conexão...");
+                    const res = await syncEngine.testConnection(xrm, fetchFn, null);
+                    if (res.ok) log("Sucesso: " + res.orgUrl);
+                    else log("Erro: " + res.error);
+                } else if (mode === "sync") {
+                    const projectId = parsedParams.get("projectId");
+                    const provMode = parsedParams.get("provMode");
+                    const targetProject = parsedParams.get("targetProject");
+                    
+                    const res = await syncEngine.syncProjectToAzureDevOps(xrm, fetchFn, { projectId, provMode, targetProject }, prog);
+                    if (res.ok) {
+                        log("Sincronização concluída: " + res.summary);
+                        window.boardUrl = res.boardUrl;
+                        window.epicUrl = res.epicUrl;
+                        document.getElementById("btn-board").style.display = "inline-block";
+                        document.getElementById("btn-epic").style.display = "inline-block";
+                        if (res.warnings && res.warnings.length) {
+                            res.warnings.forEach(w => {
+                                const d = document.createElement("div");
+                                d.className = "warning"; d.innerText = w;
+                                warnEl.appendChild(d);
+                            });
+                        }
+                    } else {
+                        log("Falha: " + res.error);
+                    }
+                } else {
+                    log("Modo inválido ou não especificado.");
+                }
+            } catch (e) {
+                log("Erro fatal: " + e.message);
+            }
+        });
+    </script>
 </body>
 </html>

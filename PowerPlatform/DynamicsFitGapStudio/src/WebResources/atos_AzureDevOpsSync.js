@@ -213,6 +213,23 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                 const reqActs = activities.filter(a => a._atos_requisito_value === rq.atos_requisitoid);
                 const rqItems = projItems.filter(item => item._atos_requisito_value === rq.atos_requisitoid);
 
+                let totalItemsDirectAvg = 0;
+                rqItems.forEach(item => {
+                    let opt = item.atos_horasotimistasmedidas || 0;
+                    let pess = item.atos_horaspessimistasmedidas || 0;
+                    if (!opt && !pess) {
+                        const tax = taxes.find(t => t.atos_categoria === item.atos_categoria && t.atos_complexidade === item.atos_complexidade);
+                        if (tax) {
+                            opt = tax.atos_horasotimistas || 0;
+                            pess = tax.atos_horaspessimistas || 0;
+                        }
+                    }
+                    item._optHours = opt;
+                    item._pessHours = pess;
+                    item._avgHours = (opt + pess) / 2;
+                    totalItemsDirectAvg += item._avgHours;
+                });
+
                 if (reqActs.length > 0) {
                     reqActs.forEach(a => {
                         rqAvgHours += a.atos_horasajustadas !== null && a.atos_horasajustadas !== undefined ? a.atos_horasajustadas : (a.atos_esforcoprovavelh || 0);
@@ -220,20 +237,9 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                         rqPessHours += (a.atos_esforcopessimistah || 0);
                     });
                 } else {
-                    rqItems.forEach(item => {
-                        let opt = item.atos_horasotimistasmedidas || 0;
-                        let pess = item.atos_horaspessimistasmedidas || 0;
-                        if (!opt && !pess) {
-                            const tax = taxes.find(t => t.atos_categoria === item.atos_categoria && t.atos_complexidade === item.atos_complexidade);
-                            if (tax) {
-                                opt = tax.atos_horasotimistas || 0;
-                                pess = tax.atos_horaspessimistas || 0;
-                            }
-                        }
-                        rqAvgHours += (opt + pess) / 2;
-                        rqOptHours += opt;
-                        rqPessHours += pess;
-                    });
+                    rqAvgHours = totalItemsDirectAvg;
+                    rqOptHours = rqItems.reduce((acc, i) => acc + i._optHours, 0);
+                    rqPessHours = rqItems.reduce((acc, i) => acc + i._pessHours, 0);
                 }
                 const rqSoldHours = Number((rqAvgHours * safety).toFixed(1));
 
@@ -259,7 +265,8 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                     // Consolidated story
                     const sId = rq.atos_requisitoid + "_consolidado";
                     currentItemIds.add(sId);
-                    let sDesc = desc;
+                    let sDesc = sanitizeFinancial(rq.atos_descricao || "");
+                    if (!rqEmail) sDesc += "<br/><b>Responsável: Não alocado</b>";
                     let sOps = [
                         { op: "add", path: "/fields/System.Title", value: sanitizeFinancial(`${rq.atos_codigorq}.1 — Escopo consolidado: ${rq.atos_titulo}`) },
                         { op: "add", path: "/fields/System.Tags", value: "Dynamics 365" }
@@ -268,6 +275,7 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                         sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.Effort", value: rqSoldHours });
                         sOps.push({ op: "add", path: "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", value: rqAvgHours });
                         sDesc += `<br/><b>Otimista / Provável / Pessimista:</b> ${rqOptHours}h / ${rqAvgHours}h / ${rqPessHours}h`;
+                        sDesc += `<br/><b>Quota Horas Vendidas:</b> ${rqSoldHours}h`;
                     }
                     sOps.push({ op: "add", path: "/fields/System.Description", value: sDesc });
                     if (!syncMeta.itemStoryMap[sId] && featWi.url) {
@@ -282,19 +290,19 @@ DynamicsFitGap.AzureDevOpsSync = (function () {
                         currentItemIds.add(item.atos_fitgapitemid);
                         const sTitle = sanitizeFinancial(`${rq.atos_codigorq}.${j+1} — ${item.atos_descricao}`);
                         
-                        let opt = item.atos_horasotimistasmedidas || 0;
-                        let pess = item.atos_horaspessimistasmedidas || 0;
-                        if (!opt && !pess) {
-                            const tax = taxes.find(t => t.atos_categoria === item.atos_categoria && t.atos_complexidade === item.atos_complexidade);
-                            if (tax) {
-                                opt = tax.atos_horasotimistas || 0;
-                                pess = tax.atos_horaspessimistas || 0;
-                            }
+                        let opt = item._optHours;
+                        let pess = item._pessHours;
+                        const avg = item._avgHours;
+                        
+                        let storySoldHours = 0;
+                        if (totalItemsDirectAvg > 0) {
+                            storySoldHours = Math.round(((avg / totalItemsDirectAvg) * rqSoldHours) * 10) / 10;
+                        } else if (rqItems.length > 0) {
+                            storySoldHours = Math.round((rqSoldHours / rqItems.length) * 10) / 10;
                         }
-                        const avg = (opt + pess) / 2;
-                        const storySoldHours = Number((avg * safety).toFixed(1));
 
-                        let sDesc = desc;
+                        let sDesc = sanitizeFinancial(rq.atos_descricao || "");
+                        if (!rqEmail) sDesc += "<br/><b>Responsável: Não alocado</b>";
                         if (storySoldHours > 0) {
                             sDesc += `<br/><b>Otimista / Provável / Pessimista:</b> ${opt}h / ${avg}h / ${pess}h`;
                             sDesc += `<br/><b>Quota Horas Vendidas:</b> ${storySoldHours}h`;

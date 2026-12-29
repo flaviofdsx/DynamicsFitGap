@@ -12,7 +12,7 @@
  *   5. AUDITORIA: Histórico completo de notificações push e decisões (Aprovada, Rejeitada, Pendente, Substituída, Informativa)
  */
 
-const { indentLines, yamlProp } = require("./constants");
+const { indentLines, yamlProp, fxAdoBridgeUrlExpr } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
     fxWithActionFeedback,
@@ -98,6 +98,13 @@ function buildScrAdminUsers() {
         "Reset(s10_txtArchExtraEmail)",
         "Reset(s10_txtSenderMailbox)",
         "Reset(s10_txtTestMailbox)",
+        "Reset(s10_txtAdoOrgUrl)",
+        "Reset(s10_txtAdoPat)",
+        "Reset(s10_ddAdoDefaultMode)",
+        "Reset(s10_txtAdoDefaultProject)",
+        "Reset(s10_ddAdoProcess)",
+        "Reset(s10_txtAdoWorkItemTypes)",
+        "Reset(s10_txtAdoAreaBase)",
         "Reset(s10_txtDefaultDomain)",
         "Reset(s10_txtEnvBaseUrl)",
         "Reset(s10_txtChatWebhook)"
@@ -1135,7 +1142,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
 
         s10_rectParamsHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
-            Height: =42
+            Height: =44
             Width: =1326
             X: =0
             Y: =0
@@ -1145,12 +1152,54 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             FontWeight: =FontWeight.Bold
             Height: =24
             Size: =10
-            Text: ="Notificações Push, Contas Padrão & Portabilidade Entre Ambientes"
-            Width: =980
+            Text: =If(Coalesce(varAdminParamSection, "GERAL") = "ADO", "Configurações Globais: Azure DevOps Boards", "Configurações Globais: Notificações & Portabilidade")
+            Width: =480
             X: =18
-            Y: =9
+            Y: =10
 
-        s10_lblPushModeCap As label:
+        s10_btnParamSecGeneral As button:
+            BorderColor: =If(Coalesce(varAdminParamSection, "GERAL") = "GERAL", RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+            BorderThickness: =If(Coalesce(varAdminParamSection, "GERAL") = "GERAL", 2, 1)
+            Color: =If(Coalesce(varAdminParamSection, "GERAL") = "GERAL", RGBA(255, 255, 255, 1), RGBA(198, 182, 238, 1))
+            Fill: =If(Coalesce(varAdminParamSection, "GERAL") = "GERAL", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varAdminParamSection, "GERAL")
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.2
+            Text: ="1. Notificações & Ambiente"
+            Width: =240
+            X: =820
+            Y: =6
+
+        s10_btnParamSecAdo As button:
+            BorderColor: =If(varAdminParamSection = "ADO", RGBA(127, 240, 255, 1), RGBA(90, 23, 154, 1))
+            BorderThickness: =If(varAdminParamSection = "ADO", 2, 1)
+            Color: =If(varAdminParamSection = "ADO", RGBA(255, 255, 255, 1), RGBA(198, 182, 238, 1))
+            Fill: =If(varAdminParamSection = "ADO", RGBA(90, 23, 154, 1), RGBA(37, 8, 74, 1))
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+            OnSelect: |-
+                =Set(varAdminParamSection, "ADO")
+            RadiusBottomLeft: =4
+            RadiusBottomRight: =4
+            RadiusTopLeft: =4
+            RadiusTopRight: =4
+            Size: =8.2
+            Text: ="2. Azure DevOps Boards"
+            Width: =240
+            X: =1070
+            Y: =6
+
+        s10_lblPushModeCap As label:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1160,7 +1209,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             X: =24
             Y: =58
 
-        s10_ddPushMode As dropdown:
+        s10_ddPushMode As dropdown:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderColor: =RGBA(198, 182, 238, 1)
             BorderThickness: =1
             Color: =RGBA(18, 4, 42, 1)
@@ -1255,7 +1304,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             X: =682
             Y: =148
 
-        s10_lblArchExtraCap As label:
+        s10_lblArchExtraCap As label:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1309,7 +1358,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             X: =682
             Y: =218
 
-        s10_lblSenderMbxCap As label:
+        s10_lblSenderMbxCap As label:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1336,7 +1385,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
             X: =24
             Y: =288
 
-        s10_lblTestMbxCap As label:
+        s10_lblTestMbxCap As label:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             Color: =RGBA(18, 4, 42, 1)
             FontWeight: =FontWeight.Bold
             Height: =18
@@ -1422,7 +1471,7 @@ ${yamlProp("OnSelect", saveUserActionFx, 16)}
                 X: =18
                 Y: =34
 
-        s10_btnSaveParams As button:
+        s10_btnSaveParams As button:\n            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
             BorderThickness: =0
             Color: =RGBA(255, 255, 255, 1)
             Fill: =RGBA(90, 23, 154, 1)
@@ -1460,6 +1509,282 @@ ${yamlProp("OnSelect", restoreMasterDataFx, 12)}
             Width: =620
             X: =682
             Y: =538
+
+
+            Visible: =Coalesce(varAdminParamSection, "GERAL") = "GERAL"
+
+
+        s10_cntAdoParamsPanel As groupContainer.manualLayoutContainer:
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutMode: =LayoutMode.Manual
+            Height: =560
+            Visible: =varAdminParamSection = "ADO"
+            Width: =1326
+            X: =0
+            Y: =44
+
+            s10_lblAdoOrgCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="URL ou Nome da Organização Azure DevOps"
+                Width: =620
+                X: =24
+                Y: =14
+
+            s10_txtAdoOrgUrl As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varParamAdoOrgUrl
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Size: =9
+                Width: =620
+                X: =24
+                Y: =34
+
+            s10_lblAdoPatCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Token PAT Azure DevOps (Apenas Admins visualizam/alteram)"
+                Width: =500
+                X: =680
+                Y: =14
+
+            s10_txtAdoPat As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varParamAdoPat
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Mode: =If(varShowAdoPatPlain, TextMode.SingleLine, TextMode.Password)
+                Size: =9
+                Width: =500
+                X: =680
+                Y: =34
+
+            s10_btnToggleAdoPat As button:
+                BorderColor: =RGBA(90, 23, 154, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: |-
+                    =Set(varShowAdoPatPlain, !varShowAdoPatPlain)
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8.2
+                Text: =If(varShowAdoPatPlain, "Ocultar", "Mostrar")
+                Width: =110
+                X: =1190
+                Y: =34
+
+            s10_lblAdoModeCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Modo Padrão de Integração"
+                Width: =300
+                X: =24
+                Y: =84
+
+            s10_ddAdoDefaultMode As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Coalesce(If(varParamAdoDefaultMode in ["PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO"], varParamAdoDefaultMode, Blank()), "PROJETO_EXISTENTE")
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Items: =["PROJETO_EXISTENTE", "CRIAR_NOVO_PROJETO"]
+                Size: =9
+                Value: =Value
+                Width: =300
+                X: =24
+                Y: =104
+
+            s10_lblAdoProjCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Projeto Padrão no Azure DevOps"
+                Width: =300
+                X: =344
+                Y: =84
+
+            s10_txtAdoDefaultProject As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varParamAdoDefaultProject
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Size: =9
+                Width: =300
+                X: =344
+                Y: =104
+
+            s10_lblAdoAreaCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Sub-área / Caminho Base opcional"
+                Width: =620
+                X: =680
+                Y: =84
+
+            s10_txtAdoAreaBase As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varParamAdoAreaBase
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Size: =9
+                Width: =620
+                X: =680
+                Y: =104
+
+            s10_lblAdoProcCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Processo Azure DevOps"
+                Width: =300
+                X: =24
+                Y: =154
+
+            s10_ddAdoProcess As dropdown:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =Coalesce(If(varParamAdoProcess in ["Agile", "Scrum", "CMMI", "Basic"], varParamAdoProcess, Blank()), "Agile")
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Items: =["Agile", "Scrum", "CMMI", "Basic"]
+                Size: =9
+                Value: =Value
+                Width: =300
+                X: =24
+                Y: =174
+                OnSelect: |-
+                    =Set(varParamAdoWorkItemTypes, If(Self.Selected.Value = "Agile", "Epic;Feature;User Story", Self.Selected.Value = "Scrum", "Epic;Feature;Product Backlog Item", Self.Selected.Value = "CMMI", "Epic;Feature;Requirement", "Epic;Issue;Task"))
+
+            s10_lblAdoWiTypesCap As label:
+                Color: =RGBA(18, 4, 42, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =18
+                Size: =8.2
+                Text: ="Mapeamento Epic;Feature;Item da RQ"
+                Width: =956
+                X: =344
+                Y: =154
+
+            s10_txtAdoWorkItemTypes As text:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(18, 4, 42, 1)
+                Default: =varParamAdoWorkItemTypes
+                Fill: =RGBA(251, 250, 253, 1)
+                Height: =36
+                Size: =9
+                Width: =956
+                X: =344
+                Y: =174
+
+            s10_lblAdoPatBanner As label:
+                Color: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Normal
+                Height: =40
+                Size: =8.5
+                Text: ="Requisitos mínimos do PAT (Personal Access Token): 'Work Items: Read & Write'. Para criar automaticamente um novo Team Project, adicione 'Project and Team: Read & Write'."
+                Width: =1276
+                X: =24
+                Y: =234
+
+            s10_btnSaveAdoParams As button:
+                BorderColor: =RGBA(90, 23, 154, 1)
+                BorderThickness: =1
+                Color: =RGBA(255, 255, 255, 1)
+                Fill: =RGBA(90, 23, 154, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+                OnSelect: |-
+                    =Set(varActionModalTitle, "Salvando configurações Azure DevOps...");
+                    Set(varActionModalDoneTitle, "Configurações Azure DevOps atualizadas com sucesso!");
+                    Set(varActionDoneTick, false);
+                    Set(varActionModalPhase, "LOADING");
+                    If(!IsBlank(LookUp('Parâmetros FitGap', Nome = "GLOBAL")),
+                        Patch('Parâmetros FitGap', LookUp('Parâmetros FitGap', Nome = "GLOBAL"), {
+                            'URL da Organização Azure DevOps': s10_txtAdoOrgUrl.Text,
+                            'Token PAT Azure DevOps': If(s10_txtAdoPat.Text <> varParamAdoPat, s10_txtAdoPat.Text, varParamAdoPat),
+                            'Modo padrão Azure DevOps': s10_ddAdoDefaultMode.Selected.Value,
+                            'Projeto padrão Azure DevOps': s10_txtAdoDefaultProject.Text,
+                            'Processo Azure DevOps': s10_ddAdoProcess.Selected.Value,
+                            'Tipos de Work Item Azure DevOps': s10_txtAdoWorkItemTypes.Text,
+                            'Area Path base Azure DevOps': s10_txtAdoAreaBase.Text
+                        })
+                    );
+                    ClearCollect(colMasterParams, 'Parâmetros FitGap');
+                    With({ _pRec: LookUp(colMasterParams, Nome = "GLOBAL") },
+                        Set(varParamAdoOrgUrl, Coalesce(_pRec.'URL da Organização Azure DevOps', ""));
+                        Set(varParamAdoPat, If(varAuthIsAdmin, _pRec.'Token PAT Azure DevOps', ""));
+                        Set(varParamHasAdoPat, !IsBlank(Trim(_pRec.'Token PAT Azure DevOps')));
+                        Set(varParamAdoDefaultMode, Coalesce(_pRec.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE"));
+                        Set(varParamAdoDefaultProject, Coalesce(_pRec.'Projeto padrão Azure DevOps', ""));
+                        Set(varParamAdoProcess, Coalesce(_pRec.'Processo Azure DevOps', "Agile"));
+                        Set(varParamAdoWorkItemTypes, Coalesce(_pRec.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story"));
+                        Set(varParamAdoAreaBase, Coalesce(_pRec.'Area Path base Azure DevOps', ""))
+                    );
+                    Set(varActionModalPhase, "DONE");
+                    Set(varActionDoneTick, true)
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9
+                Text: ="Salvar Parâmetros Azure DevOps"
+                Width: =320
+                X: =24
+                Y: =294
+
+            s10_btnTestAdoConn As button:
+                BorderColor: =RGBA(127, 240, 255, 1)
+                BorderThickness: =2
+                Color: =RGBA(18, 4, 42, 1)
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =36
+                HoverColor: =RGBA(18, 4, 42, 1)
+                HoverFill: =RGBA(255, 255, 255, 1)
+                OnSelect: |-
+                    =Select(s10_btnSaveAdoParams);
+                    Launch(${fxAdoBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=test"), {}, LaunchTarget.New)
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =9
+                Text: ="Testar Conexão Azure DevOps"
+                Width: =280
+                X: =360
+                Y: =294
+
 
     s10_cntAuditTab As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal

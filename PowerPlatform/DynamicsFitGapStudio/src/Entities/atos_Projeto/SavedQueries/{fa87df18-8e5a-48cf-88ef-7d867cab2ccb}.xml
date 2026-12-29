@@ -39,6 +39,8 @@
           <cell name="atos_dataterminoexecucao" width="130" />
           <cell name="atos_percentualexecucao" width="130" />
           <cell name="atos_notasexecucao" width="180" />
+                  <cell name="atos_adoboardurl" width="150" />
+          <cell name="atos_adosyncmeta" width="150" />
         </row>
       </grid>
     </layoutxml>

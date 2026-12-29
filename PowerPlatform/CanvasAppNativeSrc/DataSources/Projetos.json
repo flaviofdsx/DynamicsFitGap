@@ -11,6 +11,8 @@
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
       "atos_adicional": "Adicional (%)",
+      "atos_adoboardurl": "URL do Board Azure DevOps",
+      "atos_adosyncmeta": "Metadados Azure DevOps",
       "atos_alocacaonominal_Projeto_atos_projeto": "Alocações Nominais",
       "atos_anexoorcamento_Projeto_atos_projeto": "Anexos do Orçamento",
       "atos_cliente": "Cliente",

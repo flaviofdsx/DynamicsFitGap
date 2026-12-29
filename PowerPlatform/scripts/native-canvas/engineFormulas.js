@@ -297,6 +297,9 @@ IfError(
                     'Caixa de correio de homologação': "",
                     'Caixa adicional Validação Técnica': "",
                     'URL base do ambiente': "",
+                    'Modo padrão Azure DevOps': "PROJETO_EXISTENTE",
+                    'Processo Azure DevOps': "Agile",
+                    'Tipos de Work Item Azure DevOps': "Epic;Feature;User Story",
                     'Webhook Google Chat (Fase 2)': ""
                 }
             ).'Parâmetro FitGap'
@@ -434,6 +437,14 @@ IfError(
                     ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
                     DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
                     EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                    AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                    AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                    HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                    AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                    AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                    AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                    AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                    AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
                     ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
                 }
             )
@@ -454,6 +465,16 @@ IfError(
             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+            Set(varAdminParamSection, "GERAL");
+            Set(varShowAdoPatPlain, false);
+            Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+            Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+            Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+            Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+            Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+            Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+            Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+            Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
             Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
         )
     ),
@@ -1349,6 +1370,9 @@ Clear(colMyPendingPushes);
 Set(varMyPendingPushCount, 0);
 Set(varShowPushCenter, false);
 Set(varShowLogoutConfirm, false);
+Set(varParamAdoPat, "");
+Set(varShowAdoPatPlain, false);
+Set(varAdminParamSection, "GERAL");
 Set(varStatus, "Sessão encerrada com segurança.");`;
 }
 
@@ -4986,6 +5010,8 @@ function fxCreateNewBudgetQuick(navigateToFitGap, screenPrefix, extraResetFx, is
                 'Etapa comercial': "Em Estimativa",
                 'Código da proposta': _newCode,
                 'Código WBS': "",
+                'URL do Board Azure DevOps': "",
+                'Metadados Azure DevOps': "",
                 'SDM responsável': "",
                 'Destinatário no cliente': "",
                 'Criado por': Coalesce(If(!IsBlank(Trim(varCurrentUserName)), Trim(varCurrentUserName), Blank()), User().FullName),
@@ -5116,6 +5142,8 @@ If(
                 'Etapa comercial': "Em Estimativa",
                 'Código da proposta': varProposalCode,
                 'Código WBS': "",
+                'URL do Board Azure DevOps': "",
+                'Metadados Azure DevOps': "",
                 'SDM responsável': Trim(varSdmName),
                 'Destinatário no cliente': Trim(varClientRecipientName),
                 'Criado por': Left(Trim(Coalesce(varCreatedByPm, "")), 195),
@@ -6254,9 +6282,22 @@ function buildAppFxYaml() {
         `Set(varParamArchExtraEmail, "");`,
         `Set(varParamDefaultDomain, "@semantix.ai");`,
         `Set(varParamEnvBaseUrl, "");`,
+        `Set(varAdminParamSection, "GERAL");`,
+        `Set(varShowAdoPatPlain, false);`,
+        `Set(varParamAdoOrgUrl, "");`,
+        `Set(varParamAdoPat, "");`,
+        `Set(varParamHasAdoPat, false);`,
+        `Set(varParamAdoDefaultMode, "PROJETO_EXISTENTE");`,
+        `Set(varParamAdoDefaultProject, "");`,
+        `Set(varParamAdoProcess, "Agile");`,
+        `Set(varParamAdoWorkItemTypes, "Epic;Feature;User Story");`,
+        `Set(varParamAdoAreaBase, "");`,
         `Set(varParamGoogleChatWebhook, "");`,
         `Set(varShowPushCenter, false);`,
-        `Set(varShowLogoutConfirm, false);`,
+        `Set(varShowLogoutConfirm, false);
+Set(varParamAdoPat, "");
+Set(varShowAdoPatPlain, false);
+Set(varAdminParamSection, "GERAL");`,
         `Set(varMyPendingPushCount, 0);`,
         `Set(varLoginPickedEmail, "");`,
         `Set(varShowChangePass, false);`,

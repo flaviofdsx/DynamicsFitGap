@@ -389,10 +389,15 @@ const SEMANTIX_SHIMMER_BAR_SVG =
     "</svg>";
 
 const DOCX_EXPORT_BRIDGE_URL = "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html";
+const ADO_SYNC_BRIDGE_URL = "https://labce.crm2.dynamics.com/WebResources/atos_AzureDevOpsBridge.html";
 const STUDIO_DOCX_EXPORT_URL = DOCX_EXPORT_BRIDGE_URL;
 const BLANK_GUID_FX = 'If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())';
 const BLANK_NUMBER_FX = "If(false, 0, Blank())";
 const BLANK_DATE_FX = "If(false, Today(), Blank())";
+
+function fxAdoBridgeUrlExpr() {
+    return `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_AzureDevOpsBridge.html", "${ADO_SYNC_BRIDGE_URL}")`;
+}
 
 function fxBridgeUrlExpr() {
     return `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "${DOCX_EXPORT_BRIDGE_URL}")`;
@@ -448,11 +453,13 @@ module.exports = {
     SEMANTIX_SUCCESS_CHECK_SVG,
     SEMANTIX_SHIMMER_BAR_SVG,
     DOCX_EXPORT_BRIDGE_URL,
+    ADO_SYNC_BRIDGE_URL,
     STUDIO_DOCX_EXPORT_URL,
     BLANK_GUID_FX,
     BLANK_NUMBER_FX,
     BLANK_DATE_FX,
     fxBridgeUrlExpr,
+    fxAdoBridgeUrlExpr,
     fxCanEditActiveProjectExpr,
     fxCanEditPostGoExpr,
     yamlProp,

@@ -31341,6 +31341,9 @@ ScrCapacityKpis As screen:
                     Set(varMyPendingPushCount, 0);
                     Set(varShowPushCenter, false);
                     Set(varShowLogoutConfirm, false);
+                    Set(varParamAdoPat, "");
+                    Set(varShowAdoPatPlain, false);
+                    Set(varAdminParamSection, "GERAL");
                     Set(varStatus, "Sessão encerrada com segurança.");
                     Navigate(ScrLogin, ScreenTransition.None)
                 RadiusBottomLeft: =6

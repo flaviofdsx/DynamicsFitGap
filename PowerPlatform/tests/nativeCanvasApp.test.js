@@ -8751,3 +8751,45 @@ test("v5.1.0 Task 3: Solution.xml Version 5.1.0.0, Customizations.xml SolutionPl
 });
 
 
+
+test("v5.2.0 Task 1: Atributos Azure DevOps em Parâmetros FitGap e Projetos (com DefaultPublicViews), isolamento de varParamAdoPat, limpeza no clone e painel Admin Azure DevOps", () => {
+    // 1. Dataverse Schema Validation
+    const prmSq = fs.readFileSync(path.join(solutionSrcDir, 'Entities', 'atos_ParametroFitGap', 'SavedQueries', '{8202d100-c202-4802-9202-000000000011}.xml'), 'utf8');
+    assert.match(prmSq, /<cell name="atos_adoorgurl"/, 'Missing atos_adoorgurl in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adopat"/, 'Missing atos_adopat in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adomodopadrao"/, 'Missing atos_adomodopadrao in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adoprojetopadrao"/, 'Missing atos_adoprojetopadrao in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adoprocesso"/, 'Missing atos_adoprocesso in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adomapeamentotipos"/, 'Missing atos_adomapeamentotipos in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adoareabase"/, 'Missing atos_adoareabase in Prm SQ');
+
+    const projSq = fs.readFileSync(path.join(solutionSrcDir, 'Entities', 'atos_Projeto', 'SavedQueries', '{fa87df18-8e5a-48cf-88ef-7d867cab2ccb}.xml'), 'utf8');
+    assert.match(projSq, /<cell name="atos_adoboardurl"/, 'Missing atos_adoboardurl in Proj SQ');
+    assert.match(projSq, /<cell name="atos_adosyncmeta"/, 'Missing atos_adosyncmeta in Proj SQ');
+
+    const scriptsDir = path.join(powerPlatformDir, 'scripts');
+
+    // 2. Constants
+    const constantsJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'constants.js'), 'utf8');
+    assert.match(constantsJs, /ADO_SYNC_BRIDGE_URL\s*=\s*"(.*)atos_AzureDevOpsBridge\.html"/, 'Missing ADO_SYNC_BRIDGE_URL');
+    assert.match(constantsJs, /fxAdoBridgeUrlExpr\(\)/, 'Missing fxAdoBridgeUrlExpr()');
+
+    // 3. Engine Formulas
+    const engineFormulasJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'engineFormulas.js'), 'utf8');
+    assert.match(engineFormulasJs, /varAdminParamSection\s*,\s*"GERAL"/, 'App.OnStart missing varAdminParamSection');
+    assert.match(engineFormulasJs, /varShowAdoPatPlain\s*,\s*false/, 'App.OnStart missing varShowAdoPatPlain');
+    assert.match(engineFormulasJs, /varParamAdoPat\s*,\s*If\(varAuthIsAdmin,\s*_pRec\.'Token PAT Azure DevOps',\s*""\)/, 'fxRefreshUsersAndParams missing secure varParamAdoPat load');
+    assert.match(engineFormulasJs, /varParamHasAdoPat\s*,\s*!IsBlank\(Trim\(_pRec\.'Token PAT Azure DevOps'\)\)/, 'fxRefreshUsersAndParams missing varParamHasAdoPat');
+    assert.match(engineFormulasJs, /'Modo padrão Azure DevOps':\s*"PROJETO_EXISTENTE"/, 'fxEnsureMasterDataInTenant missing default mode');
+    assert.match(engineFormulasJs, /'URL do Board Azure DevOps':\s*""/, 'fxCloneBudget missing clear ADO board');
+    assert.match(engineFormulasJs, /Set\(\s*varParamAdoPat\s*,\s*""\s*\)/, 'fxLogoutSession missing clear varParamAdoPat');
+
+    // 4. ScrAdminUsers logic
+    const scrAdminJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'screenAdminUsers.js'), 'utf8');
+    assert.match(scrAdminJs, /s10_btnParamSecGeneral/, 'Missing s10_btnParamSecGeneral');
+    assert.match(scrAdminJs, /s10_btnParamSecAdo/, 'Missing s10_btnParamSecAdo');
+    assert.match(scrAdminJs, /s10_cntAdoParamsPanel/, 'Missing s10_cntAdoParamsPanel');
+    assert.match(scrAdminJs, /TextMode\.Password/, 'Missing TextMode.Password for PAT');
+    assert.match(scrAdminJs, /Visible:\s*=Coalesce\(varAdminParamSection,\s*"GERAL"\)\s*=\s*"GERAL"/, 'Missing mutually exclusive GERAL visibility');
+    assert.match(scrAdminJs, /Visible:\s*=varAdminParamSection\s*=\s*"ADO"/, 'Missing mutually exclusive ADO visibility');
+});

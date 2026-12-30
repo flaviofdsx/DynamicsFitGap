@@ -10,8 +10,11 @@
     "Name": "Usuários FitGap",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_alocacaonominal_Usuario_atos_usuariofitgap": "Alocações Nominais",
       "atos_ativo": "Ativo",
+      "atos_capacidadebasepct": "Capacidade base (%)",
       "atos_email": "E-mail",
+      "atos_feriasausencia_Usuario_atos_usuariofitgap": "Férias e Ausências",
       "atos_googlechatid": "Identificador Google Chat",
       "atos_nivelcargo": "Nível / Cargo",
       "atos_nomecompleto": "Nome completo",

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{8505a100-c505-4805-9505-000000000001}</formid>
+    <IntroducedVersion>5.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{8505a100-c505-4805-9505-000000000002}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+            <label description="Geral" languagecode="1046" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{8505a100-c505-4805-9505-000000000003}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                    <label description="Geral" languagecode="1046" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000010}">
+                        <labels>
+                          <label description="Identificação da alocação" languagecode="1046" />
+                        </labels>
+                        <control id="atos_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000011}">
+                        <labels>
+                          <label description="Projeto" languagecode="1046" />
+                        </labels>
+                        <control id="atos_projeto" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="atos_projeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000012}">
+                        <labels>
+                          <label description="Funcionário" languagecode="1046" />
+                        </labels>
+                        <control id="atos_usuario" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="atos_usuario" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000013}">
+                        <labels>
+                          <label description="Nome do profissional" languagecode="1046" />
+                        </labels>
+                        <control id="atos_nomeprofissional" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_nomeprofissional" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000014}">
+                        <labels>
+                          <label description="E-mail do profissional" languagecode="1046" />
+                        </labels>
+                        <control id="atos_emailprofissional" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_emailprofissional" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000015}">
+                        <labels>
+                          <label description="Cargo / Nível" languagecode="1046" />
+                        </labels>
+                        <control id="atos_cargosigla" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_cargosigla" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000016}">
+                        <labels>
+                          <label description="Papel no projeto" languagecode="1046" />
+                        </labels>
+                        <control id="atos_papelprojeto" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="atos_papelprojeto" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000017}">
+                        <labels>
+                          <label description="Data de início" languagecode="1046" />
+                        </labels>
+                        <control id="atos_datainicio" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="atos_datainicio" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000018}">
+                        <labels>
+                          <label description="Data de término" languagecode="1046" />
+                        </labels>
+                        <control id="atos_datatermino" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="atos_datatermino" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000019}">
+                        <labels>
+                          <label description="Percentual de alocação (%)" languagecode="1046" />
+                        </labels>
+                        <control id="atos_percentualalocacao" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="atos_percentualalocacao" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000020}">
+                        <labels>
+                          <label description="Horas planejadas" languagecode="1046" />
+                        </labels>
+                        <control id="atos_horasestimadasalocadas" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="atos_horasestimadasalocadas" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000021}">
+                        <labels>
+                          <label description="Observações" languagecode="1046" />
+                        </labels>
+                        <control id="atos_observacoes" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="atos_observacoes" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8505a100-c505-4805-9505-000000000022}">
+                        <labels>
+                          <label description="Proprietário" languagecode="1046" />
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+      <LocalizedName description="Informações" languagecode="1046" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Formulário principal de Alocação Nominal." languagecode="1046" />
+    </Descriptions>
+  </systemform>
+</forms>

@@ -12,10 +12,10 @@
 const { yamlProp, indentLines } = require("./constants");
 const { renderHubShell } = require("./shell");
 const {
-    fxFormatElapsedMinutes,
     fxRefreshMasterCatalogs,
     fxBuildPortfolioLive,
-    fxRefreshFunnelSummary
+    fxRefreshFunnelSummary,
+    fxRefreshCapacityAndKpis
 } = require("./engineFormulas");
 
 function stripSemi(fx) {
@@ -85,6 +85,38 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
         },
         With(
             {
+                _isVacationsIntent: (
+                    "ferias" in _q ||
+                    "ausencia" in _q ||
+                    "ausencias" in _q ||
+                    "licenca" in _q
+                ),
+                _isCapacityIntent: (
+                    "capacity" in _q ||
+                    "alocacao" in _q ||
+                    "alocacoes" in _q ||
+                    "bench" in _q ||
+                    "disponibilidade" in _q ||
+                    "saldo livre" in _q ||
+                    "sobrecarga" in _q ||
+                    "ocupacao" in _q
+                ),
+                _isAnalystKpiIntent: (
+                    "produtividade" in _q ||
+                    "analistas" in _q ||
+                    "kpi de analista" in _q ||
+                    "kpis de analista" in _q ||
+                    "sem regressao" in _q
+                ),
+                _isDeliveryIntent: (
+                    "execucao pos-go" in _q ||
+                    "pos-go" in _q ||
+                    "pos go" in _q ||
+                    "em desenvolvimento" in _q ||
+                    "andamento dos projetos" in _q ||
+                    "farol" in _q ||
+                    "kickoff" in _q
+                ),
                 _isTrackingIntent: (
                     "quem estimou" in _q ||
                     "quem elaborou" in _q ||
@@ -95,6 +127,9 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     "responsavel do orcamento" in _q ||
                     (("responsavel" in _q || "estimador" in _q || "analista" in _q) && !("sdm" in _q || "cliente" in _q || "receb" in _q)) ||
                     "tempo de estimativa" in _q ||
+                    "tempo em aberto" in _q ||
+                    "horas uteis" in _q ||
+                    "dias uteis" in _q ||
                     "tempo liquido" in _q ||
                     "tempo de elaboracao" in _q ||
                     "quanto tempo" in _q ||
@@ -192,6 +227,217 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                 )
             },
             If(
+                _isVacationsIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — Férias & Ausências da Equipe");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "A consulta consolidada de férias e ausências da equipe é restrita a PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    Set(varNlqIntentTitle, "Programação de Férias e Ausências da Equipe");
+                    Set(varNlqHdrBadge, "MODALIDADE");
+                    Set(varNlqHdr1, "FUNCIONÁRIO");
+                    Set(varNlqHdr2, "PERÍODO");
+                    Set(varNlqHdr3, "DURAÇÃO");
+                    Set(varNlqHdr4, "OBSERVAÇÃO");
+                    Set(varNlqHdr5, "IMPACTO");
+                    If(
+                        CountRows(colTeamVacations) = 0,
+                        Set(varNlqAnswer, "Não há períodos de férias ou ausências registrados para a equipe neste momento.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Identifiquei " & Text(CountRows(colTeamVacations)) & " período(s) de férias/ausência programado(s), já descontados automaticamente do calendário mensal de capacity."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(colTeamVacations)) As _idxVc,
+                                With(
+                                    { _vcNlq: Index(colTeamVacations, _idxVc.Value) },
+                                    {
+                                        RowOrder: _idxVc.Value,
+                                        Badge: _vcNlq.AbsenceType,
+                                        Col1: _vcNlq.UserName & " (" & _vcNlq.UserEmail & ")",
+                                        Col2: Text(_vcNlq.StartDate, "dd/mm/yyyy") & " → " & Text(_vcNlq.EndDate, "dd/mm/yyyy"),
+                                        Col3: Text(Max(1, DateDiff(_vcNlq.StartDate, _vcNlq.EndDate, TimeUnit.Days) + 1)) & " dia(s)",
+                                        Col4: If(IsBlank(Trim(_vcNlq.Notes)), "Programado", _vcNlq.Notes),
+                                        Col5: "Descontado",
+                                        Highlight: _vcNlq.AbsenceType = "Férias"
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isCapacityIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — Capacity & Alocação Nominal");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "Os indicadores mensais de capacity, bench e alocação nominal estão disponíveis para PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    With(
+                        {
+                            _capTargetRows: If(
+                                "sobrecarga" in _q,
+                                Filter(colCapacityMonthlyGrid, UtilPct > 100 || HasDailyConflict),
+                                "bench" in _q || "disponibilidade" in _q || "saldo livre" in _q,
+                                Filter(colCapacityMonthlyGrid, UtilPct < 85 && FreeHrs > 0),
+                                colCapacityMonthlyGrid
+                            )
+                        },
+                        Set(varNlqIntentTitle, "Planejamento Mensal de Capacity, Bench & Alocação Nominal (" & Text(varCapRefMonth, "00") & "/" & Text(varCapRefYear) & ")");
+                        Set(varNlqHdrBadge, "OCUPAÇÃO");
+                        Set(varNlqHdr1, "PROFISSIONAL • CARGO");
+                        Set(varNlqHdr2, "DISP. LÍQUIDA");
+                        Set(varNlqHdr3, "ALOCADO / LIVRE");
+                        Set(varNlqHdr4, "PROJETOS GO ATIVOS");
+                        Set(varNlqHdr5, "LIBERAÇÃO");
+                        If(
+                            CountRows(_capTargetRows) = 0,
+                            Set(varNlqAnswer, "Nenhum profissional enquadrado neste filtro de capacity para " & Text(varCapRefMonth, "00") & "/" & Text(varCapRefYear) & ".");
+                            Clear(colNlqRows),
+                            Set(
+                                varNlqAnswer,
+                                "Capacity " & Text(varCapRefMonth, "00") & "/" & Text(varCapRefYear) & ": " &
+                                Text(CountRows(_capTargetRows)) & " profissional(is) listado(s) • Disponibilidade líquida: " &
+                                Text(Round(Coalesce(Sum(_capTargetRows, NetAvailHrs), 0), 1), "0.0", "pt-BR") & "h • Alocado em Go: " &
+                                Text(Round(Coalesce(Sum(_capTargetRows, AllocHrs), 0), 1), "0.0", "pt-BR") & "h • Saldo livre/bench: " &
+                                Text(Round(Coalesce(Sum(_capTargetRows, FreeHrs), 0), 1), "0.0", "pt-BR") & "h."
+                            );
+                            ClearCollect(
+                                colNlqRows,
+                                ForAll(
+                                    Sequence(CountRows(_capTargetRows)) As _idxCp,
+                                    With(
+                                        { _cpRow: Index(_capTargetRows, _idxCp.Value) },
+                                        {
+                                            RowOrder: _idxCp.Value,
+                                            Badge: Text(_cpRow.UtilPct) & "%",
+                                            Col1: _cpRow.UserName & " (" & _cpRow.Tier & ")",
+                                            Col2: Text(_cpRow.NetAvailHrs) & "h" & If(_cpRow.VacDaysInMonth > 0, " • " & Text(_cpRow.VacDaysInMonth) & "d férias", ""),
+                                            Col3: Text(_cpRow.AllocHrs) & "h aloc / " & Text(_cpRow.FreeHrs) & "h livre",
+                                            Col4: If(IsBlank(Trim(_cpRow.ProjectsSummary)), "Disponível no mês", _cpRow.ProjectsSummary),
+                                            Col5: _cpRow.ReleaseDateLabel,
+                                            Highlight: _cpRow.UtilPct > 100 || _cpRow.HasDailyConflict
+                                        }
+                                    )
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isAnalystKpiIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — KPIs de Produtividade de Analistas");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "Os indicadores gerenciais de produtividade de analistas são restritos a PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    Set(varNlqIntentTitle, "KPIs de Produtividade dos Analistas em Orçamentos (Jornada 8h/dia útil)");
+                    Set(varNlqHdrBadge, "CARGO");
+                    Set(varNlqHdr1, "ANALISTA / ESPECIALISTA");
+                    Set(varNlqHdr2, "CARGA & ENTREGAS");
+                    Set(varNlqHdr3, "TEMPO MÉDIO ÚTIL");
+                    Set(varNlqHdr4, "% SEM REGRESSÃO");
+                    Set(varNlqHdr5, "GO / NO-GO (% WIN)");
+                    If(
+                        CountRows(colAnalystKpisGrid) = 0,
+                        Set(varNlqAnswer, "Nenhum indicador de analista consolidado na carteira atual.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Produtividade consolidada de " & Text(CountRows(colAnalystKpisGrid)) & " analista(s)/especialista(s) • Em estimativa agora: " &
+                            Text(Coalesce(Sum(colAnalystKpisGrid, ActiveInEstCount), 0)) & " • Entregues p/ validação: " &
+                            Text(Coalesce(Sum(colAnalystKpisGrid, DeliveredCount), 0)) & " • Horas orçadas: " &
+                            Text(Round(Coalesce(Sum(colAnalystKpisGrid, TotalQuotedHrs), 0), 1), "#,##0.0", "pt-BR") & "h."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(colAnalystKpisGrid)) As _idxAk,
+                                With(
+                                    { _akRow: Index(colAnalystKpisGrid, _idxAk.Value) },
+                                    {
+                                        RowOrder: _idxAk.Value,
+                                        Badge: If(IsBlank(Trim(_akRow.Tier)), "ANALISTA", _akRow.Tier),
+                                        Col1: _akRow.UserName,
+                                        Col2: Text(_akRow.ActiveInEstCount) & " ativa(s) • " & Text(_akRow.DeliveredCount) & " entregue(s)",
+                                        Col3: _akRow.AvgEstBizLabel,
+                                        Col4: Text(_akRow.FirstTimeRightPct) & "% aprovação direta",
+                                        Col5: Text(_akRow.GoCount) & " Go / " & Text(_akRow.NoGoCount) & " No-Go (" & Text(_akRow.WinRatePct) & "%)",
+                                        Highlight: _akRow.ActiveInEstCount > 0 || _akRow.WinRatePct >= 50
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
+                _isDeliveryIntent,
+                If(
+                    !Coalesce(varCanAccessGovernanceAndDelivery, false),
+                    Set(varNlqIntentTitle, "Acesso Restrito — Execução Pós-Go");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "O acompanhamento executivo pós-Go dos projetos em desenvolvimento é restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.");
+                    Clear(colNlqRows),
+                    Set(varNlqIntentTitle, "Acompanhamento Executivo Pós-Go — Projetos em Desenvolvimento");
+                    Set(varNlqHdrBadge, "FAROL");
+                    Set(varNlqHdr1, "PROJETO • CLIENTE");
+                    Set(varNlqHdr2, "STATUS DE EXECUÇÃO");
+                    Set(varNlqHdr3, "AVANÇO PONDERADO");
+                    Set(varNlqHdr4, "JANELA PREVISTA");
+                    Set(varNlqHdr5, "TIME NOMINAL");
+                    If(
+                        CountRows(colGoProjectsDelivery) = 0,
+                        Set(varNlqAnswer, "Não há projetos em Go ou em execução registrados na carteira ativa no momento.");
+                        Clear(colNlqRows),
+                        Set(
+                            varNlqAnswer,
+                            "Identifiquei " & Text(CountRows(colGoProjectsDelivery)) & " projeto(s) em execução pós-Go • Avanço médio ponderado: " &
+                            Text(Round(Coalesce(Average(colGoProjectsDelivery, ExecWeightedPct), 0), 1), "0.0", "pt-BR") & "%."
+                        );
+                        ClearCollect(
+                            colNlqRows,
+                            ForAll(
+                                Sequence(CountRows(colGoProjectsDelivery)) As _idxDv,
+                                With(
+                                    { _dvRow: Index(colGoProjectsDelivery, _idxDv.Value) },
+                                    {
+                                        RowOrder: _idxDv.Value,
+                                        Badge: _dvRow.ExecRag,
+                                        Col1: _dvRow.ProposalCode & " • " & _dvRow.ProjectName & " (" & _dvRow.ClientName & ")",
+                                        Col2: _dvRow.ExecStatus,
+                                        Col3: Text(Round(_dvRow.ExecWeightedPct, 1), "0.0", "pt-BR") & "% concluído",
+                                        Col4: Text(_dvRow.ExecStartDate, "dd/mm/yyyy") & " → " & Text(_dvRow.ExecEndDate, "dd/mm/yyyy"),
+                                        Col5: Text(_dvRow.AllocCount) & " alocado(s)",
+                                        Highlight: _dvRow.ExecRag = "Vermelho" || _dvRow.ExecRag = "Amarelo"
+                                    }
+                                )
+                            )
+                        )
+                    )
+                ),
                 _isSlaIntent,
                 With(
                     {
@@ -223,7 +469,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                         Badge: _spSla.SlaLabel,
                                         Col1: _spSla.ProposalCode & " • " & _spSla.Name & " (" & _spSla.Client & ")",
                                         Col2: _spSla.Stage,
-                                        Col3: Text(_spSla.DaysInStage) & " dia(s)",
+                                        Col3: Text(_spSla.DaysInStage) & "d • " & _spSla.OpenBizLabel,
                                         Col4: Text(_spSla.AverageHours, "0.0") & " h",
                                         Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_spSla.EstimatedPrice, "#,##0.00", "pt-BR")),
                                         Highlight: _spSla.SlaStatus = "CRITICO"
@@ -234,64 +480,76 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                     )
                 ),
                 _isCostIntent,
-                With(
-                    {
-                        _matchedProfs: Filter(
-                            Sort(colGlobalProfiles, Order, SortOrder.Ascending),
-                            With(
-                                {
-                                    _normProfName: ${indentLines(stripAccentsFx("Name"), 36).trim()}
-                                },
-                                (Lower(Code) in _q) ||
-                                ("arquiteto" in _q && "arquiteto" in _normProfName) ||
-                                ("gerente" in _q && "gerente" in _normProfName) ||
-                                ("junior" in _q && "junior" in _normProfName) ||
-                                ("pleno" in _q && "pleno" in _normProfName) ||
-                                ("senior" in _q && "senior" in _normProfName) ||
-                                ("especialista" in _q && "especialista" in _normProfName) ||
-                                ("padrao" in _q && "padrao" in _normProfName)
-                            )
-                        )
-                    },
+                If(
+                    !varAuthIsAdmin,
+                    Set(varNlqIntentTitle, "Acesso Restrito — Catálogo Corporativo de Tarifas (ARC / AD / PM)");
+                    Set(varNlqHdrBadge, "PERFIL");
+                    Set(varNlqHdr1, "ORIENTAÇÃO DE ACESSO");
+                    Set(varNlqHdr2, "MÓDULO");
+                    Set(varNlqHdr3, "ALÇADA REQUERIDA");
+                    Set(varNlqHdr4, "STATUS");
+                    Set(varNlqHdr5, "GOVERNANÇA");
+                    Set(varNlqAnswer, "A consulta à tabela corporativa de tarifas ARC/AD/PM é restrita ao perfil Administrador.");
+                    Clear(colNlqRows),
                     With(
                         {
-                            _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
+                            _matchedProfs: Filter(
+                                Sort(colGlobalProfiles, Order, SortOrder.Ascending),
+                                With(
+                                    {
+                                        _normProfName: ${indentLines(stripAccentsFx("Name"), 40).trim()}
+                                    },
+                                    (Lower(Code) in _q) ||
+                                    ("arquiteto" in _q && "arquiteto" in _normProfName) ||
+                                    ("gerente" in _q && "gerente" in _normProfName) ||
+                                    ("junior" in _q && "junior" in _normProfName) ||
+                                    ("pleno" in _q && "pleno" in _normProfName) ||
+                                    ("senior" in _q && "senior" in _normProfName) ||
+                                    ("especialista" in _q && "especialista" in _normProfName) ||
+                                    ("padrao" in _q && "padrao" in _normProfName)
+                                )
+                            )
                         },
                         With(
                             {
-                                _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                _useAllProfs: CountRows(_matchedProfs) = 0 || "tabela oficial" in _q || "arc/ad/pm" in _q
                             },
-                            Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
-                            Set(varNlqHdrBadge, "CÓDIGO");
-                            Set(varNlqHdr1, "PERFIL PROFISSIONAL");
-                            Set(varNlqHdr2, "TARIFA / HORA");
-                            Set(varNlqHdr3, "JORNADA");
-                            Set(varNlqHdr4, "CAPACIDADE");
-                            Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
-                            Set(
-                                varNlqAnswer,
-                                If(
-                                    varPrivacyMode,
-                                    "Modo Reunião ativo: tarifas horárias e custos dos " & CountRows(_finalProfs) & " perfis estão ocultos para apresentação.",
-                                    _useAllProfs,
-                                    "Catálogo vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06).",
-                                    "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
-                                )
-                            );
-                            ClearCollect(
-                                colNlqRows,
-                                ForAll(
-                                    _finalProfs As _gp,
-                                    {
-                                        RowOrder: _gp.Order,
-                                        Badge: _gp.Code,
-                                        Col1: _gp.Name,
-                                        Col2: If(varPrivacyMode, "R$ ••••/h", "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h"),
-                                        Col3: Text(_gp.DailyHours) & "h / dia",
-                                        Col4: "Paralelo " & Text(_gp.Capacity) & "x",
-                                        Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
-                                        Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
-                                    }
+                            With(
+                                {
+                                    _finalProfs: If(_useAllProfs, Sort(colGlobalProfiles, Order, SortOrder.Ascending), _matchedProfs)
+                                },
+                                Set(varNlqIntentTitle, "Catálogo Oficial de Custos Semantix (ARC / AD / PM)");
+                                Set(varNlqHdrBadge, "CÓDIGO");
+                                Set(varNlqHdr1, "PERFIL PROFISSIONAL");
+                                Set(varNlqHdr2, "TARIFA / HORA");
+                                Set(varNlqHdr3, "JORNADA");
+                                Set(varNlqHdr4, "CAPACIDADE");
+                                Set(varNlqHdr5, "REFERÊNCIA MENSAL (168H)");
+                                Set(
+                                    varNlqAnswer,
+                                    If(
+                                        varPrivacyMode,
+                                        "Modo Reunião ativo: tarifas horárias e custos dos " & CountRows(_finalProfs) & " perfis estão ocultos para apresentação.",
+                                        _useAllProfs,
+                                        "Catálogo vigente dos " & CountRows(_finalProfs) & " perfis profissionais Semantix (ARC05/06, AD02..05 e PM04..06).",
+                                        "Encontrei " & CountRows(_finalProfs) & " perfil(is) profissional(is) oficial(is) correspondente(s) à sua consulta na tabela Semantix ARC/AD/PM."
+                                    )
+                                );
+                                ClearCollect(
+                                    colNlqRows,
+                                    ForAll(
+                                        _finalProfs As _gp,
+                                        {
+                                            RowOrder: _gp.Order,
+                                            Badge: _gp.Code,
+                                            Col1: _gp.Name,
+                                            Col2: If(varPrivacyMode, "R$ ••••/h", "R$ " & Text(_gp.Rate, "#,##0.00", "pt-BR") & "/h"),
+                                            Col3: Text(_gp.DailyHours) & "h / dia",
+                                            Col4: "Paralelo " & Text(_gp.Capacity) & "x",
+                                            Col5: If(varPrivacyMode, "R$ ••••••", "R$ " & Text(_gp.Rate * 168, "#,##0.00", "pt-BR")),
+                                            Highlight: _gp.Code = "ARC06" || _gp.Code = "PM06"
+                                        }
+                                    )
                                 )
                             )
                         )
@@ -311,12 +569,12 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                         {
                             _trkPort: If(CountRows(_matchedTrkPort) > 0, _matchedTrkPort, colPortfolioLive)
                         },
-                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo de Estimativa & Validação Técnica");
+                        Set(varNlqIntentTitle, "Rastreabilidade de Elaboração: Responsável, Tempo em Aberto & Validação Técnica");
                         Set(varNlqHdrBadge, "PROPOSTA");
                         Set(varNlqHdr1, "PROJETO • CLIENTE");
                         Set(varNlqHdr2, "CRIADO POR (PM)");
                         Set(varNlqHdr3, "QUEM ESTIMOU / RESPONSÁVEL");
-                        Set(varNlqHdr4, "TEMPO LÍQUIDO");
+                        Set(varNlqHdr4, "TEMPO EM ABERTO (ÚTIL)");
                         Set(varNlqHdr5, "VALIDAÇÃO TÉCNICA / ETAPA");
                         If(
                             CountRows(_trkPort) = 0,
@@ -330,7 +588,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                     "Orçamento " & _oneTrk.ProposalCode & " (" & _oneTrk.Name & "): criado por " &
                                     If(IsBlank(Trim(_oneTrk.CreatedByPm)), "Não informado", _oneTrk.CreatedByPm) &
                                     " • Responsável pela estimativa: " & If(IsBlank(Trim(_oneTrk.EstimatorName)), "Não atribuído", _oneTrk.EstimatorName) &
-                                    " • Tempo líquido de estimativa: " & ${indentLines(fxFormatElapsedMinutes("_oneTrk.EstElapsedMin"), 36).trim()} &
+                                    " • Tempo em aberto: " & _oneTrk.OpenBizLabel &
                                     " • Validação técnica: " & If(IsBlank(Trim(_oneTrk.TechValidatedBy)), "Pendente", _oneTrk.TechValidatedBy) &
                                     " (" & _oneTrk.Stage & ")."
                                 )
@@ -347,7 +605,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                             Col1: _tp1.Name & " (" & _tp1.Client & ")",
                                             Col2: If(IsBlank(Trim(_tp1.CreatedByPm)), "Não informado", _tp1.CreatedByPm),
                                             Col3: If(IsBlank(Trim(_tp1.EstimatorName)), "Não atribuído", _tp1.EstimatorName),
-                                            Col4: ${indentLines(fxFormatElapsedMinutes("_tp1.EstElapsedMin"), 44).trim()},
+                                            Col4: _tp1.OpenBizLabel,
                                             Col5: If(IsBlank(Trim(_tp1.TechValidatedBy)), _tp1.Stage, _tp1.TechValidatedBy & " • " & _tp1.Stage),
                                             Highlight: true
                                         }
@@ -356,7 +614,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                             ),
                             Set(
                                 varNlqAnswer,
-                                "Rastreabilidade de quem estimou, tempo líquido de elaboração e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
+                                "Rastreabilidade de quem estimou, tempo útil em aberto até Go/No-Go e validação técnica para " & CountRows(_trkPort) & " orçamento(s) da carteira."
                             );
                             ClearCollect(
                                 colNlqRows,
@@ -370,7 +628,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
                                             Col1: _tp.Name & " (" & _tp.Client & ")",
                                             Col2: If(IsBlank(Trim(_tp.CreatedByPm)), "Não informado", _tp.CreatedByPm),
                                             Col3: If(IsBlank(Trim(_tp.EstimatorName)), "Não atribuído", _tp.EstimatorName),
-                                            Col4: ${indentLines(fxFormatElapsedMinutes("_tp.EstElapsedMin"), 44).trim()},
+                                            Col4: _tp.OpenBizLabel,
                                             Col5: If(IsBlank(Trim(_tp.TechValidatedBy)), _tp.Stage, _tp.TechValidatedBy & " • " & _tp.Stage),
                                             Highlight: _tp.Stage = "Em Validação Técnica" || _tp.Stage = "Go"
                                         }
@@ -608,7 +866,7 @@ function fxEvaluateNaturalQuery(rawQueryExpr) {
 )`;
 }
 
-function renderQuickChip(name, x, width, chipText) {
+function renderQuickChip(name, x, width, chipText, extraPropsYaml = "") {
     const chipSelectFx = `Set(varNlqQuery, "${chipText}");
 Reset(s08_txtQuery);
 ${fxEvaluateNaturalQuery(`"${chipText}"`)}`;
@@ -628,10 +886,10 @@ ${yamlProp("OnSelect", chipSelectFx, 12)}
             RadiusTopLeft: =14
             RadiusTopRight: =14
             Size: =8
-            Text: ="${chipText}"
+            Text: ="${chipText}"${extraPropsYaml ? "\n" + extraPropsYaml : ""}
             Width: =${width}
             X: =${x}
-            Y: =72`;
+            Y: =70`;
 }
 
 function buildScrNaturalSearch() {
@@ -642,9 +900,9 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
         renderQuickChip("s08_chip1", 18, 152, "Resumo do funil"),
         renderQuickChip("s08_chip2", 178, 174, "Enviados ao cliente"),
         renderQuickChip("s08_chip3", 360, 224, "Quem recebeu cada proposta?"),
-        renderQuickChip("s08_chip4", 592, 260, "Tabela oficial de custos ARC/AD/PM"),
-        renderQuickChip("s08_chip5", 860, 224, "Requisitos do orçamento ativo"),
-        renderQuickChip("s08_chip6", 1092, 216, "Em Validação Técnica")
+        renderQuickChip("s08_chip5", 592, 224, "Requisitos do orçamento ativo"),
+        renderQuickChip("s08_chip6", 824, 216, "Em Validação Técnica"),
+        renderQuickChip("s08_chip4", 1048, 260, "Tabela oficial de custos ARC/AD/PM", "            Visible: =varAuthIsAdmin && !varPrivacyMode")
     ].join("\n\n");
 
     const bodyYaml = `    s08_cntQueryCard As groupContainer.manualLayoutContainer:
@@ -654,10 +912,10 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =108
+        Height: =104
         Width: =1326
         X: =20
-        Y: =70
+        Y: =96
 
         s08_lblQueryCap As label:
             Color: =RGBA(90, 23, 154, 1)
@@ -667,7 +925,7 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
             Text: ="Assistente de Consulta em Linguagem Natural"
             Width: =1290
             X: =18
-            Y: =6
+            Y: =5
 
         s08_txtQuery As text:
             BorderColor: =RGBA(198, 182, 238, 1)
@@ -676,7 +934,7 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
             Default: =varNlqQuery
             Fill: =RGBA(251, 250, 253, 1)
             Height: =36
-            HintText: ="Ex.: Quem recebeu a proposta no cliente? | Quais projetos estão em No-Go? | Custos de arquiteto ARC06..."
+            HintText: ="Ex.: Quem recebeu a proposta no cliente? | Quais projetos estão em No-Go? | Requisitos do orçamento ativo..."
             OnChange: =Set(varNlqQuery, Self.Text)
             RadiusBottomLeft: =6
             RadiusBottomRight: =6
@@ -685,7 +943,7 @@ ${fxEvaluateNaturalQuery("s08_txtQuery.Text")}`;
             Size: =9.5
             Width: =1136
             X: =18
-            Y: =30
+            Y: =28
 
         s08_btnAsk As button:
             BorderThickness: =0
@@ -704,7 +962,7 @@ ${yamlProp("OnSelect", askButtonFx, 12)}
             Text: ="Perguntar"
             Width: =142
             X: =1166
-            Y: =30
+            Y: =28
 
 ${chipsYaml}
 
@@ -715,14 +973,14 @@ ${chipsYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(246, 242, 255, 1)
-        Height: =82
+        Height: =78
         Width: =1326
         X: =20
-        Y: =190
+        Y: =208
 
         s08_rectAnsAccent As rectangle:
             Fill: =RGBA(127, 53, 253, 1)
-            Height: =82
+            Height: =78
             Width: =6
             X: =0
             Y: =0
@@ -730,12 +988,12 @@ ${chipsYaml}
         s08_lblIntentTitle As label:
             Color: =RGBA(90, 23, 154, 1)
             FontWeight: =FontWeight.Bold
-            Height: =22
+            Height: =20
             Size: =9
             Text: =Coalesce(varNlqIntentTitle, "Resposta Semântica")
             Width: =1290
             X: =18
-            Y: =6
+            Y: =5
 
         s08_lblAnswerText As label:
             Color: =RGBA(18, 4, 42, 1)
@@ -745,7 +1003,7 @@ ${chipsYaml}
             Text: =varNlqAnswer
             Width: =1290
             X: =18
-            Y: =28
+            Y: =26
 
     s08_cntResultsCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -754,10 +1012,10 @@ ${chipsYaml}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =468
+        Height: =460
         Width: =1326
         X: =20
-        Y: =284
+        Y: =294
 
         s08_rectResHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -840,7 +1098,7 @@ ${chipsYaml}
             Y: =196
 
         s08_galNlqResults As gallery.galleryVertical:
-            Height: =426
+            Height: =402
             Items: =colNlqRows
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.Highlight, RGBA(246, 241, 255, 1), RGBA(255, 255, 255, 1))
@@ -931,6 +1189,10 @@ ${chipsYaml}
     ${indentLines(stripSemi(fxRefreshMasterCatalogs()), 4)};
     ${indentLines(stripSemi(fxBuildPortfolioLive()), 4)},
     ${indentLines(stripSemi(fxRefreshFunnelSummary()), 4)}
+);
+If(
+    Coalesce(varCanAccessGovernanceAndDelivery, false) && CountRows(colCapacityMonthlyGrid) = 0,
+    ${indentLines(stripSemi(fxRefreshCapacityAndKpis()), 4).trimStart()}
 );
 ${fxEvaluateNaturalQuery('If(IsBlank(Trim(varNlqQuery)), "Resumo do funil", varNlqQuery)')}`;
 

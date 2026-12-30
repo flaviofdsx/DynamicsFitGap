@@ -3,11 +3,14 @@
   <SolutionManifest>
     <UniqueName>DynamicsFitGapStudio</UniqueName>
     <LocalizedNames>
-      <LocalizedName description="DynamicsFitGapStudio" languagecode="1033" />
-      <LocalizedName description="DynamicsFitGapStudio" languagecode="1046" />
+      <LocalizedName description="Semantix | Estimatix" languagecode="1033" />
+      <LocalizedName description="Semantix | Estimatix" languagecode="1046" />
     </LocalizedNames>
-    <Descriptions />
-    <Version>4.0.0</Version>
+    <Descriptions>
+      <Description description="Plataforma corporativa Semantix | Estimatix para estimativas Fit-Gap, governança de aprovações, planejamento mensal de Capacity e execução pós-Go em Microsoft Dynamics 365 e Power Platform." languagecode="1033" />
+      <Description description="Plataforma corporativa Semantix | Estimatix para estimativas Fit-Gap, governança de aprovações, planejamento mensal de Capacity e execução pós-Go em Microsoft Dynamics 365 e Power Platform." languagecode="1046" />
+    </Descriptions>
+    <Version>5.2.0.2</Version>
     <Managed>2</Managed>
     <Publisher>
       <UniqueName>SemantixAI</UniqueName>
@@ -83,9 +86,13 @@
       </Addresses>
     </Publisher>
     <RootComponents>
+      <RootComponent type="61" schemaName="atos_AzureDevOpsBridge.html" behavior="0" />
+      <RootComponent type="61" schemaName="atos_AzureDevOpsSync.js" behavior="0" />
+      <RootComponent type="1" schemaName="atos_alocacaonominal" behavior="0" />
       <RootComponent type="1" schemaName="atos_anexoorcamento" behavior="0" />
       <RootComponent type="1" schemaName="atos_estimativadeatividade" behavior="0" />
       <RootComponent type="1" schemaName="atos_feriado" behavior="0" />
+      <RootComponent type="1" schemaName="atos_feriasausencia" behavior="0" />
       <RootComponent type="1" schemaName="atos_fitgapitem" behavior="0" />
       <RootComponent type="1" schemaName="atos_itemdecronograma" behavior="0" />
       <RootComponent type="1" schemaName="atos_notificacaofitgap" behavior="0" />

@@ -106,7 +106,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Dynamics FitGap Studio | Semantix AI";
+        Text = "Semantix | Estimatix";
         MinimumSize = new Size(1080, 720);
         Size = new Size(1440, 920);
         StartPosition = FormStartPosition.CenterScreen;
@@ -334,7 +334,7 @@ public sealed class MainForm : Form
         brand.Controls.Add(logo, 0, 0);
         brand.Controls.Add(new Label
         {
-            Text = "DYNAMICS FIT-GAP STUDIO",
+            Text = "SEMANTIX | ESTIMATIX",
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
             ForeColor = Color.White,
@@ -1401,8 +1401,8 @@ public sealed class MainForm : Form
         RefreshPortfolioList();
         RunNaturalQuery();
         Text = string.IsNullOrWhiteSpace(project.Name)
-            ? "Dynamics FitGap Studio"
-            : $"Dynamics FitGap Studio | {project.Name}";
+            ? "Semantix | Estimatix"
+            : $"Semantix | Estimatix | {project.Name}";
         SetStatus(_currentFilePath is null ? "Projeto novo e vazio; salve em um arquivo local." : "Projeto aberto.");
     }
 

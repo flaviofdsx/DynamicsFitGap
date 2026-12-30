@@ -11,7 +11,7 @@
   },
   "Properties": {
     "AppCreationSource": "AppFromScratch",
-    "AppDescription": "Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 & Power Platform.",
+    "AppDescription": "Semantix | Estimatix (v5.0.0) — Plataforma corporativa nativa de Estimativas Fit-Gap, Governança de Aprovações Push, Capacity Mensal, KPIs de Equipe e Execução Pós-Go em Dynamics 365 & Power Platform.",
     "AppPreviewFlagsMap": {
       "adaptivepaging": false,
       "aibuilderserviceenrollment": false,
@@ -115,15 +115,15 @@
     "EnableInstrumentation": false,
     "FileID": "b8f42a91-6c3d-4e52-9a18-7d3f5e2c1b09",
     "Id": "b8f42a91-6c3d-4e52-9a18-7d3f5e2c1b09",
-    "LocalDatabaseReferences": "{\"default.cds\":{\"databaseDetails\":{\"referenceType\":\"Environmental\",\"environmentName\":\"default.cds\"},\"dataSources\":{\"Projetos\":{\"entitySetName\":\"atos_projetos\",\"logicalName\":\"atos_projeto\"},\"Requisitos\":{\"entitySetName\":\"atos_requisitos\",\"logicalName\":\"atos_requisito\"},\"FitGap Items\":{\"entitySetName\":\"atos_fitgapitems\",\"logicalName\":\"atos_fitgapitem\"},\"Estimativas de Atividade\":{\"entitySetName\":\"atos_estimativadeatividades\",\"logicalName\":\"atos_estimativadeatividade\"},\"Perfis Profissionais\":{\"entitySetName\":\"atos_perfilprofissionals\",\"logicalName\":\"atos_perfilprofissional\"},\"Taxas de Complexidade\":{\"entitySetName\":\"atos_taxadecomplexidades\",\"logicalName\":\"atos_taxadecomplexidade\"},\"Feriados\":{\"entitySetName\":\"atos_feriados\",\"logicalName\":\"atos_feriado\"},\"Item de Cronogramas\":{\"entitySetName\":\"atos_itemdecronogramas\",\"logicalName\":\"atos_itemdecronograma\"},\"Usuários FitGap\":{\"entitySetName\":\"atos_usuariofitgaps\",\"logicalName\":\"atos_usuariofitgap\"},\"Parâmetros FitGap\":{\"entitySetName\":\"atos_parametrofitgaps\",\"logicalName\":\"atos_parametrofitgap\"},\"Anexos do Orçamento\":{\"entitySetName\":\"atos_anexoorcamentos\",\"logicalName\":\"atos_anexoorcamento\"},\"Notificações FitGap\":{\"entitySetName\":\"atos_notificacaofitgaps\",\"logicalName\":\"atos_notificacaofitgap\"}}}}",
+    "LocalDatabaseReferences": "{\"default.cds\":{\"databaseDetails\":{\"referenceType\":\"Environmental\",\"environmentName\":\"default.cds\"},\"dataSources\":{\"Projetos\":{\"entitySetName\":\"atos_projetos\",\"logicalName\":\"atos_projeto\"},\"Requisitos\":{\"entitySetName\":\"atos_requisitos\",\"logicalName\":\"atos_requisito\"},\"FitGap Items\":{\"entitySetName\":\"atos_fitgapitems\",\"logicalName\":\"atos_fitgapitem\"},\"Estimativas de Atividade\":{\"entitySetName\":\"atos_estimativadeatividades\",\"logicalName\":\"atos_estimativadeatividade\"},\"Perfis Profissionais\":{\"entitySetName\":\"atos_perfilprofissionals\",\"logicalName\":\"atos_perfilprofissional\"},\"Taxas de Complexidade\":{\"entitySetName\":\"atos_taxadecomplexidades\",\"logicalName\":\"atos_taxadecomplexidade\"},\"Feriados\":{\"entitySetName\":\"atos_feriados\",\"logicalName\":\"atos_feriado\"},\"Item de Cronogramas\":{\"entitySetName\":\"atos_itemdecronogramas\",\"logicalName\":\"atos_itemdecronograma\"},\"Usuários FitGap\":{\"entitySetName\":\"atos_usuariofitgaps\",\"logicalName\":\"atos_usuariofitgap\"},\"Parâmetros FitGap\":{\"entitySetName\":\"atos_parametrofitgaps\",\"logicalName\":\"atos_parametrofitgap\"},\"Anexos do Orçamento\":{\"entitySetName\":\"atos_anexoorcamentos\",\"logicalName\":\"atos_anexoorcamento\"},\"Notificações FitGap\":{\"entitySetName\":\"atos_notificacaofitgaps\",\"logicalName\":\"atos_notificacaofitgap\"},\"Alocações Nominais\":{\"entitySetName\":\"atos_alocacaonominals\",\"logicalName\":\"atos_alocacaonominal\"},\"Férias e Ausências\":{\"entitySetName\":\"atos_feriasausencias\",\"logicalName\":\"atos_feriasausencia\"}}}}",
     "ManualOfflineProfileId": null,
-    "Name": "Dynamics FitGap Studio — Nativo",
+    "Name": "Semantix | Estimatix",
     "OriginatingVersion": "1.349",
     "ParserErrorCount": 0,
     "ShowStatusBar": false
   },
   "PublishInfo": {
-    "AppName": "Dynamics FitGap Studio — Nativo",
+    "AppName": "Semantix | Estimatix",
     "BackgroundColor": "RGBA(18,4,42,1)",
     "IconColor": "RGBA(255,255,255,1)",
     "IconName": "Edit",
@@ -144,6 +144,8 @@
     "ScrSchedule",
     "ScrLifecycle",
     "ScrNaturalSearch",
-    "ScrAdminUsers"
+    "ScrAdminUsers",
+    "ScrCapacityKpis",
+    "ScrDeliveryExec"
   ]
 }

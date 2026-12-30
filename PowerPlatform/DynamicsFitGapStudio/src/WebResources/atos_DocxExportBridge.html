@@ -1,204 +1,132 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Exportador Word Oficial Semantix (.docx)</title>
-  <style>
-    :root{--bg-deep:#12042A;--card-bg:#25084A;--brand:#5A179A;--accent:#7F35FD;--cyan:#7FF0FF;--ink-light:#FBFAFD;--muted:#D6C6F5}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 18%,#25084A 0%,#12042A 72%);color:var(--ink-light);font-family:"Segoe UI",system-ui,sans-serif}
-    .bridge-card{width:100%;max-width:580px;background:var(--card-bg);border:1px solid rgba(127,240,255,0.35);border-radius:14px;padding:28px 24px;box-shadow:0 22px 48px rgba(0,0,0,0.45);text-align:center}
-    .logo-wrap{display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
-    .badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.6px;color:var(--bg-deep);background:var(--cyan);margin-bottom:10px}
-    h1{margin:0 0 8px;font-size:20px;font-weight:700;color:#fff}
-    .project-meta{font-size:13px;color:var(--cyan);font-weight:600;margin-bottom:14px;min-height:20px}
-    .status-box{background:rgba(18,4,42,0.65);border:1px solid rgba(214,198,245,0.22);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink-light);margin-bottom:18px}
-    .status-box.error{border-color:#f87171;color:#fecaca}
-    .status-box.done{border-color:var(--cyan);color:#fff}
-    .btn-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-    .btn-dl{appearance:none;border:1px solid rgba(127,240,255,0.45);border-radius:8px;padding:10px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
-    .btn-dl.primary{background:var(--cyan);color:var(--bg-deep);border-color:var(--cyan)}
-    .btn-dl:hover:not(:disabled){background:var(--accent);color:#fff}
-    .btn-dl:disabled{opacity:0.45;cursor:wait}
-    .hint{margin-top:14px;font-size:11.5px;color:var(--muted)}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exportador Word Oficial — Semantix | Estimatix (.docx)</title>
+<style>
+:root{--bg:#12042A;--card:#25084A;--brand:#5A179A;--accent:#7F35FD;--cyan:#7FF0FF;--ink:#FBFAFD;--muted:#D6C6F5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 18%,#25084A 0%,#12042A 72%);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}
+.bridge-card{width:100%;max-width:580px;background:var(--card);border:1px solid rgba(127,240,255,.35);border-radius:14px;padding:28px 24px;box-shadow:0 22px 48px rgba(0,0,0,.45);text-align:center}
+.logo-wrap{display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--bg);background:var(--cyan);margin-bottom:10px}
+h1{margin:0 0 8px;font-size:20px;font-weight:700;color:#fff}
+.project-meta{font-size:13px;color:var(--cyan);font-weight:600;margin-bottom:14px;min-height:20px}
+.status-box{background:rgba(18,4,42,.65);border:1px solid rgba(214,198,245,.22);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink);margin-bottom:18px}
+.status-box.error{border-color:#f87171;color:#fecaca}
+.status-box.done{border-color:var(--cyan);color:#fff}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn-dl{appearance:none;border:1px solid rgba(127,240,255,.45);border-radius:8px;padding:10px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+.btn-dl.primary{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+.btn-dl:hover:not(:disabled){background:var(--accent);color:#fff}
+.btn-dl:disabled{opacity:.45;cursor:wait}
+.hint{margin-top:14px;font-size:11.5px;color:var(--muted)}
+</style>
 </head>
 <body>
-  <main class="bridge-card" aria-live="polite">
-    <div class="logo-wrap">
-      <svg width="52" height="48" viewBox="0 0 100 94" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <polygon points="22,8 78,8 96,34 50,90 4,34" stroke="#7FF0FF" stroke-width="5" fill="none"/>
-        <line x1="22" y1="8" x2="36" y2="34" stroke="#ffffff" stroke-width="3.5"/><line x1="78" y1="8" x2="64" y2="34" stroke="#ffffff" stroke-width="3.5"/>
-        <line x1="4" y1="34" x2="96" y2="34" stroke="#7FF0FF" stroke-width="3.5"/><line x1="36" y1="34" x2="50" y2="90" stroke="#ffffff" stroke-width="3.5"/>
-        <line x1="64" y1="34" x2="50" y2="90" stroke="#ffffff" stroke-width="3.5"/><line x1="50" y1="8" x2="36" y2="34" stroke="#7FF0FF" stroke-width="3"/><line x1="50" y1="8" x2="64" y2="34" stroke="#7FF0FF" stroke-width="3"/>
-      </svg>
-    </div>
-    <div><span class="badge">SEMANTIX AI • DYNAMICS 365 &amp; POWER PLATFORM</span></div>
-    <h1>Exportador Word Oficial Semantix (.docx)</h1>
-    <div id="projectMeta" class="project-meta">Carregando dados do orçamento...</div>
-    <div id="statusBox" class="status-box">Preparando geração do documento Word (.docx)...</div>
-    <div class="btn-row">
-      <button type="button" id="btnDlTech" class="btn-dl" disabled>Baixar Proposta Técnica (.docx)</button>
-      <button type="button" id="btnDlComm" class="btn-dl primary" disabled>Baixar Proposta Comercial (.docx)</button>
-      <button type="button" id="btnDlXlsx" class="btn-dl" disabled>Baixar Planilha (.xlsx)</button>
-      <button type="button" id="btnDlAttachment" class="btn-dl primary" style="display:none" disabled>Baixar Arquivo Novamente</button>
-    </div>
-    <div class="hint">Caso o navegador solicite confirmação para múltiplos downloads, utilize os botões acima.</div>
-  </main>
-  <script src="atos_TechTemplate.js"></script><script src="atos_CommTemplate.js"></script><script src="atos_ScheduleAutomation.js"></script><script src="atos_FitGapEngine.js"></script><script src="atos_SemantixDocxExporter.js"></script>
-  <script>
+<main class="bridge-card" aria-live="polite">
+<div class="logo-wrap"><svg width="52" height="48" viewBox="0 0 100 94" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="22,8 78,8 96,34 50,90 4,34" stroke="#7FF0FF" stroke-width="5" fill="none"/><line x1="22" y1="8" x2="36" y2="34" stroke="#fff" stroke-width="3.5"/><line x1="78" y1="8" x2="64" y2="34" stroke="#fff" stroke-width="3.5"/><line x1="4" y1="34" x2="96" y2="34" stroke="#7FF0FF" stroke-width="3.5"/><line x1="36" y1="34" x2="50" y2="90" stroke="#fff" stroke-width="3.5"/><line x1="64" y1="34" x2="50" y2="90" stroke="#fff" stroke-width="3.5"/><line x1="50" y1="8" x2="36" y2="34" stroke="#7FF0FF" stroke-width="3"/><line x1="50" y1="8" x2="64" y2="34" stroke="#7FF0FF" stroke-width="3"/></svg></div>
+<div><span class="badge">SEMANTIX AI • DYNAMICS 365 &amp; POWER PLATFORM</span></div>
+<h1>Exportador Word Oficial — Estimatix (.docx)</h1>
+<div id="projectMeta" class="project-meta">Carregando dados do orçamento...</div>
+<div id="statusBox" class="status-box">Preparando geração do documento Word (.docx)...</div>
+<div class="btn-row">
+<button type="button" id="btnDlTech" class="btn-dl" disabled>Baixar Proposta Técnica (.docx)</button>
+<button type="button" id="btnDlComm" class="btn-dl primary" disabled>Baixar Proposta Comercial (.docx)</button>
+<button type="button" id="btnDlXlsx" class="btn-dl" disabled>Baixar Planilha (.xlsx)</button>
+<button type="button" id="btnDlAttachment" class="btn-dl primary" style="display:none" disabled>Baixar Arquivo Novamente</button>
+</div>
+<div class="hint">Caso o navegador solicite confirmação para múltiplos downloads, utilize os botões acima.</div>
+</main>
+<script src="atos_TechTemplate.js"></script><script src="atos_CommTemplate.js"></script><script src="atos_ScheduleAutomation.js"></script><script src="atos_FitGapEngine.js"></script><script src="atos_SemantixDocxExporter.js"></script>
+<script>
 (function () {
-  "use strict";
-  var DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  var XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  var cachedTechBytes = null, cachedCommBytes = null, cachedXlsxBytes = null, cachedAttBytes = null;
-  var cachedAttName = "anexo.bin", cachedAttMime = "application/octet-stream", cachedPrefix = "Semantix";
-  function cleanGuid(v) {
-    var c = String(v || "").replace(/[{}]/g, "").trim().toLowerCase();
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(c) ? c : "";
-  }
-  function makeSafeFileName(raw) {
-    return String(raw || "Semantix").replace(/[<>:"/\\|?*\u0000-\u001F]/g, " ").replace(/\s+/g, " ").trim() || "Semantix";
-  }
-  function parseRequestParams() {
-    var sp = new URLSearchParams(window.location.search || ""), dp = new URLSearchParams(sp.get("data") || ""), hp = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
-    function pick(k) { return dp.get(k) || sp.get(k) || hp.get(k) || ""; }
-    var rm = (pick("mode") || pick("export") || "both").trim().toLowerCase();
-    return {
-      projectId: cleanGuid(pick("projectId") || pick("id")),
-      attachmentId: cleanGuid(pick("attachmentId")),
-      proposalCode: pick("proposalCode").trim(),
-      projectName: pick("projectName").trim(),
-      mode: (rm === "tech" || rm === "comm" || rm === "xlsx" || rm === "attachment" || rm === "both") ? rm : "both"
-    };
-  }
-  function inferMimeFromName(name) {
-    var m = /\.([a-z0-9]+)$/i.exec(String(name || "").trim()), ext = m ? m[1].toLowerCase() : "";
-    if (ext === "pdf") return "application/pdf";
-    if (ext === "xlsx") return XLSX_MIME;
-    if (ext === "docx") return DOCX_MIME;
-    if (ext === "txt" || ext === "csv") return "text/plain;charset=utf-8";
-    if (ext === "eml") return "message/rfc822";
-    if (ext === "msg") return "application/vnd.ms-outlook";
-    if (ext === "png") return "image/png";
-    if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
-    return "application/octet-stream";
-  }
-  function decodeAttachmentBase64(rawVal, fileName) {
-    var cleaned = String(rawVal || "").replace(/^"+|"+$/g, "").trim(), mime = "", b64 = cleaned;
-    var dm = /^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]*)$/i.exec(cleaned);
-    if (dm) { mime = (dm[1] || "").trim(); b64 = dm[2] || ""; }
-    b64 = b64.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
-    while (b64.length % 4 !== 0) b64 += "=";
-    var bin = atob(b64), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return { bytes: bytes, mimeType: mime || inferMimeFromName(fileName) };
-  }
-  function setStatus(msg, k) {
-    var box = document.getElementById("statusBox");
-    box.textContent = msg;
-    box.className = "status-box" + (k ? " " + k : "");
-  }
-  function triggerBrowserDownload(bytes, filename, mimeType) {
-    var view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    var url = URL.createObjectURL(new Blob([view], { type: mimeType || DOCX_MIME })), a = document.createElement("a");
-    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
-    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 60000);
-  }
-  function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  async function resolveTargetProjectId(xrm, req) {
-    if (req.projectId) return req.projectId;
-    var res = await xrm.WebApi.retrieveMultipleRecords("atos_projeto", "?$select=atos_projetoid,atos_nomedoprojeto,atos_detalhesproposta&$filter=statecode eq 0&$orderby=modifiedon desc&$top=50");
-    var list = (res && res.entities) || [];
-    if (!list.length) throw new Error("Nenhum orçamento ativo encontrado na carteira.");
-    if (req.proposalCode) {
-      var tc = req.proposalCode.toLowerCase();
-      for (var i = 0; i < list.length; i++) {
-        try {
-          var cfg = JSON.parse(list[i].atos_detalhesproposta || "{}"), c = String(cfg.ProposalCode || cfg.code || "").trim().toLowerCase();
-          if (c && c === tc) return cleanGuid(list[i].atos_projetoid);
-        } catch (_e) {}
-      }
-    }
-    if (req.projectName) {
-      var tn = req.projectName.toLowerCase();
-      for (var j = 0; j < list.length; j++) {
-        if (String(list[j].atos_nomedoprojeto || "").trim().toLowerCase() === tn) return cleanGuid(list[j].atos_projetoid);
-      }
-    }
-    return cleanGuid(list[0].atos_projetoid);
-  }
-  async function runExportBridge() {
-    var btnTech = document.getElementById("btnDlTech"), btnComm = document.getElementById("btnDlComm"), btnXlsx = document.getElementById("btnDlXlsx"), btnAtt = document.getElementById("btnDlAttachment"), metaEl = document.getElementById("projectMeta"), req = parseRequestParams();
-    btnTech.addEventListener("click", function () { if (cachedTechBytes) triggerBrowserDownload(cachedTechBytes, cachedPrefix + " - Proposta Técnica.docx", DOCX_MIME); });
-    btnComm.addEventListener("click", function () { if (cachedCommBytes) triggerBrowserDownload(cachedCommBytes, cachedPrefix + " - Proposta Comercial.docx", DOCX_MIME); });
-    btnXlsx.addEventListener("click", function () { if (cachedXlsxBytes) triggerBrowserDownload(cachedXlsxBytes, cachedPrefix + " - Memória de Cálculo Fit-Gap.xlsx", XLSX_MIME); });
-    if (btnAtt) btnAtt.addEventListener("click", function () { if (cachedAttBytes) triggerBrowserDownload(cachedAttBytes, cachedAttName, cachedAttMime); });
-    try {
-      if (req.mode === "attachment") {
-        document.title = "Download de Anexo do Orçamento";
-        var h1El = document.querySelector("h1");
-        if (h1El) h1El.textContent = "Download de Anexo do Orçamento";
-        btnTech.style.display = btnComm.style.display = btnXlsx.style.display = "none";
-        if (btnAtt) btnAtt.style.display = "";
-        if (!req.attachmentId) throw new Error("Identificador do anexo inválido ou ausente.");
-        setStatus("Baixando anexo do orçamento...", "");
-        var resp = await fetch("/api/data/v9.2/atos_anexoorcamentos(" + req.attachmentId + ")?$select=atos_nomearquivo,atos_categoriaanexo,atos_conteudobase64", { method: "GET", credentials: "same-origin", headers: { "Accept": "application/json" } });
-        if (!resp.ok) throw new Error("Falha ao carregar o anexo (HTTP " + resp.status + ").");
-        var rec = await resp.json();
-        if (!rec) throw new Error("Registro do anexo não encontrado.");
-        cachedAttName = makeSafeFileName(rec.atos_nomearquivo || "anexo.bin");
-        var attCat = String(rec.atos_categoriaanexo || "Apoio PM").trim();
-        metaEl.textContent = cachedAttName + (attCat ? " • " + attCat : "");
-        var rawB64 = String(rec.atos_conteudobase64 || "").replace(/^"+|"+$/g, "").trim(), isAppres = /^appres:\/\//i.test(rawB64);
-        if (rawB64 && !isAppres) {
-          var dec = decodeAttachmentBase64(rawB64, cachedAttName);
-          cachedAttBytes = dec.bytes; cachedAttMime = dec.mimeType;
-        } else {
-          var binResp = await fetch("/api/data/v9.2/atos_anexoorcamentos(" + req.attachmentId + ")/atos_arquivo/$value", { method: "GET", credentials: "same-origin" });
-          var ab = (binResp && binResp.ok && typeof binResp.arrayBuffer === "function") ? await binResp.arrayBuffer() : null;
-          if (!ab || !ab.byteLength) throw new Error(isAppres ? "Este arquivo foi registrado antes da ativação do armazenamento binário. Por favor, anexe o arquivo novamente no orçamento para baixá-lo." : "Conteúdo do anexo indisponível no servidor.");
-          cachedAttBytes = new Uint8Array(ab); cachedAttMime = inferMimeFromName(cachedAttName);
-        }
-        if (btnAtt) btnAtt.disabled = false;
-        triggerBrowserDownload(cachedAttBytes, cachedAttName, cachedAttMime);
-        setStatus("Download concluído! Utilize 'Baixar Arquivo Novamente' caso necessário.", "done");
-        return;
-      }
-      var xrm = DynamicsFitGap.getXrm();
-      setStatus("Carregando dados do orçamento...", "");
-      var targetId = await resolveTargetProjectId(xrm, req), rawDoc = await DynamicsFitGap.Engine.exportProjectToDesktopJson(xrm, targetId), doc = DynamicsFitGap.Engine.ensureProjectDefaults(rawDoc);
-      cachedPrefix = makeSafeFileName(doc.ProposalCode || doc.Name || "Semantix");
-      metaEl.textContent = (doc.ProposalCode ? doc.ProposalCode + " • " : "") + (doc.Name || "Orçamento") + (doc.Client ? " (" + doc.Client + ")" : "");
-      setStatus("Gerando entregáveis oficiais Semantix (.docx / .xlsx)...", "");
-      var S = DynamicsFitGap.SemantixDocx;
-      async function gT() { cachedTechBytes = await S.createTechnicalDocxBytes(doc); btnTech.disabled = false; return cachedTechBytes; }
-      async function gC() { cachedCommBytes = await S.createCommercialDocxBytes(doc); btnComm.disabled = false; return cachedCommBytes; }
-      async function gX() { cachedXlsxBytes = await S.createEstimationXlsxBytes(doc); btnXlsx.disabled = false; return cachedXlsxBytes; }
-      async function bg(fns) { for (var k = 0; k < fns.length; k++) { try { await fns[k](); } catch (_e) {} } }
-      if (req.mode === "tech") {
-        triggerBrowserDownload(await gT(), cachedPrefix + " - Proposta Técnica.docx", DOCX_MIME);
-        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gC, gX]);
-      } else if (req.mode === "comm") {
-        triggerBrowserDownload(await gC(), cachedPrefix + " - Proposta Comercial.docx", DOCX_MIME);
-        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gT, gX]);
-      } else if (req.mode === "xlsx") {
-        triggerBrowserDownload(await gX(), cachedPrefix + " - Memória de Cálculo Fit-Gap.xlsx", XLSX_MIME);
-        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gT, gC]);
-      } else {
-        triggerBrowserDownload(await gT(), cachedPrefix + " - Proposta Técnica.docx", DOCX_MIME);
-        await gC(); await waitMs(450);
-        triggerBrowserDownload(cachedCommBytes, cachedPrefix + " - Proposta Comercial.docx", DOCX_MIME);
-        setStatus("Download concluído! Utilize os botões acima caso necessário.", "done"); await bg([gX]);
-      }
-    } catch (err) {
-      metaEl.textContent = req.mode === "attachment" ? "Falha no download" : "Falha na exportação";
-      setStatus((req.mode === "attachment" ? "Erro ao baixar anexo: " : "Erro ao gerar proposta Word (.docx): ") + (err && err.message ? err.message : String(err)), "error");
-    }
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", runExportBridge); else runExportBridge();
+"use strict";
+var DX="application/vnd.openxmlformats-officedocument.wordprocessingml.document",XL="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+var cT=null,cC=null,cX=null,cA=null,cAn="anexo.bin",cAm="application/octet-stream",cP="Semantix",cXn="";
+function guid(v){var c=String(v||"").replace(/[{}]/g,"").trim().toLowerCase();return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(c)?c:"";}
+function safe(r){return String(r||"Semantix").replace(/[<>:"/\\|?*\u0000-\u001F]/g," ").replace(/\s+/g," ").trim()||"Semantix";}
+function params(){
+var sp=new URLSearchParams(window.location.search||""),dp=new URLSearchParams(sp.get("data")||""),hp=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+function p(k){return dp.get(k)||sp.get(k)||hp.get(k)||"";}
+var rm=(p("mode")||p("export")||"both").trim().toLowerCase();
+return{projectId:guid(p("projectId")||p("id")),attachmentId:guid(p("attachmentId")),proposalCode:p("proposalCode").trim(),projectName:p("projectName").trim(),year:p("year").trim(),month:p("month").trim(),mode:(rm==="tech"||rm==="comm"||rm==="xlsx"||rm==="attachment"||rm==="capacity"||rm==="both")?rm:"both"};
+}
+function mime(n){
+var m=/\.([a-z0-9]+)$/i.exec(String(n||"").trim()),e=m?m[1].toLowerCase():"";
+return e==="pdf"?"application/pdf":e==="xlsx"?XL:e==="docx"?DX:(e==="txt"||e==="csv")?"text/plain;charset=utf-8":e==="eml"?"message/rfc822":e==="msg"?"application/vnd.ms-outlook":e==="png"?"image/png":(e==="jpg"||e==="jpeg")?"image/jpeg":"application/octet-stream";
+}
+function decB64(rv,fn){
+var cl=String(rv||"").replace(/^"+|"+$/g,"").trim(),mt="",b=cl,dm=/^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]*)$/i.exec(cl);
+if(dm){mt=(dm[1]||"").trim();b=dm[2]||"";}
+b=b.replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");while(b.length%4!==0)b+="=";
+var bin=atob(b),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+return{bytes:u,mimeType:mt||mime(fn)};
+}
+function st(m,k){var bx=document.getElementById("statusBox");bx.textContent=m;bx.className="status-box"+(k?" "+k:"");}
+function dl(bytes,fn,mt){
+var vw=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),u=URL.createObjectURL(new Blob([vw],{type:mt||DX})),a=document.createElement("a");
+a.href=u;a.download=fn;document.body.appendChild(a);a.click();
+setTimeout(function(){if(a.parentNode)a.parentNode.removeChild(a);URL.revokeObjectURL(u);},60000);
+}
+async function resolveId(xrm,q){
+if(q.projectId)return q.projectId;
+var r=await xrm.WebApi.retrieveMultipleRecords("atos_projeto","?$select=atos_projetoid,atos_nomedoprojeto,atos_codigoproposta,atos_detalhesproposta&$filter=statecode eq 0&$orderby=modifiedon desc&$top=50"),ls=(r&&r.entities)||[];
+if(!ls.length)throw new Error("Nenhum orçamento ativo encontrado na carteira.");
+if(q.proposalCode){var tc=q.proposalCode.toLowerCase();for(var i=0;i<ls.length;i++){try{var cf=JSON.parse(ls[i].atos_detalhesproposta||"{}"),c=String(ls[i].atos_codigoproposta||cf.ProposalCode||cf.code||"").trim().toLowerCase();if(c&&c===tc)return guid(ls[i].atos_projetoid);}catch(_e){}}}
+if(q.projectName){var tn=q.projectName.toLowerCase();for(var j=0;j<ls.length;j++)if(String(ls[j].atos_nomedoprojeto||"").trim().toLowerCase()===tn)return guid(ls[j].atos_projetoid);}
+return guid(ls[0].atos_projetoid);
+}
+async function run(){
+var bT=document.getElementById("btnDlTech"),bC=document.getElementById("btnDlComm"),bX=document.getElementById("btnDlXlsx"),bA=document.getElementById("btnDlAttachment"),mtEl=document.getElementById("projectMeta"),h1=document.querySelector("h1"),q=params();
+bT.addEventListener("click",function(){if(cT)dl(cT,cP+" - Proposta Técnica.docx",DX);});
+bC.addEventListener("click",function(){if(cC)dl(cC,cP+" - Proposta Comercial.docx",DX);});
+bX.addEventListener("click",function(){if(cX)dl(cX,cXn||(cP+" - Memória de Cálculo Fit-Gap.xlsx"),XL);});
+if(bA)bA.addEventListener("click",function(){if(cA)dl(cA,cAn,cAm);});
+try{
+if(q.mode==="attachment"){
+document.title="Download de Anexo do Orçamento";if(h1)h1.textContent="Download de Anexo do Orçamento";
+bT.style.display=bC.style.display=bX.style.display="none";if(bA)bA.style.display="";
+if(!q.attachmentId)throw new Error("Identificador do anexo inválido ou ausente.");
+st("Baixando anexo do orçamento...","");
+var rp=await fetch("/api/data/v9.2/atos_anexoorcamentos("+q.attachmentId+")?$select=atos_nomearquivo,atos_categoriaanexo,atos_conteudobase64",{method: "GET", credentials: "same-origin", headers: {"Accept": "application/json"}});
+if(!rp.ok)throw new Error("Falha ao carregar o anexo (HTTP "+rp.status+").");
+var rc=await rp.json();if(!rc)throw new Error("Registro do anexo não encontrado.");
+cAn=safe(rc.atos_nomearquivo||"anexo.bin");var cat=String(rc.atos_categoriaanexo||"Apoio PM").trim();mtEl.textContent=cAn+(cat?" • "+cat:"");
+var rb=String(rc.atos_conteudobase64||"").replace(/^"+|"+$/g,"").trim(),ap=/^appres:\/\//i.test(rb);
+if(rb&&!ap){var dc=decB64(rb,cAn);cA=dc.bytes;cAm=dc.mimeType;}
+else{var br=await fetch("/api/data/v9.2/atos_anexoorcamentos("+q.attachmentId+")/atos_arquivo/$value",{method: "GET", credentials: "same-origin"}),ab=(br&&br.ok&&typeof br.arrayBuffer==="function")?await br.arrayBuffer():null;if(!ab||!ab.byteLength)throw new Error(ap?"Este arquivo foi registrado antes da ativação do armazenamento binário. Por favor, anexe o arquivo novamente no orçamento para baixá-lo.":"Conteúdo do anexo indisponível no servidor.");cA=new Uint8Array(ab);cAm=mime(cAn);}
+if(bA)bA.disabled=false;dl(cA,cAn,cAm);st("Download concluído! Utilize 'Baixar Arquivo Novamente' caso necessário.","done");return;
+}
+if(q.mode==="capacity"){
+var tCap="Exportador de Capacity Mensal — Estimatix (.xlsx)";document.title=tCap;if(h1)h1.textContent=tCap;
+bT.style.display=bC.style.display="none";bX.textContent="Baixar Capacity Mensal (.xlsx)";bX.className="btn-dl primary";
+var yr=Number(q.year)||new Date().getFullYear(),mn=Math.min(12,Math.max(1,Number(q.month)||(new Date().getMonth()+1))),mm=String(mn).padStart(2,"0");
+mtEl.textContent="Competência "+mm+"/"+yr+" • Timesheet & WBS";st("Gerando planilha mensal de Capacity (.xlsx)...","");
+cX=await DynamicsFitGap.SemantixDocx.createMonthlyCapacityXlsxBytes(DynamicsFitGap.getXrm(),yr,mn);
+cXn="Semantix Estimatix - Capacity "+yr+"-"+mm+" (Timesheet e WBS).xlsx";bX.disabled=false;dl(cX,cXn,XL);
+st("Download concluído! Utilize 'Baixar Capacity Mensal (.xlsx)' caso necessário.","done");return;
+}
+var xrm=DynamicsFitGap.getXrm();st("Carregando dados do orçamento...","");
+var tid=await resolveId(xrm,q),raw=await DynamicsFitGap.Engine.exportProjectToDesktopJson(xrm,tid),doc=DynamicsFitGap.Engine.ensureProjectDefaults(raw);
+cP=safe(doc.ProposalCode||doc.Name||"Semantix");mtEl.textContent=(doc.ProposalCode?doc.ProposalCode+" • ":"")+(doc.Name||"Orçamento")+(doc.Client?" ("+doc.Client+")":"");
+st("Gerando entregáveis oficiais Semantix (.docx / .xlsx)...","");var S=DynamicsFitGap.SemantixDocx;
+async function gT(){cT=await S.createTechnicalDocxBytes(doc);bT.disabled=false;return cT;}
+async function gC(){cC=await S.createCommercialDocxBytes(doc);bC.disabled=false;return cC;}
+async function gX(){cX=await S.createEstimationXlsxBytes(doc);bX.disabled=false;return cX;}
+async function bg(fs){for(var k=0;k<fs.length;k++){try{await fs[k]();}catch(_e){}}}
+if(q.mode==="tech"){dl(await gT(),cP+" - Proposta Técnica.docx",DX);st("Download concluído! Utilize os botões acima caso necessário.","done");await bg([gC,gX]);}
+else if(q.mode==="comm"){dl(await gC(),cP+" - Proposta Comercial.docx",DX);st("Download concluído! Utilize os botões acima caso necessário.","done");await bg([gT,gX]);}
+else if(q.mode==="xlsx"){dl(await gX(),cP+" - Memória de Cálculo Fit-Gap.xlsx",XL);st("Download concluído! Utilize os botões acima caso necessário.","done");await bg([gT,gC]);}
+else{dl(await gT(),cP+" - Proposta Técnica.docx",DX);await gC();await new Promise(function(r){setTimeout(r,450);});dl(cC,cP+" - Proposta Comercial.docx",DX);st("Download concluído! Utilize os botões acima caso necessário.","done");await bg([gX]);}
+}catch(err){
+mtEl.textContent=q.mode==="attachment"?"Falha no download":"Falha na exportação";
+st((q.mode==="attachment"?"Erro ao baixar anexo: ":q.mode==="capacity"?"Erro ao gerar planilha de Capacity (.xlsx): ":"Erro ao gerar proposta Word (.docx): ")+(err&&err.message?err.message:String(err)),"error");
+}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
 }());
-  </script>
+</script>
 </body>
 </html>

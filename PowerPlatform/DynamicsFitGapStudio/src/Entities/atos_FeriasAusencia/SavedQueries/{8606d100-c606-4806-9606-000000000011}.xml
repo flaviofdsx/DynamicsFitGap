@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8606d100-c606-4806-9606-000000000011}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_name" select="1" icon="1" preview="1">
+        <row name="result" id="atos_feriasausenciaid">
+          <cell name="atos_name" width="240" />
+          <cell name="atos_usuario" width="160" />
+          <cell name="atos_nomeprofissional" width="160" />
+          <cell name="atos_emailprofissional" width="180" />
+          <cell name="atos_tipoausencia" width="140" />
+          <cell name="atos_datainicio" width="120" />
+          <cell name="atos_datatermino" width="120" />
+          <cell name="atos_observacao" width="200" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_feriasausencia">
+          <attribute name="atos_feriasausenciaid" />
+          <attribute name="createdon" />
+          <attribute name="atos_name" />
+          <attribute name="atos_usuario" />
+          <attribute name="atos_nomeprofissional" />
+          <attribute name="atos_emailprofissional" />
+          <attribute name="atos_tipoausencia" />
+          <attribute name="atos_datainicio" />
+          <attribute name="atos_datatermino" />
+          <attribute name="atos_observacao" />
+          <order attribute="atos_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>5.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Férias e Ausências" languagecode="1033" />
+      <LocalizedName description="Férias e Ausências Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

@@ -26,7 +26,13 @@ const path = require("node:path");
 const DEFAULT_POWER_PLATFORM_DIR = path.resolve(__dirname, "..");
 const ODATA_BASE_URL = "https://labce.crm2.dynamics.com/api/data/v9.0/$metadata";
 const CUSTOM_ENTITY_ICON_URL = "https://labce.crm2.dynamics.com/_imgs/ico_16_customEntity.gif";
-const MIN_APP_VERSION = "2026-12-27T02:30:00Z";
+const MIN_APP_VERSION = "2026-12-29T11:15:00Z";
+
+function formatHeaderLastSavedUtc(isoStr) {
+    const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return "12/28/2026 14:40:00";
+    return `${m[2]}/${m[3]}/${m[1]} ${m[4]}:${m[5]}:${m[6]}`;
+}
 const STUDIO_CLIENT_VERSION = "3.26121.9.0";
 
 const TABLE_SPECS = [
@@ -99,32 +105,48 @@ const TABLE_SPECS = [
         displayName: "Usuários FitGap",
         logicalName: "atos_usuariofitgap",
         entitySetName: "atos_usuariofitgaps",
-        metadataId: "96288570-7824-5399-b371-e79af265ca7e",
-        objectTypeCode: 12081
+        metadataId: "379844c1-56d2-4b8a-b696-022555c2b473",
+        objectTypeCode: 12076
     },
     {
         folderName: "atos_ParametroFitGap",
         displayName: "Parâmetros FitGap",
         logicalName: "atos_parametrofitgap",
         entitySetName: "atos_parametrofitgaps",
-        metadataId: "0933b365-8503-51bf-9530-e02f5d941361",
-        objectTypeCode: 12082
+        metadataId: "becd1d2d-608e-433e-a96a-af72c7d49194",
+        objectTypeCode: 12075
     },
     {
         folderName: "atos_AnexoOrcamento",
         displayName: "Anexos do Orçamento",
         logicalName: "atos_anexoorcamento",
         entitySetName: "atos_anexoorcamentos",
-        metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c",
-        objectTypeCode: 12083
+        metadataId: "bdf9f40e-5e02-45f2-9625-fceafbad75d5",
+        objectTypeCode: 12073
     },
     {
         folderName: "atos_NotificacaoFitGap",
         displayName: "Notificações FitGap",
         logicalName: "atos_notificacaofitgap",
         entitySetName: "atos_notificacaofitgaps",
-        metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d",
-        objectTypeCode: 12084
+        metadataId: "94223f9b-b882-4b4e-9c99-ba8d4b9500c2",
+        objectTypeCode: 12074
+    },
+    {
+        folderName: "atos_AlocacaoNominal",
+        displayName: "Alocações Nominais",
+        logicalName: "atos_alocacaonominal",
+        entitySetName: "atos_alocacaonominals",
+        metadataId: "cf5f3dbb-8348-4128-823e-a806340f5b24",
+        objectTypeCode: 12077
+    },
+    {
+        folderName: "atos_FeriasAusencia",
+        displayName: "Férias e Ausências",
+        logicalName: "atos_feriasausencia",
+        entitySetName: "atos_feriasausencias",
+        metadataId: "745c6649-f529-401b-87bd-9950014c13aa",
+        objectTypeCode: 12078
     }
 ];
 
@@ -151,7 +173,9 @@ const FALLBACK_LOOKUP_TARGETS = {
     atos_projeto: ["atos_projeto"],
     atos_requisito: ["atos_requisito"],
     atos_perfilprofissional: ["atos_perfilprofissional"],
-    atos_estimativadeatividade: ["atos_estimativadeatividade"]
+    atos_estimativadeatividade: ["atos_estimativadeatividade"],
+    atos_usuario: ["atos_usuariofitgap"],
+    atos_usuariofitgap: ["atos_usuariofitgap"]
 };
 
 const FORM_SUBFOLDER_TYPES = [
@@ -171,7 +195,9 @@ const ALL_SCREEN_NAMES = [
     "ScrSchedule",
     "ScrLifecycle",
     "ScrNaturalSearch",
-    "ScrAdminUsers"
+    "ScrAdminUsers",
+    "ScrCapacityKpis",
+    "ScrDeliveryExec"
 ];
 
 const FIXED_SCREEN_CONTROL_IDS = {
@@ -185,7 +211,9 @@ const FIXED_SCREEN_CONTROL_IDS = {
     ScrLifecycle: 11,
     ScrNaturalSearch: 12,
     ScrLogin: 13,
-    ScrAdminUsers: 14
+    ScrAdminUsers: 14,
+    ScrCapacityKpis: 15,
+    ScrDeliveryExec: 16
 };
 
 const SCREEN_IDENTITY_GUIDS = {
@@ -199,7 +227,9 @@ const SCREEN_IDENTITY_GUIDS = {
     ScrSchedule: "ec2f906a-53b5-449a-b18d-e56022a374f9",
     ScrLifecycle: "fd30a17b-64c6-45ab-829e-f67133b4850a",
     ScrNaturalSearch: "0e41b28c-75d7-46bc-93af-078244c5961b",
-    ScrAdminUsers: "2063d4ae-97f9-48de-b5c0-29a466e7b83d"
+    ScrAdminUsers: "2063d4ae-97f9-48de-b5c0-29a466e7b83d",
+    ScrCapacityKpis: "3174e5bf-a80a-49ef-c6d1-3ab577f8494e",
+    ScrDeliveryExec: "4285f6c0-b91b-4af0-d7e2-4bc688095a5f"
 };
 
 function deterministicGuid(seed) {
@@ -1348,8 +1378,8 @@ function buildMetaXml(databaseReferencesJson, cdsDependenciesJson) {
         "  <IsCdsUpgraded>0</IsCdsUpgraded>",
         "  <GalleryItemId xsi:nil=\"true\"></GalleryItemId>",
         "  <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>",
-        "  <DisplayName>Dynamics FitGap Studio — Nativo</DisplayName>",
-        "  <Description>Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 &amp; Power Platform.</Description>",
+        "  <DisplayName>Semantix | Estimatix</DisplayName>",
+        "  <Description>Plataforma executiva Semantix | Estimatix (v5.0.0) para estimativas Fit-Gap, governança comercial RBAC, capacity mensal, KPIs de analistas e execução pós-Go em Dynamics 365 &amp; Power Platform.</Description>",
         "  <CommitMessage>Hub executivo de carteira e jornada guiada em 4 etapas Semantix AI.</CommitMessage>",
         "  <Publisher xsi:nil=\"true\"></Publisher>",
         "  <AuthorizationReferences>[]</AuthorizationReferences>",
@@ -1698,7 +1728,7 @@ function generateNativeDataSources(options = {}) {
         ControlUniqueIds: sortObjectKeys(controlUniqueIds),
         FunctionParamsInvariantScripts: {},
         FunctionParamsInvariantScriptsOnInstances: {},
-        HeaderLastSavedDateTimeUTC: "12/27/2026 02:30:00",
+        HeaderLastSavedDateTimeUTC: formatHeaderLastSavedUtc(MIN_APP_VERSION),
         IsLegacyComponentAllowGlobalScopeCase: false,
         LocalConnectionIDReferences: {},
         LocalDatabaseReferencesAsEmpty: false,
@@ -1761,12 +1791,15 @@ function generateNativeDataSources(options = {}) {
         };
         manifest.Properties = manifest.Properties || {};
         manifest.Properties.AppDescription =
-            "Estúdio executivo para gestão de carteira comercial, análise Fit-Gap, alocação de equipe ARC/AD/PM, cronograma Gantt, propostas Word (.docx) e aprovação Go/No-Go em Dynamics 365 & Power Platform.";
+            "Semantix | Estimatix (v5.0.0) — Plataforma corporativa nativa de Estimativas Fit-Gap, Governança de Aprovações Push, Capacity Mensal, KPIs de Equipe e Execução Pós-Go em Dynamics 365 & Power Platform.";
         manifest.Properties.AppPreviewFlagsMap = manifest.Properties.AppPreviewFlagsMap || {};
         manifest.Properties.AppPreviewFlagsMap.dataflowanalysisenabled = true;
         manifest.Properties.AppPreviewFlagsMap.formuladataprefetch = true;
         manifest.Properties.DefaultConnectedDataSourceMaxGetRowsCount = 2000;
         manifest.Properties.LocalDatabaseReferences = databaseReferencesJson;
+        manifest.Properties.Name = "Semantix | Estimatix";
+        manifest.PublishInfo = manifest.PublishInfo || {};
+        manifest.PublishInfo.AppName = "Semantix | Estimatix";
         manifest.ScreenOrder = [...ALL_SCREEN_NAMES];
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
     }
@@ -1822,6 +1855,12 @@ function generateNativeDataSources(options = {}) {
                 updatedMetaXml = updatedMetaXml.replace(
                     /<MinClientVersion>[\s\S]*?<\/MinClientVersion>/,
                     `<MinClientVersion>${STUDIO_CLIENT_VERSION}</MinClientVersion>`
+                );
+            }
+            if (/<DisplayName>[\s\S]*?<\/DisplayName>/.test(updatedMetaXml)) {
+                updatedMetaXml = updatedMetaXml.replace(
+                    /<DisplayName>[\s\S]*?<\/DisplayName>/,
+                    "<DisplayName>Semantix | Estimatix</DisplayName>"
                 );
             }
             if (updatedMetaXml !== existingMetaXml) {

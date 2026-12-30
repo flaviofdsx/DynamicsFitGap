@@ -301,17 +301,20 @@ DynamicsFitGap.Engine = (function () {
             };
         });
 
-        var requirements = (bundle.requirements || []).map(function (r) {
+        var requirements = (bundle.requirements || []).map(function (r, idx) {
             return {
-                Code: r.code || "RQ-01",
+                Code: r.code || ("RQ-" + String(idx + 1).padStart(2, "0")),
                 Name: r.title || r.name || r.code || "Requisito"
             };
         });
 
-        var items = (bundle.items || []).map(function (it) {
+        var rawMappedItems = (bundle.items || []).map(function (it, idx) {
+            var ord = numberOrNull(it.order !== undefined ? it.order : it.Order);
             return {
-                RequirementCode: it.requirementCode,
-                Description: it.description || it.name || it.requirementCode,
+                _origIdx: idx,
+                _sortOrder: (ord !== null && ord > 0) ? ord : 999999,
+                RequirementCode: it.requirementCode || it.RequirementCode || "",
+                Description: it.description || it.name || it.requirementCode || "",
                 PlatformOrFeature: it.platformOrFeature || "",
                 Category: it.category || "Desenvolvimento",
                 Complexity: it.complexity || "Média",
@@ -319,6 +322,8 @@ DynamicsFitGap.Engine = (function () {
                 MeasuredPessimisticHours: numberOrNull(it.measuredPessimisticHours)
             };
         });
+
+        var items = orderAndNumberItemsByRequirements(rawMappedItems, requirements, "");
 
         var itemsByReq = {};
         items.forEach(function (it) {
@@ -417,7 +422,8 @@ DynamicsFitGap.Engine = (function () {
             SchemaVersion: 5,
             Name: proj.name || "Estimativa",
             Client: proj.client || "",
-            ProposalCode: proposal.code || "",
+            ProposalCode: String(proj.proposalCode || proposal.ProposalCode || proposal.code || "").trim(),
+            WbsCode: String(proj.wbsCode || proposal.WbsCode || proposal.wbsCode || "").trim(),
             UpdatedAtUtc: new Date().toISOString(),
             ScheduleStartDate: isoDateOnly(proj.startDate) + "T00:00:00",
             Settings: {
@@ -811,7 +817,7 @@ DynamicsFitGap.Engine = (function () {
         var proj = await xrm.WebApi.retrieveRecord(
             "atos_projeto",
             projectId,
-            "?$select=atos_nomedoprojeto,atos_cliente,atos_datadeinicio,atos_coeficientedeseguranca,atos_margem,atos_impostos,atos_adicional,atos_detalhesproposta"
+            "?$select=atos_nomedoprojeto,atos_cliente,atos_datadeinicio,atos_coeficientedeseguranca,atos_margem,atos_impostos,atos_adicional,atos_detalhesproposta,atos_codigoproposta,atos_governancacomercial,atos_codigowbs"
         );
         var reqRows = await retrieveFetch(xrm, "atos_requisito", [
             "<fetch count='5000'><entity name='atos_requisito'>",
@@ -824,10 +830,12 @@ DynamicsFitGap.Engine = (function () {
             "<fetch count='5000'><entity name='atos_fitgapitem'>",
             "<attribute name='atos_fitgapitem'/><attribute name='atos_descricao'/><attribute name='atos_plataformaourecurso'/>",
             "<attribute name='atos_categoria'/><attribute name='atos_complexidade'/>",
+            "<attribute name='atos_ordem'/><attribute name='atos_codigoitem'/>",
             "<attribute name='atos_horasotimistasmedidas'/><attribute name='atos_horaspessimistasmedidas'/>",
             "<filter><condition attribute='statecode' operator='eq' value='0'/></filter>",
+            "<order attribute='atos_ordem'/>",
             "<link-entity name='atos_requisito' from='atos_requisitoid' to='atos_requisito' alias='rq' link-type='inner'>",
-            "<attribute name='atos_codigorq'/>",
+            "<attribute name='atos_codigorq'/><attribute name='atos_ordem'/>",
             "<filter><condition attribute='atos_projeto' operator='eq' value='", projectId, "'/></filter>",
             "</link-entity></entity></fetch>"
         ].join(""));
@@ -868,11 +876,17 @@ DynamicsFitGap.Engine = (function () {
         if (proj.atos_detalhesproposta) {
             try { proposal = JSON.parse(proj.atos_detalhesproposta) || {}; } catch (_e) { proposal = {}; }
         }
+        var gov = {};
+        if (proj.atos_governancacomercial) {
+            try { gov = JSON.parse(proj.atos_governancacomercial) || {}; } catch (_e2) { gov = {}; }
+        }
 
         return buildDesktopJsonFromBundle({
             project: {
                 name: proj.atos_nomedoprojeto || "Estimativa",
                 client: proj.atos_cliente || "",
+                proposalCode: proj.atos_codigoproposta || proposal.ProposalCode || proposal.code || gov.ProposalCode || "",
+                wbsCode: proj.atos_codigowbs || gov.WbsCode || proposal.WbsCode || proposal.wbsCode || "",
                 startDate: proj.atos_datadeinicio || isoDateOnly(new Date()),
                 safety: percentFraction(proj.atos_coeficientedeseguranca),
                 margin: percentFraction(proj.atos_margem),
@@ -881,11 +895,13 @@ DynamicsFitGap.Engine = (function () {
             },
             proposal: proposal,
             requirements: reqRows.map(function (r) {
-                return { code: r.atos_codigorq, title: r.atos_titulo };
+                return { code: r.atos_codigorq, title: r.atos_titulo, order: numberOrNull(r.atos_ordem) };
             }),
             items: itemRows.map(function (it) {
                 return {
                     requirementCode: it["rq.atos_codigorq"] || "",
+                    order: numberOrNull(it.atos_ordem),
+                    itemCode: it.atos_codigoitem || "",
                     name: it.atos_fitgapitem || "",
                     description: it.atos_descricao || it.atos_fitgapitem || "",
                     platformOrFeature: it.atos_plataformaourecurso || "",
@@ -1091,9 +1107,18 @@ DynamicsFitGap.Engine = (function () {
             var createdReq = await xrm.WebApi.createRecord("atos_requisito", reqPayload);
             var reqId = normalizeGuid(createdReq.id);
 
-            var reqItems = items.filter(function (it) {
-                return String(it.RequirementCode || it.requirementCode || "").toLowerCase() === rCode.toLowerCase();
-            });
+            var reqItems = items
+                .filter(function (it) {
+                    return String(it.RequirementCode || it.requirementCode || "").toLowerCase() === rCode.toLowerCase();
+                })
+                .map(function (it, idx0) {
+                    var ord0 = numberOrNull(it.Order !== undefined ? it.Order : it.order);
+                    return { item: it, origIdx: idx0, sortOrd: (ord0 !== null && ord0 > 0) ? ord0 : 999999 };
+                })
+                .sort(function (a, b) {
+                    return a.sortOrd !== b.sortOrd ? (a.sortOrd - b.sortOrd) : (a.origIdx - b.origIdx);
+                })
+                .map(function (entry) { return entry.item; });
 
             var mappedItems = [];
             for (var iIdx = 0; iIdx < reqItems.length; iIdx++) {
@@ -1102,9 +1127,13 @@ DynamicsFitGap.Engine = (function () {
                 var comp = it.Complexity || it.complexity || "Média";
                 var mOpt = numberOrNull(it.MeasuredOptimisticHours !== undefined ? it.MeasuredOptimisticHours : it.measuredOptimisticHours);
                 var mPess = numberOrNull(it.MeasuredPessimisticHours !== undefined ? it.MeasuredPessimisticHours : it.measuredPessimisticHours);
+                var itOrd = iIdx + 1;
+                var itCode = rCode + "." + String(itOrd);
                 var itPayload = {
                     atos_fitgapitem: it.Description || it.description || rName,
                     atos_descricao: it.Description || it.description || "",
+                    atos_ordem: itOrd,
+                    atos_codigoitem: itCode,
                     atos_plataformaourecurso: it.PlatformOrFeature || it.platformOrFeature || "",
                     atos_categoria: cat,
                     atos_complexidade: comp,
@@ -1274,6 +1303,62 @@ DynamicsFitGap.Engine = (function () {
         return (sign * absRounded) / 2;
     }
 
+    function orderAndNumberItemsByRequirements(mappedList, requirements, fallbackPlatform) {
+        var out = [];
+        var seenIndices = {};
+        (requirements || []).forEach(function (req) {
+            var rCode = String(req.Code || "RQ-1");
+            var rKey = rCode.toLowerCase();
+            var group = [];
+            mappedList.forEach(function (entry, idx) {
+                if (String(entry.RequirementCode || "").toLowerCase() === rKey) {
+                    seenIndices[idx] = true;
+                    group.push(entry);
+                }
+            });
+            group.sort(function (a, b) {
+                return a._sortOrder !== b._sortOrder ? (a._sortOrder - b._sortOrder) : (a._origIdx - b._origIdx);
+            });
+            group.forEach(function (entry, seqIdx) {
+                var ordNum = seqIdx + 1;
+                var rawPlat = String(entry.PlatformOrFeature || "").trim();
+                out.push({
+                    RequirementCode: rCode,
+                    Order: ordNum,
+                    ItemCode: rCode + "." + String(ordNum),
+                    Description: entry.Description,
+                    PlatformOrFeature: rawPlat || fallbackPlatform,
+                    Category: entry.Category,
+                    Complexity: entry.Complexity,
+                    MeasuredOptimisticHours: entry.MeasuredOptimisticHours,
+                    MeasuredPessimisticHours: entry.MeasuredPessimisticHours
+                });
+            });
+        });
+
+        var orphanSeqByReq = {};
+        mappedList.forEach(function (entry, idx) {
+            if (seenIndices[idx]) return;
+            var oCode = String(entry.RequirementCode || "RQ-1");
+            var oKey = oCode.toLowerCase();
+            orphanSeqByReq[oKey] = (orphanSeqByReq[oKey] || 0) + 1;
+            var ordNum = orphanSeqByReq[oKey];
+            var rawPlat = String(entry.PlatformOrFeature || "").trim();
+            out.push({
+                RequirementCode: entry.RequirementCode,
+                Order: ordNum,
+                ItemCode: oCode + "." + String(ordNum),
+                Description: entry.Description,
+                PlatformOrFeature: rawPlat || fallbackPlatform,
+                Category: entry.Category,
+                Complexity: entry.Complexity,
+                MeasuredOptimisticHours: entry.MeasuredOptimisticHours,
+                MeasuredPessimisticHours: entry.MeasuredPessimisticHours
+            });
+        });
+        return out;
+    }
+
     function ensureProjectDefaults(rawDoc) {
         var doc = rawDoc || {};
         var settings = doc.Settings || doc.settings || {};
@@ -1326,9 +1411,12 @@ DynamicsFitGap.Engine = (function () {
                 Name: r.Name || r.name || ""
             };
         });
-        var items = (doc.Items || doc.items || []).map(function (it) {
-            var rawPlat = String(it.PlatformOrFeature || it.platformOrFeature || "").trim();
+        var rawMappedDefaults = (doc.Items || doc.items || []).map(function (it, idx) {
+            var rawPlat = String(it.PlatformOrFeature || it.platformOrFeature || it.Platform || it.platform || "").trim();
+            var ord = numberOrNull(it.Order !== undefined ? it.Order : it.order);
             return {
+                _origIdx: idx,
+                _sortOrder: (ord !== null && ord > 0) ? ord : 999999,
                 RequirementCode: it.RequirementCode || it.requirementCode || "",
                 Description: it.Description || it.description || "",
                 PlatformOrFeature: rawPlat || "Dynamics 365 & Power Platform",
@@ -1338,6 +1426,7 @@ DynamicsFitGap.Engine = (function () {
                 MeasuredPessimisticHours: numberOrNull(it.MeasuredPessimisticHours !== undefined ? it.MeasuredPessimisticHours : it.measuredPessimisticHours)
             };
         });
+        var items = orderAndNumberItemsByRequirements(rawMappedDefaults, requirements, "Dynamics 365 & Power Platform");
         var rawAssignments = doc.ActivityAssignments || doc.activityAssignments || [];
         var assignments = [];
         requirements.forEach(function (req) {
@@ -1362,6 +1451,7 @@ DynamicsFitGap.Engine = (function () {
             Name: doc.Name || doc.name || "Nova estimativa",
             Client: doc.Client || doc.client || "",
             ProposalCode: doc.ProposalCode || doc.proposalCode || "",
+            WbsCode: doc.WbsCode || doc.wbsCode || "",
             UpdatedAtUtc: doc.UpdatedAtUtc || new Date().toISOString(),
             ScheduleStartDate: normStart + "T00:00:00",
             Lifecycle: normalizeLifecycle(doc.Lifecycle || doc.lifecycle, normStart),

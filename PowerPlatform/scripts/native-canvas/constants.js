@@ -130,6 +130,30 @@ const SCREEN_DEFINITIONS = [
         shortTitle: "Administração & Parâmetros",
         subtitle: "Gestão de usuários multiperfil, parâmetros portáveis de ambiente e auditoria push",
         identityGuid: "2063d4ae-97f9-48de-b5c0-29a466e7b83d"
+    },
+    {
+        index: 11,
+        name: "ScrCapacityKpis",
+        prefix: "s11",
+        kind: "hub",
+        hubKey: "capacity",
+        title: "Capacity & KPIs",
+        tabLabel: "Capacity & KPIs",
+        shortTitle: "Capacity & KPIs",
+        subtitle: "Calendário mensal de capacity do time, alocação nominal, férias e KPIs de analistas em Dynamics 365 & Power Platform",
+        identityGuid: "3174e5bf-a80a-49ef-c6d1-3ab577f8494e"
+    },
+    {
+        index: 12,
+        name: "ScrDeliveryExec",
+        prefix: "s12",
+        kind: "hub",
+        hubKey: "delivery",
+        title: "Execução Pós-Go",
+        tabLabel: "Execução Pós-Go",
+        shortTitle: "Execução Pós-Go",
+        subtitle: "Governança executiva pós-Go por requisito, time nominal alocado, riscos, decisões e plano de ação",
+        identityGuid: "4285f6c0-b91b-4af0-d7e2-4bc688095a5f"
     }
 ];
 
@@ -365,17 +389,26 @@ const SEMANTIX_SHIMMER_BAR_SVG =
     "</svg>";
 
 const DOCX_EXPORT_BRIDGE_URL = "https://labce.crm2.dynamics.com/WebResources/atos_DocxExportBridge.html";
+const ADO_SYNC_BRIDGE_URL = "https://labce.crm2.dynamics.com/WebResources/atos_AzureDevOpsBridge.html";
 const STUDIO_DOCX_EXPORT_URL = DOCX_EXPORT_BRIDGE_URL;
 const BLANK_GUID_FX = 'If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank())';
 const BLANK_NUMBER_FX = "If(false, 0, Blank())";
 const BLANK_DATE_FX = "If(false, Today(), Blank())";
+
+function fxAdoBridgeUrlExpr() {
+    return `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_AzureDevOpsBridge.html", "${ADO_SYNC_BRIDGE_URL}")`;
+}
 
 function fxBridgeUrlExpr() {
     return `If(!IsBlank(Trim(varParamEnvBaseUrl)), Substitute(If(EndsWith(Trim(varParamEnvBaseUrl), "/"), Left(Trim(varParamEnvBaseUrl), Len(Trim(varParamEnvBaseUrl)) - 1), Trim(varParamEnvBaseUrl)), " ", "") & "/WebResources/atos_DocxExportBridge.html", "${DOCX_EXPORT_BRIDGE_URL}")`;
 }
 
 function fxCanEditActiveProjectExpr() {
-    return `(Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))`;
+    return `If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")))`;
+}
+
+function fxCanEditPostGoExpr() {
+    return `(Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))`;
 }
 
 /**
@@ -420,12 +453,15 @@ module.exports = {
     SEMANTIX_SUCCESS_CHECK_SVG,
     SEMANTIX_SHIMMER_BAR_SVG,
     DOCX_EXPORT_BRIDGE_URL,
+    ADO_SYNC_BRIDGE_URL,
     STUDIO_DOCX_EXPORT_URL,
     BLANK_GUID_FX,
     BLANK_NUMBER_FX,
     BLANK_DATE_FX,
     fxBridgeUrlExpr,
+    fxAdoBridgeUrlExpr,
     fxCanEditActiveProjectExpr,
+    fxCanEditPostGoExpr,
     yamlProp,
     indentLines
 };

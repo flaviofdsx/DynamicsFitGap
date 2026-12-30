@@ -1,24 +1,24 @@
-# Metodologia Fit-Gap, Fórmulas e Estrutura de Perfis (`v3.0.0`)
+# Metodologia Fit-Gap, Fórmulas e Estrutura de Perfis — Semantix | Estimatix (`v5.0`)
 
-O motor matemático do **Dynamics FitGap Studio (`v3.0.0`)** é rigorosamente idêntico no **Windows Desktop (`Estimator.cs` em C#)**, no **Studio Web (`atos_FitGapEngine.js`)** e no **Canvas App 100% Nativo (`Power Fx` em `engineFormulas.js`)**, garantindo paridade absoluta entre todas as edições da plataforma.
+O motor matemático do **Semantix | Estimatix (`v5.0`)** é rigorosamente idêntico no **Windows Desktop (`Estimator.cs` em C#)**, no **Studio Web (`atos_FitGapEngine.js`)** e no **Canvas App 100% Nativo (`Power Fx` em `engineFormulas.js`)**, garantindo paridade absoluta entre todas as edições da plataforma (consulte também [`03-Metodologia-FitGap-e-Calculos.md`](03-Metodologia-FitGap-e-Calculos.md)).
 
 ---
 
 ## 1. Estrutura de Perfis Profissionais e Governança de Custos
 
 > [!IMPORTANT]
-> **Segredo de Negócio:** Os valores reais de custo/hora, tarifas de venda, margens comerciais e alíquotas tributárias são estritamente confidenciais e **não constam nesta documentação**. Esses parâmetros são gerenciados exclusivamente dentro do ambiente autenticado da organização (tabela `Perfis Profissionais` e parâmetros financeiros restritos de cada orçamento).
+> **Segredo de Negócio & Acesso Exclusivo ao `Admin`:** Os valores reais de custo/hora, tarifas de venda, margens comerciais e alíquotas tributárias são estritamente confidenciais e **não constam nesta documentação**. No **Semantix | Estimatix (`v5.0`)**, **`Perfis & Tarifas`** e **`Matriz de Complexidade`** são editáveis exclusivamente em **`Admin` (`ScrAdminUsers`)**, e a consulta de tarifas no **`Assistente IA`** (`ScrNaturalSearch`) é restrita ao perfil **`ADMIN`**.
 
 A plataforma organiza a alocação de equipe em três trilhas profissionais configuráveis:
 
 | Trilha | Níveis Suportados | Atividades Atendidas por Padrão | Valor / Hora |
 |---|---|---|---|
-| **Consultoria & Engenharia** | Júnior, Pleno, Sênior e Especialista | `Análise`, `Funcional`, `Desenvolvimento`, `Testes`, `Homologação`, `Documentação` e `Instalação` | *Parametrizado no ambiente (confidencial)* |
-| **Arquitetura de Soluções** | Arquiteto Setorial / Arquiteto Sênior | `Arquitetura` e desenho técnico de integrações Dynamics 365 & Power Platform | *Parametrizado no ambiente (confidencial)* |
-| **Gestão de Projetos** | Gerente de Projetos Sênior / Especialista / Padrão | `Gerenciamento do projeto` e governança executiva | *Parametrizado no ambiente (confidencial)* |
+| **Consultoria & Engenharia** | Júnior, Pleno, Sênior e Especialista | `Análise`, `Funcional`, `Desenvolvimento`, `Testes`, `Homologação`, `Documentação` e `Instalação` | *Parametrizado no `Admin` (confidencial)* |
+| **Arquitetura de Soluções** | Arquiteto Setorial / Arquiteto Sênior | `Arquitetura` e desenho técnico de integrações Dynamics 365 & Power Platform | *Parametrizado no `Admin` (confidencial)* |
+| **Gestão de Projetos** | Gerente de Projetos Sênior / Especialista / Padrão | `Gerenciamento do projeto` e governança executiva | *Parametrizado no `Admin` (confidencial)* |
 
 > [!NOTE]
-> **Preservação Histórica de Orçamentos:** Ao importar uma planilha de estimativa (`.xlsx`), o subagente **Key User** respeita as alocações e parâmetros definidos para aquele orçamento específico dentro do ambiente seguro do cliente/organização, mantendo rastreabilidade integral com a proposta gerada.
+> **Isolamento Financeiro Pós-`Go`:** Tanto a planilha mensal **`Exportar Capacity (.xlsx)`** (3 abas: `1. Timesheet & WBS`, `2. Resumo Mensal Capacity`, `3. Férias & Ausências`) quanto a sincronização com o **Azure DevOps Boards** (`Epic → Feature → User Story`) trafegam exclusivamente horas técnicas, alocações e **`Código WBS`** — **zero tarifas ou valores financeiros (`R$`)**.
 
 ---
 
@@ -38,7 +38,7 @@ Cada item Fit-Gap recebe horas técnicas diretas **Otimista (`O`)**, **Pessimist
 
 ---
 
-## 3. Fórmulas Algébricas de Esforço e Formação de Preço (`v3.0.0`)
+## 3. Fórmulas Algébricas de Esforço e Formação de Preço (`v5.0`)
 
 Para cada cenário $c \in \{\text{Otimista}, \text{Média}, \text{Pessimista}\}$:
 

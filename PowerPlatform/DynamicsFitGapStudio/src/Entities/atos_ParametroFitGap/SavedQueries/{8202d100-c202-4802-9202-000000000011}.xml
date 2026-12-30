@@ -20,6 +20,13 @@
           <cell name="atos_nomesdmpadrao" width="150" />
           <cell name="atos_urlbaseambiente" width="150" />
           <cell name="atos_webhookgooglechat" width="150" />
+                  <cell name="atos_adoorgurl" width="150" />
+          <cell name="atos_adopat" width="150" />
+          <cell name="atos_adomodopadrao" width="150" />
+          <cell name="atos_adoprojetopadrao" width="150" />
+          <cell name="atos_adoprocesso" width="150" />
+          <cell name="atos_adomapeamentotipos" width="150" />
+          <cell name="atos_adoareabase" width="150" />
         </row>
       </grid>
     </layoutxml>

@@ -21,10 +21,12 @@ const EXPECTED_TABLES = [
     { displayName: "Taxas de Complexidade", logicalName: "atos_taxadecomplexidade", entitySetName: "atos_taxadecomplexidades", metadataId: "c7e4afbf-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11588 },
     { displayName: "Feriados", logicalName: "atos_feriado", entitySetName: "atos_feriados", metadataId: "62eb90c6-81b8-4865-88a7-ff54c55a21d4", objectTypeCode: 12070 },
     { displayName: "Item de Cronogramas", logicalName: "atos_itemdecronograma", entitySetName: "atos_itemdecronogramas", metadataId: "4f59c347-505d-f111-a825-7ced8da7fa4f", objectTypeCode: 11563 },
-    { displayName: "Usuários FitGap", logicalName: "atos_usuariofitgap", entitySetName: "atos_usuariofitgaps", metadataId: "96288570-7824-5399-b371-e79af265ca7e", objectTypeCode: 12081 },
-    { displayName: "Parâmetros FitGap", logicalName: "atos_parametrofitgap", entitySetName: "atos_parametrofitgaps", metadataId: "0933b365-8503-51bf-9530-e02f5d941361", objectTypeCode: 12082 },
-    { displayName: "Anexos do Orçamento", logicalName: "atos_anexoorcamento", entitySetName: "atos_anexoorcamentos", metadataId: "65246d46-49d1-5f21-bd2a-3bbd3560475c", objectTypeCode: 12083 },
-    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "ba556d79-d61a-5e29-b00e-a31452f7bc0d", objectTypeCode: 12084 }
+    { displayName: "Usuários FitGap", logicalName: "atos_usuariofitgap", entitySetName: "atos_usuariofitgaps", metadataId: "379844c1-56d2-4b8a-b696-022555c2b473", objectTypeCode: 12076 },
+    { displayName: "Parâmetros FitGap", logicalName: "atos_parametrofitgap", entitySetName: "atos_parametrofitgaps", metadataId: "becd1d2d-608e-433e-a96a-af72c7d49194", objectTypeCode: 12075 },
+    { displayName: "Anexos do Orçamento", logicalName: "atos_anexoorcamento", entitySetName: "atos_anexoorcamentos", metadataId: "bdf9f40e-5e02-45f2-9625-fceafbad75d5", objectTypeCode: 12073 },
+    { displayName: "Notificações FitGap", logicalName: "atos_notificacaofitgap", entitySetName: "atos_notificacaofitgaps", metadataId: "94223f9b-b882-4b4e-9c99-ba8d4b9500c2", objectTypeCode: 12074 },
+    { displayName: "Alocações Nominais", logicalName: "atos_alocacaonominal", entitySetName: "atos_alocacaonominals", metadataId: "cf5f3dbb-8348-4128-823e-a806340f5b24", objectTypeCode: 12077 },
+    { displayName: "Férias e Ausências", logicalName: "atos_feriasausencia", entitySetName: "atos_feriasausencias", metadataId: "745c6649-f529-401b-87bd-9950014c13aa", objectTypeCode: 12078 }
 ];
 
 const FORBIDDEN_PERSONA_PATTERNS = [
@@ -53,12 +55,12 @@ function collectFilesRecursive(dir) {
     return out;
 }
 
-test("generateNativeDataSources exports reusable generator function and returns all 12 Dataverse table descriptors", () => {
+test("generateNativeDataSources exports reusable generator function and returns all 14 Dataverse table descriptors", () => {
     const mod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     assert.equal(typeof mod.generateNativeDataSources, "function");
     const result = mod.generateNativeDataSources();
     assert.ok(result && Array.isArray(result.tables));
-    assert.equal(result.tables.length, 12);
+    assert.equal(result.tables.length, 14);
 });
 
 test("generateNativeDataSources updates DatabaseReferences and CdsDependencies in place while preserving existing AppVersion, Description, and CommitMessage", () => {
@@ -96,8 +98,8 @@ test("CanvasManifest.json declares unique app GUIDs, official display name, and 
     const legacyManifest = JSON.parse(fs.readFileSync(legacyManifestPath, "utf8"));
 
     assert.equal(manifest.FormatVersion, "0.30");
-    assert.equal(manifest.Properties.Name, "Dynamics FitGap Studio — Nativo");
-    assert.equal(manifest.PublishInfo.AppName, "Dynamics FitGap Studio — Nativo");
+    assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
+    assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
     assert.notEqual(manifest.Properties.Id, legacyManifest.Properties.Id);
     assert.notEqual(manifest.Properties.FileID, legacyManifest.Properties.FileID);
     assert.match(manifest.Properties.Id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -164,7 +166,7 @@ test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
 
     const metaXml = fs.readFileSync(metaPath, "utf8");
     assert.match(metaXml, /<Name>atos_fitgapnativo_b8f42<\/Name>/);
-    assert.match(metaXml, /<DisplayName>Dynamics FitGap Studio — Nativo<\/DisplayName>/);
+    assert.match(metaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
 
     const dbRefsMatch = metaXml.match(/<DatabaseReferences>([\s\S]*?)<\/DatabaseReferences>/);
     assert.ok(dbRefsMatch, "<DatabaseReferences> must exist in meta.xml");
@@ -194,7 +196,7 @@ test("Solution.xml (v3.0.0) and atos_fitgapnativo_b8f42.meta.xml register new Ca
     assert.ok(newIdentity.ScrPortfolio, "Identity file must assign GUID to ScrPortfolio");
 
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>(?:3|4)\.\d+\.\d+<\/Version>/);
+    assert.match(solutionXml, /<Version>(?:3|4|5)\.\d+\.\d+(?:\.\d+)?<\/Version>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_canvasapp_ed7e5" behavior="0" \/>/);
     assert.match(solutionXml, /<RootComponent type="300" schemaName="atos_fitgapnativo_b8f42" behavior="0" \/>/);
 });
@@ -299,7 +301,7 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
     assert.equal(typeof builder.renderHubShell, "function");
     assert.equal(typeof builder.renderWorkspaceShell, "function");
     assert.equal(typeof builder.renderShell, "function");
-    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 11);
+    assert.ok(Array.isArray(builder.SCREEN_DEFINITIONS) && builder.SCREEN_DEFINITIONS.length === 13);
 
     const expectedScreenSpecs = [
         { name: "ScrLogin", prefix: "s09_", kind: "auth" },
@@ -312,7 +314,9 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
         { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
         { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
         { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
-        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" },
+        { name: "ScrCapacityKpis", prefix: "s11_", kind: "hub" },
+        { name: "ScrDeliveryExec", prefix: "s12_", kind: "hub" }
     ];
     const expectedScreens = expectedScreenSpecs.map((s) => s.name);
 
@@ -343,13 +347,15 @@ test("Task 2: build-native-canvas-app.js exports modular generator and registers
         } else if (spec.kind === "hub") {
             assert.ok(fxContent.includes(`${prefix}cntHubHeader As groupContainer.manualLayoutContainer:`));
             assert.ok(fxContent.includes(`${prefix}cntHubNav As groupContainer.manualLayoutContainer:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubPort As button:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubFunnel As button:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubSearch As button:`));
-            assert.ok(fxContent.includes(`${prefix}btnHubAdmin As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavPortfolio As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavFunnel As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavSearch As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavCapacity As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavDelivery As button:`));
+            assert.ok(fxContent.includes(`${prefix}btnHubNavAdmin As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubRefresh As button:`));
             assert.ok(fxContent.includes(`${prefix}btnHubNewBudget As button:`));
-            assert.ok(fxContent.includes("\"Semantix | FitGap Studio\""));
+            assert.ok(fxContent.includes("\"Semantix | Estimatix\""));
             assert.ok(fxContent.includes("\"DYNAMICS 365 & POWER PLATFORM\""));
             assert.ok(
                 !fxContent.includes(`${prefix}txtHdrProject`),
@@ -668,7 +674,7 @@ function readZipEntries(zipPath) {
 test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 8 Dataverse tables and single galleryTemplate per gallery", () => {
     const srcDir = path.join(nativeSrcDir, "Src");
     const yamlFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"));
-    assert.equal(yamlFiles.length, 12, "Expected App.fx.yaml + 11 screen .fx.yaml files");
+    assert.equal(yamlFiles.length, 14, "Expected App.fx.yaml + 13 screen .fx.yaml files");
 
     let checkedFormulas = 0;
     for (const yml of yamlFiles) {
@@ -689,10 +695,10 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
     const props = JSON.parse(entries["Properties.json"].toString("utf8"));
     const packedDbRefs = JSON.parse(props.LocalDatabaseReferences || "{}");
     assert.ok(packedDbRefs["default.cds"] && packedDbRefs["default.cds"].dataSources);
-    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 12);
+    assert.equal(Object.keys(packedDbRefs["default.cds"].dataSources).length, 14);
 
     const controlFiles = Object.keys(entries).filter((k) => k.startsWith("Controls/") && k.endsWith(".json"));
-    assert.equal(controlFiles.length, 12, "Expected 12 top-level control JSON files (App + 11 screens) inside .msapp");
+    assert.equal(controlFiles.length, 14, "Expected 14 top-level control JSON files (App + 13 screens) inside .msapp");
 
     const foundGalleries = {};
     function walkControlNode(node) {
@@ -726,8 +732,6 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s03_galMyPushes: 1,
         s04_galActCoeffs: 1,
         s04_galTaxes: 1,
-        s04_galProfiles: 1,
-        s04_galRates: 1,
         s04_galHolidays: 1,
         s04_galMyPushes: 1,
         s05_galCommercialSummary: 1,
@@ -742,8 +746,21 @@ test("Task 2: All Power Fx formulas balance cleanly and packed .msapp preserves 
         s08_galMyPushes: 1,
         s09_galQuickUsers: 1,
         s10_galUsers: 1,
+        s10_galProfiles: 1,
+        s10_galRates: 1,
         s10_galPushAudit: 1,
-        s10_galMyPushes: 1
+        s10_galMyPushes: 1,
+        s11_galCapacity: 1,
+        s11_galModalAllocs: 1,
+        s11_galAnalystKpis: 1,
+        s11_galVacations: 1,
+        s11_galMyPushes: 1,
+        s12_galDeliveryProjs: 1,
+            s12_galAdoPreview: 1,
+        s12_galDeliveryReqs: 1,
+        s12_galProjAllocations: 1,
+        s12_galActionPlan: 1,
+        s12_galMyPushes: 1
     });
 });
 
@@ -802,7 +819,7 @@ test("Task 2 Fix Round 1: ParseJSON safe Value() checks, lossless atos_detalhesp
     );
 
     // 3. Unrounded intermediate hours in colProjItems, colReqDirectSummary, and colCalcMatrix
-    const calcMatrixBlock = engineFormulasSrc.match(/ClearCollect\(\s*colCalcMatrix,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
+    const calcMatrixBlock = engineFormulasSrc.match(/(?:ClearCollect|Collect)\(\s*colCalcMatrix,([\s\S]*?)With\(\s*\{\s*_sFrac:/);
     assert.ok(calcMatrixBlock, "colCalcMatrix block must exist in engineFormulas.js");
     assert.ok(
         !/Round\(/.test(calcMatrixBlock[1]),
@@ -908,14 +925,15 @@ test("Task 3: ScrTeam (03 Equipe por RQ) implements RQ filter, regenerate standa
     assert.ok(scrTeam.includes("Reset(s03_ddReqFilter)"), "ScrTeam OnVisible must Reset(s03_ddReqFilter)");
 });
 
-test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP, HOL), 9 ARC/AD/PM Semantix tiers, Max(1,...) capacity, OrgOwned alternate-key rate upsert, and datepicker holidays", () => {
+test("Task 3: ScrSettings (04 Parâmetros) implements 2 project subtabs (FIN, HOL) & ScrAdminUsers hosts global PROF/COMP catalogs, 9 ARC/AD/PM Semantix tiers, Max(1,...) capacity, OrgOwned alternate-key rate upsert, and datepicker holidays", () => {
     const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
     const scrSettings = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrSettings.fx.yaml"), "utf8");
+    const scrAdmin = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrAdminUsers.fx.yaml"), "utf8");
 
     assert.ok(!scrSettings.includes("As galleryTemplate:"), "ScrSettings must not declare manual As galleryTemplate:");
 
-    // 4 subtabs
-    for (const tabCode of ["\"FIN\"", "\"PROF\"", "\"COMP\"", "\"HOL\""]) {
+    // 2 project-level subtabs in ScrSettings (FIN, HOL)
+    for (const tabCode of ["\"FIN\"", "\"HOL\""]) {
         assert.ok(
             scrSettings.includes(`Set(varSettingsTab, ${tabCode})`),
             `ScrSettings must include subtab switcher button for varSettingsTab = ${tabCode}`
@@ -937,12 +955,12 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
     assert.ok(scrSettings.includes("\"Salvar Premissas\""), "ScrSettings FIN subtab must include 'Salvar Premissas' button");
     assert.ok(scrSettings.includes("Patch(\n                Projetos") || scrSettings.includes("Patch(Projetos"), "ScrSettings must Patch(Projetos, ...) preserving atos_detalhesproposta");
 
-    // 2. PROF subtab & 9 Semantix ARC/AD/PM rates
+    // 2. PROF subtab migrated to ScrAdminUsers & 9 Semantix ARC/AD/PM rates
     assert.ok(
-        scrSettings.includes("\"Restaurar Perfis Oficiais\""),
-        "ScrSettings PROF subtab must include 'Restaurar Perfis Oficiais' button"
+        scrAdmin.includes("\"Restaurar Perfis Oficiais\""),
+        "ScrAdminUsers PERFIS subtab must include 'Restaurar Perfis Oficiais' button"
     );
-    assert.ok(scrSettings.includes("s04_galProfiles As gallery.galleryVertical:"), "ScrSettings PROF subtab must include s04_galProfiles");
+    assert.ok(scrAdmin.includes("s10_galProfiles As gallery.galleryVertical:"), "ScrAdminUsers PERFIS subtab must include s10_galProfiles");
     const expectedProfiles = [
         ["Junior AD02", "44.15"],
         ["Pleno AD03", "65.32"],
@@ -961,23 +979,31 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
         );
     }
 
-    // Every Patch('Perfis Profissionais', ...) in ScrSettings must pass 'Capacidade paralela': Max(1, ...)
-    const profPatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Perfis Profissionais'[\s\S]*?\}\s*\)/g)];
-    assert.ok(profPatchMatches.length >= 3, "ScrSettings must support syncing 9 profiles, adding a profile, and editing row profiles");
+    // Every Patch('Perfis Profissionais', ...) in ScrAdminUsers PERFIS tab must pass 'Capacidade paralela': Max(1, ...)
+    const adminProfilesSection = scrAdmin.slice(
+        scrAdmin.indexOf("s10_cntProfilesTab As groupContainer.manualLayoutContainer:"),
+        scrAdmin.indexOf("s10_cntComplexityTab As groupContainer.manualLayoutContainer:")
+    );
+    const profPatchMatches = [...adminProfilesSection.matchAll(/Patch\(\s*'Perfis Profissionais'[\s\S]*?\}\s*\)/g)];
+    assert.ok(profPatchMatches.length >= 3, "ScrAdminUsers PERFIS subtab must support syncing 9 profiles, adding a profile, and editing row profiles");
     for (const m of profPatchMatches) {
         assert.match(
             m[0],
             /'Capacidade paralela'\s*:\s*Max\(\s*1\s*,/,
-            `Every Patch('Perfis Profissionais', ...) must enforce 'Capacidade paralela': Max(1, ...): ${m[0]}`
+            `Every Patch('Perfis Profissionais', ...) in s10_cntProfilesTab must enforce 'Capacidade paralela': Max(1, ...): ${m[0]}`
         );
     }
 
-    // 3. COMP subtab: OrgOwned alternate key upsert with all 5 required columns
-    assert.ok(scrSettings.includes("s04_ddCompCat As dropdown:"), "ScrSettings COMP subtab must include category filter dropdown");
-    assert.ok(scrSettings.includes("s04_galRates As gallery.galleryVertical:"), "ScrSettings COMP subtab must include s04_galRates");
-    assert.ok(scrSettings.includes("\"Salvar Taxa\""), "ScrSettings COMP subtab must include 'Salvar Taxa' button");
-    const ratePatchMatches = [...scrSettings.matchAll(/Patch\(\s*'Taxas de Complexidade'[\s\S]*?\}\s*\)/g)];
-    assert.ok(ratePatchMatches.length >= 1, "ScrSettings must Patch('Taxas de Complexidade', ...)");
+    // 3. COMP subtab migrated to ScrAdminUsers: OrgOwned alternate key upsert with all 5 required columns
+    assert.ok(scrAdmin.includes("s10_ddCompCat As dropdown:"), "ScrAdminUsers COMPLEXIDADE subtab must include category filter dropdown");
+    assert.ok(scrAdmin.includes("s10_galRates As gallery.galleryVertical:"), "ScrAdminUsers COMPLEXIDADE subtab must include s10_galRates");
+    assert.ok(scrAdmin.includes("\"Salvar Taxa\""), "ScrAdminUsers COMPLEXIDADE subtab must include 'Salvar Taxa' button");
+    const adminComplexitySection = scrAdmin.slice(
+        scrAdmin.indexOf("s10_cntComplexityTab As groupContainer.manualLayoutContainer:"),
+        scrAdmin.indexOf("s10_cntPushCenterModal As groupContainer.manualLayoutContainer:")
+    );
+    const ratePatchMatches = [...adminComplexitySection.matchAll(/Patch\(\s*'Taxas de Complexidade'[\s\S]*?\}\s*\)/g)];
+    assert.ok(ratePatchMatches.length >= 2, "ScrAdminUsers COMPLEXIDADE subtab must Patch('Taxas de Complexidade', ...) for seed and row save");
     for (const m of ratePatchMatches) {
         assert.match(
             m[0],
@@ -1014,12 +1040,12 @@ test("Task 3: ScrSettings (04 Parâmetros) implements 4 subtabs (FIN, PROF, COMP
         "Reset(s04_txtAdditional)",
         "Reset(s04_txtSafety)",
         "Reset(s04_txtWorkHours)",
-        "Reset(s04_ddCompCat)",
         "Reset(s04_dpHolDate)",
         "Reset(s04_txtHolName)"
     ]) {
         assert.ok(scrSettings.includes(resetCtrl), `ScrSettings OnVisible must include ${resetCtrl}`);
     }
+    assert.ok(scrAdmin.includes("Reset(s10_ddCompCat)"), "ScrAdminUsers OnVisible must include Reset(s10_ddCompCat)");
 });
 
 test("Task 3: ScrProposals (05 Propostas) implements 3 section subtabs, 8 multiline proposal editors + validity/duration/milestones, lossless atos_detalhesproposta save, and Word (.docx) exporter", () => {
@@ -1195,20 +1221,25 @@ test("Task 3 Fix Round 1: s03_ddRowProfile Value rule, unconditional /100 for UI
         const blk = scrSettings.match(new RegExp(`${finInput} As text:([\\s\\S]*?)(?:\\n            s04_)`));
         assert.ok(blk && blk[1].includes("Set(varTotalDirectAvgHours"), `${finInput}.OnChange must trigger fxRecalculateMemory()`);
     }
+    const scrAdmin = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
     const scrSettingsProjectPatches = [...scrSettings.matchAll(/Patch\(\s*Projetos/g)];
     assert.ok(
-        scrSettingsProjectPatches.length >= 4,
-        "ScrSettings must persist project snapshot (CustomProfiles) after FIN save, sync 9 profiles, add profile, and save profile row"
+        scrSettingsProjectPatches.length >= 1,
+        "ScrSettings must persist project snapshot after FIN save"
     );
     for (const draftReset of [
         "Reset(s04_txtNewTaxName)",
-        "Reset(s04_txtNewTaxPct)",
-        "Reset(s04_txtNewProfName)",
-        "Reset(s04_txtNewProfCost)",
-        "Reset(s04_txtNewProfSale)",
-        "Reset(s04_txtNewProfCap)"
+        "Reset(s04_txtNewTaxPct)"
     ]) {
         assert.ok(scrSettings.includes(draftReset), `ScrSettings OnVisible/extraResetFx must include ${draftReset}`);
+    }
+    for (const adminDraftReset of [
+        "Reset(s10_txtNewProfName)",
+        "Reset(s10_txtNewProfCost)",
+        "Reset(s10_txtNewProfSale)",
+        "Reset(s10_txtNewProfCap)"
+    ]) {
+        assert.ok(scrAdmin.includes(adminDraftReset), `ScrAdminUsers OnVisible/extraResetFx must include ${adminDraftReset}`);
     }
 });
 
@@ -1247,7 +1278,9 @@ test("Task 4: All 9 screens in ScreenOrder are full native implementations (zero
         "ScrSchedule",
         "ScrLifecycle",
         "ScrNaturalSearch",
-        "ScrAdminUsers"
+        "ScrAdminUsers",
+        "ScrCapacityKpis",
+        "ScrDeliveryExec"
     ];
     assert.deepEqual(manifest.ScreenOrder, expectedScreens);
 
@@ -1310,17 +1343,17 @@ test("Task 4: ScrSchedule (06 Cronograma) integrates with ScheduleRecalculationP
         assert.ok(scrSchedule.includes(kpiLabel), `ScrSchedule must include KPI card ${kpiLabel}`);
     }
 
-    // Native Gantt gallery + 540px timeline track + zero-division guard Max(1, varSchedSpanDays)
+    // Native Gantt gallery + 524px timeline track + zero-division guard Max(1, varSchedSpanDays)
     assert.ok(scrSchedule.includes("s06_galSchedule As gallery.galleryVertical:"), "ScrSchedule must include s06_galSchedule");
-    assert.ok(scrSchedule.includes("Width: =540"), "ScrSchedule Gantt timeline track must be 540px wide");
+    assert.ok(scrSchedule.includes("Width: =524"), "ScrSchedule Gantt timeline track must be 524px wide");
     assert.match(
         scrSchedule,
-        /Max\(\s*0\s*,\s*Min\(\s*528\s*,\s*Round\(\s*540\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        /Max\(\s*0\s*,\s*Min\(\s*512\s*,\s*Round\(\s*524\s*\*\s*DateDiff\(\s*varSchedMinDate\s*,\s*ThisItem\.StartDate\s*,\s*TimeUnit\.Days\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
         "Gantt bar X must use exact formula guarded by Max(1, varSchedSpanDays)"
     );
     assert.match(
         scrSchedule,
-        /Max\(\s*12\s*,\s*Min\(\s*540\s*-\s*_barX\s*,\s*Round\(\s*540\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
+        /Max\(\s*12\s*,\s*Min\(\s*524\s*-\s*_barX\s*,\s*Round\(\s*524\s*\*\s*\(\s*DateDiff\(\s*ThisItem\.StartDate\s*,\s*ThisItem\.EndDate\s*,\s*TimeUnit\.Days\s*\)\s*\+\s*1\s*\)\s*\/\s*Max\(\s*1\s*,\s*varSchedSpanDays\s*\)\s*,\s*0\s*\)\s*\)\s*\)/,
         "Gantt bar Width must use exact formula guarded by Max(1, varSchedSpanDays)"
     );
 
@@ -1585,17 +1618,34 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
         "s03_ddReqFilter",
         "s03_ddRowProfile",
         "s03_ddBatchProfile",
-        "s04_ddCompCat",
         "s06_ddReqFilter",
         "s06_ddProfFilter",
+        "s10_ddCompCat",
         "s10_ddUserTier",
         "s10_ddUserActive",
-        "s10_ddPushMode"
+        "s10_ddPushMode",
+        "s11_ddTierFilter",
+        "s11_ddVacUser",
+        "s11_ddVacType",
+        "s11_ddAllocUser",
+        "s11_ddAllocProj",
+        "s11_ddAllocPct",
+        "s12_ddProjStatusFilter",
+        "s12_ddExecStatus",
+        "s12_ddExecRag",
+        "s12_ddRqOwner",
+        "s12_ddRqStatus",
+        "s12_ddTeamUser",
+        "s12_ddTeamPct",
+        "s12_ddActStatus",
+        "s12_ddProjAdoMode",
+        "s10_ddAdoDefaultMode",
+        "s10_ddAdoProcess"
     ];
     assert.deepEqual(
         dropdownControls.map((d) => d.name).sort(),
         [...expectedDropdownNames].sort(),
-        "Controls/*.json inside packed .msapp must contain all 23 expected dropdown controls"
+        "Controls/*.json inside packed .msapp must contain all 40 expected dropdown controls"
     );
     for (const dd of dropdownControls) {
         assert.equal(
@@ -1613,8 +1663,8 @@ test("Final Review Fix Wave: Every dropdown compiles a Value rule in Controls/*.
     ];
     assert.equal(
         fitGapProjectPatches.length,
-        11,
-        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + Push Approve/Reject + all RQ/Item CRUD, reorder, template insert, and batch update handlers"
+        16,
+        "ScrFitGap must persist Projetos.'Configurações da proposta' in topbar Salvar + ProjMeta + Push Approve/Reject + all RQ/Item CRUD, reorder (↑/↓/Soltar aqui), template insert, and batch update handlers"
     );
 
     // 3. Important #3: ScrSchedule recalc button guards Patch(Projetos, ...) with LookUp(Projetos, Projeto = varCurrentProjectId) and varScheduleStartDate (without copying Patch return record)
@@ -1688,14 +1738,16 @@ test("v2.3.0 UI/UX Wave: All 5 improvements across Studio Web, CanvasAppSrc, and
         { name: "ScrSchedule", prefix: "s06_", kind: "workspace" },
         { name: "ScrLifecycle", prefix: "s07_", kind: "hub" },
         { name: "ScrNaturalSearch", prefix: "s08_", kind: "hub" },
-        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" }
+        { name: "ScrAdminUsers", prefix: "s10_", kind: "hub" },
+        { name: "ScrCapacityKpis", prefix: "s11_", kind: "hub" },
+        { name: "ScrDeliveryExec", prefix: "s12_", kind: "hub" }
     ];
     const expectedScreens = expectedScreenSpecs.map((s) => s.name);
     for (const spec of expectedScreenSpecs) {
         const scrName = spec.name;
         const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
         if (spec.kind === "hub") {
-            assert.ok(fx.includes(`${spec.prefix}btnHubFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
+            assert.ok(fx.includes(`${spec.prefix}btnHubNavFunnel As button:`), `${scrName} must contain Hub funnel navigation button`);
         } else if (spec.kind === "workspace") {
             assert.ok(fx.includes(`${spec.prefix}lblTopProjMeta As label:`) && fx.includes("Coalesce(varStage, \"Em Estimativa\")"), `${scrName} topbar must display live commercial stage`);
             assert.ok(fx.includes(`${spec.prefix}cntTopAvg As groupContainer.manualLayoutContainer:`), `${scrName} topbar must display live scenario pills`);
@@ -1950,15 +2002,15 @@ test("Dataverse Runtime Load Fix: pkgs/TableDefinitions, packed .msapp TableDefi
     assert.ok(zipEntries["References/QualifiedValues.json"], "References/QualifiedValues.json must exist in .msapp");
 
     const packedQv = JSON.parse(zipEntries["References/QualifiedValues.json"].toString("utf8"));
-    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 12);
+    assert.ok(Array.isArray(packedQv.QualifiedValues) && packedQv.QualifiedValues.length === 14);
 
     const packedDs = JSON.parse(zipEntries["References/DataSources.json"].toString("utf8")).DataSources;
     const packedNative = packedDs.filter((d) => d.Type === "NativeCDSDataSourceInfo");
     const packedViews = packedDs.filter((d) => d.Type === "ViewInfo");
     const packedOptionSets = packedDs.filter((d) => d.Type === "OptionSetInfo");
 
-    assert.equal(packedNative.length, 12, "Packed .msapp must contain 12 NativeCDSDataSourceInfo entries");
-    assert.equal(packedViews.length, 12, "Packed .msapp must contain 12 ViewInfo entries");
+    assert.equal(packedNative.length, 14, "Packed .msapp must contain 14 NativeCDSDataSourceInfo entries");
+    assert.equal(packedViews.length, 14, "Packed .msapp must contain 14 ViewInfo entries");
     assert.ok(packedOptionSets.length >= 17, "Packed .msapp must contain state/status/picklist OptionSetInfo entries");
 
     for (const d of packedNative) {
@@ -2032,9 +2084,9 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "utf8"
     );
 
-    // 1. Solution v3.x / v4.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
+    // 1. Solution v3.x / v4.x / v5.x & AppVersion >= 2026-12-26T18:00:00Z on both Canvas Apps
     const solutionXml = fs.readFileSync(solutionXmlPath, "utf8");
-    assert.match(solutionXml, /<Version>(?:3|4)\.\d+\.\d+<\/Version>/, "Solution.xml must declare Version 3.x or 4.x");
+    assert.match(solutionXml, /<Version>(?:3|4|5)\.\d+\.\d+(?:\.\d+)?<\/Version>/, "Solution.xml must declare Version 3.x, 4.x, or 5.x");
     const metaXml = fs.readFileSync(metaPath, "utf8");
     const appVerMatch = metaXml.match(/<AppVersion>([^<]+)<\/AppVersion>/);
     assert.ok(
@@ -2225,18 +2277,23 @@ test("v2.3.2 1Phoenix Audit Wave: OData IsRetrievable/IsFilterable/IsSortableEna
         "ScrTeam must reset row inputs on save and use in-memory colProjEstimates lookup + >0 guard during Recalcular Atividades Padrão"
     );
 
+    const scrAdminRowCheck = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
     for (const stReset of [
         "Reset(s04_txtActCoeffPct)",
         "Reset(s04_txtActRate)",
-        "Reset(s04_txtRowTaxPct)",
-        "Reset(s04_txtProfRowName)",
-        "Reset(s04_txtProfRowCost)",
-        "Reset(s04_txtProfRowSale)",
-        "Reset(s04_txtProfRowCap)",
-        "Reset(s04_txtRateRowOpt)",
-        "Reset(s04_txtRateRowPess)"
+        "Reset(s04_txtRowTaxPct)"
     ]) {
         assert.ok(scrSettings.includes(stReset), `ScrSettings row save/apply handler missing ${stReset}`);
+    }
+    for (const admReset of [
+        "Reset(s10_txtProfRowName)",
+        "Reset(s10_txtProfRowCost)",
+        "Reset(s10_txtProfRowSale)",
+        "Reset(s10_txtProfRowCap)",
+        "Reset(s10_txtRateRowOpt)",
+        "Reset(s10_txtRateRowPess)"
+    ]) {
+        assert.ok(scrAdminRowCheck.includes(admReset), `ScrAdminUsers row save/apply handler missing ${admReset}`);
     }
 
     const schedOnVisIdxSet = scrSchedule.indexOf("Set(varScheduleStartDate, Coalesce(varProjectStartDate, Today()))");
@@ -2519,7 +2576,7 @@ test("v2.3.4 / v2.4.0 Portfolio Live Calc & Direct Word (.docx) Export Bridge: D
     assert.ok(bridgeStat.size < 2.5 * 1024 * 1024);
 
     const bridgeHtml = fs.readFileSync(bridgeHtmlPath, "utf8");
-    assert.ok(bridgeHtml.includes("Exportador Word Oficial Semantix (.docx)"));
+    assert.ok(bridgeHtml.includes("Exportador Word Oficial — Estimatix (.docx)"));
     assert.ok(!bridgeHtml.includes("atos_FitGapStudio.js"), "atos_DocxExportBridge.html must NOT load the Studio Web UI script atos_FitGapStudio.js");
     for (const depScript of [
         "atos_TechTemplate.js",
@@ -2921,14 +2978,14 @@ test("Task 1 v3.2.0: Solution defines 12 Dataverse tables, 9 tracking columns on
     const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
     const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
 
-    // 1. 11 screens in SCREEN_DEFINITIONS (Task 3) & 12 Dataverse tables in generator
+    // 1. 13 screens in SCREEN_DEFINITIONS & 14 Dataverse tables in generator
     const genResult = dsMod.generateNativeDataSources();
-    assert.equal(genResult.tables.length, 12, "generateNativeDataSources() must return 12 Dataverse tables");
-    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 11, "SCREEN_DEFINITIONS must define 11 screens with ScrLogin first");
+    assert.equal(genResult.tables.length, 14, "generateNativeDataSources() must return 14 Dataverse tables");
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13, "SCREEN_DEFINITIONS must define 13 screens with ScrLogin first");
 
-    // 2. Solution.xml version 4.0.0 + 4 new RootComponents (type=1)
+    // 2. Solution.xml version 4.0.0 / 5.0.0.0 + 4 new RootComponents (type=1)
     const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
-    assert.match(solutionXml, /<Version>4\.0\.0<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version>");
+    assert.match(solutionXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.\d+)<\/Version>/, "Solution.xml must declare <Version>4.0.0</Version> or <Version>5.x.y.0</Version>");
     for (const schemaName of ["atos_anexoorcamento", "atos_notificacaofitgap", "atos_parametrofitgap", "atos_usuariofitgap"]) {
         assert.match(
             solutionXml,
@@ -3315,10 +3372,11 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     const logoutFx = engineFx.fxLogoutSession();
     validatePowerFxSyntaxBalance(loginFx, "fxLoginWithCredentials");
     validatePowerFxSyntaxBalance(logoutFx, "fxLogoutSession");
-    assert.match(loginFx, /Set\(\s*varAuthIsAdmin\s*,\s*\(?\s*"ADMIN"\s+in\s+varCurrentUserRoles\s*\)?\s*\)/);
+    assert.match(loginFx, /Set\(\s*varAuthIsAdmin\s*,\s*\(?\s*"ADMIN"\s+in\s+varCurrentUserRoles\s*\)?/);
     assert.match(loginFx, /varCurrentUserTier\s+in\s+\[\s*"ARC06"\s*,\s*"ARC05"\s*,\s*"AD05"\s*\]/);
-    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\)/);
-    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsArchitect\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanAdvanceSdm\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsSdm\s*\)/);
     assert.ok(loginFx.includes("colMyPendingPushes"), "fxLoginWithCredentials must refresh colMyPendingPushes right after login");
     assert.ok(
         logoutFx.includes("Set(varIsAuthenticated, false)") &&
@@ -3332,14 +3390,14 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     const summaryFx = engineFx.fxBuildDecisionSummaryExpr();
     validatePowerFxSyntaxBalance(fmtMinFx, "fxFormatElapsedMinutes");
     validatePowerFxSyntaxBalance(summaryFx, "fxBuildDecisionSummaryExpr");
-    assert.ok(fmtMinFx.includes("\"Em andamento\"") && fmtMinFx.includes("1440"), "fxFormatElapsedMinutes must format ongoing, minutes, hours, and days");
+    assert.ok(!fmtMinFx.includes("\"Em andamento\"") && fmtMinFx.includes("h úteis") && fmtMinFx.includes("d úteis"), "fxFormatElapsedMinutes must format 8h/day business hours & days and never emit 'Em andamento'");
     assert.ok(!summaryFx.includes("[$-pt-BR]"), "fxBuildDecisionSummaryExpr must use 3-arg pt-BR Text() instead of [$-pt-BR]");
     for (const sumPiece of [
         "Orçamento: ",
         " | Cliente: ",
         "PM Criador: ",
         " | Analista: ",
-        " | Tempo Líquido: ",
+        " | Tempo em Aberto: ",
         " | Validador Técnico: ",
         "Escopo: ",
         "Esforço: Otimista ",
@@ -3382,8 +3440,7 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
     );
 
     assert.ok(approvePushFx.includes("\"Aprovada\"") && rejectPushFx.includes("\"Rejeitada\""), "fxRespondPushDecision must stamp Aprovada / Rejeitada");
-    assert.ok(rejectPushFx.includes("SOLICITACAO_AJUSTE_PM"), "Rejecting Em Estimativa push must enqueue SOLICITACAO_AJUSTE_PM to PM creator");
-    assert.ok(rejectPushFx.includes("DEVOLUCAO_ESTIMATIVA"), "Rejecting Em Validação Técnica push must return to Em Estimativa and enqueue DEVOLUCAO_ESTIMATIVA to Analyst");
+    assert.ok(rejectPushFx.includes("REGRESSAO_ESTIMATIVA"), "Rejecting Em Validação Técnica or Em Revisão SDM push must return to Em Estimativa and dispatch REGRESSAO_ESTIMATIVA");
     assert.ok(
         approvePushFx.includes("Set(varOverviewTab, \"APROVACAO\")") &&
         approvePushFx.includes("Navigate(ScrOverview") &&
@@ -3412,15 +3469,18 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
         saveAttFx.includes("'Categoria do anexo': \"Apoio PM\""),
         "fxSaveAttachmentsFromControl must upload binary file into Arquivo column via two-step Patch, patch Anexos do Orçamento, and Reset control"
     );
-    assert.match(
-        transTechFx,
-        /DateDiff\(\s*DateTimeValue\([\s\S]*?varEstStartedIso[\s\S]*?\)\s*,\s*Now\(\)\s*,\s*TimeUnit\.Minutes\s*\)/,
-        "Advancing Em Estimativa -> Em Validação Técnica must accumulate net elapsed minutes via DateDiff(DateTimeValue(varEstStartedIso), Now(), TimeUnit.Minutes)"
+    assert.ok(
+        transTechFx.includes("_mornMin") &&
+        transTechFx.includes("_aftMin") &&
+        transTechFx.includes("Weekday(_curD, StartOfWeek.Monday) <= 5") &&
+        !transTechFx.includes("TimeUnit.Minutes"),
+        "Advancing Em Estimativa -> Em Validação Técnica must accumulate net 8h/day business minutes via fxCalcOpenBusinessMinutesExpr (not raw 24h TimeUnit.Minutes)"
     );
     assert.ok(
-        transReturnFx.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
+        transReturnFx.includes("Set(varEstStartedIso,") &&
+        transReturnFx.includes("Minute(_dtIso)") &&
         !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(transReturnFx),
-        "Returning to Em Estimativa must restart varEstStartedIso without zeroing prior accumulated varEstElapsedMin"
+        "Returning to Em Estimativa must restart varEstStartedIso (locale-proof ISO) without zeroing prior accumulated varEstElapsedMin"
     );
     assert.ok(
         transGoFx.includes("varDecisionTimestamp") && transGoFx.includes("varDecisionAuthor"),
@@ -3459,7 +3519,8 @@ test("Task 2 v3.2.0: engineFormulas implements Master Data auto-seed, multi-prof
         "Set(varCreatedByPm, Coalesce(varCurrentUserName, User().FullName))",
         "Set(varEstimatorName, \"\")",
         "Set(varEstimatorEmail, \"\")",
-        "Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))",
+        "Set(varEstStartedIso,",
+        "Minute(_dtIso)",
         "Set(varEstElapsedMin, 0)",
         "Set(varEstFinishedIso, \"\")",
         "Set(varTechValidatedBy, \"\")",
@@ -3562,12 +3623,14 @@ test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, a
     const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
     const shellSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "shell.js"), "utf8");
 
-    // 1. 11 screens in ScreenOrder (ScrLogin first, ScrAdminUsers 11th), StartScreen: =ScrLogin, and deterministic GUIDs in identity.json
+    // 1. 13 screens in ScreenOrder (ScrLogin first, ScrAdminUsers 11th, ScrCapacityKpis 12th, ScrDeliveryExec 13th), StartScreen: =ScrLogin, and deterministic GUIDs in identity.json
     assert.match(appFx, /StartScreen:\s*=ScrLogin/, "App.fx.yaml must set StartScreen: =ScrLogin");
     const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
-    assert.equal(manifest.ScreenOrder.length, 11);
+    assert.equal(manifest.ScreenOrder.length, 13);
     assert.equal(manifest.ScreenOrder[0], "ScrLogin");
     assert.equal(manifest.ScreenOrder[10], "ScrAdminUsers");
+    assert.equal(manifest.ScreenOrder[11], "ScrCapacityKpis");
+    assert.equal(manifest.ScreenOrder[12], "ScrDeliveryExec");
 
     const identity = JSON.parse(fs.readFileSync(identityPath, "utf8"));
     assert.match(String(identity.ScrLogin || ""), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -3591,7 +3654,10 @@ test("Task 3 v3.2.0: ScrLogin, ScrAdminUsers multi-role & portable parameters, a
         assert.ok(scrLogin.includes(loginCtrl), `ScrLogin.fx.yaml missing '${loginCtrl}'`);
     }
     assert.ok(scrLogin.includes("TextMode.Password"), "ScrLogin password inputs must use TextMode.Password");
-    assert.ok(scrLogin.includes("\"Entrar no Estúdio\""), "ScrLogin must display 'Entrar no Estúdio'");
+    assert.ok(scrLogin.includes("\"Entrar no Estimatix\""), "ScrLogin must display 'Entrar no Estimatix'");
+    assert.ok(scrLogin.includes("\"Acesso Individual ao Estimatix\""), "ScrLogin must display 'Acesso Individual ao Estimatix'");
+    assert.ok(scrLogin.includes("\"USUÁRIOS ATIVOS HABILITADOS NO ESTIMATIX\""), "ScrLogin must display 'USUÁRIOS ATIVOS HABILITADOS NO ESTIMATIX'");
+    assert.ok(!/Estúdio|estúdio|FitGap Studio|Fit-Gap Studio/.test(scrLogin), "ScrLogin must have zero 'Estúdio' or 'FitGap Studio' strings");
     assert.ok(scrLogin.includes("\"Alterar Minha Senha\""), "ScrLogin must display 'Alterar Minha Senha'");
     assert.ok(
         scrLogin.includes("varLoginPickedEmail") &&
@@ -3888,12 +3954,14 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
         "'Criado por': Coalesce(varCurrentUserName, User().FullName)",
         "'Responsável pela estimativa': Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")",
         "'E-mail do responsável': Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
-        "'Início do ciclo atual': Text(Now(), \"yyyy-mm-ddThh:nn:ss\")",
+        "'Início do ciclo atual': _nowIsoIn",
+        "CreatedAtIso:",
         "'Tempo de estimativa (min)': 0",
         "'Etapa comercial': \"Em Estimativa\"",
         "s00_attNewPmFiles.Attachments",
-        "\"ATRIBUICAO_ESTIMATIVA\"",
+        "\"CRIACAO_ORCAMENTO\"",
         "\"ANALISTA\"",
+        "\"ARQUITETO\"",
         "Coalesce(s00_ddNewEstimator.Selected.Email, \"\")",
         "Coalesce(s00_ddNewEstimator.Selected.FullName, \"\")"
     ]) {
@@ -3901,8 +3969,8 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
     }
     assert.ok(
         scrPortfolio.includes("Coalesce(ThisItem.EstimatorName, \"Não atribuído\")") &&
-        scrPortfolio.includes("ThisItem.EstElapsedMin"),
-        "s00_galPortfolio row must display Analista Responsável and Tempo Líquido"
+        scrPortfolio.includes("ThisItem.OpenBizLabel"),
+        "s00_galPortfolio row must display Analista Responsável and OpenBizLabel (horas e dias úteis em aberto)"
     );
 
     // 3. ScrFitGap: s02_btnOpenSupportDocs, s02_cntSupportDocsModal, s02_galSupportDocs, s02_btnDlSupportDoc, s02_attSupportUpload, s02_btnSaveSupportUpload, and stage edit lock
@@ -3917,6 +3985,7 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
     ]) {
         assert.ok(scrFitGap.includes(fgCtrl), `ScrFitGap.fx.yaml missing '${fgCtrl}'`);
     }
+    const { fxCanEditActiveProjectExpr } = require("../scripts/native-canvas/constants");
     assert.ok(
         scrFitGap.includes("\"Anexos de Apoio (\" & Text(CountRows(Filter(colProjectAttachments, Category = \"Apoio PM\"))) & \")\"") &&
         scrFitGap.includes("Set(varShowSupportDocs, true)") &&
@@ -3925,7 +3994,7 @@ test("Task 4 v3.2.0: atos_DocxExportBridge.html mode=attachment (<15KB), ScrPort
         scrFitGap.includes("EncodeUrl(\"mode=attachment&attachmentId=\" & ThisItem.AttachGuidStr)") &&
         scrFitGap.includes("LaunchTarget.New") &&
         scrFitGap.includes("\"Salvar Anexos de Apoio\"") &&
-        scrFitGap.includes("If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, \"Em Estimativa\") = \"Em Estimativa\"), DisplayMode.Edit, DisplayMode.Disabled)"),
+        scrFitGap.includes(`If((varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && (${fxCanEditActiveProjectExpr()}), DisplayMode.Edit, DisplayMode.Disabled)`),
         "ScrFitGap support attachments modal must wire filter, download LaunchTarget.New, and upload RBAC DisplayMode"
     );
 
@@ -4042,8 +4111,8 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
     const stage4Blk = getCtrlBlock(scrOverview, "s01_btnStage4");
     assert.ok(
         stage4Blk.includes("varCanAdvanceSdm") &&
-        stage4Blk.includes("\"AGUARDANDO_DECISAO_CLIENTE\""),
-        "s01_btnStage4 (Enviada ao Cliente) must be gated by varCanAdvanceSdm and push AGUARDANDO_DECISAO_CLIENTE"
+        stage4Blk.includes("\"ENVIADA_CLIENTE\""),
+        "s01_btnStage4 (Enviada ao Cliente) must be gated by varCanAdvanceSdm and push ENVIADA_CLIENTE"
     );
 
     const stage5Blk = getCtrlBlock(scrOverview, "s01_btnStage5");
@@ -4074,10 +4143,11 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
         returnBtnBlk.includes("\"Devolver para Estimativa\"") &&
         returnBtnBlk.includes("varCanApproveTechVal") &&
         returnBtnBlk.includes("\"Em Validação Técnica\"") &&
-        returnBtnBlk.includes("Set(varEstStartedIso, Text(Now(), \"yyyy-mm-ddThh:nn:ss\"))") &&
-        returnBtnBlk.includes("\"DEVOLUCAO_ESTIMATIVA\"") &&
+        returnBtnBlk.includes("Set(varEstStartedIso,") &&
+        returnBtnBlk.includes("Minute(_dtIso)") &&
+        returnBtnBlk.includes("\"REGRESSAO_ESTIMATIVA\"") &&
         !/Set\(\s*varEstElapsedMin\s*,\s*0\s*\)/.test(returnBtnBlk),
-        "Review Focus #4: s01_btnReturnToEst must be gated by varCanApproveTechVal, restart varEstStartedIso without zeroing varEstElapsedMin, and push DEVOLUCAO_ESTIMATIVA"
+        "Review Focus #4: s01_btnReturnToEst must be gated by varCanApproveTechVal, restart varEstStartedIso without zeroing varEstElapsedMin, and push REGRESSAO_ESTIMATIVA"
     );
 
     // 3. Tracking Summary Strip + PO (Go) & E-mail (No-Go) Attachment Panels + s01_galDecisionAttachments
@@ -4138,7 +4208,7 @@ test("Task 5 v3.2.0: 6-stage stepper, Em Validação Técnica (ARC06/ARC05/AD05)
     const editLockClause = "(Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, \"Em Estimativa\") = \"Em Estimativa\")";
     for (const [scrLabel, scrText, mutControls] of [
         ["ScrTeam", scrTeam, ["s03_btnTopSave", "s03_btnRegenerate", "s03_btnApplyBatchProfile", "s03_btnSaveRow"]],
-        ["ScrSettings", scrSettings, ["s04_btnTopSave", "s04_btnSaveFin", "s04_btnSyncOfficialProfs", "s04_btnSaveProfRow", "s04_btnSaveRateRow", "s04_btnAddHoliday"]],
+        ["ScrSettings", scrSettings, ["s04_btnTopSave", "s04_btnSaveFin", "s04_btnAddHoliday"]],
         ["ScrProposals", scrProposals, ["s05_btnTopSave", "s05_btnAutoDraft", "s05_btnSaveProposal"]],
         ["ScrSchedule", scrSchedule, ["s06_btnTopSave", "s06_btnRecalcSchedule", "s06_btnBoostBottleneck"]],
         ["ScrOverview", scrOverview, ["s01_btnTopSave", "s01_btnSaveGov", "s01_btnSimApply"]]
@@ -4549,8 +4619,8 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         appVerMatch[1] >= "2026-12-27T08:00:00Z",
         `Expected bumped <AppVersion> >= 2026-12-27T08:00:00Z for cache-free v3.2.0 load, got ${appVerMatch[1]}`
     );
-    assert.match(metaXml, /<Description>[\s\S]*?v4\.0\.0[\s\S]*?<\/Description>/);
-    assert.match(metaXml, /<CommitMessage>[\s\S]*?v4\.0\.0[\s\S]*?<\/CommitMessage>/);
+    assert.match(metaXml, /<Description>[\s\S]*?v(?:4\.0\.0|5\.0(?:\.0)?)[\s\S]*?<\/Description>/);
+    assert.match(metaXml, /<CommitMessage>[\s\S]*?v(?:4\.0\.0|5\.0(?:\.0)?)[\s\S]*?<\/CommitMessage>/);
 
     // 2. Ensure Unmanaged & Managed .zip packages exist (packing cleanly if run on a fresh clone where artifacts/ is gitignored)
     const artifactsDir = path.join(powerPlatformDir, "artifacts");
@@ -4584,7 +4654,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
         );
 
         const solXml = zEntries["solution.xml"].toString("utf8");
-        assert.match(solXml, /<Version>4\.0\.0<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version>`);
+        assert.match(solXml, /<Version>(?:4\.0\.0|5\.\d+\.\d+\.\d+)<\/Version>/, `${zipLabel} solution.xml must have <Version>4.0.0</Version> or <Version>5.x.y.0</Version>`);
         assert.match(solXml, new RegExp(`<Managed>${expectedManagedFlag}<\\/Managed>`), `${zipLabel} solution.xml must have <Managed>${expectedManagedFlag}</Managed>`);
 
         const custXml = zEntries["customizations.xml"].toString("utf8");
@@ -4620,7 +4690,7 @@ test("Task 6 v3.2.0: Solution v3.2.0 packs Unmanaged & Managed .zip archives cle
     const wikiNativeText = fs.readFileSync(wikiNativePath, "utf8");
 
     for (const requiredDocTerm of [
-        "v4.0.0",
+        "Estimatix",
         "ADMIN",
         "ARQUITETO",
         "ANALISTA",
@@ -4866,7 +4936,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         const parsed = JSON.parse(entries[cf].toString("utf8"));
         collectDropdowns(parsed.TopParent);
     }
-    assert.equal(dropdownControls.length, 23, "Expected all 23 dropdown controls inside packed .msapp");
+    assert.equal(dropdownControls.length, 40, "Expected all 40 dropdown controls inside packed .msapp");
     for (const dd of dropdownControls) {
         assert.equal(
             dd.valueScript,
@@ -4894,7 +4964,7 @@ test("v3.2.1 Bugfix Wave: All 23 dropdowns compile Value => 'Value' (fixing PM A
         "ScrOverview s01_ddEstimator must project Value alongside FullName and Email"
     );
     assert.ok(
-        scrFitGap.includes("Value: Coalesce(_rqOpt.'Código RQ', \"RQ-01\")") &&
+        scrFitGap.includes("Value: Coalesce(_rqOpt.'Código RQ', \"RQ-1\")") &&
         scrTeam.includes("Value: _pfOpt.Name"),
         "ScrFitGap s02_ddReq and ScrTeam s03_ddRowProfile/s03_ddBatchProfile must project explicit Value column"
     );
@@ -5107,9 +5177,9 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
         const fx = fs.readFileSync(path.join(srcDir, `${s.name}.fx.yaml`), "utf8");
         const p = s.prefix;
 
-        // Timer de conclusão (1250ms)
+        // Timer de conclusão com failsafe anti-travamento
         assert.ok(fx.includes(`${p}_tmrActionDone As timer:`), `${s.name} must include ${p}_tmrActionDone timer`);
-        assert.ok(fx.includes("Duration: =1250"), `${s.name} ${p}_tmrActionDone must have Duration: =1250`);
+        assert.ok(fx.includes("Duration: =If(varActionModalPhase = \"DONE\", 1250, 12000)"), `${s.name} ${p}_tmrActionDone must have DONE=1250ms and LOADING failsafe=12000ms`);
         assert.ok(
             fx.includes("Set(varActionModalPhase, \"\"); Set(varActionDoneTick, false)"),
             `${s.name} ${p}_tmrActionDone.OnTimerEnd must clear varActionModalPhase and varActionDoneTick`
@@ -5141,10 +5211,11 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
             const doneTmrIdx = fx.indexOf(`${p}_tmrActionDone As timer:`);
             assert.ok(pushPollIdx >= 0 && doneTmrIdx > pushPollIdx, `${s.name} must keep ${p}_tmrPushPoll before ${p}_tmrActionDone`);
 
-            // OnVisible preserves DONE and clears orphaned LOADING
-            assert.ok(
-                fx.includes(`If(varActionModalPhase = "LOADING", Set(varActionModalPhase, ""), varActionModalPhase = "DONE", Set(varActionDoneTick, false); Set(varActionDoneTick, true))`),
-                `${s.name} OnVisible must clear orphaned LOADING and re-arm DONE timer`
+            // OnVisible unconditionally clears leftover action modal overlay on screen arrival so buttons are never blocked
+            assert.match(
+                fx,
+                /Set\(varActionModalPhase, ""\);\r?\n\s+Set\(varActionDoneTick, false\)/,
+                `${s.name} OnVisible must clear varActionModalPhase and varActionDoneTick on screen arrival`
             );
 
             // Push modal approve/reject wrapped
@@ -5157,23 +5228,25 @@ test("v3.2.3 Task 1: Semantix Crystal Action Modal (LOADING -> DONE 1.25s) & Ded
         }
 
         if (s.kind === "workspace") {
-            // 3-band header 0..108px
+            // 3-band breathable header 0..108px (Band 1: 0..40, Band 2: 40..74, Band 3: 74..108)
             const topbarMatch = fx.match(new RegExp(`${p}_cntTopbar As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_cntProjBanner As groupContainer\\.manualLayoutContainer:`));
             assert.ok(topbarMatch, `${s.name} must have ${p}_cntTopbar followed by ${p}_cntProjBanner`);
-            assert.ok(topbarMatch[1].includes("Height: =42") && topbarMatch[1].includes("Y: =0"), `${s.name} topbar must be Y=0 Height=42`);
+            assert.ok(topbarMatch[1].includes("Height: =40") && topbarMatch[1].includes("Y: =0"), `${s.name} topbar must be Y=0 Height=40`);
             assert.ok(topbarMatch[1].includes(`${p}_lblTopBrand As label:`), `${s.name} topbar must show Semantix | FitGap Studio brand label`);
-            assert.ok(topbarMatch[1].includes("Atualizando dados do orçamento..."), `${s.name} top refresh must show Semantix Crystal feedback`);
-            assert.ok(topbarMatch[1].includes("Salvando alterações do orçamento..."), `${s.name} top save must show Semantix Crystal feedback`);
+            assert.ok(topbarMatch[1].includes(`${p}_lblUserPill As label:`) && topbarMatch[1].includes("Width: =468"), `${s.name} topbar must include wide 468px ${p}_lblUserPill`);
+            assert.ok(topbarMatch[1].includes(`${p}_btnLogout As button:`), `${s.name} topbar must isolate ${p}_btnLogout in Band 1`);
 
-            // Banner row dedicated to project name (824px, Size 11.2)
+            // Banner row (Y=40, Height=34): project code, wide project title (524px, Size 10.8), client/stage meta, edit icon, and 5 operational buttons
             const bannerMatch = fx.match(new RegExp(`${p}_cntProjBanner As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_cntStepperBar As groupContainer\\.manualLayoutContainer:`));
             assert.ok(bannerMatch, `${s.name} must have ${p}_cntProjBanner followed by ${p}_cntStepperBar`);
-            assert.ok(bannerMatch[1].includes("Height: =32") && bannerMatch[1].includes("Y: =42"), `${s.name} proj banner must be Y=42 Height=32`);
+            assert.ok(bannerMatch[1].includes("Height: =34") && bannerMatch[1].includes("Y: =40"), `${s.name} proj banner must be Y=40 Height=34`);
             assert.ok(bannerMatch[1].includes(`${p}_btnBannerCode As button:`), `${s.name} proj banner must include ${p}_btnBannerCode`);
             const titleMatch = bannerMatch[1].match(new RegExp(`${p}_lblTopProjTitle As label:([\\s\\S]*?)${p}_lblTopProjMeta As label:`));
             assert.ok(titleMatch, `${s.name} proj banner must include ${p}_lblTopProjTitle`);
-            assert.ok(titleMatch[1].includes("Width: =824") && titleMatch[1].includes("Size: =11.2"), `${s.name} project title must have Width=824 and Size=11.2`);
+            assert.ok(titleMatch[1].includes("Width: =524") && titleMatch[1].includes("Size: =10.8"), `${s.name} project title must have Width=524 and Size=10.8`);
             assert.ok(bannerMatch[1].includes(`${p}_icoEditProjMeta As icon.Edit:`), `${s.name} proj banner must include ${p}_icoEditProjMeta`);
+            assert.ok(bannerMatch[1].includes("Atualizando dados do orçamento..."), `${s.name} top refresh must show Semantix Crystal feedback`);
+            assert.ok(bannerMatch[1].includes("Salvando alterações do orçamento..."), `${s.name} top save must show Semantix Crystal feedback`);
 
             // Stepper bar Y=74 Height=34 (74+34=108 <= 112)
             const stepperMatch = fx.match(new RegExp(`${p}_cntStepperBar As groupContainer\\.manualLayoutContainer:([\\s\\S]*?)${p}_lblWorkspaceStatus As label:`));
@@ -5283,13 +5356,9 @@ test("v3.2.3 Task 2: Complete Semantix Crystal coverage on all screen mutations 
     assert.ok(extractControl(s03, "s03_btnApplyBatchProfile As button:").includes("Aplicando profissional em lote..."));
     assert.ok(extractControl(s03, "s03_btnSaveRow As button:").includes("Salvando alocação da atividade..."));
 
-    // 6. ScrSettings: fin, syncProfiles, addProfile, saveProfRow, syncRates, saveRateRow, addHoliday, seedHolidays
+    // 6. ScrSettings: fin, addHoliday, seedHolidays
     const s04 = readFx("ScrSettings");
     assert.ok(extractControl(s04, "s04_btnSaveFin As button:").includes("Salvando premissas financeiras..."));
-    assert.ok(extractControl(s04, "s04_btnSyncOfficialProfs As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
-    assert.ok(extractControl(s04, "s04_btnSaveProfRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
-    assert.ok(extractControl(s04, "s04_btnSyncDefaultRates As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
-    assert.ok(extractControl(s04, "s04_btnSaveRateRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
     assert.ok(extractControl(s04, "s04_btnAddHoliday As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
     assert.ok(s04.includes("Set(varActionModalPhase, \"LOADING\")"), "ScrSettings must wrap write handlers");
 
@@ -5316,10 +5385,14 @@ test("v3.2.3 Task 2: Complete Semantix Crystal coverage on all screen mutations 
     const s07 = readFx("ScrLifecycle");
     assert.ok(extractControl(s07, "s07_btnQuickAdvance As button:").includes("Avançando etapa comercial..."));
 
-    // 10. ScrAdminUsers: saveUser, saveParams, restore master data
+    // 10. ScrAdminUsers: saveUser, saveParams, restore master data, syncProfiles, saveProfRow, syncRates, saveRateRow
     const s10 = readFx("ScrAdminUsers");
     assert.ok(extractControl(s10, "s10_btnSaveUser As button:").includes("Salvando cadastro e perfis do usuário..."));
     assert.ok(extractControl(s10, "s10_btnSaveParams As button:").includes("Salvando parâmetros do ambiente..."));
+    assert.ok(extractControl(s10, "s10_btnSyncOfficialProfs As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s10, "s10_btnSaveProfRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s10, "s10_btnSyncDefaultRates As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
+    assert.ok(extractControl(s10, "s10_btnSaveRateRow As button:").includes("Set(varActionModalPhase, \"LOADING\")"));
     assert.ok(s10.includes("Sincronizando dados mestres padrão..."));
 });
 
@@ -5619,4 +5692,3173 @@ test("v4.0.2 Logout Confirmation Modal: clicking Sair opens confirmation dialog 
             `${name}: ${prefix}_btnConfirmLogout must execute fxLogoutSession and Navigate(ScrLogin)`
         );
     }
+});
+
+test("v4.1.0 Task 1: Dataverse Schema (atos_fitgapitem Ordem/Código do Item & 2000-char RespondidoPor), Cumulative RBAC, 8h/day Business Hours Counter, 7-Event Push Matrix with Individual Read Receipts, and RQ-1 / RQ-1.1 Hierarchy + Schedule (ReqOrder, ActivityOrder)", () => {
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const srcDir = path.join(nativeSrcDir, "Src");
+
+    // 1. Dataverse Schema: atos_fitgapitem (atos_Ordem + atos_CodigoItem) & atos_NotificacaoFitGap (atos_RespondidoPor = 2000)
+    const fitGapItemXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_fitgapitem", "Entity.xml"),
+        "utf8"
+    );
+    const ordemMatch = fitGapItemXml.match(/<attribute PhysicalName="atos_Ordem">([\s\S]*?)<\/attribute>/);
+    assert.ok(ordemMatch, "atos_fitgapitem/Entity.xml must define PhysicalName='atos_Ordem'");
+    assert.match(ordemMatch[1], /<Type>int<\/Type>/);
+    assert.match(ordemMatch[1], /<MinValue>0<\/MinValue>/);
+    assert.match(ordemMatch[1], /<IsLocalizable>0<\/IsLocalizable>/);
+    assert.match(ordemMatch[1], /<IntroducedVersion>4\.1\.0<\/IntroducedVersion>/);
+    assert.match(ordemMatch[1], /<displayname description="Ordem" languagecode="1046" \/>/);
+
+    const codItemMatch = fitGapItemXml.match(/<attribute PhysicalName="atos_CodigoItem">([\s\S]*?)<\/attribute>/);
+    assert.ok(codItemMatch, "atos_fitgapitem/Entity.xml must define PhysicalName='atos_CodigoItem'");
+    assert.match(codItemMatch[1], /<Type>nvarchar<\/Type>/);
+    assert.match(codItemMatch[1], /<MaxLength>50<\/MaxLength>/);
+    assert.match(codItemMatch[1], /<Length>100<\/Length>/);
+    assert.match(codItemMatch[1], /<IsLocalizable>0<\/IsLocalizable>/);
+    assert.match(codItemMatch[1], /<IntroducedVersion>4\.1\.0<\/IntroducedVersion>/);
+    assert.match(codItemMatch[1], /<displayname description="Código do Item" languagecode="1046" \/>/);
+
+    const fitGapPublicViewXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_fitgapitem", "SavedQueries", "{cd658c87-69fa-44e8-b250-1708b8227e93}.xml"),
+        "utf8"
+    );
+    assert.ok(
+        fitGapPublicViewXml.includes("<attribute name=\"atos_ordem\" />") &&
+        fitGapPublicViewXml.includes("<attribute name=\"atos_codigoitem\" />"),
+        "atos_fitgapitem default public view fetchxml must include atos_ordem and atos_codigoitem"
+    );
+
+    const dsFitGapItems = JSON.parse(
+        fs.readFileSync(path.join(nativeSrcDir, "DataSources", "FitGap Items.json"), "utf8")
+    ).find((d) => d.Type === "NativeCDSDataSourceInfo");
+    assert.equal(dsFitGapItems.NativeCDSDataSourceInfoNameMapping.atos_ordem, "Ordem");
+    assert.equal(dsFitGapItems.NativeCDSDataSourceInfoNameMapping.atos_codigoitem, "Código do Item");
+
+    const notifXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_NotificacaoFitGap", "Entity.xml"),
+        "utf8"
+    );
+    const respPorMatch = notifXml.match(/<attribute PhysicalName="atos_RespondidoPor">([\s\S]*?)<\/attribute>/);
+    assert.ok(respPorMatch, "atos_NotificacaoFitGap/Entity.xml must contain atos_RespondidoPor");
+    assert.match(respPorMatch[1], /<MaxLength>2000<\/MaxLength>/);
+    assert.match(respPorMatch[1], /<Length>4000<\/Length>/);
+
+    const tdNotif = JSON.parse(
+        fs.readFileSync(path.join(nativeSrcDir, "pkgs", "TableDefinitions", "Notificações FitGap.json"), "utf8")
+    );
+    const notifEntityMeta = JSON.parse(tdNotif.TableDefinition.EntityMetadata);
+    const respPorMeta = notifEntityMeta.Attributes.find((a) => a.LogicalName === "atos_respondidopor");
+    assert.ok(respPorMeta && respPorMeta.MaxLength === 2000, "TableDefinitions/Notificações FitGap.json must set atos_respondidopor MaxLength = 2000");
+
+    // 2. Cumulative RBAC Gates
+    const loginFx = engineFx.fxLoginWithCredentials("txtEmail.Text", "txtPass.Text");
+    validatePowerFxSyntaxBalance(loginFx, "fxLoginWithCredentials");
+    assert.match(loginFx, /Set\(\s*varCanApproveTechVal\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsArchitect\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanAdvanceSdm\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsSdm\s*\)/);
+    assert.match(loginFx, /Set\(\s*varCanDecideGoNoGo\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsSdm\s*\)/);
+
+    const evalCumulativeRbac = (rolesStr, tierStr = "", emailStr = "user@semantix.ai") => {
+        const roles = rolesStr.toUpperCase();
+        const tier = tierStr.toUpperCase();
+        const isAdmin = roles.includes("ADMIN") || roles.includes("ADMINISTRADOR") || emailStr.toLowerCase().trim() === "flavio.dantas@semantix.ai";
+        const isPm = roles.includes("PM") || isAdmin;
+        const isAnalyst = roles.includes("ANALISTA") || isAdmin;
+        const isArchitect = roles.includes("ARQUITETO") || ["ARC06", "ARC05", "AD05"].includes(tier) || isAdmin;
+        const isSdm = roles.includes("SDM") || isAdmin;
+        return {
+            canCreateBudget: isAdmin || isPm || isArchitect,
+            canEditEstimate: isAdmin || isPm || isArchitect || isAnalyst,
+            canSendToTechVal: isAdmin || isPm || isArchitect || isAnalyst,
+            canApproveTechVal: isAdmin || isArchitect,
+            canAdvanceSdm: isAdmin || isSdm,
+            canDecideGoNoGo: isAdmin || isPm || isSdm
+        };
+    };
+    const purePm = evalCumulativeRbac("PM", "PM05");
+    assert.equal(purePm.canApproveTechVal, false, "Pure PM must NOT approve Technical Validation");
+    assert.equal(purePm.canAdvanceSdm, false, "Pure PM must NOT approve SDM Review");
+    assert.equal(purePm.canDecideGoNoGo, true, "Pure PM MUST decide Go/No-Go");
+    const pmArch = evalCumulativeRbac("PM;ARQUITETO", "ARC05");
+    assert.equal(pmArch.canApproveTechVal, true, "Cumulative PM;ARQUITETO MUST approve Technical Validation");
+    assert.equal(pmArch.canDecideGoNoGo, true, "Cumulative PM;ARQUITETO MUST decide Go/No-Go");
+    assert.equal(pmArch.canAdvanceSdm, false, "Cumulative PM;ARQUITETO without SDM/ADMIN must NOT approve SDM Review");
+    const pureSdm = evalCumulativeRbac("SDM", "SDM");
+    assert.equal(pureSdm.canAdvanceSdm, true, "SDM MUST approve SDM Review");
+    assert.equal(pureSdm.canDecideGoNoGo, true, "SDM MUST decide Go/No-Go");
+    assert.equal(pureSdm.canApproveTechVal, false, "Pure SDM must NOT approve Technical Validation");
+
+    // 3. 8h/day Open Business Hours & Days Counter + ZERO 'Em andamento'
+    assert.equal(typeof engineFx.fxCalcOpenBusinessHoursExpr, "function", "engineFormulas.js must export fxCalcOpenBusinessHoursExpr");
+    const openBizFx = engineFx.fxCalcOpenBusinessHoursExpr("DateTimeValue(varProjCreatedIso)", "Now()", "varStage in [\"Go\", \"No-Go\"]");
+    validatePowerFxSyntaxBalance(openBizFx, "fxCalcOpenBusinessHoursExpr");
+    for (const token of ["540", "720", "780", "1080", "480", "StartOfWeek.Monday", "colProjHolidays", "colNationalHolidaysSeed", "h úteis", "d úteis"]) {
+        assert.ok(openBizFx.includes(token), `fxCalcOpenBusinessHoursExpr missing '${token}'`);
+    }
+
+    for (const yml of fs.readdirSync(srcDir).filter((f) => f.endsWith(".fx.yaml"))) {
+        const ymlText = fs.readFileSync(path.join(srcDir, yml), "utf8");
+        assert.ok(!ymlText.includes("Em andamento"), `${yml} must NEVER emit 'Em andamento'`);
+    }
+    const engineSrcText = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"), "utf8");
+    assert.ok(!engineSrcText.includes("\"Em andamento\""), "engineFormulas.js must NEVER emit '\"Em andamento\"'");
+
+    // 4. 7-Event Push Matrix, Individual Read Receipts & SDM Reject Regression to 'Em Estimativa'
+    for (const pushFn of [
+        "fxDispatchStagePushMatrix",
+        "fxMarkPushInfoAsRead",
+        "fxMarkAllInfoPushesAsRead",
+        "fxEnqueuePushNotification"
+    ]) {
+        assert.equal(typeof engineFx[pushFn], "function", `engineFormulas.js must export ${pushFn}()`);
+    }
+
+    const markOneFx = engineFx.fxMarkPushInfoAsRead("ThisItem");
+    const markAllFx = engineFx.fxMarkAllInfoPushesAsRead();
+    const portLiveFx = engineFx.fxBuildPortfolioLive();
+    validatePowerFxSyntaxBalance(markOneFx, "fxMarkPushInfoAsRead");
+    validatePowerFxSyntaxBalance(markAllFx, "fxMarkAllInfoPushesAsRead");
+    validatePowerFxSyntaxBalance(portLiveFx, "fxBuildPortfolioLive");
+
+    const techValFieldMatch = portLiveFx.match(/TechValidatedBy:\s*([\s\S]*?)DecisionTimestamp:/);
+    assert.ok(techValFieldMatch, "fxBuildPortfolioLive must populate TechValidatedBy");
+    assert.ok(
+        !techValFieldMatch[1].includes("_decTsRaw") && techValFieldMatch[1].trim().startsWith("Coalesce("),
+        "Fix Round 1 (#1): TechValidatedBy in fxBuildPortfolioLive must NOT concatenate _decTsRaw"
+    );
+
+    const lazyRecordInWithRegex = /:\s*LookUp\(\s*'Notificações FitGap'\s*,[^)]+\)\s*[,}\r\n]/;
+    assert.ok(
+        !lazyRecordInWithRegex.test(markOneFx),
+        "Fix Round 1 (#2): fxMarkPushInfoAsRead must NOT store a lazy Dataverse record from LookUp('Notificações FitGap', ...) inside With"
+    );
+    assert.ok(
+        !lazyRecordInWithRegex.test(markAllFx),
+        "Fix Round 1 (#2): fxMarkAllInfoPushesAsRead must NOT store a lazy Dataverse record from LookUp('Notificações FitGap', ...) inside With"
+    );
+    assert.match(
+        markOneFx,
+        /Patch\(\s*'Notificações FitGap'\s*,\s*LookUp\(\s*'Notificações FitGap'/,
+        "fxMarkPushInfoAsRead must pass LookUp('Notificações FitGap', ...) directly as 2nd argument to Patch"
+    );
+    assert.match(
+        markAllFx,
+        /Patch\(\s*'Notificações FitGap'\s*,\s*LookUp\(\s*'Notificações FitGap'/,
+        "fxMarkAllInfoPushesAsRead must pass LookUp('Notificações FitGap', ...) directly as 2nd argument to Patch"
+    );
+    assert.ok(markOneFx.includes("'Respondido por'") && markOneFx.includes("varCurrentUserEmail"), "fxMarkPushInfoAsRead must append user email to 'Respondido por'");
+    assert.ok(markAllFx.includes("'Respondido por'") && markAllFx.includes("colMyPendingPushes"), "fxMarkAllInfoPushesAsRead must mark unread informative pushes for current user");
+
+    for (const evtKey of [
+        "CRIACAO_ORCAMENTO",
+        "ATRIBUICAO_ESTIMATIVA",
+        "REGRESSAO_ESTIMATIVA",
+        "VALIDACAO_TECNICA",
+        "REVISAO_SDM",
+        "ENVIADA_CLIENTE",
+        "DECISAO_GO",
+        "DECISAO_NOGO"
+    ]) {
+        const evtFx = engineFx.fxDispatchStagePushMatrix(evtKey, "\"Observação\"");
+        validatePowerFxSyntaxBalance(evtFx, `fxDispatchStagePushMatrix(${evtKey})`);
+        assert.ok(evtFx.includes(evtKey), `fxDispatchStagePushMatrix(${evtKey}) must emit event code ${evtKey}`);
+    }
+    const valTecMatrixFx = engineFx.fxDispatchStagePushMatrix("VALIDACAO_TECNICA", "\"\"");
+    assert.ok(
+        valTecMatrixFx.includes("\"Sim\"") && valTecMatrixFx.includes("\"ARQUITETO\"") &&
+        valTecMatrixFx.includes("\"Não\"") && valTecMatrixFx.includes("\"PM\""),
+        "VALIDACAO_TECNICA must dispatch Actionable push to ARQUITETO and Informative push to PM"
+    );
+    const revSdmMatrixFx = engineFx.fxDispatchStagePushMatrix("REVISAO_SDM", "\"\"");
+    assert.ok(
+        revSdmMatrixFx.includes("\"Sim\"") && revSdmMatrixFx.includes("\"SDM\"") &&
+        revSdmMatrixFx.includes("\"Não\"") && revSdmMatrixFx.includes("ARQUITETO;PM"),
+        "REVISAO_SDM must dispatch Actionable push to SDM and Informative push to ARQUITETO;PM"
+    );
+
+    const rejectPushDecisionFx = engineFx.fxRespondPushDecision("ThisItem", false, "\"Ajustar escopo\"");
+    validatePowerFxSyntaxBalance(rejectPushDecisionFx, "fxRespondPushDecision(false)");
+    assert.match(
+        rejectPushDecisionFx,
+        /_pdStage\s*=\s*"Em Revisão SDM"[\s\S]*?Set\(\s*varStage\s*,\s*"Em Estimativa"\s*\)/,
+        "Rejecting in 'Em Revisão SDM' must regress directly to 'Em Estimativa'"
+    );
+    assert.ok(
+        !/_pdStage\s*=\s*"Em Revisão SDM"[\s\S]{0,260}Set\(\s*varStage\s*,\s*"Em Validação Técnica"\s*\)/.test(rejectPushDecisionFx),
+        "Rejecting in 'Em Revisão SDM' must NOT stop at 'Em Validação Técnica'"
+    );
+
+    const refreshPushFx = engineFx.fxRefreshMyPushNotifications();
+    assert.ok(
+        refreshPushFx.includes("Status = \"Informativa\"") &&
+        refreshPushFx.includes("RequerDecisao = \"Não\"") &&
+        refreshPushFx.includes("RespondedBy"),
+        "fxRefreshMyPushNotifications must include Case B unread Informative notifications checking RespondedBy"
+    );
+    assert.ok(
+        !/\("ANALISTA"\s+in\s+PerfisAlvo\)\s*&&\s*\("ANALISTA"\s+in\s+varCurrentUserRoles\)/.test(refreshPushFx),
+        "fxRefreshMyPushNotifications must NEVER broadcast ANALISTA notifications by role to unallocated analysts"
+    );
+
+    // 5. Hierarchical Numbering (RQ-1 -> RQ-1.1, RQ-1.2...), Normalization Helpers, and Schedule (ReqOrder, ActivityOrder) + ReqItemsSummary
+    for (const normFn of ["fxNormalizeAndSyncReqsOrder", "fxNormalizeReqItemsOrder"]) {
+        assert.equal(typeof engineFx[normFn], "function", `engineFormulas.js must export ${normFn}()`);
+    }
+    const normReqsFx = engineFx.fxNormalizeAndSyncReqsOrder();
+    const normItemsFx = engineFx.fxNormalizeReqItemsOrder("varSelectedReqId");
+    validatePowerFxSyntaxBalance(normReqsFx, "fxNormalizeAndSyncReqsOrder");
+    validatePowerFxSyntaxBalance(normItemsFx, "fxNormalizeReqItemsOrder");
+
+    const appFx = engineFx.buildAppFxYaml();
+    for (const sym of ["varMovingReqId", "varMovingItemId", "varProjCreatedIso", "varDecisionIso", "varOpenBizLabel", "ItemOrder:", "ItemCode:", "ReqItemsSummary:", "OpenBizLabel:"]) {
+        assert.ok(appFx.includes(sym), `App.fx.yaml must initialize ${sym}`);
+    }
+
+    const reloadReqsFx = engineFx.fxReloadProjectReqs();
+    const recalcFx = engineFx.fxRecalculateMemory();
+    const reloadSchedFx = engineFx.fxReloadProjectSchedule();
+    validatePowerFxSyntaxBalance(reloadReqsFx, "fxReloadProjectReqs");
+    validatePowerFxSyntaxBalance(recalcFx, "fxRecalculateMemory");
+    validatePowerFxSyntaxBalance(reloadSchedFx, "fxReloadProjectSchedule");
+
+    assert.ok(reloadReqsFx.includes("\"RQ-\" & Text(") && reloadReqsFx.includes("RawCode"), "fxReloadProjectReqs must normalize RQ-1..RQ-N and preserve RawCode");
+    assert.ok(recalcFx.includes("RawCode"), "fxRecalculateMemory must match colSavedAssignments by RawCode as well as normalized Code");
+    assert.ok(recalcFx.includes("ItemOrder:") && recalcFx.includes("ItemCode:") && recalcFx.includes("\".\" & Text("), "fxRecalculateMemory must assign sequential ItemOrder and hierarchical ItemCode RQ-k.m");
+    assert.ok(reloadSchedFx.includes("ReqItemsSummary:"), "fxReloadProjectSchedule must populate ReqItemsSummary on every schedule row");
+    assert.ok(
+        !/ActivityOrder,\s*SortOrder\.Ascending\s*\),\s*ReqOrder,\s*SortOrder\.Ascending\s*\),\s*StartDate/.test(reloadSchedFx),
+        "fxReloadProjectSchedule must keep ReqOrder as outermost (primary) sort key and ActivityOrder as secondary sort key (never overridden by outer StartDate)"
+    );
+
+    // 6. Verify pac canvas pack compiles ALL new Task 1 Power Fx helpers cleanly (0 Parser / 0 Binding errors)
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fitgap-v410-t1-pack-"));
+    const tmpSrcCopy = path.join(tmpDir, "CanvasAppNativeSrc");
+    const tmpMsappOut = path.join(tmpDir, "test_v410_t1.msapp");
+    try {
+        fs.cpSync(nativeSrcDir, tmpSrcCopy, { recursive: true });
+        const { yamlProp } = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+        const allNewHelpersFx = [
+            `Set(varOpenBizLabel, ${engineFx.fxCalcOpenBusinessHoursExpr("Now()", "Now()", "false")})`,
+            engineFx.fxDispatchStagePushMatrix("CRIACAO_ORCAMENTO", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("ATRIBUICAO_ESTIMATIVA", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("REGRESSAO_ESTIMATIVA", "\"Ajuste\""),
+            engineFx.fxDispatchStagePushMatrix("VALIDACAO_TECNICA", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("REVISAO_SDM", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("ENVIADA_CLIENTE", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("DECISAO_GO", "\"\""),
+            engineFx.fxDispatchStagePushMatrix("DECISAO_NOGO", "\"\""),
+            engineFx.fxMarkPushInfoAsRead("First(colMyPendingPushes)"),
+            engineFx.fxMarkAllInfoPushesAsRead(),
+            engineFx.fxNormalizeAndSyncReqsOrder(),
+            engineFx.fxNormalizeReqItemsOrder("First(colProjReqs).ReqId")
+        ]
+            .map((s) => String(s).trim().replace(/;+\s*$/, ""))
+            .join(";\n");
+
+        const extraBtnYaml = `\n    s00_tmpBtnVerifyV410Task1 As button:\n        Height: =24\n${yamlProp("OnSelect", allNewHelpersFx, 8)}\n        Text: ="VerifyV410T1"\n        Visible: =false\n        Width: =80\n        X: =0\n        Y: =0\n`;
+        const tmpPortPath = path.join(tmpSrcCopy, "Src", "ScrPortfolio.fx.yaml");
+        fs.writeFileSync(tmpPortPath, fs.readFileSync(tmpPortPath, "utf8") + extraBtnYaml, "utf8");
+
+        execFileSync("pac", ["canvas", "pack", "--sources", tmpSrcCopy, "--msapp", tmpMsappOut], { encoding: "utf8" });
+        const tmpProps = JSON.parse(readZipEntries(tmpMsappOut)["Properties.json"].toString("utf8"));
+        assert.equal(tmpProps.ParserErrorCount, 0, "Packed v4.1.0 Task 1 helpers must have ParserErrorCount === 0");
+        assert.equal(tmpProps.BindingErrorCount, 0, "Packed v4.1.0 Task 1 helpers must have BindingErrorCount === 0");
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});
+
+test("v4.1.0 Task 2: Breathable 2-Band Hub Header (86px), Redistributed Workspace Header (108px), Zero Control Overlap, Bipartite Push Center (Decision vs Informative), CRIACAO_ORCAMENTO / ATRIBUICAO_ESTIMATIVA Wiring & OpenBizLabel UI", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const readFx = (screenName) => fs.readFileSync(path.join(srcDir, `${screenName}.fx.yaml`), "utf8");
+
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        const sizeMatch = blk.match(/^\s*Size:\s*=(\d+(?:\.\d+)?)\s*$/m);
+        return {
+            x: getNum("X"),
+            y: getNum("Y"),
+            w: getNum("Width"),
+            h: getNum("Height"),
+            size: sizeMatch ? Number(sizeMatch[1]) : null
+        };
+    };
+
+    const assertHorizontalOrderAndMinGap = (items, minGapPx, bandLabel) => {
+        for (let i = 0; i < items.length; i++) {
+            const cur = items[i];
+            assert.ok(cur.x >= 0 && cur.x + cur.w <= 1366, `${bandLabel} ${cur.name} must fit within 0..1366 (got ${cur.x}..${cur.x + cur.w})`);
+            if (i > 0) {
+                const prev = items[i - 1];
+                const gap = cur.x - (prev.x + prev.w);
+                assert.ok(
+                    gap >= minGapPx,
+                    `${bandLabel}: expected >= ${minGapPx}px gap between ${prev.name} (ends ${prev.x + prev.w}) and ${cur.name} (starts ${cur.x}), got ${gap}px`
+                );
+            }
+        }
+    };
+
+    // 1. Breathable 2-Band Hub Header (0..86px) across all 6 Hub screens
+    const hubScreens = [
+        { name: "ScrPortfolio", prefix: "s00" },
+        { name: "ScrLifecycle", prefix: "s07" },
+        { name: "ScrNaturalSearch", prefix: "s08" },
+        { name: "ScrAdminUsers", prefix: "s10" },
+        { name: "ScrCapacityKpis", prefix: "s11" },
+        { name: "ScrDeliveryExec", prefix: "s12" }
+    ];
+
+    for (const { name, prefix: p } of hubScreens) {
+        const fx = readFx(name);
+        const hdrBlk = extractCtrl(fx, `${p}_cntHubHeader As groupContainer.manualLayoutContainer:`);
+        const hdrG = parseGeom(hdrBlk, `${name}.${p}_cntHubHeader`);
+        assert.deepEqual({ x: hdrG.x, y: hdrG.y, w: hdrG.w, h: hdrG.h }, { x: 0, y: 0, w: 1366, h: 86 }, `${name} Hub header must be 1366x86 at (0,0)`);
+
+        // Band 1 (Y = 0..46)
+        const logoG = parseGeom(extractCtrl(fx, `${p}_imgBrandLogo As image:`), `${name}.imgBrandLogo`);
+        const titleG = parseGeom(extractCtrl(fx, `${p}_lblBrandTitle As label:`), `${name}.lblBrandTitle`);
+        const subG = parseGeom(extractCtrl(fx, `${p}_lblBrandSub As label:`), `${name}.lblBrandSub`);
+        const navG = parseGeom(extractCtrl(fx, `${p}_cntHubNav As groupContainer.manualLayoutContainer:`), `${name}.cntHubNav`);
+        const userBlk = extractCtrl(fx, `${p}_lblUserPill As label:`);
+        const userG = parseGeom(userBlk, `${name}.lblUserPill`);
+        const logoutG = parseGeom(extractCtrl(fx, `${p}_btnLogout As button:`), `${name}.btnLogout`);
+
+        assert.deepEqual({ x: logoG.x, y: logoG.y, w: logoG.w, h: logoG.h }, { x: 16, y: 8, w: 30, h: 30 });
+        assert.deepEqual({ x: titleG.x, y: titleG.y, w: titleG.w, h: titleG.h }, { x: 54, y: 4, w: 176, h: 20 });
+        assert.deepEqual({ x: subG.x, y: subG.y, w: subG.w, h: subG.h, size: subG.size }, { x: 54, y: 24, w: 176, h: 16, size: 6.8 });
+        assert.deepEqual({ x: navG.x, y: navG.y, w: navG.w, h: navG.h }, { x: 238, y: 6, w: 674, h: 34 });
+        assert.deepEqual({ x: userG.x, y: userG.y, w: userG.w, h: userG.h, size: userG.size }, { x: 920, y: 10, w: 358, h: 26, size: 8.6 });
+        assert.ok(userBlk.includes("Align: =Align.Right"), `${name}.lblUserPill must be right-aligned`);
+        assert.deepEqual({ x: logoutG.x, y: logoutG.y, w: logoutG.w, h: logoutG.h, size: logoutG.size }, { x: 1288, y: 7, w: 62, h: 32, size: 8.2 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "logo", ...logoG },
+                { name: "brandTitle", ...titleG },
+                { name: "hubNav", ...navG },
+                { name: "userPill", ...userG },
+                { name: "btnLogout", ...logoutG }
+            ],
+            8,
+            `${name} Hub Band 1`
+        );
+
+        // Band 2 (Y = 46..86)
+        const actionBandG = parseGeom(extractCtrl(fx, `${p}_rectHubActionBand As rectangle:`), `${name}.rectHubActionBand`);
+        const borderG = parseGeom(extractCtrl(fx, `${p}_rectHubBorder As rectangle:`), `${name}.rectHubBorder`);
+        const statusBlk = extractCtrl(fx, `${p}_lblHubStatus As label:`);
+        const statusG = parseGeom(statusBlk, `${name}.lblHubStatus`);
+        const bellG = parseGeom(extractCtrl(fx, `${p}_btnPushBell As button:`), `${name}.btnPushBell`);
+        const privG = parseGeom(extractCtrl(fx, `${p}_btnHubPrivacy As button:`), `${name}.btnHubPrivacy`);
+        const refrG = parseGeom(extractCtrl(fx, `${p}_btnHubRefresh As button:`), `${name}.btnHubRefresh`);
+        const newBG = parseGeom(extractCtrl(fx, `${p}_btnHubNewBudget As button:`), `${name}.btnHubNewBudget`);
+
+        assert.deepEqual({ x: actionBandG.x, y: actionBandG.y, w: actionBandG.w, h: actionBandG.h }, { x: 0, y: 46, w: 1366, h: 40 });
+        assert.equal(borderG.y, 85, `${name}.rectHubBorder must sit at Y=85`);
+        assert.deepEqual({ x: statusG.x, y: statusG.y, w: statusG.w, h: statusG.h, size: statusG.size }, { x: 20, y: 54, w: 736, h: 24, size: 8.4 });
+        assert.ok(statusBlk.includes("Align: =Align.Left"), `${name}.lblHubStatus must be left-aligned`);
+        assert.deepEqual({ x: bellG.x, y: bellG.y, w: bellG.w, h: bellG.h, size: bellG.size }, { x: 770, y: 51, w: 112, h: 30, size: 8.2 });
+        assert.deepEqual({ x: privG.x, y: privG.y, w: privG.w, h: privG.h, size: privG.size }, { x: 892, y: 51, w: 128, h: 30, size: 8.2 });
+        assert.deepEqual({ x: refrG.x, y: refrG.y, w: refrG.w, h: refrG.h, size: refrG.size }, { x: 1030, y: 51, w: 108, h: 30, size: 8.2 });
+        assert.deepEqual({ x: newBG.x, y: newBG.y, w: newBG.w, h: newBG.h, size: newBG.size }, { x: 1148, y: 51, w: 202, h: 30, size: 8.5 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "lblHubStatus", ...statusG },
+                { name: "btnPushBell", ...bellG },
+                { name: "btnHubPrivacy", ...privG },
+                { name: "btnHubRefresh", ...refrG },
+                { name: "btnHubNewBudget", ...newBG }
+            ],
+            10,
+            `${name} Hub Band 2`
+        );
+    }
+
+    // 2. Hub Screen Body Vertical Clearance (>= 96px, Y + Height <= 760)
+    const s00 = readFx("ScrPortfolio");
+    for (const kpi of ["s00_cntKpi1", "s00_cntKpi2", "s00_cntKpi3", "s00_cntKpi4"]) {
+        const g = parseGeom(extractCtrl(s00, `${kpi} As groupContainer.manualLayoutContainer:`), kpi);
+        assert.equal(g.y, 96, `${kpi} must sit at Y=96`);
+        assert.equal(g.h, 78, `${kpi} must have Height=78`);
+    }
+    const s00FilterG = parseGeom(extractCtrl(s00, "s00_cntFilterCard As groupContainer.manualLayoutContainer:"), "s00_cntFilterCard");
+    assert.deepEqual({ y: s00FilterG.y, h: s00FilterG.h }, { y: 182, h: 52 });
+    const s00GridG = parseGeom(extractCtrl(s00, "s00_cntGridCard As groupContainer.manualLayoutContainer:"), "s00_cntGridCard");
+    assert.deepEqual({ y: s00GridG.y, h: s00GridG.h }, { y: 242, h: 512 });
+    assert.ok(s00GridG.y + s00GridG.h <= 760);
+
+    const s07 = readFx("ScrLifecycle");
+    for (const kpi of ["s07_kpiTotal_cnt", "s07_kpiWaiting_cnt", "s07_kpiGo_cnt", "s07_kpiConv_cnt"]) {
+        const g = parseGeom(extractCtrl(s07, `${kpi} As groupContainer.manualLayoutContainer:`), kpi);
+        assert.equal(g.y, 96, `${kpi} must sit at Y=96`);
+        assert.equal(g.h, 78, `${kpi} must have Height=78`);
+    }
+    for (const card of ["s07_cntFunnelCard", "s07_cntStageDealsCard"]) {
+        const g = parseGeom(extractCtrl(s07, `${card} As groupContainer.manualLayoutContainer:`), card);
+        assert.equal(g.y, 184, `${card} must sit at Y=184`);
+        assert.ok(g.y + g.h <= 756, `${card} Y+Height (${g.y + g.h}) must be <= 756`);
+    }
+
+    const s08 = readFx("ScrNaturalSearch");
+    const s08QueryG = parseGeom(extractCtrl(s08, "s08_cntQueryCard As groupContainer.manualLayoutContainer:"), "s08_cntQueryCard");
+    const s08AnsG = parseGeom(extractCtrl(s08, "s08_cntAnswerBanner As groupContainer.manualLayoutContainer:"), "s08_cntAnswerBanner");
+    const s08ResG = parseGeom(extractCtrl(s08, "s08_cntResultsCard As groupContainer.manualLayoutContainer:"), "s08_cntResultsCard");
+    assert.deepEqual({ y: s08QueryG.y, h: s08QueryG.h }, { y: 96, h: 104 });
+    assert.deepEqual({ y: s08AnsG.y, h: s08AnsG.h }, { y: 208, h: 78 });
+    assert.deepEqual({ y: s08ResG.y, h: s08ResG.h }, { y: 294, h: 460 });
+    assert.ok(s08ResG.y + s08ResG.h <= 760);
+
+    const s10 = readFx("ScrAdminUsers");
+    const s10SubG = parseGeom(extractCtrl(s10, "s10_cntAdminSubtabs As groupContainer.manualLayoutContainer:"), "s10_cntAdminSubtabs");
+    assert.equal(s10SubG.y, 96, "s10_cntAdminSubtabs must sit at Y=96");
+    for (const tabCnt of ["s10_cntUsersTab", "s10_cntProfilesTab", "s10_cntComplexityTab", "s10_cntParamsTab", "s10_cntAuditTab"]) {
+        const g = parseGeom(extractCtrl(s10, `${tabCnt} As groupContainer.manualLayoutContainer:`), tabCnt);
+        assert.ok(g.y > s10SubG.y + s10SubG.h, `${tabCnt} must sit below s10_cntAdminSubtabs`);
+        assert.ok(g.y + g.h <= 758, `${tabCnt} Y+Height (${g.y + g.h}) must be <= 758`);
+    }
+
+    // 3. Breathable Workspace Header (0..108px preserved!) across all 6 Workspace screens
+    const workspaceScreens = [
+        { name: "ScrOverview", prefix: "s01" },
+        { name: "ScrFitGap", prefix: "s02" },
+        { name: "ScrTeam", prefix: "s03" },
+        { name: "ScrSettings", prefix: "s04" },
+        { name: "ScrProposals", prefix: "s05" },
+        { name: "ScrSchedule", prefix: "s06" }
+    ];
+
+    for (const { name, prefix: p } of workspaceScreens) {
+        const fx = readFx(name);
+        const topG = parseGeom(extractCtrl(fx, `${p}_cntTopbar As groupContainer.manualLayoutContainer:`), `${name}.cntTopbar`);
+        const banG = parseGeom(extractCtrl(fx, `${p}_cntProjBanner As groupContainer.manualLayoutContainer:`), `${name}.cntProjBanner`);
+        const stpG = parseGeom(extractCtrl(fx, `${p}_cntStepperBar As groupContainer.manualLayoutContainer:`), `${name}.cntStepperBar`);
+
+        assert.deepEqual({ y: topG.y, h: topG.h }, { y: 0, h: 40 });
+        assert.deepEqual({ y: banG.y, h: banG.h }, { y: 40, h: 34 });
+        assert.deepEqual({ y: stpG.y, h: stpG.h }, { y: 74, h: 34 });
+        assert.equal(stpG.y + stpG.h, 108, `${name} total workspace header height must stay 108px`);
+
+        // Band 1 controls
+        const backG = parseGeom(extractCtrl(fx, `${p}_btnBackHub As button:`), `${name}.btnBackHub`);
+        const brandG = parseGeom(extractCtrl(fx, `${p}_lblTopBrand As label:`), `${name}.lblTopBrand`);
+        const optG = parseGeom(extractCtrl(fx, `${p}_cntTopOpt As groupContainer.manualLayoutContainer:`), `${name}.cntTopOpt`);
+        const avgG = parseGeom(extractCtrl(fx, `${p}_cntTopAvg As groupContainer.manualLayoutContainer:`), `${name}.cntTopAvg`);
+        const pessG = parseGeom(extractCtrl(fx, `${p}_cntTopPess As groupContainer.manualLayoutContainer:`), `${name}.cntTopPess`);
+        const usrG = parseGeom(extractCtrl(fx, `${p}_lblUserPill As label:`), `${name}.lblUserPill`);
+        const outG = parseGeom(extractCtrl(fx, `${p}_btnLogout As button:`), `${name}.btnLogout`);
+
+        assert.deepEqual({ x: backG.x, y: backG.y, w: backG.w, h: backG.h, size: backG.size }, { x: 14, y: 5, w: 112, h: 30, size: 8.2 });
+        assert.deepEqual({ x: brandG.x, y: brandG.y, w: brandG.w, h: brandG.h, size: brandG.size }, { x: 136, y: 6, w: 184, h: 28, size: 9.4 });
+        assert.deepEqual({ x: optG.x, y: optG.y, w: optG.w, h: optG.h }, { x: 332, y: 4, w: 146, h: 32 });
+        assert.deepEqual({ x: avgG.x, y: avgG.y, w: avgG.w, h: avgG.h }, { x: 486, y: 4, w: 158, h: 32 });
+        assert.deepEqual({ x: pessG.x, y: pessG.y, w: pessG.w, h: pessG.h }, { x: 652, y: 4, w: 146, h: 32 });
+        assert.deepEqual({ x: usrG.x, y: usrG.y, w: usrG.w, h: usrG.h, size: usrG.size }, { x: 810, y: 7, w: 468, h: 26, size: 8.4 });
+        assert.deepEqual({ x: outG.x, y: outG.y, w: outG.w, h: outG.h, size: outG.size }, { x: 1290, y: 5, w: 62, h: 30, size: 8.2 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "btnBackHub", ...backG },
+                { name: "lblTopBrand", ...brandG },
+                { name: "cntTopOpt", ...optG },
+                { name: "cntTopAvg", ...avgG },
+                { name: "cntTopPess", ...pessG },
+                { name: "lblUserPill", ...usrG },
+                { name: "btnLogout", ...outG }
+            ],
+            8,
+            `${name} Workspace Band 1`
+        );
+
+        // Band 2 controls
+        const codeG = parseGeom(extractCtrl(fx, `${p}_btnBannerCode As button:`), `${name}.btnBannerCode`);
+        const prjTitleG = parseGeom(extractCtrl(fx, `${p}_lblTopProjTitle As label:`), `${name}.lblTopProjTitle`);
+        const prjMetaG = parseGeom(extractCtrl(fx, `${p}_lblTopProjMeta As label:`), `${name}.lblTopProjMeta`);
+        const icoEditG = parseGeom(extractCtrl(fx, `${p}_icoEditProjMeta As icon.Edit:`), `${name}.icoEditProjMeta`);
+        const wBellG = parseGeom(extractCtrl(fx, `${p}_btnPushBell As button:`), `${name}.btnPushBell`);
+        const wPrivG = parseGeom(extractCtrl(fx, `${p}_btnTopPrivacy As button:`), `${name}.btnTopPrivacy`);
+        const wRefrG = parseGeom(extractCtrl(fx, `${p}_btnTopRefresh As button:`), `${name}.btnTopRefresh`);
+        const wExpG = parseGeom(extractCtrl(fx, `${p}_btnTopExportDocx As button:`), `${name}.btnTopExportDocx`);
+        const wSaveG = parseGeom(extractCtrl(fx, `${p}_btnTopSave As button:`), `${name}.btnTopSave`);
+
+        assert.deepEqual({ x: codeG.x, y: codeG.y, w: codeG.w, h: codeG.h }, { x: 14, y: 5, w: 118, h: 24 });
+        assert.deepEqual({ x: prjTitleG.x, y: prjTitleG.y, w: prjTitleG.w, h: prjTitleG.h, size: prjTitleG.size }, { x: 140, y: 3, w: 524, h: 28, size: 10.8 });
+        assert.deepEqual({ x: prjMetaG.x, y: prjMetaG.y, w: prjMetaG.w, h: prjMetaG.h, size: prjMetaG.size }, { x: 670, y: 5, w: 212, h: 24, size: 8 });
+        assert.deepEqual({ x: icoEditG.x, y: icoEditG.y, w: icoEditG.w, h: icoEditG.h }, { x: 888, y: 8, w: 18, h: 18 });
+        assert.deepEqual({ x: wBellG.x, y: wBellG.y, w: wBellG.w, h: wBellG.h, size: wBellG.size }, { x: 918, y: 4, w: 80, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wPrivG.x, y: wPrivG.y, w: wPrivG.w, h: wPrivG.h, size: wPrivG.size }, { x: 1006, y: 4, w: 96, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wRefrG.x, y: wRefrG.y, w: wRefrG.w, h: wRefrG.h, size: wRefrG.size }, { x: 1110, y: 4, w: 72, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wExpG.x, y: wExpG.y, w: wExpG.w, h: wExpG.h, size: wExpG.size }, { x: 1190, y: 4, w: 92, h: 26, size: 7.8 });
+        assert.deepEqual({ x: wSaveG.x, y: wSaveG.y, w: wSaveG.w, h: wSaveG.h, size: wSaveG.size }, { x: 1290, y: 4, w: 62, h: 26, size: 8.2 });
+
+        assertHorizontalOrderAndMinGap(
+            [
+                { name: "btnPushBell", ...wBellG },
+                { name: "btnTopPrivacy", ...wPrivG },
+                { name: "btnTopRefresh", ...wRefrG },
+                { name: "btnTopExportDocx", ...wExpG },
+                { name: "btnTopSave", ...wSaveG }
+            ],
+            8,
+            `${name} Workspace Band 2 Action Buttons`
+        );
+    }
+
+    // 4. Bipartite Push Center Modal across all 10 non-login screens
+    for (const { name, prefix: p } of [...hubScreens, ...workspaceScreens]) {
+        const fx = readFx(name);
+        const markAllBlk = extractCtrl(fx, `${p}_btnMarkAllInfoRead As button:`);
+        assert.ok(markAllBlk.includes("Text: =\"Limpar informativos\""), `${name} must include 'Limpar informativos' button`);
+        assert.ok(
+            markAllBlk.includes("Visible: =CountRows(Filter(colMyPendingPushes, RequerDecisao <> \"Sim\")) > 0"),
+            `${name}.btnMarkAllInfoRead must only show when informative pushes exist`
+        );
+        assert.ok(markAllBlk.includes("'Respondido por'"), `${name}.btnMarkAllInfoRead must invoke fxMarkAllInfoPushesAsRead`);
+
+        const hdrTitleG = parseGeom(extractCtrl(fx, `${p}_lblPushHdrTitle As label:`), `${name}.lblPushHdrTitle`);
+        const markAllG = parseGeom(markAllBlk, `${name}.btnMarkAllInfoRead`);
+        const refrPushG = parseGeom(extractCtrl(fx, `${p}_btnRefreshPush As button:`), `${name}.btnRefreshPush`);
+        const closePushG = parseGeom(extractCtrl(fx, `${p}_btnClosePush As button:`), `${name}.btnClosePush`);
+        assert.ok(hdrTitleG.x + hdrTitleG.w <= markAllG.x, `${name} Push header title must not overlap btnMarkAllInfoRead`);
+        assert.ok(markAllG.x + markAllG.w <= refrPushG.x, `${name} btnMarkAllInfoRead must not overlap btnRefreshPush`);
+        assert.ok(refrPushG.x + refrPushG.w <= closePushG.x, `${name} btnRefreshPush must not overlap btnClosePush`);
+
+        const badgeBlk = extractCtrl(fx, `${p}_btnPushStageBadge As button:`);
+        assert.ok(
+            badgeBlk.includes("\"Decisão • \" & ThisItem.StageName") &&
+            badgeBlk.includes("\"INFORMATIVO • \" & ThisItem.StageName"),
+            `${name}.btnPushStageBadge must distinguish Decisão vs INFORMATIVO`
+        );
+
+        const openBtnBlk = extractCtrl(fx, `${p}_btnPushOpenProj As button:`);
+        const appBtnBlk = extractCtrl(fx, `${p}_btnPushApprove As button:`);
+        const rejBtnBlk = extractCtrl(fx, `${p}_btnPushReject As button:`);
+        const markReadBlk = extractCtrl(fx, `${p}_btnPushMarkRead As button:`);
+
+        assert.ok(openBtnBlk.includes("Visible: =true"), `${name}.btnPushOpenProj must have Visible: =true`);
+        assert.ok(appBtnBlk.includes("Visible: =ThisItem.RequerDecisao = \"Sim\""), `${name}.btnPushApprove must be gated by ThisItem.RequerDecisao = "Sim"`);
+        assert.ok(rejBtnBlk.includes("Visible: =ThisItem.RequerDecisao = \"Sim\""), `${name}.btnPushReject must be gated by ThisItem.RequerDecisao = "Sim"`);
+        assert.ok(
+            markReadBlk.includes("Text: =\"✓ Marcar como lida\"") &&
+            markReadBlk.includes("Visible: =ThisItem.RequerDecisao <> \"Sim\"") &&
+            markReadBlk.includes("'Respondido por'"),
+            `${name}.btnPushMarkRead must show '✓ Marcar como lida' only on informative items and invoke fxMarkPushInfoAsRead`
+        );
+    }
+
+    // 5. Creation (CRIACAO_ORCAMENTO), Reassignment (ATRIBUICAO_ESTIMATIVA informative), Cumulative RBAC & OpenBizLabel UI
+    const confirmNewBlk = extractCtrl(s00, "s00_btnConfirmNew As button:");
+    assert.ok(confirmNewBlk.includes("CreatedAtIso:"), "s00_btnConfirmNew must persist CreatedAtIso in Governança comercial");
+    assert.ok(confirmNewBlk.includes("\"CRIACAO_ORCAMENTO\""), "s00_btnConfirmNew must dispatch CRIACAO_ORCAMENTO");
+    assert.ok(!confirmNewBlk.includes("'Requer decisão': \"Sim\"") && !confirmNewBlk.includes("_enqReqDec: \"Sim\""), "s00_btnConfirmNew must NEVER dispatch an actionable 'Sim' push on budget creation");
+    const rowEstBlk = extractCtrl(s00, "s00_lblRowEstimator As label:");
+    assert.ok(rowEstBlk.includes("ThisItem.OpenBizLabel"), "s00_lblRowEstimator must bind to ThisItem.OpenBizLabel");
+
+    const s01 = readFx("ScrOverview");
+    const flowSumBlk = extractCtrl(s01, "s01_lblFlowSummary As label:");
+    assert.ok(flowSumBlk.includes("\"Aberto: \"") && flowSumBlk.includes("varOpenBizLabel"), "s01_lblFlowSummary must display 'Aberto: ' & varOpenBizLabel");
+    const trackValBlk = extractCtrl(s01, "s01_lblTrackTimeVal As label:");
+    assert.ok(trackValBlk.includes("varOpenBizLabel"), "s01_lblTrackTimeVal must display varOpenBizLabel");
+
+    const ddEstBlk = extractCtrl(s01, "s01_ddEstimator As dropdown:");
+    const btnAssignBlk = extractCtrl(s01, "s01_btnAssignEstimator As button:");
+    assert.ok(ddEstBlk.includes("varAuthIsPm") && ddEstBlk.includes("varCanApproveTechVal"), "s01_ddEstimator must allow varAuthIsPm || varCanApproveTechVal");
+    assert.ok(btnAssignBlk.includes("varAuthIsPm") && btnAssignBlk.includes("varCanApproveTechVal"), "s01_btnAssignEstimator must allow varAuthIsPm || varCanApproveTechVal");
+    assert.ok(btnAssignBlk.includes("\"ATRIBUICAO_ESTIMATIVA\""), "s01_btnAssignEstimator must dispatch ATRIBUICAO_ESTIMATIVA");
+    assert.ok(!btnAssignBlk.includes("'Requer decisão': \"Sim\"") && !btnAssignBlk.includes("_enqReqDec: \"Sim\""), "s01_btnAssignEstimator must dispatch informative ('Não') push, never 'Sim'");
+
+    const st3Blk = extractCtrl(s01, "s01_btnStage3 As button:");
+    const st3GuardMatch = st3Blk.match(/Acesso restrito:[^\n"]+/);
+    assert.ok(st3GuardMatch && !/\bPM\b/.test(st3GuardMatch[0]), "s01_btnStage3 guard message must NOT claim pure PM can approve Technical Validation");
+
+    const retEstBlk = extractCtrl(s01, "s01_btnReturnToEst As button:");
+    assert.ok(
+        retEstBlk.includes("varCanApproveTechVal") && retEstBlk.includes("varCanAdvanceSdm"),
+        "s01_btnReturnToEst must allow Arquiteto in Validação Técnica (varCanApproveTechVal) and SDM in Revisão SDM (varCanAdvanceSdm)"
+    );
+
+    const s08Src = fs.readFileSync(path.join(powerPlatformDir, "scripts", "native-canvas", "screenNaturalSearch.js"), "utf8");
+    assert.ok(!s08Src.includes("fxFormatElapsedMinutes"), "screenNaturalSearch.js must use OpenBizLabel instead of fxFormatElapsedMinutes");
+    assert.ok(s08.includes(".OpenBizLabel"), "ScrNaturalSearch.fx.yaml must project OpenBizLabel in tracking/SLA results");
+});
+
+test("v4.1.0 Task 3: Hierarchical RQ-1 / RQ-1.1.. Numbering, Dual-Grid Reordering (ScrFitGap), Schedule Scope Description & Sequential Order (ScrSchedule), and Technical Proposal (.docx) / Excel (.xlsx) Descriptions", async () => {
+    const vm = require("node:vm");
+    const { CompressionStream: NodeCS, DecompressionStream: NodeDS } = require("node:stream/web");
+    const { Blob: NodeBlob } = require("node:buffer");
+
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const s02 = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const s03 = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const s06 = fs.readFileSync(path.join(srcDir, "ScrSchedule.fx.yaml"), "utf8");
+
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        return {
+            x: getNum("X"),
+            y: getNum("Y"),
+            w: getNum("Width"),
+            h: getNum("Height")
+        };
+    };
+
+    const assertZeroBoundingBoxOverlap = (controls, containerW, containerH, ctxName) => {
+        for (let i = 0; i < controls.length; i++) {
+            const a = controls[i];
+            assert.ok(a.x >= 0 && a.y >= 0, `${ctxName}: ${a.name} X/Y must be >= 0`);
+            assert.ok(a.x + a.w <= containerW, `${ctxName}: ${a.name} X+W (${a.x + a.w}) exceeds ${containerW}`);
+            assert.ok(a.y + a.h <= containerH, `${ctxName}: ${a.name} Y+H (${a.y + a.h}) exceeds ${containerH}`);
+            for (let j = i + 1; j < controls.length; j++) {
+                const b = controls[j];
+                const overlapsX = a.x < b.x + b.w && b.x < a.x + a.w;
+                const overlapsY = a.y < b.y + b.h && b.y < a.y + a.h;
+                assert.equal(
+                    overlapsX && overlapsY,
+                    false,
+                    `${ctxName}: sibling overlap between ${a.name} [${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}] and ${b.name} [${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h}]`
+                );
+            }
+        }
+    };
+
+    // 1. ScrFitGap: Sequential RQ-1..RQ-N Creation, Numeric Order Sort, Dual-Grid Repositioning (⇅ -> Soltar aqui + ↑ / ↓), and Hierarchical RQ-1.1 Badge
+    const txtReqCodeBlk = extractCtrl(s02, "s02_txtReqCode As text:");
+    assert.ok(
+        txtReqCodeBlk.includes("Default: =\"RQ-\" & Text(CountRows(colProjReqs) + 1)") &&
+        txtReqCodeBlk.includes("DisplayMode: =DisplayMode.View") &&
+        txtReqCodeBlk.includes("HintText: =\"RQ-1\""),
+        "s02_txtReqCode must default to unpadded 'RQ-' & Text(CountRows(colProjReqs) + 1) in DisplayMode.View with HintText 'RQ-1'"
+    );
+
+    const saveReqBlk = extractCtrl(s02, "s02_btnSaveReq As button:");
+    assert.ok(!saveReqBlk.includes("\"00\""), "s02_btnSaveReq must generate unpadded RQ-1, RQ-2, RQ-3...");
+
+    const insertPackBlk = extractCtrl(s02, "s02_btnInsertPack As button:");
+    assert.ok(!insertPackBlk.includes("\"00\""), "s02_btnInsertPack must generate unpadded RQ-1, RQ-2, RQ-3...");
+    assert.ok(
+        insertPackBlk.includes("Ordem:") && insertPackBlk.includes("'Código do Item':"),
+        "s02_btnInsertPack must populate Ordem and 'Código do Item' on newly inserted items"
+    );
+
+    const galReqsBlk = extractCtrl(s02, "s02_galReqs As gallery.galleryVertical:");
+    assert.ok(
+        galReqsBlk.includes("Sort(colReqDirectSummary, Order, SortOrder.Ascending)") &&
+        !galReqsBlk.includes("Sort(colReqDirectSummary, Code"),
+        "s02_galReqs.Items must sort strictly by numeric Order so RQ-10 never precedes RQ-2"
+    );
+
+    // Left grid controls + zero overlap
+    const reqPickBlk = extractCtrl(s02, "s02_btnReqMovePick As button:");
+    const reqDropBlk = extractCtrl(s02, "s02_btnReqDropHere As button:");
+    const reqUpBlk = extractCtrl(s02, "s02_btnReqUp As button:");
+    const reqDnBlk = extractCtrl(s02, "s02_btnReqDown As button:");
+    const reqDelBlk = extractCtrl(s02, "s02_icoTrashReq As icon.Trash:");
+
+    assert.ok(
+        reqPickBlk.includes("varMovingReqId") && reqPickBlk.includes("\"⇅\"") && reqPickBlk.includes("varMovingItemId"),
+        "s02_btnReqMovePick must toggle varMovingReqId and clear varMovingItemId"
+    );
+    assert.ok(
+        reqDropBlk.includes("Text: =\"Soltar aqui\"") &&
+        reqDropBlk.includes("Visible: =!IsBlank(varMovingReqId) && varMovingReqId <> ThisItem.ReqId") &&
+        reqDropBlk.includes("RGBA(127, 240, 255, 1)"),
+        "s02_btnReqDropHere must show 'Soltar aqui' in cyan fill when varMovingReqId is active"
+    );
+
+    for (const [fnName, blk] of [
+        ["s02_btnReqDropHere", reqDropBlk],
+        ["s02_btnReqUp", reqUpBlk],
+        ["s02_btnReqDown", reqDnBlk],
+        ["s02_icoTrashReq", reqDelBlk]
+    ]) {
+        assert.ok(blk.includes("Set(varActionModalPhase, \"LOADING\")"), `${fnName} must wrap in fxWithActionFeedback`);
+        assert.ok(blk.includes("RawCode") && blk.includes("'Código RQ': _rqNorm.'Código RQ'"), `${fnName} must invoke fxNormalizeAndSyncReqsOrder()`);
+        assert.ok(blk.includes("colProjSchedule"), `${fnName} must invoke fxReloadProjectSchedule()`);
+    }
+
+    assertZeroBoundingBoxOverlap(
+        [
+            "s02_btnSelectReq As button:",
+            "s02_lblMasterReqMeta As label:",
+            "s02_lblMasterReqTitle As label:",
+            "s02_btnReqDropHere As button:",
+            "s02_btnReqMovePick As button:",
+            "s02_btnReqUp As button:",
+            "s02_btnReqDown As button:",
+            "s02_icoTrashReq As icon.Trash:",
+            "s02_rectMasterSep As rectangle:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s02, hdr), hdr) })),
+        400,
+        60,
+        "ScrFitGap.s02_galReqs"
+    );
+
+    // Cancel Move button in header + zero overlap
+    const cancelMoveBlk = extractCtrl(s02, "s02_btnCancelMove As button:");
+    assert.ok(
+        cancelMoveBlk.includes("✕ Cancelar movimentação") &&
+        cancelMoveBlk.includes("!IsBlank(varMovingReqId) || !IsBlank(varMovingItemId)"),
+        "s02_btnCancelMove must display '✕ Cancelar movimentação' when moving RQ or Item"
+    );
+    assertZeroBoundingBoxOverlap(
+        [
+            "s02_btnToggleAllItems As button:",
+            "s02_lblDetailTitle As label:",
+            "s02_btnCancelMove As button:",
+            "s02_lblDetailHoursHdr As label:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s02, hdr), hdr) })),
+        912,
+        38,
+        "ScrFitGap.s02_cntDetailItems.Header"
+    );
+
+    // Right grid controls + hierarchical ItemCode badge + cross-requirement drop + zero overlap
+    const itemBadgeBlk = extractCtrl(s02, "s02_btnItemRqBadge As button:");
+    assert.ok(
+        itemBadgeBlk.includes("Width: =78") &&
+        itemBadgeBlk.includes("ThisItem.ItemCode") &&
+        itemBadgeBlk.includes("ThisItem.ReqCode"),
+        "s02_btnItemRqBadge must have Width=78 and display hierarchical ThisItem.ItemCode (RQ-1.1..)"
+    );
+
+    const itemPickBlk = extractCtrl(s02, "s02_btnItemMovePick As button:");
+    const itemDropBlk = extractCtrl(s02, "s02_btnItemDropHere As button:");
+    const itemUpBlk = extractCtrl(s02, "s02_btnItemUp As button:");
+    const itemDnBlk = extractCtrl(s02, "s02_btnItemDown As button:");
+    const saveItemBlk = extractCtrl(s02, "s02_btnSaveItem As button:");
+    const delItemBlk = extractCtrl(s02, "s02_icoTrashItem As icon.Trash:");
+
+    assert.ok(
+        itemPickBlk.includes("varMovingItemId") && itemPickBlk.includes("\"⇅\"") && itemPickBlk.includes("varMovingReqId"),
+        "s02_btnItemMovePick must toggle varMovingItemId and clear varMovingReqId"
+    );
+    assert.ok(
+        itemDropBlk.includes("Text: =\"Soltar aqui\"") &&
+        itemDropBlk.includes("Visible: =!IsBlank(varMovingItemId) && varMovingItemId <> ThisItem.ItemId") &&
+        itemDropBlk.includes("RGBA(127, 240, 255, 1)") &&
+        itemDropBlk.includes("Requisito: LookUp(Requisitos, Requisito =") &&
+        itemDropBlk.includes("_newItCode:") &&
+        itemDropBlk.includes("colProjSchedule"),
+        "s02_btnItemDropHere must support both same-RQ and cross-RQ dropping with normalization and schedule reload"
+    );
+    for (const [fnName, blk] of [
+        ["s02_btnItemUp", itemUpBlk],
+        ["s02_btnItemDown", itemDnBlk],
+        ["s02_btnSaveItem", saveItemBlk],
+        ["s02_icoTrashItem", delItemBlk]
+    ]) {
+        assert.ok(blk.includes("_newItCode:"), `${fnName} must invoke fxNormalizeReqItemsOrder`);
+    }
+
+    assertZeroBoundingBoxOverlap(
+        [
+            "s02_btnSelItem As button:",
+            "s02_btnItemRqBadge As button:",
+            "s02_btnItemPlatBadge As button:",
+            "s02_btnItemCatBadge As button:",
+            "s02_lblItemDescRow As label:",
+            "s02_lblItemOmp As label:",
+            "s02_btnItemDropHere As button:",
+            "s02_btnItemMovePick As button:",
+            "s02_btnItemUp As button:",
+            "s02_btnItemDown As button:",
+            "s02_icoEditItem As icon.Edit:",
+            "s02_icoTrashItem As icon.Trash:",
+            "s02_rectItemSep As rectangle:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s02, hdr), hdr) })),
+        912,
+        84,
+        "ScrFitGap.s02_galItems"
+    );
+
+    // 2. ScrTeam & ScrSchedule: Zero RQ-01 fallbacks, Numeric ReqOrder Sort, and 2-Line Scope Description in Gantt
+    assert.ok(!s03.includes("\"RQ-01\"") && !s06.includes("\"RQ-01\"") && !s02.includes("\"RQ-01\""), "ScrFitGap, ScrTeam, and ScrSchedule must use 'RQ-1' instead of legacy 'RQ-01' fallback");
+
+    const ganttCardG = parseGeom(extractCtrl(s06, "s06_cntGanttCard As groupContainer.manualLayoutContainer:"), "s06_cntGanttCard");
+    assert.deepEqual(ganttCardG, { x: 20, y: 372, w: 1326, h: 384 });
+
+    const colActBlk = extractCtrl(s06, "s06_lblColAct As label:");
+    assert.ok(colActBlk.includes("Text: =\"ATIVIDADE & ESCOPO DO REQUISITO\""), "s06_lblColAct must read 'ATIVIDADE & ESCOPO DO REQUISITO'");
+
+    const expectedHdrCoords = [
+        ["s06_lblColRq As label:", { x: 12, y: 0, w: 68, h: 40 }],
+        ["s06_lblColAct As label:", { x: 86, y: 0, w: 296, h: 40 }],
+        ["s06_lblColProf As label:", { x: 388, y: 0, w: 176, h: 40 }],
+        ["s06_lblColHrs As label:", { x: 570, y: 0, w: 62, h: 40 }],
+        ["s06_lblColWindow As label:", { x: 640, y: 0, w: 140, h: 40 }],
+        ["s06_lblColTimeline As label:", { x: 788, y: 0, w: 524, h: 40 }]
+    ];
+    for (const [hdr, expG] of expectedHdrCoords) {
+        assert.deepEqual(parseGeom(extractCtrl(s06, hdr), hdr), expG, `${hdr} geometry mismatch`);
+    }
+    assertZeroBoundingBoxOverlap(
+        expectedHdrCoords.map(([hdr]) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s06, hdr), hdr) })),
+        1326,
+        40,
+        "ScrSchedule.GanttHeader"
+    );
+
+    const galSchedBlk = extractCtrl(s06, "s06_galSchedule As gallery.galleryVertical:");
+    assert.ok(galSchedBlk.includes("TemplateSize: =58"), "s06_galSchedule must have TemplateSize: =58");
+
+    const rowScopeBlk = extractCtrl(s06, "s06_lblRowReqScope As label:");
+    assert.ok(
+        rowScopeBlk.includes("ThisItem.ReqTitle") && rowScopeBlk.includes("ThisItem.ReqItemsSummary"),
+        "s06_lblRowReqScope must display ThisItem.ReqTitle and ThisItem.ReqItemsSummary"
+    );
+
+    const ganttBarBlk = extractCtrl(s06, "s06_btnGanttBar As button:");
+    assert.ok(
+        ganttBarBlk.includes("Min(512") && ganttBarBlk.includes("524 *") && !ganttBarBlk.includes("540"),
+        "s06_btnGanttBar must clamp inside 524px track (512 / 524)"
+    );
+
+    assertZeroBoundingBoxOverlap(
+        [
+            "s06_btnRowRqBadge As button:",
+            "s06_lblRowActivity As label:",
+            "s06_lblRowReqScope As label:",
+            "s06_lblRowProfile As label:",
+            "s06_lblRowHours As label:",
+            "s06_lblRowDates As label:",
+            "s06_cntGanttTrack As groupContainer.manualLayoutContainer:",
+            "s06_rectRowSep As rectangle:"
+        ].map((hdr) => ({ name: hdr.split(" ")[0], ...parseGeom(extractCtrl(s06, hdr), hdr) })),
+        1326,
+        58,
+        "ScrSchedule.s06_galSchedule"
+    );
+
+    // 3. WebResource Exporters: Technical Proposal (.docx) + Excel (.xlsx) Schedule/Activity Descriptions & RQ-1.1 Hierarchy
+    function createMiniXmlDom() {
+        function decodeEntities(s) {
+            return String(s || "")
+                .replace(/&quot;/g, "\"")
+                .replace(/&apos;/g, "'")
+                .replace(/&lt;/g, "<")
+                .replace(/&gt;/g, ">")
+                .replace(/&amp;/g, "&");
+        }
+        function encodeEntities(s, isAttr) {
+            let out = String(s == null ? "" : s)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+            if (isAttr) out = out.replace(/"/g, "&quot;");
+            return out;
+        }
+        class XmlNode {
+            constructor(nodeType, namespaceURI, qName) {
+                this.nodeType = nodeType; // 1 = Element, 3 = Text, 9 = Document
+                this.namespaceURI = namespaceURI || null;
+                this.tagName = qName || "";
+                const colon = this.tagName.indexOf(":");
+                this.prefix = colon >= 0 ? this.tagName.slice(0, colon) : null;
+                this.localName = colon >= 0 ? this.tagName.slice(colon + 1) : this.tagName;
+                this.attributes = [];
+                this.childNodes = [];
+                this.parentNode = null;
+                this._text = "";
+            }
+            get children() {
+                return this.childNodes.filter((c) => c.nodeType === 1);
+            }
+            get firstElementChild() {
+                return this.childNodes.find((c) => c.nodeType === 1) || null;
+            }
+            get nextSibling() {
+                if (!this.parentNode) return null;
+                const idx = this.parentNode.childNodes.indexOf(this);
+                return idx >= 0 && idx + 1 < this.parentNode.childNodes.length ? this.parentNode.childNodes[idx + 1] : null;
+            }
+            get nextElementSibling() {
+                if (!this.parentNode) return null;
+                const siblings = this.parentNode.childNodes;
+                for (let i = siblings.indexOf(this) + 1; i < siblings.length; i++) {
+                    if (siblings[i].nodeType === 1) return siblings[i];
+                }
+                return null;
+            }
+            get textContent() {
+                if (this.nodeType === 3) return this._text;
+                return this.childNodes.map((c) => c.textContent).join("");
+            }
+            set textContent(val) {
+                if (this.nodeType === 3) {
+                    this._text = String(val == null ? "" : val);
+                    return;
+                }
+                this.childNodes.forEach((c) => { c.parentNode = null; });
+                this.childNodes = [];
+                if (val !== null && val !== undefined && String(val) !== "") {
+                    const tn = new XmlNode(3, null, "#text");
+                    tn._text = String(val);
+                    this.appendChild(tn);
+                }
+            }
+            appendChild(child) {
+                if (child.parentNode) child.parentNode.removeChild(child);
+                child.parentNode = this;
+                this.childNodes.push(child);
+                return child;
+            }
+            removeChild(child) {
+                const idx = this.childNodes.indexOf(child);
+                if (idx >= 0) {
+                    this.childNodes.splice(idx, 1);
+                    child.parentNode = null;
+                }
+                return child;
+            }
+            insertBefore(newNode, refNode) {
+                if (!refNode) return this.appendChild(newNode);
+                if (newNode.parentNode) newNode.parentNode.removeChild(newNode);
+                const idx = this.childNodes.indexOf(refNode);
+                newNode.parentNode = this;
+                if (idx >= 0) this.childNodes.splice(idx, 0, newNode);
+                else this.childNodes.push(newNode);
+                return newNode;
+            }
+            insertAdjacentElement(pos, el) {
+                if (pos === "afterend" && this.parentNode) {
+                    this.parentNode.insertBefore(el, this.nextSibling);
+                }
+                return el;
+            }
+            setAttribute(name, val) {
+                const ex = this.attributes.find((a) => a.name === name);
+                if (ex) ex.value = String(val);
+                else this.attributes.push({ ns: null, name, localName: name.split(":").pop(), value: String(val) });
+            }
+            setAttributeNS(ns, qName, val) {
+                const ex = this.attributes.find((a) => a.name === qName || (a.ns === ns && a.localName === qName.split(":").pop()));
+                if (ex) { ex.name = qName; ex.value = String(val); }
+                else this.attributes.push({ ns, name: qName, localName: qName.split(":").pop(), value: String(val) });
+            }
+            getAttribute(name) {
+                const ex = this.attributes.find((a) => a.name === name || a.localName === name);
+                return ex ? ex.value : null;
+            }
+            cloneNode(deep) {
+                const copy = new XmlNode(this.nodeType, this.namespaceURI, this.tagName);
+                copy._text = this._text;
+                copy.attributes = this.attributes.map((a) => ({ ...a }));
+                if (deep) {
+                    for (const ch of this.childNodes) copy.appendChild(ch.cloneNode(true));
+                }
+                return copy;
+            }
+            getElementsByTagNameNS(ns, local) {
+                const out = [];
+                const walk = (n) => {
+                    for (const ch of n.childNodes) {
+                        if (ch.nodeType === 1) {
+                            if ((ns === "*" || ch.namespaceURI === ns) && (local === "*" || ch.localName === local)) {
+                                out.push(ch);
+                            }
+                            walk(ch);
+                        }
+                    }
+                };
+                walk(this);
+                return out;
+            }
+            createElementNS(ns, qName) {
+                return new XmlNode(1, ns, qName);
+            }
+            get documentElement() {
+                return this.firstElementChild;
+            }
+        }
+
+        function parseXmlString(xmlStr) {
+            const doc = new XmlNode(9, null, "#document");
+            const nsStack = [{ xml: "http://www.w3.org/XML/1998/namespace" }];
+            const nodeStack = [doc];
+            const tokenRe = /<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<\/([A-Za-z0-9_.:-]+)\s*>|<([A-Za-z0-9_.:-]+)((?:\s+[A-Za-z0-9_.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+            let m;
+            while ((m = tokenRe.exec(xmlStr)) !== null) {
+                if (m[1]) {
+                    nodeStack.pop();
+                    nsStack.pop();
+                } else if (m[2]) {
+                    const qName = m[2];
+                    const attrPart = m[3] || "";
+                    const selfClose = m[4] === "/";
+                    const curNs = { ...nsStack[nsStack.length - 1] };
+                    const rawAttrs = [];
+                    const attrRe = /([A-Za-z0-9_.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+                    let am;
+                    while ((am = attrRe.exec(attrPart)) !== null) {
+                        const aName = am[1];
+                        const aVal = decodeEntities(am[2] !== undefined ? am[2] : am[3]);
+                        rawAttrs.push({ name: aName, value: aVal });
+                        if (aName === "xmlns") curNs[""] = aVal;
+                        else if (aName.startsWith("xmlns:")) curNs[aName.slice(6)] = aVal;
+                    }
+                    const colon = qName.indexOf(":");
+                    const prefix = colon >= 0 ? qName.slice(0, colon) : "";
+                    const elNs = curNs[prefix] || null;
+                    const el = new XmlNode(1, elNs, qName);
+                    for (const ra of rawAttrs) {
+                        const ac = ra.name.indexOf(":");
+                        const ap = ac >= 0 ? ra.name.slice(0, ac) : null;
+                        el.attributes.push({
+                            ns: ap && ap !== "xmlns" ? (curNs[ap] || null) : null,
+                            name: ra.name,
+                            localName: ac >= 0 ? ra.name.slice(ac + 1) : ra.name,
+                            value: ra.value
+                        });
+                    }
+                    nodeStack[nodeStack.length - 1].appendChild(el);
+                    if (!selfClose) {
+                        nodeStack.push(el);
+                        nsStack.push(curNs);
+                    }
+                } else if (m[5] !== undefined) {
+                    const txt = decodeEntities(m[5]);
+                    if (txt.length > 0 && nodeStack.length > 1) {
+                        const tn = new XmlNode(3, null, "#text");
+                        tn._text = txt;
+                        nodeStack[nodeStack.length - 1].appendChild(tn);
+                    }
+                }
+            }
+            return doc;
+        }
+
+        function serializeNode(node, activeNs) {
+            if (node.nodeType === 9) {
+                return node.childNodes.map((c) => serializeNode(c, { xml: "http://www.w3.org/XML/1998/namespace" })).join("");
+            }
+            if (node.nodeType === 3) {
+                return encodeEntities(node._text, false);
+            }
+            const nextNs = { ...activeNs };
+            const attrsOut = [];
+            for (const a of node.attributes) {
+                if (a.name === "xmlns") nextNs[""] = a.value;
+                else if (a.name.startsWith("xmlns:")) nextNs[a.name.slice(6)] = a.value;
+                attrsOut.push(`${a.name}="${encodeEntities(a.value, true)}"`);
+            }
+            const prefKey = node.prefix || "";
+            if (node.namespaceURI && nextNs[prefKey] !== node.namespaceURI) {
+                nextNs[prefKey] = node.namespaceURI;
+                const xmlnsAttr = prefKey ? `xmlns:${prefKey}` : "xmlns";
+                if (!node.attributes.some((a) => a.name === xmlnsAttr)) {
+                    attrsOut.unshift(`${xmlnsAttr}="${encodeEntities(node.namespaceURI, true)}"`);
+                }
+            }
+            const attrStr = attrsOut.length ? " " + attrsOut.join(" ") : "";
+            if (!node.childNodes.length) {
+                return `<${node.tagName}${attrStr}/>`;
+            }
+            const inner = node.childNodes.map((c) => serializeNode(c, nextNs)).join("");
+            return `<${node.tagName}${attrStr}>${inner}</${node.tagName}>`;
+        }
+
+        return {
+            DOMParser: class {
+                parseFromString(str) { return parseXmlString(str); }
+            },
+            XMLSerializer: class {
+                serializeToString(doc) { return serializeNode(doc, {}); }
+            }
+        };
+    }
+
+    const drawnCanvases = [];
+    const png1x1Base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const { DOMParser: MockDOMParser, XMLSerializer: MockXMLSerializer } = createMiniXmlDom();
+
+    const expSb = {
+        window: {},
+        console,
+        TextEncoder,
+        TextDecoder,
+        Uint8Array,
+        Uint32Array,
+        DataView,
+        ArrayBuffer,
+        CompressionStream: NodeCS,
+        DecompressionStream: NodeDS,
+        Blob: NodeBlob,
+        DOMParser: MockDOMParser,
+        XMLSerializer: MockXMLSerializer,
+        document: {
+            createElement(tag) {
+                if (String(tag).toLowerCase() === "canvas") {
+                    const record = { width: 0, height: 0, texts: [] };
+                    drawnCanvases.push(record);
+                    return {
+                        get width() { return record.width; },
+                        set width(v) { record.width = v; },
+                        get height() { return record.height; },
+                        set height(v) { record.height = v; },
+                        getContext() {
+                            return {
+                                fillStyle: "",
+                                strokeStyle: "",
+                                font: "",
+                                lineWidth: 1,
+                                fillRect() {},
+                                beginPath() {},
+                                moveTo() {},
+                                lineTo() {},
+                                stroke() {},
+                                roundRect() {},
+                                fill() {},
+                                fillText(txt, x, y) { record.texts.push({ txt: String(txt), x, y }); }
+                            };
+                        },
+                        toDataURL() { return "data:image/png;base64," + png1x1Base64; }
+                    };
+                }
+                return {};
+            }
+        },
+        setTimeout,
+        clearTimeout
+    };
+    expSb.window = expSb;
+    for (const wr of ["atos_TechTemplate.js", "atos_CommTemplate.js", "atos_ScheduleAutomation.js", "atos_FitGapEngine.js", "atos_SemantixDocxExporter.js"]) {
+        const code = fs.readFileSync(path.join(solutionSrcDir, "WebResources", wr), "utf8");
+        vm.runInNewContext(code, expSb, { filename: wr });
+    }
+
+    const multiRqDoc = expSb.DynamicsFitGap.Engine.ensureProjectDefaults({
+        Name: "Transformação Comercial & Atendimento",
+        Client: "Organização Alfa",
+        ProposalCode: "AOD-4100",
+        ScheduleStartDate: "2026-12-28T00:00:00",
+        Requirements: [
+            { Code: "RQ-1", Name: "Qualificação Comercial" },
+            { Code: "RQ-2", Name: "Atendimento Omnichannel" }
+        ],
+        Items: [
+            { RequirementCode: "RQ-1", Order: 2, Description: "Alçada automática de descontos", PlatformOrFeature: "Power Automate", Category: "Fluxo de trabalho", Complexity: "Média" },
+            { RequirementCode: "RQ-1", Order: 1, Description: "Regra de distribuição de Leads", PlatformOrFeature: "Dynamics 365 Sales", Category: "Desenvolvimento", Complexity: "Simples" },
+            { RequirementCode: "RQ-2", Order: 1, Description: "Roteamento inteligente por SLA", PlatformOrFeature: "Dynamics 365 Customer Service", Category: "Configuração", Complexity: "Complexa" }
+        ]
+    });
+
+    const calc = expSb.DynamicsFitGap.Engine.calculateProjectScenarios(multiRqDoc);
+    const schedItems = expSb.DynamicsFitGap.SemantixDocx.buildScheduleItemsForDoc(calc.document, calc.average);
+    assert.ok(schedItems.length >= 10, "buildScheduleItemsForDoc must generate schedule tasks for RQ-1 and RQ-2");
+
+    // Verify strict (requirementOrder ASC, activityOrder ASC) ordering + requirementTitle + itemsSummary
+    for (let i = 1; i < schedItems.length; i++) {
+        const prev = schedItems[i - 1];
+        const cur = schedItems[i];
+        assert.ok(
+            prev.requirementOrder < cur.requirementOrder ||
+            (prev.requirementOrder === cur.requirementOrder && prev.activityOrder <= cur.activityOrder),
+            `Schedule items must be sorted strictly by (requirementOrder, activityOrder): got (${prev.requirementOrder},${prev.activityOrder}) before (${cur.requirementOrder},${cur.activityOrder})`
+        );
+    }
+    const firstRq1Task = schedItems.find((s) => s.requirementCode === "RQ-1");
+    assert.equal(firstRq1Task.requirementTitle, "Qualificação Comercial");
+    assert.ok(
+        firstRq1Task.itemsSummary.includes("RQ-1.1 Regra de distribuição de Leads") &&
+        firstRq1Task.itemsSummary.includes("RQ-1.2 Alçada automática de descontos"),
+        `Expected ordered RQ-1.1 / RQ-1.2 summary on schedule item, got: ${firstRq1Task.itemsSummary}`
+    );
+
+    // Verify Technical Proposal (.docx) bytes, word/document.xml tables, Detailed Gantt PNG & Macro Schedule PNG
+    drawnCanvases.length = 0;
+    const techDocxBytes = await expSb.DynamicsFitGap.SemantixDocx.createTechnicalDocxBytes(multiRqDoc);
+    assert.ok(techDocxBytes instanceof Uint8Array && techDocxBytes.byteLength > 5000);
+
+    // Inspect Detailed Gantt Canvas (drawnCanvases[0]) & Macro Schedule Canvas (drawnCanvases[1])
+    assert.equal(drawnCanvases.length, 2, "createTechnicalDocxBytes must render Detailed Gantt PNG and Macro Schedule PNG");
+    const detailedCanvas = drawnCanvases[0];
+    const macroCanvas = drawnCanvases[1];
+    assert.equal(
+        detailedCanvas.height,
+        38 + schedItems.length * 38 + 2,
+        "renderDetailedGanttPng must use rowHeight = 38"
+    );
+    assert.ok(
+        detailedCanvas.texts.some((t) => t.txt === "Requisito / Atividade e Escopo"),
+        "renderDetailedGanttPng header must read 'Requisito / Atividade e Escopo'"
+    );
+    assert.ok(
+        detailedCanvas.texts.some((t) => t.txt.includes("RQ-1 – Qualificação Comercial") && t.txt.includes("(")),
+        "renderDetailedGanttPng Line 1 must include RQ-1 – Qualificação Comercial (<ActivityName>)"
+    );
+    assert.ok(
+        detailedCanvas.texts.some((t) => t.txt.includes("RQ-1.1") && t.txt.includes("Perfil:")),
+        "renderDetailedGanttPng Line 2 must include hierarchical item summary (RQ-1.1...) and Perfil"
+    );
+    assert.ok(
+        macroCanvas.texts.some((t) => t.txt.includes("RQ-1 – Qualificação Comercial")),
+        "renderMacroSchedulePng must display 'RQ-1 – Qualificação Comercial' on row label"
+    );
+
+    // Unzip Technical .docx and inspect word/document.xml
+    const os = require("node:os");
+    const tmpDocx = path.join(os.tmpdir(), `fitgap-tech-v410-${Date.now()}.docx`);
+    const tmpXlsx = path.join(os.tmpdir(), `fitgap-xlsx-v410-${Date.now()}.xlsx`);
+    try {
+        fs.writeFileSync(tmpDocx, Buffer.from(techDocxBytes));
+        const docxEntries = readZipEntries(tmpDocx);
+        const docXmlText = docxEntries["word/document.xml"].toString("utf8");
+
+        assert.ok(docXmlText.includes("RQ-1.1") && docXmlText.includes("RQ-1.2") && docXmlText.includes("RQ-2.1"), "Technical .docx Fit-Gap tables must emit hierarchical RQ-1.1, RQ-1.2, RQ-2.1 codes");
+        const pos11 = docXmlText.indexOf("Regra de distribuição de Leads");
+        const pos12 = docXmlText.indexOf("Alçada automática de descontos");
+        assert.ok(pos11 > 0 && pos12 > pos11, "Technical .docx must sort RQ-1 items by Order (RQ-1.1 before RQ-1.2)");
+
+        // Distribuição de Horas table must include requirement title + activity name ordered RQ-1 -> RQ-2
+        assert.ok(
+            docXmlText.includes("RQ-1 – Qualificação Comercial • Desenvolvimento") &&
+            docXmlText.includes("RQ-2 – Atendimento Omnichannel • Configuração") || docXmlText.includes("RQ-2 – Atendimento Omnichannel • Funcional"),
+            "Technical .docx Distribuição de Horas must include RQ code, requirement title, and activity name"
+        );
+        assert.ok(docXmlText.includes("Coef. Segurança") && docXmlText.includes("TOTAL"), "Technical .docx Distribuição de Horas must preserve Coef. Segurança and TOTAL rows");
+
+        // Verify Excel (.xlsx) Fit-Gap & Cronograma sheets
+        const xlsxBytes = await expSb.DynamicsFitGap.SemantixDocx.createEstimationXlsxBytes(multiRqDoc);
+        fs.writeFileSync(tmpXlsx, Buffer.from(xlsxBytes));
+        const xlsxEntries = readZipEntries(tmpXlsx);
+        const fgSheetXml = xlsxEntries["xl/worksheets/sheet3.xml"].toString("utf8");
+        const schedSheetXml = xlsxEntries["xl/worksheets/sheet4.xml"].toString("utf8");
+
+        assert.ok(
+            fgSheetXml.includes("RQ-1.1") && fgSheetXml.includes("RQ-1.2") && fgSheetXml.includes("RQ-2.1"),
+            ".xlsx Fit-Gap sheet must emit hierarchical RQ-1.1, RQ-1.2, RQ-2.1 codes"
+        );
+        assert.ok(
+            schedSheetXml.includes("DESCRIÇÃO DO REQUISITO / ESCOPO") &&
+            schedSheetXml.includes("Qualificação Comercial") &&
+            schedSheetXml.includes("RQ-1.1 Regra de distribuição de Leads"),
+            ".xlsx Cronograma sheet must include 'DESCRIÇÃO DO REQUISITO / ESCOPO' column with requirement title and hierarchical item summary"
+        );
+    } finally {
+        if (fs.existsSync(tmpDocx)) fs.unlinkSync(tmpDocx);
+        if (fs.existsSync(tmpXlsx)) fs.unlinkSync(tmpXlsx);
+    }
+});
+
+test("v5.0.0 Task 1: 14-table Relational Dataverse Schema (Alocações Nominais & Férias e Ausências), Post-Go RBAC Freeze, 8h/day Analyst Elapsed Time, BaseCapPct in ScrAdminUsers, and Capacity/KPIs/Delivery Engine", () => {
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const masterSeedPath = path.join(powerPlatformDir, "scripts", "master-data-seed.js");
+
+    // 1. Verify 14 Dataverse tables + Solution.xml + Relationships + 4-section Card Forms + DefaultPublicViews
+    const genRes = dsMod.generateNativeDataSources();
+    assert.equal(genRes.tables.length, 14, "Must generate 14 Dataverse tables");
+
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    for (const schemaName of ["atos_alocacaonominal", "atos_feriasausencia"]) {
+        assert.match(
+            solutionXml,
+            new RegExp(`<RootComponent type="1" schemaName="${schemaName}" behavior="0" \\/>`),
+            `Solution.xml missing RootComponent type="1" for ${schemaName}`
+        );
+    }
+
+    for (const relFile of ["atos_AlocacaoNominal.xml", "atos_FeriasAusencia.xml", "atos_Projeto.xml", "atos_UsuarioFitGap.xml"]) {
+        const relFilePath = path.join(solutionSrcDir, "Other", "Relationships", relFile);
+        assert.ok(fs.existsSync(relFilePath), `Missing Other/Relationships/${relFile}`);
+    }
+    const projRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships", "atos_Projeto.xml"), "utf8");
+    const usrRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships", "atos_UsuarioFitGap.xml"), "utf8");
+    const masterRelsXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Relationships.xml"), "utf8");
+    assert.match(projRelsXml, /<EntityRelationship Name="atos_alocacaonominal_Projeto_atos_projeto">/);
+    assert.match(usrRelsXml, /<EntityRelationship Name="atos_alocacaonominal_Usuario_atos_usuariofitgap">/);
+    assert.match(usrRelsXml, /<EntityRelationship Name="atos_feriasausencia_Usuario_atos_usuariofitgap">/);
+    for (const relName of [
+        "atos_alocacaonominal_Projeto_atos_projeto",
+        "atos_alocacaonominal_Usuario_atos_usuariofitgap",
+        "atos_feriasausencia_Usuario_atos_usuariofitgap",
+        "business_unit_atos_alocacaonominal",
+        "business_unit_atos_feriasausencia",
+        "owner_atos_alocacaonominal",
+        "owner_atos_feriasausencia",
+        "lk_atos_alocacaonominal_createdby",
+        "lk_atos_alocacaonominal_modifiedby",
+        "lk_atos_feriasausencia_createdby",
+        "lk_atos_feriasausencia_modifiedby",
+        "team_atos_alocacaonominal",
+        "team_atos_feriasausencia",
+        "user_atos_alocacaonominal",
+        "user_atos_feriasausencia"
+    ]) {
+        assert.ok(masterRelsXml.includes(`<EntityRelationship Name="${relName}" />`), `Relationships.xml missing ${relName}`);
+    }
+
+    for (const entityFolder of ["atos_AlocacaoNominal", "atos_FeriasAusencia"]) {
+        const cardDir = path.join(solutionSrcDir, "Entities", entityFolder, "FormXml", "card");
+        assert.ok(fs.existsSync(cardDir), `Missing FormXml/card for ${entityFolder}`);
+        const cardFiles = fs.readdirSync(cardDir).filter((f) => f.endsWith(".xml"));
+        assert.equal(cardFiles.length, 1);
+        const cardXml = fs.readFileSync(path.join(cardDir, cardFiles[0]), "utf8");
+        for (const sec of ["ColorStrip", "CardHeader", "CardDetails", "CardFooter"]) {
+            assert.match(cardXml, new RegExp(`<section[^>]*\\bname="${sec}"`), `${entityFolder} Card Form missing ${sec}`);
+        }
+    }
+
+    // Verify exact NativeCDSDataSourceInfoNameMapping on new & extended tables + Lookup Targets
+    const dsDir = path.join(nativeSrcDir, "DataSources");
+    const tdDir = path.join(nativeSrcDir, "pkgs", "TableDefinitions");
+    const expectedNewMappings = {
+        "Alocações Nominais": {
+            atos_alocacaonominalid: "Alocação Nominal",
+            atos_name: "Identificação da alocação",
+            atos_Projeto: "Projeto",
+            atos_Usuario: "Funcionário",
+            atos_emailprofissional: "E-mail do profissional",
+            atos_nomeprofissional: "Nome do profissional",
+            atos_cargosigla: "Cargo / Nível",
+            atos_papelprojeto: "Papel no projeto",
+            atos_datainicio: "Data de início",
+            atos_datatermino: "Data de término",
+            atos_percentualalocacao: "Percentual de alocação (%)",
+            atos_horasestimadasalocadas: "Horas planejadas",
+            atos_observacoes: "Observações"
+        },
+        "Férias e Ausências": {
+            atos_feriasausenciaid: "Férias e Ausência",
+            atos_name: "Identificação da ausência",
+            atos_Usuario: "Funcionário",
+            atos_emailprofissional: "E-mail do profissional",
+            atos_nomeprofissional: "Nome do profissional",
+            atos_tipoausencia: "Tipo de ausência",
+            atos_datainicio: "Data de início",
+            atos_datatermino: "Data de término",
+            atos_observacao: "Observação"
+        },
+        "Usuários FitGap": {
+            atos_capacidadebasepct: "Capacidade base (%)"
+        },
+        Projetos: {
+            atos_statusexecucao: "Status da execução",
+            atos_farolexecucao: "Farol da execução",
+            atos_datainicioexecucao: "Início da execução",
+            atos_dataterminoexecucao: "Término da execução",
+            atos_percentualexecucao: "Percentual de execução",
+            atos_notasexecucao: "Notas da execução"
+        },
+        Requisitos: {
+            atos_percentualconcluido: "Percentual concluído",
+            atos_statusentrega: "Status da entrega",
+            atos_responsavelentrega: "Responsável pela entrega"
+        }
+    };
+
+    for (const [tblName, colMap] of Object.entries(expectedNewMappings)) {
+        const dsEntries = JSON.parse(fs.readFileSync(path.join(dsDir, `${tblName}.json`), "utf8"));
+        const nativeDs = dsEntries.find((d) => d.Type === "NativeCDSDataSourceInfo");
+        assert.ok(nativeDs, `Missing NativeCDSDataSourceInfo in ${tblName}.json`);
+        for (const [k, v] of Object.entries(colMap)) {
+            assert.equal(nativeDs.NativeCDSDataSourceInfoNameMapping[k], v, `${tblName} mapping ${k} !== ${v}`);
+        }
+    }
+
+    for (const tblName of ["Alocações Nominais", "Férias e Ausências"]) {
+        const tdObj = JSON.parse(fs.readFileSync(path.join(tdDir, `${tblName}.json`), "utf8"));
+        const entMeta = JSON.parse(tdObj.TableDefinition.EntityMetadata);
+        const usrAttr = entMeta.Attributes.find((a) => a.LogicalName === "atos_usuario");
+        assert.ok(usrAttr && Array.isArray(usrAttr.Targets) && usrAttr.Targets.includes("atos_usuariofitgap"), `${tblName} atos_usuario lookup must target atos_usuariofitgap`);
+    }
+
+    // 2. Verify master-data-seed.js & engineFormulas user seeding BaseCapPct defaults (0 for pure SDM/ADMIN, 100 for technical/PM)
+    assert.ok(fs.existsSync(masterSeedPath), "PowerPlatform/scripts/master-data-seed.js must exist");
+    const masterSeedMod = require(masterSeedPath);
+    assert.equal(typeof masterSeedMod.resolveDefaultBaseCapacityPct, "function");
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("SDM", "SDM"), 0);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("ADMIN", "ADMIN"), 0);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("", "ADMIN"), 0);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("ARC06", "ADMIN;ARQUITETO"), 100);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("AD04", "ANALISTA"), 100);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("AD05", "ARQUITETO;ANALISTA"), 100);
+    assert.equal(masterSeedMod.resolveDefaultBaseCapacityPct("PM05", "PM"), 100);
+
+    const seedTenantFx = engineFx.fxEnsureMasterDataInTenant();
+    assert.match(seedTenantFx, /'Nome completo':\s*"Flavio Dantas"[\s\S]*?'Capacidade base \(%\)':\s*100/);
+    assert.match(seedTenantFx, /'Nome completo':\s*"Fernando Guilhem"[\s\S]*?'Capacidade base \(%\)':\s*0/);
+
+    // 3. Verify ScrAdminUsers s10_txtUserBaseCapPct inside s10_cntUsersTab / s10_cntUserFormCard with zero overlap
+    const scrAdminYaml = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrAdminUsers.fx.yaml"), "utf8");
+    assert.ok(scrAdminYaml.includes("s10_txtUserBaseCapPct As text:"), "ScrAdminUsers must declare s10_txtUserBaseCapPct");
+    assert.ok(scrAdminYaml.includes("\"Capacidade base (%)\""), "ScrAdminUsers must display 'Capacidade base (%)'");
+    assert.ok(scrAdminYaml.includes("'Capacidade base (%)':"), "ScrAdminUsers must persist 'Capacidade base (%)' on user save");
+
+    const formSectionMatch = scrAdminYaml.match(/s10_cntUserFormCard As groupContainer\.manualLayoutContainer:([\s\S]*?)s10_cntParamsTab As groupContainer/);
+    assert.ok(formSectionMatch, "s10_cntUserFormCard must exist in ScrAdminUsers.fx.yaml");
+    const formCtrls = [];
+    const formLines = formSectionMatch[1].split(/\r?\n/);
+    let curCtrl = null;
+    let blkInd = -1;
+    for (const ln of formLines) {
+        if (!ln.trim()) continue;
+        const ind = ln.match(/^(\s*)/)[1].length;
+        if (blkInd >= 0 && ind > blkInd) continue;
+        blkInd = -1;
+        if (/:\s*\|[-+]?\s*$/.test(ln)) {
+            blkInd = ind;
+            continue;
+        }
+        const cm = ln.match(/^\s{12}([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+        if (cm) {
+            if (curCtrl && curCtrl.type !== "rectangle") formCtrls.push(curCtrl);
+            curCtrl = { name: cm[1], type: cm[2], x: 0, y: 0, w: 0, h: 0 };
+            continue;
+        }
+        if (curCtrl) {
+            const pm = ln.match(/^\s{16}(X|Y|Width|Height):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (pm) {
+                const v = Number(pm[2]);
+                if (pm[1] === "X") curCtrl.x = v;
+                if (pm[1] === "Y") curCtrl.y = v;
+                if (pm[1] === "Width") curCtrl.w = v;
+                if (pm[1] === "Height") curCtrl.h = v;
+            }
+        }
+    }
+    if (curCtrl && curCtrl.type !== "rectangle") formCtrls.push(curCtrl);
+    assert.ok(formCtrls.some((c) => c.name === "s10_txtUserBaseCapPct"), "s10_txtUserBaseCapPct must be parsed in s10_cntUserFormCard");
+    for (let i = 0; i < formCtrls.length; i++) {
+        const a = formCtrls[i];
+        assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= 670 && a.y + a.h <= 604, `s10_cntUserFormCard control ${a.name} out of bounds`);
+        for (let j = i + 1; j < formCtrls.length; j++) {
+            const b = formCtrls[j];
+            const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+            const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+            assert.ok(!(ox && oy), `Sibling overlap inside s10_cntUserFormCard between ${a.name} and ${b.name}`);
+        }
+    }
+
+    // 4. Verify RBAC variables & Post-Go Scope Freeze + 8h/day business minutes elapsed time
+    const loginFx = engineFx.fxLoginWithCredentials("txtEmail.Text", "txtPass.Text");
+    assert.ok(loginFx.includes("Set(varAuthIsStrictArchitect,"), "fxLoginWithCredentials must set varAuthIsStrictArchitect");
+    assert.ok(loginFx.includes("[\"ARC06\", \"ARC05\"]") && loginFx.includes(";ARQUITETO;"), "varAuthIsStrictArchitect must require ;ARQUITETO; role or ARC06/ARC05 tier (excluding pure AD05)");
+    assert.ok(loginFx.includes("Set(varCanAccessGovernanceAndDelivery,"), "fxLoginWithCredentials must set varCanAccessGovernanceAndDelivery");
+    assert.match(loginFx, /Set\(\s*varCanAccessGovernanceAndDelivery\s*,\s*varAuthIsAdmin\s*\|\|\s*varAuthIsPm\s*\|\|\s*varAuthIsArchitect\s*\|\|\s*varAuthIsSdm\s*\)/);
+
+    const canEditExpr = constantsMod.fxCanEditActiveProjectExpr();
+    assert.ok(
+        canEditExpr.includes("\"No-Go\"") &&
+        canEditExpr.includes("\"Go\"") &&
+        canEditExpr.includes("varAuthIsStrictArchitect"),
+        "fxCanEditActiveProjectExpr must lock No-Go to varAuthIsAdmin and Go to varAuthIsAdmin || varAuthIsPm || varAuthIsStrictArchitect"
+    );
+
+    const transSdmFx = engineFx.fxTransitionStageWithGovernance("Em Revisão SDM", "\"\"");
+    const respApproveFx = engineFx.fxRespondPushDecision("ThisItem", true, "\"\"");
+    assert.ok(!transSdmFx.includes("TimeUnit.Minutes"), "fxTransitionStageWithGovernance(Em Revisão SDM) must use 8h/day business minutes, not raw 24h TimeUnit.Minutes");
+    assert.ok(!respApproveFx.includes("TimeUnit.Minutes"), "fxRespondPushDecision(approve) must use 8h/day business minutes, not raw 24h TimeUnit.Minutes");
+
+    // 5. Verify Static App.OnStart declarations (ZERO Dataverse calls) + Capacity/KPIs/Delivery helpers
+    const appFxYaml = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+    for (const tableRef of [
+        "'Alocações Nominais'", "'Férias e Ausências'", "'Usuários FitGap'", "'Parâmetros FitGap'",
+        "'Anexos do Orçamento'", "'Notificações FitGap'", "Projetos", "Requisitos", "'FitGap Items'"
+    ]) {
+        assert.ok(!appFxYaml.includes(`Filter(${tableRef}`) && !appFxYaml.includes(`LookUp(${tableRef}`) && !appFxYaml.includes(`Refresh(${tableRef}`), `App.OnStart must have ZERO Dataverse calls (${tableRef})`);
+    }
+    for (const reqToken of [
+        "Set(varAuthIsStrictArchitect, false)",
+        "Set(varCanAccessGovernanceAndDelivery, false)",
+        "Set(varCanEditActiveProject, false)",
+        "Set(varCapRefYear, 2026)",
+        "Set(varCapRefMonth, 12)",
+        "Set(varCapTierFilter, \"Todos\")",
+        "Set(varCapStatusFilter, \"Todos\")",
+        "Set(varCapActiveTab, \"CALENDARIO\")",
+        "Set(varShowAllocModal, false)",
+        "Set(varEditingAllocId,",
+        "Set(varAllocTargetUserEmail, \"\")",
+        "Set(varSelectedDeliveryProjId,",
+        "Set(varDeliveryActiveTab, \"RQ_PROGRESS\")",
+        "Set(varDelivRisksText, \"\")",
+        "Set(varDelivDecisionsText, \"\")",
+        "colTeamUsersCapacity",
+        "colNominalAllocations",
+        "colTeamVacations",
+        "colCapacityMonthlyGrid",
+        "colAnalystKpisGrid",
+        "colGoProjectsDelivery",
+        "colDeliveryReqs",
+        "colDeliveryActionPlan"
+    ]) {
+        assert.ok(appFxYaml.includes(reqToken), `App.fx.yaml missing static declaration for '${reqToken}'`);
+    }
+
+    assert.equal(typeof engineFx.fxRefreshCapacityAndKpis, "function");
+    assert.equal(typeof engineFx.fxRefreshDeliveryWorkspace, "function");
+    assert.equal(typeof engineFx.fxRecalcDeliveryWeightedPct, "function");
+
+    const capKpisFx = engineFx.fxRefreshCapacityAndKpis();
+    const delivWsFx = engineFx.fxRefreshDeliveryWorkspace("varSelectedDeliveryProjId");
+    const recalcPctFx = engineFx.fxRecalcDeliveryWeightedPct();
+
+    for (const [label, fxCode] of [
+        ["fxRefreshCapacityAndKpis", capKpisFx],
+        ["fxRefreshDeliveryWorkspace", delivWsFx],
+        ["fxRecalcDeliveryWeightedPct", recalcPctFx]
+    ]) {
+        assert.ok(!/\/\*[\s\S]*?\*\//.test(fxCode), `${label} must contain zero block comments`);
+        assert.ok(!/\b(Char|Split|Match)\s*\(/.test(fxCode), `${label} must contain zero unsupported functions (Char/Split/Match)`);
+    }
+
+    assert.ok(capKpisFx.includes("BaseCapPct > 0"), "fxRefreshCapacityAndKpis must exclude BaseCapPct <= 0 from colCapacityMonthlyGrid / Bench");
+    assert.ok(capKpisFx.includes("8.01"), "fxRefreshCapacityAndKpis must detect HasDailyConflict when daily allocated hours > 8.01");
+    assert.ok(capKpisFx.includes("S1Pct") && capKpisFx.includes("S5Pct") && capKpisFx.includes("S1HasVac") && capKpisFx.includes("S5HasVac"), "fxRefreshCapacityAndKpis must compute S1..S5 weekly occupancy and vacation flags");
+    assert.ok(capKpisFx.includes("\"Sobrecarga\"") && capKpisFx.includes("\"Saudável\"") && capKpisFx.includes("\"Parcial\"") && capKpisFx.includes("\"Disponível\""), "fxRefreshCapacityAndKpis must compute StatusBadge");
+    assert.ok(capKpisFx.includes("FirstTimeRightPct") && capKpisFx.includes("WinRatePct"), "fxRefreshCapacityAndKpis must compute FirstTimeRightPct and WinRatePct in colAnalystKpisGrid");
+    assert.ok(capKpisFx.includes("colGoProjectsDelivery"), "fxRefreshCapacityAndKpis must populate colGoProjectsDelivery");
+    assert.ok(delivWsFx.includes("colDeliveryReqs") && delivWsFx.includes("colDeliveryActionPlan") && delivWsFx.includes("varDelivRisksText") && delivWsFx.includes("varDelivDecisionsText"), "fxRefreshDeliveryWorkspace must populate colDeliveryReqs, risks, decisions, and action plan");
+    assert.ok(recalcPctFx.includes("SoldHours * PctDone") && recalcPctFx.includes("Average(colDeliveryReqs, PctDone)"), "fxRecalcDeliveryWeightedPct must compute weighted PctDone with safe arithmetic fallback");
+
+    // 6. Packed .msapp must report ParserErrorCount=0 and BindingErrorCount=0, AND all 3 new engine helpers must compile with 0 parser/binding errors under pac canvas pack
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+
+    const { execFileSync } = require("node:child_process");
+    const os = require("node:os");
+    const probeTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "estimatix-t1-bind-"));
+    try {
+        const probeSrc = path.join(probeTmpDir, "CanvasAppNativeSrc");
+        fs.cpSync(nativeSrcDir, probeSrc, { recursive: true });
+        const probeScrPath = path.join(probeSrc, "Src", "ScrAdminUsers.fx.yaml");
+        const probeScrBase = fs.readFileSync(probeScrPath, "utf8");
+        const probeCombinedFx = [capKpisFx, delivWsFx, recalcPctFx].join("\n");
+        const probeBtnYaml = [
+            "",
+            "    s10_btnTask1BindProbe As button:",
+            constantsMod.yamlProp("OnSelect", probeCombinedFx, 8),
+            "        Text: =\"Probe\"",
+            "        Visible: =false",
+            "        Width: =1",
+            "        Height: =1",
+            "        X: =0",
+            "        Y: =0",
+            ""
+        ].join("\n");
+        fs.writeFileSync(probeScrPath, probeScrBase + probeBtnYaml, "utf8");
+        const probeMsapp = path.join(probeTmpDir, "probe.msapp");
+        execFileSync("pac", ["canvas", "pack", "--sources", probeSrc, "--msapp", probeMsapp, "--overwrite"], { encoding: "utf8" });
+        const probeEntries = readZipEntries(probeMsapp);
+        const probeProps = JSON.parse(probeEntries["Properties.json"].toString("utf8"));
+        assert.equal(probeProps.ParserErrorCount, 0, `Expected 0 ParserErrorCount on Task 1 engine helpers, got ${probeProps.ParserErrorCount}`);
+        assert.equal(probeProps.BindingErrorCount, 0, `Expected 0 BindingErrorCount on Task 1 engine helpers, got ${probeProps.BindingErrorCount}`);
+    } finally {
+        fs.rmSync(probeTmpDir, { recursive: true, force: true });
+    }
+});
+
+test("v5.0.0 Task 2: Hub 6 abas sem sobreposição em 1366x768, tela ScrCapacityKpis (Calendário Mensal, KPIs Analistas e Férias) e intenções NLQ", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const identityPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_AdditionalUris0_identity.json");
+
+    // 1. Verify ScrCapacityKpis (s11) & ScrDeliveryExec (s12) registration + identity GUIDs
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13);
+    const capDef = constantsMod.SCREEN_DEFINITIONS.find((d) => d.name === "ScrCapacityKpis");
+    const delivDef = constantsMod.SCREEN_DEFINITIONS.find((d) => d.name === "ScrDeliveryExec");
+    assert.ok(capDef, "SCREEN_DEFINITIONS must register ScrCapacityKpis");
+    assert.ok(delivDef, "SCREEN_DEFINITIONS must register ScrDeliveryExec");
+    assert.deepEqual(
+        { index: capDef.index, prefix: capDef.prefix, kind: capDef.kind, hubKey: capDef.hubKey, title: capDef.title, tabLabel: capDef.tabLabel, shortTitle: capDef.shortTitle, identityGuid: capDef.identityGuid },
+        { index: 11, prefix: "s11", kind: "hub", hubKey: "capacity", title: "Capacity & KPIs", tabLabel: "Capacity & KPIs", shortTitle: "Capacity & KPIs", identityGuid: "3174e5bf-a80a-49ef-c6d1-3ab577f8494e" }
+    );
+    assert.deepEqual(
+        { index: delivDef.index, prefix: delivDef.prefix, kind: delivDef.kind, hubKey: delivDef.hubKey, title: delivDef.title, tabLabel: delivDef.tabLabel, shortTitle: delivDef.shortTitle, identityGuid: delivDef.identityGuid },
+        { index: 12, prefix: "s12", kind: "hub", hubKey: "delivery", title: "Execução Pós-Go", tabLabel: "Execução Pós-Go", shortTitle: "Execução Pós-Go", identityGuid: "4285f6c0-b91b-4af0-d7e2-4bc688095a5f" }
+    );
+
+    const identity = JSON.parse(fs.readFileSync(identityPath, "utf8"));
+    assert.equal(identity.ScrCapacityKpis, "3174e5bf-a80a-49ef-c6d1-3ab577f8494e");
+    assert.equal(identity.ScrDeliveryExec, "4285f6c0-b91b-4af0-d7e2-4bc688095a5f");
+
+    // 2. Verify 6-Tab Hub Header exact coordinates, labels, >=4px gaps, Size=8.0, and RBAC visibility across all Hub screens
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        const sizeM = blk.match(/^\s*Size:\s*=(\d+(?:\.\d+)?)\s*$/m);
+        return { x: getNum("X"), y: getNum("Y"), w: getNum("Width"), h: getNum("Height"), size: sizeM ? Number(sizeM[1]) : null };
+    };
+
+    const expectedHubNavBtns = [
+        { suffix: "btnHubNavPortfolio", text: "\"Orçamentos\"", x: 4, w: 104, vis: null },
+        { suffix: "btnHubNavFunnel", text: "\"Funil\"", x: 112, w: 78, vis: null },
+        { suffix: "btnHubNavSearch", text: "\"Assistente IA\"", x: 194, w: 106, vis: null },
+        { suffix: "btnHubNavCapacity", text: "\"Capacity & KPIs\"", x: 304, w: 122, vis: "varCanAccessGovernanceAndDelivery" },
+        { suffix: "btnHubNavDelivery", text: "\"Execução Pós-Go\"", x: 430, w: 126, vis: "varCanAccessGovernanceAndDelivery" },
+        { suffix: "btnHubNavAdmin", text: "\"Admin\"", x: 560, w: 108, vis: "varAuthIsAdmin" }
+    ];
+
+    for (const [scrName, p] of [
+        ["ScrPortfolio", "s00"],
+        ["ScrLifecycle", "s07"],
+        ["ScrNaturalSearch", "s08"],
+        ["ScrAdminUsers", "s10"],
+        ["ScrCapacityKpis", "s11"],
+        ["ScrDeliveryExec", "s12"]
+    ]) {
+        const fx = fs.readFileSync(path.join(srcDir, `${scrName}.fx.yaml`), "utf8");
+        assert.ok(fx.includes("\"Semantix | Estimatix\""), `${scrName} must display Semantix | Estimatix brand title`);
+        for (let i = 0; i < expectedHubNavBtns.length; i++) {
+            const spec = expectedHubNavBtns[i];
+            const blk = extractCtrl(fx, `${p}_${spec.suffix} As button:`);
+            const g = parseGeom(blk, `${scrName}.${p}_${spec.suffix}`);
+            assert.equal(g.x, spec.x, `${scrName}.${spec.suffix} X`);
+            assert.equal(g.w, spec.w, `${scrName}.${spec.suffix} Width`);
+            assert.equal(g.size, 8, `${scrName}.${spec.suffix} Size must be 8.0`);
+            assert.ok(blk.includes(`Text: =${spec.text}`), `${scrName}.${spec.suffix} Text must be ${spec.text}`);
+            if (spec.vis) {
+                assert.ok(blk.includes("Visible:") && blk.includes(spec.vis), `${scrName}.${spec.suffix} must bind Visible to ${spec.vis}`);
+            }
+            if (i > 0) {
+                const prev = expectedHubNavBtns[i - 1];
+                assert.ok(spec.x - (prev.x + prev.w) >= 4, `${scrName} gap between ${prev.suffix} and ${spec.suffix} must be >= 4px`);
+            }
+            assert.ok(g.x + g.w <= 674, `${scrName}.${spec.suffix} must fit inside cntHubNav (Width=674)`);
+        }
+    }
+
+    // 3. Verify ScrCapacityKpis.fx.yaml OnVisible RBAC guard, btnHubRefresh, 3 subtabs, month selector, KPIs, calendar, modal, analysts & vacations
+    const scrCapPath = path.join(srcDir, "ScrCapacityKpis.fx.yaml");
+    assert.ok(fs.existsSync(scrCapPath), "ScrCapacityKpis.fx.yaml must exist");
+    const scrCap = fs.readFileSync(scrCapPath, "utf8");
+
+    assert.ok(
+        scrCap.includes("!varIsAuthenticated") &&
+        scrCap.includes("Navigate(ScrLogin, ScreenTransition.None)") &&
+        scrCap.includes("!varCanAccessGovernanceAndDelivery") &&
+        scrCap.includes("\"Acesso restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.\"") &&
+        scrCap.includes("Navigate(ScrPortfolio, ScreenTransition.None)") &&
+        scrCap.includes("colCapacityMonthlyGrid") &&
+        scrCap.includes("colAnalystKpisGrid"),
+        "ScrCapacityKpis.OnVisible must enforce auth + varCanAccessGovernanceAndDelivery guard and run fxRefreshCapacityAndKpis()"
+    );
+
+    const s11RefreshBlk = extractCtrl(scrCap, "s11_btnHubRefresh As button:");
+    assert.ok(
+        s11RefreshBlk.includes("colCapacityMonthlyGrid") && s11RefreshBlk.includes("colAnalystKpisGrid"),
+        "s11_btnHubRefresh on ScrCapacityKpis must invoke fxRefreshCapacityAndKpis()"
+    );
+
+    for (const requiredCtrl of [
+        "s11_cntSubTabBar As groupContainer.manualLayoutContainer:",
+        "s11_btnTabCal As button:",
+        "s11_btnTabAnalysts As button:",
+        "s11_btnTabVacations As button:",
+        "s11_btnPrevMonth As button:",
+        "s11_lblMonthTitle As label:",
+        "s11_btnNextMonth As button:",
+        "s11_cntCalTab As groupContainer.manualLayoutContainer:",
+        "s11_ddTierFilter As dropdown:",
+        "s11_btnFltAll As button:",
+        "s11_btnFltOver As button:",
+        "s11_btnFltFree As button:",
+        "s11_btnNewAlloc As button:",
+        "s11_galCapacity As gallery.galleryVertical:",
+        "s11_cntAnalystsTab As groupContainer.manualLayoutContainer:",
+        "s11_galAnalystKpis As gallery.galleryVertical:",
+        "s11_cntVacationsTab As groupContainer.manualLayoutContainer:",
+        "s11_ddVacUser As dropdown:",
+        "s11_ddVacType As dropdown:",
+        "s11_dpVacStart As datepicker:",
+        "s11_dpVacEnd As datepicker:",
+        "s11_txtVacNotes As text:",
+        "s11_btnAddVacation As button:",
+        "s11_galVacations As gallery.galleryVertical:",
+        "s11_cntAllocModalOverlay As groupContainer.manualLayoutContainer:",
+        "s11_cntAllocModalCard As groupContainer.manualLayoutContainer:",
+        "s11_galModalAllocs As gallery.galleryVertical:",
+        "s11_btnSaveAlloc As button:"
+    ]) {
+        assert.ok(scrCap.includes(requiredCtrl), `ScrCapacityKpis.fx.yaml missing '${requiredCtrl}'`);
+    }
+
+    const subTabBarG = parseGeom(extractCtrl(scrCap, "s11_cntSubTabBar As groupContainer.manualLayoutContainer:"), "s11_cntSubTabBar");
+    assert.deepEqual({ x: subTabBarG.x, y: subTabBarG.y, w: subTabBarG.w, h: subTabBarG.h }, { x: 20, y: 94, w: 1326, h: 40 });
+
+    for (const expectedText of [
+        "\"Calendário de Capacity (Time)\"",
+        "\"KPIs de Analistas (Orçamentos)\"",
+        "\"Férias & Ausências\"",
+        "\"◀\"",
+        "\"▶\"",
+        "\"CAPACIDADE LÍQUIDA NO MÊS\"",
+        "\"HORAS ALOCADAS (PROJETOS GO)\"",
+        "\"SALDO LIVRE / BENCH DISPONÍVEL\"",
+        "\"ALERTAS DE SOBRECARGA\"",
+        "\"+ Nova Alocação Nominal\"",
+        "\"Sobrecarga (>100%)\"",
+        "\"Com Saldo Livre (<85%)\"",
+        "\"Gerenciar\"",
+        "\"+ Registrar Período\"",
+        "\"Excluir\""
+    ]) {
+        assert.ok(scrCap.includes(expectedText), `ScrCapacityKpis.fx.yaml missing text ${expectedText}`);
+    }
+
+    // Verify S1..S5 weekly heat blocks, CRUD on 'Alocações Nominais' & 'Férias e Ausências', and zero forbidden constructs
+    for (const wk of ["S1Pct", "S2Pct", "S3Pct", "S4Pct", "S5Pct", "S1HasVac", "S2HasVac", "S3HasVac", "S4HasVac", "S5HasVac"]) {
+        assert.ok(scrCap.includes(`ThisItem.${wk}`), `s11_galCapacity must render weekly heat-block metric ThisItem.${wk}`);
+    }
+    assert.ok(
+        scrCap.includes("Patch(\n") &&
+        scrCap.includes("'Alocações Nominais'") &&
+        scrCap.includes("RemoveIf('Alocações Nominais'") &&
+        scrCap.includes("'Férias e Ausências'") &&
+        scrCap.includes("RemoveIf('Férias e Ausências'"),
+        "ScrCapacityKpis must support full CRUD on 'Alocações Nominais' and 'Férias e Ausências'"
+    );
+
+    // Zero persona leakage & zero DB jargon in user-facing quoted UI literals
+    for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+        assert.ok(!scrCap.toLowerCase().includes(personaToken), `ScrCapacityKpis must not expose persona '${personaToken}'`);
+    }
+    const uiTextProps = [...scrCap.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+    for (const tp of uiTextProps) {
+        assert.ok(!/\b(Dataverse|OData|atos_)\b/i.test(tp), `User-facing text property must not expose DB jargon: ${tp}`);
+    }
+
+    // 4. Full recursive 1366x768 viewport bounds & zero sibling overlap audit across ScrCapacityKpis.fx.yaml
+    function parseTreeAndVerifyBounds(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+
+        for (let idx = 0; idx < lines.length; idx++) {
+            const ln = lines[idx];
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) {
+                    stack.pop();
+                }
+                const node = {
+                    name: hdrM[2],
+                    type: hdrM[3],
+                    indent: ind,
+                    x: 0,
+                    y: 0,
+                    w: 0,
+                    h: 0,
+                    templateSize: null,
+                    visibleExpr: "true",
+                    children: []
+                };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) {
+                cur.visibleExpr = visM[1].trim();
+            }
+        }
+
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            const aIsModal = modalVars.some((mv) => aVis.includes(mv));
+            const bIsModal = modalVars.some((mv) => bVis.includes(mv));
+            if (aIsModal || bIsModal) return true;
+            return false;
+        }
+
+        function auditContainer(parent, maxW, maxH) {
+            const activeSiblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    auditContainer(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) {
+                    activeSiblings.push(ch);
+                }
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    auditContainer(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < activeSiblings.length; i++) {
+                for (let j = i + 1; j < activeSiblings.length; j++) {
+                    const a = activeSiblings[i];
+                    const b = activeSiblings[j];
+                    if (areMutuallyExclusive(a.visibleExpr, b.visibleExpr)) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+
+        auditContainer(root, 1366, 768);
+    }
+
+    parseTreeAndVerifyBounds(scrCap, "ScrCapacityKpis");
+
+    // 5. Verify ScrNaturalSearch NLQ intents for capacity, bench, sobrecarga, férias, and produtividade/analistas with RBAC guard
+    const scrNlq = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+    for (const kw of ["\"capacity\"", "\"alocacao\"", "\"bench\"", "\"disponibilidade\"", "\"sobrecarga\"", "\"ferias\"", "\"produtividade\"", "\"analistas\""]) {
+        assert.ok(scrNlq.includes(kw), `ScrNaturalSearch missing NLQ keyword ${kw}`);
+    }
+    assert.ok(
+        scrNlq.includes("varCanAccessGovernanceAndDelivery") &&
+        scrNlq.includes("colCapacityMonthlyGrid") &&
+        scrNlq.includes("colTeamVacations") &&
+        scrNlq.includes("colAnalystKpisGrid"),
+        "ScrNaturalSearch must gate Capacity/Vacations/Analyst KPI answers on varCanAccessGovernanceAndDelivery and read live collections"
+    );
+
+    // 6. Packed .msapp must compile cleanly with ParserErrorCount === 0 and BindingErrorCount === 0
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+});
+
+test("v5.0.0 Task 3: Passagem de Bastão no Go (ScrOverview) e Módulo ScrDeliveryExec (Avanço por RQ, Time Nominal e Plano de Ação em 1366x768)", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const builderSrc = fs.readFileSync(path.join(powerPlatformDir, "scripts", "build-native-canvas-app.js"), "utf8");
+    const delivModulePath = path.join(powerPlatformDir, "scripts", "native-canvas", "screenDeliveryExec.js");
+
+    assert.ok(fs.existsSync(delivModulePath), "PowerPlatform/scripts/native-canvas/screenDeliveryExec.js must exist");
+    const delivMod = require(delivModulePath);
+    assert.equal(typeof delivMod.buildScrDeliveryExec, "function", "screenDeliveryExec.js must export buildScrDeliveryExec");
+    assert.ok(builderSrc.includes("ScrDeliveryExec: buildScrDeliveryExec"), "build-native-canvas-app.js must wire ScrDeliveryExec: buildScrDeliveryExec");
+
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+    const parseGeom = (blk, label) => {
+        const getNum = (prop) => {
+            const m = blk.match(new RegExp(`^\\s*${prop}:\\s*=(\\d+(?:\\.\\d+)?)\\s*$`, "m"));
+            assert.ok(m, `${label} missing numeric property '${prop}'`);
+            return Number(m[1]);
+        };
+        return { x: getNum("X"), y: getNum("Y"), w: getNum("Width"), h: getNum("Height") };
+    };
+
+    // 1. Go Transition Handoff in engineFormulas.js & ScrOverview.fx.yaml
+    const goTransitionFx = engineFx.fxTransitionStageWithGovernance("Go", "\"\"");
+    const pushApproveFx = engineFx.fxRespondPushDecision("ThisItem", true, "\"\"");
+    for (const [fnLabel, fxStr] of [
+        ["fxTransitionStageWithGovernance(Go)", goTransitionFx],
+        ["fxRespondPushDecision(approve)", pushApproveFx]
+    ]) {
+        assert.ok(
+            fxStr.includes("'Status da execução'") &&
+            fxStr.includes("\"Não Iniciado\"") &&
+            fxStr.includes("\"Aguardando Kickoff\"") &&
+            fxStr.includes("'Farol da execução'") &&
+            fxStr.includes("\"Verde\""),
+            `${fnLabel} must initialize 'Status da execução' = 'Aguardando Kickoff' (if blank or 'Não Iniciado') and 'Farol da execução' = 'Verde'`
+        );
+    }
+
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    assert.ok(scrOverview.includes("\"PO Pendente\""), "ScrOverview must preserve non-blocking 'PO Pendente' badge on Go");
+    const openDelivBtnBlk = extractCtrl(scrOverview, "s01_btnOpenDeliveryAlloc As button:");
+    assert.ok(
+        openDelivBtnBlk.includes("Text: =\"Alocar Time Nominal & Abrir Execução\"") &&
+        openDelivBtnBlk.includes("varStage = \"Go\"") &&
+        openDelivBtnBlk.includes("varCanAccessGovernanceAndDelivery") &&
+        openDelivBtnBlk.includes("Set(varSelectedDeliveryProjId, varCurrentProjectId)") &&
+        openDelivBtnBlk.includes("Set(varDeliveryActiveTab, \"TEAM_ALLOC\")") &&
+        openDelivBtnBlk.includes("Navigate(ScrDeliveryExec, ScreenTransition.None)"),
+        "s01_btnOpenDeliveryAlloc must have exact text, RBAC + Go visibility, and TEAM_ALLOC navigation"
+    );
+
+    // Zero overlap check inside s01_cntApprovalTab header band
+    const govTitleG = parseGeom(extractCtrl(scrOverview, "s01_lblGovTitle As label:"), "s01_lblGovTitle");
+    const retEstG = parseGeom(extractCtrl(scrOverview, "s01_btnReturnToEst As button:"), "s01_btnReturnToEst");
+    const openDelivG = parseGeom(openDelivBtnBlk, "s01_btnOpenDeliveryAlloc");
+    const stageBadgeG = parseGeom(extractCtrl(scrOverview, "s01_btnGovStageBadge As button:"), "s01_btnGovStageBadge");
+    const saveGovG = parseGeom(extractCtrl(scrOverview, "s01_btnSaveGov As button:"), "s01_btnSaveGov");
+    const govHdrRow = [
+        { name: "s01_lblGovTitle", ...govTitleG },
+        { name: "s01_btnReturnToEst", ...retEstG },
+        { name: "s01_btnOpenDeliveryAlloc", ...openDelivG },
+        { name: "s01_btnGovStageBadge", ...stageBadgeG },
+        { name: "s01_btnSaveGov", ...saveGovG }
+    ];
+    for (let i = 0; i < govHdrRow.length; i++) {
+        assert.ok(govHdrRow[i].x >= 0 && govHdrRow[i].x + govHdrRow[i].w <= 1326, `${govHdrRow[i].name} must fit inside 1326px`);
+        if (i > 0) {
+            assert.ok(
+                govHdrRow[i - 1].x + govHdrRow[i - 1].w <= govHdrRow[i].x,
+                `Zero overlap required in s01_cntApprovalTab header between ${govHdrRow[i - 1].name} and ${govHdrRow[i].name}`
+            );
+        }
+    }
+
+    // 2. ScrDeliveryExec.fx.yaml OnVisible, btnHubRefresh, Left Go List & Right Workspace
+    const scrDeliv = fs.readFileSync(path.join(srcDir, "ScrDeliveryExec.fx.yaml"), "utf8");
+    assert.ok(
+        scrDeliv.includes("!varIsAuthenticated") &&
+        scrDeliv.includes("Navigate(ScrLogin, ScreenTransition.None)") &&
+        scrDeliv.includes("!varCanAccessGovernanceAndDelivery") &&
+        scrDeliv.includes("\"Acesso restrito a PMs, Arquitetos, Especialistas, SDMs e Administradores.\"") &&
+        scrDeliv.includes("Navigate(ScrPortfolio, ScreenTransition.None)") &&
+        scrDeliv.includes("First(colGoProjectsDelivery).ProjectId") &&
+        scrDeliv.includes("colDeliveryReqs"),
+        "ScrDeliveryExec.OnVisible must enforce auth + varCanAccessGovernanceAndDelivery guard, refresh capacity, auto-select first Go project, and refresh delivery workspace"
+    );
+
+    const s12RefreshBlk = extractCtrl(scrDeliv, "s12_btnHubRefresh As button:");
+    assert.ok(
+        s12RefreshBlk.includes("colGoProjectsDelivery") && s12RefreshBlk.includes("colDeliveryReqs"),
+        "s12_btnHubRefresh on ScrDeliveryExec must refresh both capacity/Go projects and active delivery workspace"
+    );
+
+    const projListG = parseGeom(extractCtrl(scrDeliv, "s12_cntProjList As groupContainer.manualLayoutContainer:"), "s12_cntProjList");
+    const execWsG = parseGeom(extractCtrl(scrDeliv, "s12_cntExecWorkspace As groupContainer.manualLayoutContainer:"), "s12_cntExecWorkspace");
+    assert.deepEqual(projListG, { x: 20, y: 94, w: 356, h: 660 });
+    assert.deepEqual(execWsG, { x: 390, y: 94, w: 956, h: 660 });
+
+    const execHdrG = parseGeom(extractCtrl(scrDeliv, "s12_cntExecHeader As groupContainer.manualLayoutContainer:"), "s12_cntExecHeader");
+    const subTabsG = parseGeom(extractCtrl(scrDeliv, "s12_cntSubTabs As groupContainer.manualLayoutContainer:"), "s12_cntSubTabs");
+    assert.equal(execHdrG.h, 84, "Project Execution Header Bar Height must be 84");
+    assert.equal(subTabsG.y, 90, "Sub-tab Switcher Y must be 90");
+    assert.equal(subTabsG.h, 36, "Sub-tab Switcher Height must be 36");
+
+    for (const requiredCtrl of [
+        "s12_ddProjStatusFilter As dropdown:",
+        "s12_galDeliveryProjs As gallery.galleryVertical:",
+        "s12_ddExecStatus As dropdown:",
+        "s12_ddExecRag As dropdown:",
+        "s12_dpExecStart As datepicker:",
+        "s12_dpExecEnd As datepicker:",
+        "s12_btnSaveExecHeader As button:",
+        "s12_btnSubRq As button:",
+        "s12_btnSubTeam As button:",
+        "s12_btnSubGov As button:",
+        "s12_galDeliveryReqs As gallery.galleryVertical:",
+        "s12_ddRqOwner As dropdown:",
+        "s12_ddRqStatus As dropdown:",
+        "s12_ddTeamUser As dropdown:",
+        "s12_ddTeamPct As dropdown:",
+        "s12_cntConflictBanner As groupContainer.manualLayoutContainer:",
+        "s12_galProjAllocations As gallery.galleryVertical:",
+        "s12_txtRisks As text:",
+        "s12_txtDecisions As text:",
+        "s12_ddActStatus As dropdown:",
+        "s12_galActionPlan As gallery.galleryVertical:",
+        "s12_btnSaveGovNotes As button:"
+    ]) {
+        assert.ok(scrDeliv.includes(requiredCtrl), `ScrDeliveryExec.fx.yaml missing '${requiredCtrl}'`);
+    }
+
+    for (const expectedText of [
+        "\"Salvar Status\"",
+        "\"% concluído\"",
+        "\"1. Andamento por Requisito (RQ)\"",
+        "\"2. Time Nominal Alocado\"",
+        "\"3. Riscos, Decisões & Plano de Ação\"",
+        "\" h vendidas\"",
+        "\"+ Alocar no Projeto\"",
+        "\"+ Adicionar\"",
+        "\"Salvar Acompanhamento Executivo\""
+    ]) {
+        assert.ok(scrDeliv.includes(expectedText), `ScrDeliveryExec.fx.yaml missing text ${expectedText}`);
+    }
+
+    // Verify RQ_PROGRESS, TEAM_ALLOC & GOVERNANCE_NOTES behaviors
+    const galReqsBlk = extractCtrl(scrDeliv, "s12_galDeliveryReqs As gallery.galleryVertical:");
+    assert.ok(galReqsBlk.includes("Sort(colDeliveryReqs, Order, SortOrder.Ascending)"), "s12_galDeliveryReqs must sort colDeliveryReqs by Order Ascending");
+    assert.ok(
+        galReqsBlk.includes("'Percentual concluído'") &&
+        galReqsBlk.includes("'Status da entrega'") &&
+        galReqsBlk.includes("'Responsável pela entrega'") &&
+        galReqsBlk.includes("varDeliveryWeightedPct") &&
+        galReqsBlk.includes("'Percentual de execução'"),
+        "s12_galDeliveryReqs save must patch 'Requisitos', recalc varDeliveryWeightedPct, and patch 'Percentual de execução' on 'Projetos'"
+    );
+
+    const conflictBannerBlk = extractCtrl(scrDeliv, "s12_cntConflictBanner As groupContainer.manualLayoutContainer:");
+    assert.ok(
+        conflictBannerBlk.includes("colTeamVacations") && conflictBannerBlk.includes("colCapacityMonthlyGrid") && conflictBannerBlk.includes("UtilPct > 100"),
+        "s12_cntConflictBanner must detect overlapping vacations in colTeamVacations or UtilPct > 100 in colCapacityMonthlyGrid"
+    );
+
+    const galAllocsBlk = extractCtrl(scrDeliv, "s12_galProjAllocations As gallery.galleryVertical:");
+    assert.ok(
+        galAllocsBlk.includes("Filter(colNominalAllocations, ProjectId = varSelectedDeliveryProjId)"),
+        "s12_galProjAllocations must filter colNominalAllocations by ProjectId = varSelectedDeliveryProjId"
+    );
+
+    const saveGovNotesBlk = extractCtrl(scrDeliv, "s12_btnSaveGovNotes As button:");
+    assert.ok(
+        saveGovNotesBlk.includes("'Notas da execução'") &&
+        saveGovNotesBlk.includes("risks:") &&
+        saveGovNotesBlk.includes("decisions:") &&
+        saveGovNotesBlk.includes("actions:") &&
+        !saveGovNotesBlk.includes("Char(") &&
+        !saveGovNotesBlk.includes("Split(") &&
+        !saveGovNotesBlk.includes("Match("),
+        "s12_btnSaveGovNotes must serialize { risks, decisions, actions } into 'Notas da execução' using native JSON() without forbidden functions"
+    );
+
+    // 3. Zero persona names, zero DB jargon in user-facing text, zero block comments, and full 1366x768 zero-overlap audit
+    assert.ok(!/\/\*[\s\S]*?\*\//.test(scrDeliv), "ScrDeliveryExec.fx.yaml must contain zero block comments");
+    for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+        assert.ok(!scrDeliv.toLowerCase().includes(personaToken), `ScrDeliveryExec must not expose persona '${personaToken}'`);
+    }
+    const delivTextProps = [...scrDeliv.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+    for (const tp of delivTextProps) {
+        assert.ok(!/\b(Dataverse|OData|atos_)\b/i.test(tp), `User-facing text property must not expose DB jargon: ${tp}`);
+    }
+
+    function auditScreenBoundsAndOverlaps(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+        for (let idx = 0; idx < lines.length; idx++) {
+            const ln = lines[idx];
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) stack.pop();
+                const node = { name: hdrM[2], type: hdrM[3], indent: ind, x: 0, y: 0, w: 0, h: 0, templateSize: null, visibleExpr: "true", children: [] };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) cur.visibleExpr = visM[1].trim();
+        }
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            if (modalVars.some((mv) => aVis.includes(mv)) || modalVars.some((mv) => bVis.includes(mv))) return true;
+            return false;
+        }
+        function auditContainer(parent, maxW, maxH) {
+            const activeSiblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    auditContainer(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) activeSiblings.push(ch);
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    auditContainer(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < activeSiblings.length; i++) {
+                for (let j = i + 1; j < activeSiblings.length; j++) {
+                    const a = activeSiblings[i];
+                    const b = activeSiblings[j];
+                    if (areMutuallyExclusive(a.visibleExpr, b.visibleExpr)) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+        auditContainer(root, 1366, 768);
+    }
+
+    auditScreenBoundsAndOverlaps(scrDeliv, "ScrDeliveryExec");
+
+    // 4. Packed .msapp ParserErrorCount=0 & BindingErrorCount=0
+    const msappPath = path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp");
+    const packedProps = JSON.parse(readZipEntries(msappPath)["Properties.json"].toString("utf8"));
+    assert.equal(packedProps.ParserErrorCount, 0);
+    assert.equal(packedProps.BindingErrorCount, 0);
+});
+
+test("v5.0.0 Task 4: Rebranding Corporativo Global para Semantix | Estimatix, Solução v5.0.0.0, WebResources (<15KB), Desktop .NET 10 e Documentação Sanitizada", () => {
+    const repoRoot = path.resolve(powerPlatformDir, "..");
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const webResDir = path.join(solutionSrcDir, "WebResources");
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+
+    // 1. All 13 .fx.yaml screens display "Semantix | Estimatix" with zero "FitGap Studio" / "Fit-Gap Studio" occurrences
+    assert.equal(constantsMod.SCREEN_DEFINITIONS.length, 13);
+    for (const scr of constantsMod.SCREEN_DEFINITIONS) {
+        const fx = fs.readFileSync(path.join(srcDir, `${scr.name}.fx.yaml`), "utf8");
+        assert.ok(fx.includes("\"Semantix | Estimatix\""), `${scr.name}.fx.yaml must display "Semantix | Estimatix"`);
+        assert.ok(!/Fit-?Gap Studio/i.test(fx), `${scr.name}.fx.yaml must contain zero "FitGap Studio" occurrences`);
+    }
+
+    // 2. CanvasManifest.json, MIN_APP_VERSION, atos_fitgapnativo_b8f42.meta.xml, and atos_canvasapp_ed7e5.meta.xml
+    assert.ok(dsMod.MIN_APP_VERSION >= "2026-12-28T16:30:00Z");
+    const manifest = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "CanvasManifest.json"), "utf8"));
+    assert.equal(manifest.Properties.Name, "Semantix | Estimatix");
+    assert.equal(manifest.PublishInfo.AppName, "Semantix | Estimatix");
+
+    const nativeMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42.meta.xml"), "utf8");
+    assert.match(nativeMetaXml, /<DisplayName>Semantix \| Estimatix<\/DisplayName>/);
+    assert.match(nativeMetaXml, new RegExp(`<AppVersion>${dsMod.MIN_APP_VERSION}<\\/AppVersion>`));
+
+    const studioMetaXml = fs.readFileSync(path.join(canvasAppsDir, "atos_canvasapp_ed7e5.meta.xml"), "utf8");
+    assert.match(studioMetaXml, /<DisplayName>Semantix \| Estimatix \(Studio Web\)<\/DisplayName>/);
+
+    // 3. Solution.xml (Version 5.0.0.0, UniqueName DynamicsFitGapStudio preserved, 14 atos_* entities intact) & AppModule.xml
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
+    assert.match(solutionXml, /<Version>5\.\d+\.\d+\.\d+<\/Version>/);
+    assert.match(solutionXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
+    assert.match(solutionXml, /<Description description="Plataforma corporativa Semantix \| Estimatix[\s\S]*?" languagecode="1046" \/>/);
+    for (const tbl of EXPECTED_TABLES) {
+        assert.match(solutionXml, new RegExp(`<RootComponent type="1" schemaName="${tbl.logicalName}" behavior="0" \\/>`));
+    }
+    const dbRefs = JSON.parse(manifest.Properties.LocalDatabaseReferences)["default.cds"].dataSources;
+    for (const preservedDsName of ["FitGap Items", "Usuários FitGap", "Parâmetros FitGap", "Notificações FitGap"]) {
+        assert.ok(dbRefs[preservedDsName], `DataSource preferred name '${preservedDsName}' must remain intact`);
+    }
+
+    const appModuleXml = fs.readFileSync(path.join(solutionSrcDir, "AppModules", "fitgap_admin_a55b3131", "AppModule.xml"), "utf8");
+    assert.match(appModuleXml, /<UniqueName>fitgap_admin_a55b3131<\/UniqueName>/);
+    assert.match(appModuleXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
+    assert.match(appModuleXml, /<Description description="Gestão corporativa de orçamentos, requisitos, capacity, execução pós-Go e perfis profissionais do Semantix \| Estimatix\." languagecode="1046" \/>/);
+
+    // 4. WebResources branding + HARD GATE (< 15,360 bytes on atos_DocxExportBridge.html)
+    const studioHtml = fs.readFileSync(path.join(webResDir, "atos_FitGapStudio.html"), "utf8");
+    assert.ok(studioHtml.includes("<title>Semantix | Estimatix</title>"));
+    assert.ok(studioHtml.includes("<div class=\"brand-subtitle\">SEMANTIX | ESTIMATIX</div>"));
+    assert.ok(!/Fit-?Gap Studio/i.test(studioHtml));
+
+    const bridgeHtml = fs.readFileSync(path.join(webResDir, "atos_DocxExportBridge.html"), "utf8");
+    const bridgeBytes = Buffer.byteLength(bridgeHtml, "utf8");
+    assert.ok(bridgeBytes < 15360, `atos_DocxExportBridge.html must be strictly < 15,360 bytes, got ${bridgeBytes}`);
+    assert.ok(bridgeHtml.includes("<title>Exportador Word Oficial — Semantix | Estimatix (.docx)</title>"));
+    assert.ok(bridgeHtml.includes("<h1>Exportador Word Oficial — Estimatix (.docx)</h1>"));
+    assert.ok(bridgeHtml.includes("DynamicsFitGap.getXrm()"), "JS namespace DynamicsFitGap must remain intact");
+
+    assert.ok(fs.readFileSync(path.join(webResDir, "atos_ActivityGenerator.html"), "utf8").includes("<title>Gerador de Atividades - Semantix | Estimatix</title>"));
+    assert.ok(fs.readFileSync(path.join(webResDir, "atos_GanttSchedule.html"), "utf8").includes("<title>Cronograma Gantt - Semantix | Estimatix</title>"));
+    assert.ok(fs.readFileSync(path.join(webResDir, "atos_ProposalExport.html"), "utf8").includes("<title>Exportar Propostas - Semantix | Estimatix</title>"));
+
+    const propExportJs = fs.readFileSync(path.join(webResDir, "atos_ProposalExport.js"), "utf8");
+    assert.ok(propExportJs.includes("Semantix | Estimatix"));
+    assert.ok(!propExportJs.includes("Dynamics FitGap Studio"));
+    assert.ok(propExportJs.includes("DynamicsFitGap.Proposals"));
+
+    // 5. Windows Desktop .NET 10 (MainForm.cs)
+    const mainFormCs = fs.readFileSync(path.join(repoRoot, "MainForm.cs"), "utf8");
+    assert.ok(mainFormCs.includes("namespace DynamicsFitGap;"), "C# namespace DynamicsFitGap must remain intact");
+    assert.ok(mainFormCs.includes("Text = \"Semantix | Estimatix\";"));
+    assert.ok(mainFormCs.includes("Text = \"SEMANTIX | ESTIMATIX\","));
+    assert.ok(mainFormCs.includes("? \"Semantix | Estimatix\""));
+    assert.ok(mainFormCs.includes(": $\"Semantix | Estimatix | {project.Name}\";"));
+    assert.ok(!/Dynamics Fit-?Gap Studio/i.test(mainFormCs));
+
+    // 6. Sanitized Documentation (README.md + docs/wiki/*.md) & Showcase PNG (1366x768)
+    const requiredDocPaths = [
+        path.join(repoRoot, "README.md"),
+        path.join(repoRoot, "docs", "wiki", "Home.md"),
+        path.join(repoRoot, "docs", "wiki", "01-Arquitetura-e-Solucao.md"),
+        path.join(repoRoot, "docs", "wiki", "02-Power-Platform-e-Canvas-Nativo.md"),
+        path.join(repoRoot, "docs", "wiki", "03-Metodologia-FitGap-e-Calculos.md"),
+        path.join(repoRoot, "docs", "wiki", "04-Operacao-KeyUser-e-Governanca.md")
+    ];
+    for (const dp of requiredDocPaths) {
+        assert.ok(fs.existsSync(dp), `Missing required documentation file: ${path.relative(repoRoot, dp)}`);
+    }
+    const allWikiFiles = fs.readdirSync(path.join(repoRoot, "docs", "wiki"))
+        .filter((f) => f.endsWith(".md"))
+        .map((f) => path.join(repoRoot, "docs", "wiki", f));
+    for (const docFile of [path.join(repoRoot, "README.md"), ...allWikiFiles]) {
+        const txt = fs.readFileSync(docFile, "utf8");
+        assert.ok(txt.includes("Estimatix"), `${path.relative(repoRoot, docFile)} must present Semantix | Estimatix`);
+        for (const pat of CONFIDENTIAL_FORBIDDEN_PATTERNS) {
+            assert.ok(!pat.test(txt), `Confidential pattern ${pat} found in ${path.relative(repoRoot, docFile)}`);
+        }
+        assert.ok(
+            !/fernando\.guilhem|flavio\./i.test(txt),
+            `Personal employee email/name must NOT appear in ${path.relative(repoRoot, docFile)}`
+        );
+    }
+
+    const showcasePngPath = path.join(repoRoot, "docs", "images", "semantix-estimatix-v500-entrega.png");
+    assert.ok(fs.existsSync(showcasePngPath), "docs/images/semantix-estimatix-v500-entrega.png must exist");
+    const pngBuf = fs.readFileSync(showcasePngPath);
+    assert.deepEqual([...pngBuf.slice(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "Invalid PNG signature");
+    assert.equal(pngBuf.readUInt32BE(16), 1366, "Showcase PNG width must be 1366");
+    assert.equal(pngBuf.readUInt32BE(20), 768, "Showcase PNG height must be 768");
+
+    // 7. Packed .msapp & Solution ZIPs (v5.0.0.0)
+    const msappProps = JSON.parse(
+        readZipEntries(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp"))["Properties.json"].toString("utf8")
+    );
+    assert.equal(msappProps.Name, "Semantix | Estimatix");
+    assert.ok(
+        msappProps.AppDescription.startsWith("Semantix | Estimatix"),
+        `Expected AppDescription to start with 'Semantix | Estimatix', got: ${msappProps.AppDescription}`
+    );
+    assert.equal(msappProps.ParserErrorCount, 0);
+    assert.equal(msappProps.BindingErrorCount, 0);
+
+    const scrAdmin = fs.readFileSync(path.join(nativeSrcDir, "Src", "ScrAdminUsers.fx.yaml"), "utf8");
+    assert.ok(!/Estúdio|estúdio|FitGap Studio|Fit-Gap Studio/.test(scrAdmin), "ScrAdminUsers must have zero 'Estúdio' or 'FitGap Studio' strings");
+    const appFx = fs.readFileSync(path.join(nativeSrcDir, "Src", "App.fx.yaml"), "utf8");
+    assert.ok(!appFx.includes("Push Interno FitGap") && !appFx.includes("\"Notificação FitGap\""), "Push defaults must use Estimatix branding");
+
+    for (const zipName of ["DynamicsFitGapStudio_unmanaged.zip", "DynamicsFitGapStudio_managed.zip"]) {
+        const zipSolXml = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName))["solution.xml"].toString("utf8");
+        assert.match(zipSolXml, /<Version>5\.\d+\.\d+\.\d+<\/Version>/, `${zipName} must pack Version 5.x.y.0`);
+        assert.match(zipSolXml, /<LocalizedName description="Semantix \| Estimatix" languagecode="1046" \/>/);
+    }
+});
+
+test("Final Review Fix: ScrFitGap support attachment upload/save controls enforce strict post-Go edit lock (fxCanEditActiveProjectExpr)", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const scrFitGap = fs.readFileSync(path.join(srcDir, "ScrFitGap.fx.yaml"), "utf8");
+    const { fxCanEditActiveProjectExpr } = require("../scripts/native-canvas/constants");
+    const lockExpr = fxCanEditActiveProjectExpr();
+
+    // Verify s02_attSupportUpload DisplayMode enforces fxCanEditActiveProjectExpr()
+    const attBlockMatch = scrFitGap.match(/s02_attSupportUpload As attachments:([\s\S]*?)s02_lblSupUploadHint As label:/);
+    assert.ok(attBlockMatch, "s02_attSupportUpload block must exist in ScrFitGap.fx.yaml");
+    assert.ok(
+        attBlockMatch[1].includes(lockExpr),
+        "s02_attSupportUpload DisplayMode must intersect fxCanEditActiveProjectExpr() to enforce post-Go/No-Go lock"
+    );
+
+    // Verify s02_btnSaveSupportUpload DisplayMode AND OnSelect guard enforce fxCanEditActiveProjectExpr()
+    const saveBtnMatch = scrFitGap.match(/s02_btnSaveSupportUpload As button:([\s\S]*?)$/);
+    assert.ok(saveBtnMatch, "s02_btnSaveSupportUpload block must exist in ScrFitGap.fx.yaml");
+    assert.ok(
+        saveBtnMatch[1].includes(`DisplayMode: =If(`) && saveBtnMatch[1].includes(lockExpr),
+        "s02_btnSaveSupportUpload DisplayMode must intersect fxCanEditActiveProjectExpr()"
+    );
+    const saveOnSelectMatch = saveBtnMatch[1].match(/OnSelect:\s*\|-\s*([\s\S]*?)\n\s{16}RadiusBottomLeft:/);
+    assert.ok(saveOnSelectMatch, "s02_btnSaveSupportUpload OnSelect block must exist");
+    assert.ok(
+        saveOnSelectMatch[1].includes(lockExpr),
+        "s02_btnSaveSupportUpload OnSelect must guard against post-Go/No-Go bypass via fxCanEditActiveProjectExpr()"
+    );
+
+    // Verify hint label also reflects the post-Go lock
+    const hintBlockMatch = scrFitGap.match(/s02_lblSupUploadHint As label:([\s\S]*?)s02_btnSaveSupportUpload As button:/);
+    assert.ok(hintBlockMatch, "s02_lblSupUploadHint block must exist in ScrFitGap.fx.yaml");
+    assert.ok(
+        hintBlockMatch[1].includes(lockExpr),
+        "s02_lblSupUploadHint Text must evaluate fxCanEditActiveProjectExpr()"
+    );
+
+    // If any support attachment delete button exists, it must also enforce the post-Go lock
+    const delBtnMatch = scrFitGap.match(/s02_btnDelSupportAtt As button:([\s\S]*?)(?:\n\s{16,20}s02_|\n$)/);
+    if (delBtnMatch) {
+        assert.ok(
+            delBtnMatch[1].includes(lockExpr),
+            "s02_btnDelSupportAtt DisplayMode must intersect fxCanEditActiveProjectExpr()"
+        );
+    }
+
+    // Verify post-Go lock expression restricts Go strictly to Admin, PM, or Strict Architect (excludes pure Analyst, pure SDM, pure AD05)
+    assert.ok(
+        lockExpr.includes(`Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))`),
+        "fxCanEditActiveProjectExpr must restrict Go stage strictly to Admin, PM, or Strict Architect"
+    );
+    assert.ok(
+        lockExpr.includes(`Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false)`),
+        "fxCanEditActiveProjectExpr must restrict No-Go stage strictly to Admin"
+    );
+});
+
+test("v5.0.1 Runtime Fix: Zero destructive self-referencing ClearCollect, HeaderLastSavedDateTimeUTC synced with AppVersion, non-blocking ActionOverlay, and Dataverse FitGap Items cascade renumbering on RQ reorder", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const msappEntries = readZipEntries(path.join(canvasAppsDir, "atos_fitgapnativo_b8f42_DocumentUri.msapp"));
+    const headerJson = JSON.parse(msappEntries["Header.json"].toString("utf8"));
+    const genMod = require("../scripts/generate-native-datasources");
+    assert.ok(
+        typeof headerJson.LastSavedDateTimeUTC === "string" && headerJson.LastSavedDateTimeUTC >= "12/28/2026 14:40:00",
+        "Header.json LastSavedDateTimeUTC must derive from MIN_APP_VERSION so Power Apps Server recompiles the web player bundle"
+    );
+    assert.ok(genMod.TABLE_SPECS.length === 14);
+
+    // 1. Zero destructive self-referencing ClearCollect(colX, ... colX ...) across all .fx.yaml files
+    for (const f of fs.readdirSync(srcDir).filter((x) => x.endsWith(".fx.yaml"))) {
+        const txt = fs.readFileSync(path.join(srcDir, f), "utf8");
+        const re = /ClearCollect\(\s*([a-zA-Z0-9_]+)\s*,/g;
+        let m;
+        while ((m = re.exec(txt)) !== null) {
+            const colName = m[1];
+            let depth = 1;
+            let i = re.lastIndex;
+            let inStr = false;
+            while (i < txt.length && depth > 0) {
+                const ch = txt[i];
+                if (ch === "\"") {
+                    if (inStr && txt[i + 1] === "\"") { i += 2; continue; }
+                    inStr = !inStr;
+                } else if (!inStr) {
+                    if (ch === "(") depth++;
+                    else if (ch === ")") depth--;
+                }
+                i++;
+            }
+            const body = txt.slice(re.lastIndex, i - 1);
+            const stripped = body.replace(new RegExp(`Filter\\(\\s*${colName}\\s*,\\s*false\\s*\\)`, "g"), "");
+            assert.ok(
+                !new RegExp(`\\b${colName}\\b`).test(stripped),
+                `Destructive self-referencing ClearCollect(${colName}, ...) found in ${f}`
+            );
+        }
+        assert.ok(!/GUID\(\s*\)/.test(txt), `${f} must not use zero-argument GUID()`);
+    }
+
+    // 2. ActionOverlay dismiss button is always visible whenever varActionModalPhase is non-blank
+    const s00 = fs.readFileSync(path.join(srcDir, "ScrPortfolio.fx.yaml"), "utf8");
+    const dismissMatch = s00.match(/s00_btnActionDismiss As button:([\s\S]*?)(?:\n {4}[a-zA-Z0-9_]+ As |\n*$)/);
+    assert.ok(dismissMatch, "s00_btnActionDismiss must exist");
+    assert.ok(
+        dismissMatch[1].includes("Visible: =!IsBlank(varActionModalPhase)"),
+        "s00_btnActionDismiss must be visible in both LOADING and DONE phases as an escape hatch"
+    );
+
+    // 3. fxNormalizeAndSyncReqsOrder cascades 'Código do Item' (RQ-k.m) to Dataverse 'FitGap Items' when requirements are reordered
+    const engineMod = require("../scripts/native-canvas/engineFormulas");
+    const normReqsFx = engineMod.fxNormalizeAndSyncReqsOrder();
+    assert.ok(
+        normReqsFx.includes("'FitGap Items'") && normReqsFx.includes("'Código do Item'"),
+        "fxNormalizeAndSyncReqsOrder must persist cascading 'Código do Item' (RQ-1.1, RQ-1.2...) to Dataverse 'FitGap Items' on RQ reorder"
+    );
+});
+
+test("v5.0.2 Portfolio Refresh & Power Fx Binder Fix: colProjItemsRaw declares RawOrder, zero IfError(Table, Boolean) Void coercions, zero cyclic Filter(colX, false) inside ClearCollect(colX), strict DateTime() typing, and zero literal 'nn' minute format bugs", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+
+    // 1. colProjItemsRaw in App.OnStart AND fxReloadProjectItemsRaw must declare RawOrder so ScrFitGap cascade filter has zero ErrInvalidName
+    const rawInitMatch = appFx.match(/ClearCollect\(\s*colProjItemsRaw\s*,\s*\{([\s\S]*?)\}\s*\)/);
+    assert.ok(rawInitMatch, "App.OnStart must initialize colProjItemsRaw");
+    assert.match(rawInitMatch[1], /\bRawOrder\s*:/, "colProjItemsRaw schema in App.OnStart must declare RawOrder");
+
+    const engineMod = require("../scripts/native-canvas/engineFormulas");
+    assert.match(
+        engineMod.fxReloadProjectItemsRaw(),
+        /\bRawOrder\s*:/,
+        "fxReloadProjectItemsRaw output record must include RawOrder"
+    );
+
+    // 2. Across ALL .fx.yaml files:
+    //    - ZERO self-referencing ClearCollect(colX, ... colX ...) INCLUDING Filter(colX, false)
+    //    - ZERO IfError(ClearCollect(...), false) or IfError(RemoveIf(...), false) without CountRows(...) >= 0
+    //    - ZERO Date(...) + Time(...) arithmetic or literal "hh:nn" / "hhnnss" format bugs
+    for (const f of fs.readdirSync(srcDir).filter((x) => x.endsWith(".fx.yaml"))) {
+        const txt = fs.readFileSync(path.join(srcDir, f), "utf8");
+
+        const ccRe = /ClearCollect\(\s*([a-zA-Z0-9_]+)\s*,/g;
+        let m;
+        while ((m = ccRe.exec(txt)) !== null) {
+            const colName = m[1];
+            let depth = 1;
+            let i = ccRe.lastIndex;
+            let inStr = false;
+            while (i < txt.length && depth > 0) {
+                const ch = txt[i];
+                if (ch === "\"") {
+                    if (inStr && txt[i + 1] === "\"") { i += 2; continue; }
+                    inStr = !inStr;
+                } else if (!inStr) {
+                    if (ch === "(") depth++;
+                    else if (ch === ")") depth--;
+                }
+                i++;
+            }
+            const body = txt.slice(ccRe.lastIndex, i - 1);
+            assert.ok(
+                !new RegExp(`\\b${colName}\\b`).test(body),
+                `Cyclic self-referencing ClearCollect(${colName}, ...) found in ${f}`
+            );
+        }
+
+        assert.ok(
+            !/IfError\(\s*(?:ClearCollect|Collect|RemoveIf|Remove)\s*\(/.test(txt),
+            `Direct IfError(TabularFunc(...), ...) Void coercion found in ${f} — wrap in CountRows(...) >= 0`
+        );
+        assert.ok(
+            !/\+\s*Time\(/.test(txt),
+            `Date + Time operator found in ${f} — use DateTime(year, month, day, hour, minute, second)`
+        );
+        assert.ok(
+            !/hh:nn|hhnn/i.test(txt),
+            `Locale-broken 'hh:nn' / 'hhnn' format string found in ${f}`
+        );
+    }
+
+    // 3. ScrPortfolio initial sync and Refresh button isolate secondary preload inside IfError so colPortfolioLive always populates and varStatus updates
+    const initSyncFx = engineMod.fxInitialPortfolioAutoSync();
+    assert.match(initSyncFx, /IfError\([\s\S]*Set\(varCurrentProjectId/, "fxInitialPortfolioAutoSync must isolate initial project preload inside IfError");
+});
+
+test("v5.1.0 Task 1: Perfis & Tarifas e Matriz de Complexidade exclusivos em ScrAdminUsers (sem Patch em Projetos) e guarda varAuthIsAdmin em ScrNaturalSearch", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const scrTeam = fs.readFileSync(path.join(srcDir, "ScrTeam.fx.yaml"), "utf8");
+    const scrSettings = fs.readFileSync(path.join(srcDir, "ScrSettings.fx.yaml"), "utf8");
+    const scrAdmin = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
+    const scrNaturalSearch = fs.readFileSync(path.join(srcDir, "ScrNaturalSearch.fx.yaml"), "utf8");
+
+    // 1. Neither ScrSettings.fx.yaml nor ScrTeam.fx.yaml contains _btnSegProf, _btnSegComp, s04_cntProf, or s04_cntComp
+    for (const [scrName, scrTxt] of [["ScrSettings.fx.yaml", scrSettings], ["ScrTeam.fx.yaml", scrTeam]]) {
+        for (const forbidden of ["_btnSegProf", "_btnSegComp", "s04_cntProf", "s04_cntComp"]) {
+            assert.ok(
+                !scrTxt.includes(forbidden),
+                `${scrName} must not contain global catalog control '${forbidden}'`
+            );
+        }
+    }
+
+    // Step 2 segmented bar exact geometry (X=8 W=424, X=442 W=442, X=894 W=424) & varSettingsTab normalization
+    for (const [prefix, scrName, scrTxt] of [["s03", "ScrTeam.fx.yaml", scrTeam], ["s04", "ScrSettings.fx.yaml", scrSettings]]) {
+        assert.match(scrTxt, new RegExp(`${prefix}_btnSegTeam As button:[\\s\\S]*?Width: =424\\s+X: =8`));
+        assert.match(scrTxt, new RegExp(`${prefix}_btnSegFin As button:[\\s\\S]*?Width: =442\\s+X: =442`));
+        assert.match(scrTxt, new RegExp(`${prefix}_btnSegHol As button:[\\s\\S]*?Width: =424\\s+X: =894`));
+    }
+    assert.match(
+        scrSettings,
+        /!\(\s*varSettingsTab\s+in\s+\[\s*"FIN"\s*,\s*"HOL"\s*\]\s*\)/,
+        "ScrSettings OnVisible/extraResetFx must normalize varSettingsTab to 'FIN' when !(varSettingsTab in [\"FIN\", \"HOL\"])"
+    );
+
+    // 2. ScrAdminUsers.fx.yaml hosts 5 subtabs, galleries s10_galProfiles & s10_galRates, catalog buttons, extraResetFx, ZERO Patch(Projetos, ...), and Em Estimativa guard
+    for (const reqAdminToken of [
+        "s10_btnTabUsers As button:",
+        "s10_btnTabProfiles As button:",
+        "s10_btnTabComplexity As button:",
+        "s10_btnTabParams As button:",
+        "s10_btnTabAudit As button:",
+        "s10_cntProfilesTab As groupContainer.manualLayoutContainer:",
+        "s10_cntComplexityTab As groupContainer.manualLayoutContainer:",
+        "s10_galProfiles As gallery.galleryVertical:",
+        "s10_galRates As gallery.galleryVertical:",
+        "s10_btnSyncOfficialProfs As button:",
+        "s10_btnSyncDefaultRates As button:",
+        "s10_btnSaveProfRow As button:",
+        "s10_btnSaveRateRow As button:",
+        "\"Restaurar Perfis Oficiais\"",
+        "\"Restaurar Matriz Padrão\"",
+        "\"Salvar Perfil\"",
+        "\"Salvar Taxa\"",
+        "Reset(s10_ddCompCat)",
+        "Reset(s10_txtNewProfName)",
+        "Reset(s10_txtNewProfCost)",
+        "Reset(s10_txtNewProfSale)",
+        "Reset(s10_txtNewProfCap)"
+    ]) {
+        assert.ok(scrAdmin.includes(reqAdminToken), `ScrAdminUsers.fx.yaml missing required token: ${reqAdminToken}`);
+    }
+
+    const adminPushModalIdx = scrAdmin.indexOf("s10_cntPushCenterModal As groupContainer.manualLayoutContainer:");
+    assert.ok(adminPushModalIdx > 0, "s10_cntPushCenterModal must exist in ScrAdminUsers.fx.yaml");
+    const scrAdminOwnBody = scrAdmin.slice(0, adminPushModalIdx);
+    const screenAdminUsersSrc = fs.readFileSync(
+        path.join(powerPlatformDir, "scripts", "native-canvas", "screenAdminUsers.js"),
+        "utf8"
+    );
+    assert.equal(
+        [...scrAdminOwnBody.matchAll(/Patch\(\s*Projetos/g)].length,
+        0,
+        "ScrAdminUsers.fx.yaml screen/catalog handlers must have ZERO Patch(Projetos, ...) calls so historical snapshots are never overwritten"
+    );
+    assert.equal(
+        [...screenAdminUsersSrc.matchAll(/Patch\(\s*Projetos/g)].length,
+        0,
+        "screenAdminUsers.js must have ZERO Patch(Projetos, ...) calls"
+    );
+    assert.ok(
+        !screenAdminUsersSrc.includes("fxSaveCurrentProjectToDataverse"),
+        "screenAdminUsers.js must never invoke fxSaveCurrentProjectToDataverse"
+    );
+    const estGuardMatches = [...scrAdmin.matchAll(/!IsBlank\(\s*varCurrentProjectId\s*\)\s*&&\s*Coalesce\(\s*varStage\s*,\s*"Em Estimativa"\s*\)\s*=\s*"Em Estimativa"/g)];
+    assert.ok(
+        estGuardMatches.length >= 5,
+        `ScrAdminUsers catalog handlers (sync profiles, add profile, save profile row, sync rates, save rate row) must gate in-memory recalculation on !IsBlank(varCurrentProjectId) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa" (found ${estGuardMatches.length})`
+    );
+
+    // 3. ScrNaturalSearch.fx.yaml gates quick-chip visibility on varAuthIsAdmin && !varPrivacyMode and blocks _isCostIntent when !varAuthIsAdmin
+    const costChipMatch = scrNaturalSearch.match(/s08_chip4 As button:([\s\S]*?)(?:\n        s08_|\n    s08_)/);
+    assert.ok(costChipMatch, "s08_chip4 ('Tabela oficial de custos ARC/AD/PM') must exist in ScrNaturalSearch.fx.yaml");
+    assert.ok(
+        costChipMatch[1].includes("\"Tabela oficial de custos ARC/AD/PM\"") &&
+        costChipMatch[1].includes("Visible: =varAuthIsAdmin && !varPrivacyMode"),
+        "Quick-chip 'Tabela oficial de custos ARC/AD/PM' must set Visible: =varAuthIsAdmin && !varPrivacyMode"
+    );
+    assert.match(
+        scrNaturalSearch,
+        /_isCostIntent\s*,\s*If\(\s*!varAuthIsAdmin\s*,[\s\S]*?"A consulta à tabela corporativa de tarifas ARC\/AD\/PM é restrita ao perfil Administrador\."[\s\S]*?Clear\(\s*colNlqRows\s*\)/,
+        "ScrNaturalSearch _isCostIntent must block non-admins (!varAuthIsAdmin) with exact Portuguese restriction message and Clear(colNlqRows)"
+    );
+
+    // 4. Strict 1366x768 bounds, zero sibling overlap, zero persona tokens, and zero DB jargon across modified screens
+    function auditBoundsAndNoOverlap(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+        for (const ln of lines) {
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) stack.pop();
+                const node = { name: hdrM[2], type: hdrM[3], indent: ind, x: 0, y: 0, w: 0, h: 0, templateSize: null, visibleExpr: "true", children: [] };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) cur.visibleExpr = visM[1].trim();
+        }
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            if (aVis === "!" + bVis || bVis === "!" + aVis) return true;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowProjMetaModal", "varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            if (modalVars.some((mv) => aVis.includes(mv)) || modalVars.some((mv) => bVis.includes(mv))) return true;
+            return false;
+        }
+        function walk(parent, maxW, maxH) {
+            const siblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    walk(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) siblings.push(ch);
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    walk(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < siblings.length; i++) {
+                for (let j = i + 1; j < siblings.length; j++) {
+                    const a = siblings[i];
+                    const b = siblings[j];
+                    if (areMutuallyExclusive(a.visibleExpr, b.visibleExpr)) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+        walk(root, 1366, 768);
+    }
+
+    for (const [scrLbl, scrTxt] of [
+        ["ScrTeam", scrTeam],
+        ["ScrSettings", scrSettings],
+        ["ScrAdminUsers", scrAdmin],
+        ["ScrNaturalSearch", scrNaturalSearch]
+    ]) {
+        auditBoundsAndNoOverlap(scrTxt, scrLbl);
+        for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+            assert.ok(!scrTxt.toLowerCase().includes(personaToken), `${scrLbl} must not expose persona '${personaToken}'`);
+        }
+        const uiTextProps = [...scrTxt.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+        for (const tp of uiTextProps) {
+            assert.ok(!/\b(Dataverse|SQL|Oracle|atos_)\b/i.test(tp), `${scrLbl} visible UI text must not expose DB jargon: ${tp}`);
+        }
+    }
+});
+
+test("v5.1.0 Task 2: Coluna atos_codigowbs (Código WBS), propagação em coleções, trava pós-Go AD05 em ScrDeliveryExec e botão Exportar Capacity (.xlsx)", () => {
+    const srcDir = path.join(powerPlatformDir, "CanvasAppNativeSrc", "Src");
+    const dsMod = require(path.join(powerPlatformDir, "scripts", "generate-native-datasources.js"));
+    const constantsMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "constants.js"));
+    const engineMod = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+
+    // 1. Dataverse Schema (atos_Projeto/Entity.xml), DefaultPublicView, DataSources/Projetos.json & MIN_APP_VERSION
+    const projEntityXml = fs.readFileSync(path.join(solutionSrcDir, "Entities", "atos_Projeto", "Entity.xml"), "utf8");
+    const wbsAttrMatch = projEntityXml.match(/<attribute PhysicalName="atos_CodigoWbs">([\s\S]*?)<\/attribute>/);
+    assert.ok(wbsAttrMatch, "atos_Projeto/Entity.xml must define <attribute PhysicalName=\"atos_CodigoWbs\">");
+    assert.match(wbsAttrMatch[1], /<Type>nvarchar<\/Type>/);
+    assert.match(wbsAttrMatch[1], /<LogicalName>atos_codigowbs<\/LogicalName>/);
+    assert.match(wbsAttrMatch[1], /<MaxLength>100<\/MaxLength>/);
+    assert.match(wbsAttrMatch[1], /<Length>200<\/Length>/);
+    assert.match(wbsAttrMatch[1], /<IntroducedVersion>5\.1\.0\.0<\/IntroducedVersion>/);
+    assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1046"\s*\/>/);
+    assert.match(wbsAttrMatch[1], /<displayname description="Código WBS" languagecode="1033"\s*\/>/);
+
+    assert.ok(dsMod.MIN_APP_VERSION >= "2026-12-28T22:35:00Z");
+
+    const projDs = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "DataSources", "Projetos.json"), "utf8"));
+    const nativeProjDs = projDs.find((d) => d.Type === "NativeCDSDataSourceInfo");
+    assert.ok(nativeProjDs && nativeProjDs.NativeCDSDataSourceInfoNameMapping);
+    assert.equal(nativeProjDs.NativeCDSDataSourceInfoNameMapping.atos_codigowbs, "Código WBS");
+
+    const projTd = JSON.parse(fs.readFileSync(path.join(nativeSrcDir, "pkgs", "TableDefinitions", "Projetos.json"), "utf8"));
+    const projMeta = JSON.parse(projTd.TableDefinition.EntityMetadata);
+    assert.ok(
+        Array.isArray(projMeta.Attributes) && projMeta.Attributes.some((a) => a.LogicalName === "atos_codigowbs"),
+        "pkgs/TableDefinitions/Projetos.json EntityMetadata.Attributes must include atos_codigowbs"
+    );
+    const projDefView = JSON.parse(projTd.TableDefinition.DefaultPublicView);
+    assert.ok(
+        projDefView.value[0].layoutxml.includes("name=\"atos_codigowbs\""),
+        "Projetos DefaultPublicView layoutxml must include atos_codigowbs"
+    );
+    const projDefSqXml = fs.readFileSync(
+        path.join(solutionSrcDir, "Entities", "atos_Projeto", "SavedQueries", `{${projDefView.value[0].savedqueryid}}.xml`),
+        "utf8"
+    );
+    assert.ok(
+        projDefSqXml.includes("<attribute name=\"atos_codigowbs\" />"),
+        "Projetos DefaultPublicView SavedQuery fetchxml must include atos_codigowbs"
+    );
+
+    // Verify all Card Forms across Entities/*/FormXml/card/*.xml retain exactly 4 <section> elements
+    const entitiesDir = path.join(solutionSrcDir, "Entities");
+    for (const entDir of fs.readdirSync(entitiesDir)) {
+        const cardDir = path.join(entitiesDir, entDir, "FormXml", "card");
+        if (!fs.existsSync(cardDir)) continue;
+        for (const cf of fs.readdirSync(cardDir).filter((x) => x.endsWith(".xml"))) {
+            const cardXml = fs.readFileSync(path.join(cardDir, cf), "utf8");
+            const sections = [...cardXml.matchAll(/<section\b/g)];
+            assert.equal(sections.length, 4, `${entDir}/FormXml/card/${cf} must retain exactly 4 <section> elements`);
+            for (const secName of ["ColorStrip", "CardHeader", "CardDetails", "CardFooter"]) {
+                assert.match(cardXml, new RegExp(`<section[^>]*\\bname="${secName}"`));
+            }
+        }
+    }
+
+    // 2. constants.js exports fxCanEditPostGoExpr()
+    assert.equal(typeof constantsMod.fxCanEditPostGoExpr, "function");
+    assert.equal(
+        constantsMod.fxCanEditPostGoExpr(),
+        "(Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false))"
+    );
+
+    // 3. App.fx.yaml & engineFormulas.js propagate varWbsCode and WbsCode across collections and clone/blank resets
+    const appFx = fs.readFileSync(path.join(srcDir, "App.fx.yaml"), "utf8");
+    assert.ok(appFx.includes("Set(varWbsCode, \"\");"), "App.OnStart must initialize Set(varWbsCode, \"\")");
+    for (const colName of ["colPortfolioLive", "colGoProjectsDelivery", "colNominalAllocations"]) {
+        const colMatch = appFx.match(new RegExp(`ClearCollect\\(\\s*${colName}\\s*,\\s*\\{([\\s\\S]*?)\\}\\s*\\)`));
+        assert.ok(colMatch, `App.OnStart must declare ${colName}`);
+        assert.match(colMatch[1], /\bWbsCode:\s*""/, `${colName} schema in App.OnStart must declare WbsCode: ""`);
+    }
+
+    const cloneFx = engineMod.fxCloneBudget("varCurrentProjectId");
+    assert.ok(cloneFx.includes("Set(varWbsCode, \"\")"), "fxCloneBudget must reset Set(varWbsCode, \"\")");
+    assert.match(cloneFx, /'Código WBS':\s*""/, "fxCloneBudget Patch(Projetos, Defaults(Projetos), ...) must clear 'Código WBS'");
+
+    const loadFx = engineMod.fxLoadProjectAndRecalc("varCurrentProjectId");
+    assert.ok(loadFx.includes("'Código WBS'") && loadFx.includes("Set(varWbsCode, \"\");"), "fxLoadProjectAndRecalc must read 'Código WBS' and reset varWbsCode to \"\" on blank project");
+
+    const saveFx = engineMod.fxSaveCurrentProjectToDataverse();
+    assert.match(saveFx, /'Código WBS':/, "fxSaveCurrentProjectToDataverse must persist 'Código WBS'");
+    assert.ok(saveFx.includes("WbsCode:") && saveFx.includes("wbsCode:"), "fxSaveCurrentProjectToDataverse must persist WbsCode/wbsCode in JSON");
+
+    const capRefreshFx = engineMod.fxRefreshCapacityAndKpis();
+    assert.ok(
+        capRefreshFx.includes("[WBS: ") && capRefreshFx.includes("WbsCode"),
+        "fxRefreshCapacityAndKpis must populate WbsCode and display [WBS: <WbsCode>] in ProjectsSummary when non-blank"
+    );
+
+    // Helper to extract control block and audit recursive bounds/overlaps
+    const extractCtrl = (fx, controlHeader) => {
+        const idx = fx.indexOf(controlHeader);
+        assert.ok(idx >= 0, `Control '${controlHeader}' must exist`);
+        const lineStart = fx.lastIndexOf("\n", idx) + 1;
+        const indent = idx - lineStart;
+        const rest = fx.slice(idx + controlHeader.length);
+        const siblingRegex = new RegExp(`\\r?\\n {0,${indent}}[a-zA-Z0-9_]+ As [a-zA-Z0-9_.]+:`);
+        const nextMatch = rest.match(siblingRegex);
+        return nextMatch ? rest.slice(0, nextMatch.index) : rest;
+    };
+
+    function auditBoundsAndNoOverlap(yamlText, screenLabel) {
+        const lines = yamlText.split(/\r?\n/);
+        const root = { name: screenLabel, type: "screen", indent: -1, x: 0, y: 0, w: 1366, h: 768, visibleExpr: "true", children: [] };
+        const stack = [root];
+        let blkIndent = -1;
+        for (const ln of lines) {
+            if (!ln.trim()) continue;
+            const ind = ln.match(/^(\s*)/)[1].length;
+            if (blkIndent >= 0 && ind > blkIndent) continue;
+            blkIndent = -1;
+            if (/:\s*\|[-+]?\s*$/.test(ln)) {
+                blkIndent = ind;
+                continue;
+            }
+            const hdrM = ln.match(/^(\s*)([A-Za-z0-9_]+)\s+As\s+([A-Za-z0-9_.]+):$/);
+            if (hdrM) {
+                while (stack.length > 1 && stack[stack.length - 1].indent >= ind) stack.pop();
+                const node = { name: hdrM[2], type: hdrM[3], indent: ind, x: 0, y: 0, w: 0, h: 0, templateSize: null, visibleExpr: "true", children: [] };
+                stack[stack.length - 1].children.push(node);
+                stack.push(node);
+                continue;
+            }
+            const cur = stack[stack.length - 1];
+            const numM = ln.match(/^\s*(X|Y|Width|Height|TemplateSize):\s*=(\d+(?:\.\d+)?)\s*$/);
+            if (numM) {
+                const v = Number(numM[2]);
+                if (numM[1] === "X") cur.x = v;
+                if (numM[1] === "Y") cur.y = v;
+                if (numM[1] === "Width") cur.w = v;
+                if (numM[1] === "Height") cur.h = v;
+                if (numM[1] === "TemplateSize") cur.templateSize = v;
+            }
+            const visM = ln.match(/^\s*Visible:\s*=(.+)$/);
+            if (visM) cur.visibleExpr = visM[1].trim();
+        }
+        function areMutuallyExclusive(aVis, bVis) {
+            if (aVis === "false" || bVis === "false") return true;
+            if (aVis === "!" + bVis || bVis === "!" + aVis) return true;
+            const eqRe = /^([A-Za-z0-9_.()", ]+?)\s*=\s*"([^"]+)"$/;
+            const ma = aVis.match(eqRe);
+            const mb = bVis.match(eqRe);
+            if (ma && mb) {
+                const aLeft = ma[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                const bLeft = mb[1].trim().replace(/Coalesce\(([^,]+),\s*"[^"]+"\)/, '$1').trim();
+                if (aLeft === bLeft && ma[2] !== mb[2]) return true;
+            }
+            const zeroA = aVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            const posB = bVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            if (zeroA && posB && zeroA[1].trim() === posB[1].trim()) return true;
+            const posA = aVis.match(/^CountRows\((.+)\)\s*>\s*0$/);
+            const zeroB = bVis.match(/^CountRows\((.+)\)\s*=\s*0$/);
+            if (posA && zeroB && posA[1].trim() === zeroB[1].trim()) return true;
+            const modalVars = ["varShowProjMetaModal", "varShowAllocModal", "varShowPushCenter", "varShowLogoutConfirm", "!IsBlank(varActionModalPhase)"];
+            if (modalVars.some((mv) => aVis.includes(mv)) || modalVars.some((mv) => bVis.includes(mv))) return true;
+            return false;
+        }
+        function walk(parent, maxW, maxH) {
+            const siblings = [];
+            for (const ch of parent.children) {
+                if (ch.type === "screen") {
+                    walk(ch, 1366, 768);
+                    continue;
+                }
+                if (ch.type === "timer") continue;
+                assert.ok(
+                    ch.x >= 0 && ch.y >= 0 && ch.x + ch.w <= maxW && ch.y + ch.h <= maxH,
+                    `${screenLabel}: ${ch.name} (${ch.x},${ch.y},${ch.w}x${ch.h}) exceeds parent ${parent.name} (${maxW}x${maxH})`
+                );
+                if (!ch.type.startsWith("rectangle")) siblings.push(ch);
+                if (ch.children.length > 0) {
+                    const innerH = ch.type.startsWith("gallery") && ch.templateSize ? ch.templateSize : ch.h;
+                    walk(ch, ch.w, innerH);
+                }
+            }
+            for (let i = 0; i < siblings.length; i++) {
+                for (let j = i + 1; j < siblings.length; j++) {
+                    const a = siblings[i];
+                    const b = siblings[j];
+                    if (areMutuallyExclusive(aVisOf(a), aVisOf(b))) continue;
+                    const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+                    const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+                    assert.ok(
+                        !(ox && oy),
+                        `${screenLabel}: sibling overlap inside ${parent.name} between ${a.name} (${a.x}..${a.x + a.w}, ${a.y}..${a.y + a.h}) and ${b.name} (${b.x}..${b.x + b.w}, ${b.y}..${b.y + b.h})`
+                    );
+                }
+            }
+        }
+        function aVisOf(node) { return node.visibleExpr; }
+        walk(root, 1366, 768);
+    }
+
+    // 4. ScrOverview.fx.yaml: s01_cntGoPoPanel WBS field + Save WBS button + No-Go non-Admin lock + summary WBS
+    const scrOverview = fs.readFileSync(path.join(srcDir, "ScrOverview.fx.yaml"), "utf8");
+    const goPoBlk = extractCtrl(scrOverview, "s01_cntGoPoPanel As groupContainer.manualLayoutContainer:");
+    assert.match(goPoBlk, /Height:\s*=168/);
+    assert.match(goPoBlk, /Width:\s*=436/);
+    assert.match(goPoBlk, /X:\s*=420/);
+    assert.match(goPoBlk, /Y:\s*=228/);
+    for (const reqToken of ["s01_lblWbsCap As label:", "s01_txtWbsCode As text:", "s01_btnSaveWbs As button:", "\"Salvar WBS\"", "Default: =varWbsCode"]) {
+        assert.ok(goPoBlk.includes(reqToken), `s01_cntGoPoPanel missing '${reqToken}'`);
+    }
+    const wbsGateExpr = `If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), (Coalesce(varCanDecideGoNoGo, false) || Coalesce(varAuthIsStrictArchitect, false) || Coalesce(varAuthIsAdmin, false)))`;
+    assert.ok(goPoBlk.includes(wbsGateExpr), "s01_txtWbsCode and s01_btnSaveWbs must enforce exact RBAC gate (locked on No-Go for non-Admins)");
+    assert.ok(
+        goPoBlk.includes("'Código WBS'") && goPoBlk.includes("'Governança comercial'") && goPoBlk.includes("'Configurações da proposta'") && goPoBlk.includes("colPortfolioLive"),
+        "s01_btnSaveWbs must patch 'Código WBS', 'Governança comercial', 'Configurações da proposta', and colPortfolioLive"
+    );
+    assert.ok(scrOverview.includes("Reset(s01_txtWbsCode)"), "ScrOverview extraResetFx must include Reset(s01_txtWbsCode)");
+    assert.ok(scrOverview.includes("\" • WBS: \" & Trim(varWbsCode)"), "ScrOverview summary must display '\" • WBS: \" & Trim(varWbsCode)' when non-blank");
+
+    // 5. ScrDeliveryExec.fx.yaml: s12_txtExecWbs, WBS on cards/header/allocations, and fxCanEditPostGoExpr() write lock
+    const scrDeliv = fs.readFileSync(path.join(srcDir, "ScrDeliveryExec.fx.yaml"), "utf8");
+    const execHdrBlk = extractCtrl(scrDeliv, "s12_cntExecHeader As groupContainer.manualLayoutContainer:");
+    for (const reqHdrToken of [
+        "s12_lblExecWbsCap As label:",
+        "s12_txtExecWbs As text:",
+        "Text: =\"WBS:\"",
+        "HintText: =\"Código WBS...\"",
+        "LookUp(colGoProjectsDelivery, ProjectId = varSelectedDeliveryProjId).WbsCode"
+    ]) {
+        assert.ok(execHdrBlk.includes(reqHdrToken), `s12_cntExecHeader missing '${reqHdrToken}'`);
+    }
+    const saveExecHdrBtnBlk = extractCtrl(scrDeliv, "s12_btnSaveExecHeader As button:");
+    assert.ok(
+        saveExecHdrBtnBlk.includes("'Código WBS': Left(Trim(s12_txtExecWbs.Text), 95)") &&
+        saveExecHdrBtnBlk.includes("'Governança comercial':") &&
+        saveExecHdrBtnBlk.includes("'Configurações da proposta':") &&
+        saveExecHdrBtnBlk.includes("varCurrentProjectId = varSelectedDeliveryProjId"),
+        "s12_btnSaveExecHeader must patch 'Código WBS', 'Governança comercial', and 'Configurações da proposta' and sync varWbsCode"
+    );
+    const scrAdminCheck = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
+    const restoreMasterBtnBlk = extractCtrl(scrAdminCheck, "s10_btnRestoreMasterData As button:");
+    assert.ok(
+        restoreMasterBtnBlk.includes("colEffectiveRates") &&
+        restoreMasterBtnBlk.includes("colMasterProfiles") &&
+        restoreMasterBtnBlk.includes("colPrevProjectOnlyProfiles") &&
+        ![...restoreMasterBtnBlk.matchAll(/Patch\(\s*Projetos/g)].length,
+        "s10_btnRestoreMasterData must invoke fxRefreshMasterCatalogs() (colEffectiveRates/colMasterProfiles) with zero Patch(Projetos)"
+    );
+    assert.ok(scrDeliv.includes("Reset(s12_ddProjAdoMode)"));
+    assert.ok(scrDeliv.includes("Reset(s12_txtExecWbs)"), "ScrDeliveryExec buildResetWorkspaceControlsFx must include Reset(s12_txtExecWbs)");
+    assert.ok(
+        scrDeliv.includes("ThisItem.ProposalCode & If(!IsBlank(Trim(ThisItem.WbsCode)), \" • WBS: \" & Trim(ThisItem.WbsCode), \" • Sem WBS\")"),
+        "s12_galDeliveryProjs cards must display WbsCode or '• Sem WBS'"
+    );
+
+    const postGoLockExpr = constantsMod.fxCanEditPostGoExpr();
+    for (const writeCtrl of [
+        "s12_ddExecStatus As dropdown:",
+        "s12_ddExecRag As dropdown:",
+        "s12_txtExecWbs As text:",
+        "s12_dpExecStart As datepicker:",
+        "s12_dpExecEnd As datepicker:",
+        "s12_btnSaveExecHeader As button:",
+        "s12_ddRqOwner As dropdown:",
+        "s12_ddRqStatus As dropdown:",
+        "s12_btnRqMinus25 As button:",
+        "s12_txtRqPct As text:",
+        "s12_btnRqPlus25 As button:",
+        "s12_btnSaveRqRow As button:",
+        "s12_btnSaveTeamAlloc As button:",
+        "s12_btnEditProjAlloc As button:",
+        "s12_btnDelProjAlloc As button:",
+        "s12_txtRisks As text:",
+        "s12_txtDecisions As text:",
+        "s12_btnAddActItem As button:",
+        "s12_btnToggleApStatus As button:",
+        "s12_btnDelApRow As button:",
+        "s12_btnSaveGovNotes As button:"
+    ]) {
+        const ctrlBlk = extractCtrl(scrDeliv, writeCtrl);
+        assert.ok(
+            ctrlBlk.includes(postGoLockExpr),
+            `Write control '${writeCtrl}' on ScrDeliveryExec must enforce fxCanEditPostGoExpr() so Especialista AD05 is read-only`
+        );
+    }
+
+    // 6. ScrCapacityKpis.fx.yaml: s11_btnExportCapXlsx + WBS in s11_ddAllocProj & s11_galModalAllocs
+    const scrCap = fs.readFileSync(path.join(srcDir, "ScrCapacityKpis.fx.yaml"), "utf8");
+    const subTabBlk = extractCtrl(scrCap, "s11_cntSubTabBar As groupContainer.manualLayoutContainer:");
+    assert.ok(subTabBlk.includes("s11_btnExportCapXlsx As button:"), "s11_cntSubTabBar must include s11_btnExportCapXlsx");
+    const exportBtnBlk = extractCtrl(scrCap, "s11_btnExportCapXlsx As button:");
+    assert.ok(exportBtnBlk.includes("Text: =\"Exportar Capacity (.xlsx)\""));
+    assert.ok(
+        exportBtnBlk.includes("atos_DocxExportBridge.html") &&
+        exportBtnBlk.includes("\"mode=capacity&year=\" & Text(varCapRefYear) & \"&month=\" & Text(varCapRefMonth)") &&
+        exportBtnBlk.includes("LaunchTarget.New") &&
+        exportBtnBlk.includes("Set(varStatus,"),
+        "s11_btnExportCapXlsx must launch atos_DocxExportBridge.html with mode=capacity&year=...&month=... and update varStatus"
+    );
+    const ddAllocProjBlk = extractCtrl(scrCap, "s11_ddAllocProj As dropdown:");
+    assert.ok(ddAllocProjBlk.includes("[WBS: ") && ddAllocProjBlk.includes("WbsCode"), "s11_ddAllocProj must show [WBS: <WbsCode>] when non-blank");
+    const modalRowProjBlk = extractCtrl(scrCap, "s11_lblModalRowProj As label:");
+    assert.ok(modalRowProjBlk.includes("WbsCode"), "s11_galModalAllocs s11_lblModalRowProj must display WbsCode when non-blank");
+
+    // 7. Full recursive 1366x768 bounds & zero-overlap check on ScrOverview, ScrDeliveryExec, and ScrCapacityKpis
+    for (const [scrLbl, scrTxt] of [
+        ["ScrOverview", scrOverview],
+        ["ScrDeliveryExec", scrDeliv],
+        ["ScrCapacityKpis", scrCap]
+    ]) {
+        auditBoundsAndNoOverlap(scrTxt, scrLbl);
+        for (const personaToken of ["especialista-ui-ux", "especialista-power-platform", "especialista-csharp", "analista-testes-fitgap", "key-user-fitgap"]) {
+            assert.ok(!scrTxt.toLowerCase().includes(personaToken), `${scrLbl} must not expose persona '${personaToken}'`);
+        }
+        const uiTextProps = [...scrTxt.matchAll(/^\s*(?:Text|HintText):\s*=([^\r\n]+)$/gm)].map((m) => m[1]);
+        for (const tp of uiTextProps) {
+            assert.ok(!/\b(Dataverse|SQL|Oracle|atos_)\b/i.test(tp), `${scrLbl} visible UI text must not expose DB jargon: ${tp}`);
+        }
+    }
+});
+
+test("v5.2.0 Task 3: Solution.xml Version 5.2.0.0, Customizations.xml SolutionPluginAssemblies, and repacked Unmanaged/Managed solution artifacts", () => {
+    const solutionXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Solution.xml"), "utf8");
+    assert.match(solutionXml, /<UniqueName>DynamicsFitGapStudio<\/UniqueName>/);
+    assert.match(solutionXml, /<Version>5\.2\.0\.\d+<\/Version>/, "Solution.xml must declare <Version>5.2.0.0</Version>");
+
+    const custXml = fs.readFileSync(path.join(solutionSrcDir, "Other", "Customizations.xml"), "utf8");
+    assert.match(custXml, /<SolutionPluginAssemblies\s*\/>/, "Customizations.xml must keep <SolutionPluginAssemblies />");
+
+    for (const [zipName, managedFlag] of [
+        ["DynamicsFitGapStudio_unmanaged.zip", "0"],
+        ["DynamicsFitGapStudio_managed.zip", "1"]
+    ]) {
+        const entries = readZipEntries(path.join(powerPlatformDir, "artifacts", zipName));
+        const zipSolXml = entries["solution.xml"].toString("utf8");
+        assert.match(zipSolXml, /<Version>5\.2\.0\.\d+<\/Version>/, `${zipName} must pack <Version>5.2.0.0</Version>`);
+        assert.match(zipSolXml, new RegExp(`<Managed>${managedFlag}<\\/Managed>`));
+        const bridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_DocxExportBridgehtml"));
+        assert.ok(bridgeKey && entries[bridgeKey].length < 15360, `${zipName} packed atos_DocxExportBridge.html must stay < 15,360 bytes`);
+        const adoBridgeKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_AzureDevOpsBridgehtml"));
+        assert.ok(adoBridgeKey, `${zipName} must pack atos_AzureDevOpsBridge.html`);
+        const adoSyncKey = Object.keys(entries).find((k) => k.startsWith("WebResources/atos_AzureDevOpsSyncjs"));
+        assert.ok(adoSyncKey, `${zipName} must pack atos_AzureDevOpsSync.js`);
+        assert.strictEqual(Buffer.compare(entries[adoBridgeKey], fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_AzureDevOpsBridge.html"))), 0, `${zipName} packed atos_AzureDevOpsBridge.html must match source byte-for-byte`);
+        assert.strictEqual(Buffer.compare(entries[adoSyncKey], fs.readFileSync(path.join(solutionSrcDir, "WebResources", "atos_AzureDevOpsSync.js"))), 0, `${zipName} packed atos_AzureDevOpsSync.js must match source byte-for-byte`);
+    }
+});
+
+
+
+test("v5.2.0 Task 1: Atributos Azure DevOps em Parâmetros FitGap e Projetos (com DefaultPublicViews), isolamento de varParamAdoPat, limpeza no clone e painel Admin Azure DevOps", () => {
+    // 1. Dataverse Schema Validation
+    const prmSq = fs.readFileSync(path.join(solutionSrcDir, 'Entities', 'atos_ParametroFitGap', 'SavedQueries', '{8202d100-c202-4802-9202-000000000011}.xml'), 'utf8');
+    assert.match(prmSq, /<cell name="atos_adoorgurl"/, 'Missing atos_adoorgurl in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adopat"/, 'Missing atos_adopat in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adomodopadrao"/, 'Missing atos_adomodopadrao in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adoprojetopadrao"/, 'Missing atos_adoprojetopadrao in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adoprocesso"/, 'Missing atos_adoprocesso in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adomapeamentotipos"/, 'Missing atos_adomapeamentotipos in Prm SQ');
+    assert.match(prmSq, /<cell name="atos_adoareabase"/, 'Missing atos_adoareabase in Prm SQ');
+
+    const projSq = fs.readFileSync(path.join(solutionSrcDir, 'Entities', 'atos_Projeto', 'SavedQueries', '{fa87df18-8e5a-48cf-88ef-7d867cab2ccb}.xml'), 'utf8');
+    assert.match(projSq, /<cell name="atos_adoboardurl"/, 'Missing atos_adoboardurl in Proj SQ');
+    assert.match(projSq, /<cell name="atos_adosyncmeta"/, 'Missing atos_adosyncmeta in Proj SQ');
+
+    const scriptsDir = path.join(powerPlatformDir, 'scripts');
+
+    // 2. Constants
+    const constantsJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'constants.js'), 'utf8');
+    assert.match(constantsJs, /ADO_SYNC_BRIDGE_URL\s*=\s*"(.*)atos_AzureDevOpsBridge\.html"/, 'Missing ADO_SYNC_BRIDGE_URL');
+    assert.match(constantsJs, /fxAdoBridgeUrlExpr\(\)/, 'Missing fxAdoBridgeUrlExpr()');
+
+    // 3. Engine Formulas
+    const engineFormulasJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'engineFormulas.js'), 'utf8');
+    assert.match(engineFormulasJs, /varAdminParamSection\s*,\s*"GERAL"/, 'App.OnStart missing varAdminParamSection');
+    assert.match(engineFormulasJs, /varShowAdoPatPlain\s*,\s*false/, 'App.OnStart missing varShowAdoPatPlain');
+    assert.match(engineFormulasJs, /AdoPat:\s*If\(varAuthIsAdmin,\s*Trim\(Coalesce\(_pf\.'Token PAT Azure DevOps',\s*""\)\),\s*""\)/, 'fxRefreshUsersAndParams missing secure varParamAdoPat load');
+    assert.match(engineFormulasJs, /HasAdoPat:\s*!IsBlank\(Trim\(Coalesce\(_pf\.'Token PAT Azure DevOps',\s*""\)\)\)/, 'fxRefreshUsersAndParams missing varParamHasAdoPat');
+    assert.match(engineFormulasJs, /'Modo padrão Azure DevOps':\s*"PROJETO_EXISTENTE"/, 'fxEnsureMasterDataInTenant missing default mode');
+    assert.match(engineFormulasJs, /'URL do Board Azure DevOps':\s*""/, 'fxCloneBudget missing clear ADO board');
+    assert.match(engineFormulasJs, /Set\(\s*varParamAdoPat\s*,\s*""\s*\)/, 'fxLogoutSession missing clear varParamAdoPat');
+
+    // 4. ScrAdminUsers logic
+    const scrAdminJs = fs.readFileSync(path.join(scriptsDir, 'native-canvas', 'screenAdminUsers.js'), 'utf8');
+    assert.match(scrAdminJs, /s10_btnParamSecGeneral/, 'Missing s10_btnParamSecGeneral');
+    assert.match(scrAdminJs, /s10_btnParamSecAdo/, 'Missing s10_btnParamSecAdo');
+    assert.match(scrAdminJs, /s10_cntAdoParamsPanel/, 'Missing s10_cntAdoParamsPanel');
+    assert.match(scrAdminJs, /TextMode\.Password/, 'Missing TextMode.Password for PAT');
+    assert.match(scrAdminJs, /Visible:\s*=Coalesce\(varAdminParamSection,\s*"GERAL"\)\s*=\s*"GERAL"/, 'Missing mutually exclusive GERAL visibility');
+    assert.match(scrAdminJs, /Visible:\s*=varAdminParamSection\s*=\s*"ADO"/, 'Missing mutually exclusive ADO visibility');
+});
+
+
+test("v5.2.0 Task 2: Aba 4. Azure DevOps Board em ScrDeliveryExec com suporte aos 2 modelos, prévia de alocação, trava de time alocado/AD05 e atalho Abrir Board", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrExec = fs.readFileSync(path.join(srcDir, "ScrDeliveryExec.fx.yaml"), "utf8");
+
+    assert.ok(scrExec.includes("s12_cntTabAdo As groupContainer.manualLayoutContainer:"), "s12_cntTabAdo must exist");
+    assert.ok(scrExec.includes("varDeliveryActiveTab = \"ADO_SYNC\""), "Ado tab visible condition");
+    assert.ok(scrExec.includes("s12_btnSubAdo As button:"), "s12_btnSubAdo must exist");
+    assert.ok(scrExec.includes("\"4. Azure DevOps Board\""), "Button text must exist");
+    assert.ok(scrExec.includes("Set(varDeliveryActiveTab, \"ADO_SYNC\")"), "Button must set active tab");
+    assert.ok(scrExec.includes('Find("""summary"":""", _adoMeta)'), "Must contain exact Find for summary");
+    assert.ok(scrExec.includes('Find("""", _adoMeta'), "Must contain exact Find for quote");
+    assert.ok(!scrExec.includes('""""summary'), "Must not contain 4 quotes for summary");
+    assert.ok(!scrExec.includes('""""""'), "Must not contain 6 quotes");
+    assert.ok(scrExec.includes('Reset(s12_txtProjAdoTarget)'), "Must reset s12_txtProjAdoTarget");
+    assert.ok(!/Ã.|â€¢/.test(scrExec), "ScrDeliveryExec.fx.yaml must not contain UTF-8 mojibake");
+
+    
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+
+    const refreshFx = engineFx.fxRefreshCapacityAndKpis();
+    assert.ok(refreshFx.includes("AdoBoardUrl: Trim(Coalesce(_gp.'URL do Board Azure DevOps', \"\"))"), "AdoBoardUrl parsing");
+    assert.ok(refreshFx.includes("AdoSyncSummary:"), "AdoSyncSummary field");
+    assert.ok(!refreshFx.includes("ParseJSON(_gp.'Metadados Azure DevOps')"), "No ParseJSON on Metadados");
+    assert.ok(refreshFx.includes("Mid(_adoMeta, _st"), "Uses Mid string parsing");
+});
+
+test("v5.2.0.1 Hotfix: s10_btnSaveAdoParams & s10_btnTestAdoConn persist via Chave de configuração = GLOBAL synchronously without resetting varAdminParamSection", () => {
+    const srcDir = path.join(nativeSrcDir, "Src");
+    const scrAdmin = fs.readFileSync(path.join(srcDir, "ScrAdminUsers.fx.yaml"), "utf8");
+    const engineFx = require(path.join(powerPlatformDir, "scripts", "native-canvas", "engineFormulas.js"));
+    const refreshFx = engineFx.fxRefreshUsersAndParams();
+
+    assert.match(scrAdmin, /\'Chave de configuração\'\s*=\s*"GLOBAL"/, "Must use Chave de configuração for global param matching");
+    assert.ok(!scrAdmin.includes("LookUp(\'Parâmetros FitGap\', Nome = \"GLOBAL\")"), "Must not use non-existent Nome column");
+    assert.ok(!scrAdmin.includes("Select(s10_btnSaveAdoParams)"), "s10_btnTestAdoConn must NOT use deferred Select(s10_btnSaveAdoParams)");
+    assert.match(scrAdmin, /OnChange:\s*(?:\|-\s*)?=\s*Set\(varParamAdoWorkItemTypes/, "s10_ddAdoProcess must update varParamAdoWorkItemTypes OnChange, not OnSelect");
+    assert.ok(scrAdmin.includes("Reset(s10_txtAdoWorkItemTypes)"), "s10_ddAdoProcess must reset s10_txtAdoWorkItemTypes");
+    assert.ok(!scrAdmin.includes("s10_btnSaveParams As button:\n            Visible:"), "Must remove orphan Visible property newline bug");
+    assert.ok(!refreshFx.includes("Set(varAdminParamSection, \"GERAL\")"), "fxRefreshUsersAndParams must NOT reset varAdminParamSection");
 });

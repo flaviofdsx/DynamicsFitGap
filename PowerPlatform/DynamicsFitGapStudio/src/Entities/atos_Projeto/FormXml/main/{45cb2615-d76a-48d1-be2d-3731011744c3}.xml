@@ -84,6 +84,15 @@
                       </cell>
                     </row>
                     <row>
+                      <cell id="{7c812e9a-31f4-4c62-9b15-82a7d4e15f02}">
+                        <labels>
+                          <label description="Código WBS" languagecode="1046" />
+                          <label description="Código WBS" languagecode="1033" />
+                        </labels>
+                        <control id="atos_codigowbs" classid="{4273edbd-ac1d-40d3-9fb2-095c621b552d}" datafieldname="atos_codigowbs" />
+                      </cell>
+                    </row>
+                    <row>
                       <cell id="{69ad9c0a-153f-4c1b-9519-a2c9e10c6a98}">
                         <labels>
                           <label description="Data de início" languagecode="1046" />

@@ -13,6 +13,8 @@ public static class CommercialProposalDocxExporter
         "http://purl.org/dc/elements/1.1/";
     private static readonly XNamespace Dcterms =
         "http://purl.org/dc/terms/";
+    private static readonly XNamespace Ep =
+        "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private const string TemplateResourceName = "DynamicsFitGap.Templates.CommercialProposalTemplate.docx";
     private const string ExampleProposalCode = "AODXXXX.ANO";
@@ -33,6 +35,7 @@ public static class CommercialProposalDocxExporter
             ?? throw new InvalidOperationException("O modelo comercial não contém o corpo do documento.");
 
         PopulateDocument(body, project, estimate, schedule);
+        StripSdtDataBindings(document);
         var documentXml = SerializeXml(document);
         var settingsEntry = sourceArchive.GetEntry("word/settings.xml");
         var settingsXml = settingsEntry is null
@@ -42,6 +45,14 @@ public static class CommercialProposalDocxExporter
         var corePropertiesXml = corePropertiesEntry is null
             ? null
             : SerializeXml(UpdateCoreProperties(LoadXml(corePropertiesEntry), project));
+        var appPropertiesEntry = sourceArchive.GetEntry("docProps/app.xml");
+        var appPropertiesXml = appPropertiesEntry is null
+            ? null
+            : SerializeXml(UpdateAppProperties(LoadXml(appPropertiesEntry), project));
+
+        var effCode = string.IsNullOrWhiteSpace(project.ProposalCode) ? "S/C" : project.ProposalCode.Trim();
+        var effName = string.IsNullOrWhiteSpace(project.Name) ? "Projeto" : project.Name.Trim();
+        var effClient = string.IsNullOrWhiteSpace(project.Client) ? "Cliente" : project.Client.Trim();
 
         using var output = new MemoryStream();
         using (var outputArchive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -64,6 +75,21 @@ public static class CommercialProposalDocxExporter
                          corePropertiesXml is not null)
                 {
                     targetStream.Write(corePropertiesXml);
+                }
+                else if (entry.FullName.Equals("docProps/app.xml", StringComparison.OrdinalIgnoreCase) &&
+                         appPropertiesXml is not null)
+                {
+                    targetStream.Write(appPropertiesXml);
+                }
+                else if ((entry.FullName.StartsWith("word/header", StringComparison.OrdinalIgnoreCase) ||
+                          entry.FullName.StartsWith("word/footer", StringComparison.OrdinalIgnoreCase)) &&
+                         entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    var hfDoc = LoadXml(entry);
+                    StripSdtDataBindings(hfDoc);
+                    if (hfDoc.Root is not null)
+                        ReplaceRemainingPlaceholders(hfDoc.Root, effCode, effName, effClient);
+                    targetStream.Write(SerializeXml(hfDoc));
                 }
                 else
                 {
@@ -90,7 +116,7 @@ public static class CommercialProposalDocxExporter
         ScenarioResult estimate,
         ProjectSchedule schedule)
     {
-        var code = string.IsNullOrWhiteSpace(project.ProposalCode) ? "AODXXXX.ANO" : project.ProposalCode.Trim();
+        var code = string.IsNullOrWhiteSpace(project.ProposalCode) ? "S/C" : project.ProposalCode.Trim();
         var projectName = string.IsNullOrWhiteSpace(project.Name) ? "Projeto" : project.Name.Trim();
         var client = string.IsNullOrWhiteSpace(project.Client) ? "Cliente" : project.Client.Trim();
 
@@ -178,11 +204,39 @@ public static class CommercialProposalDocxExporter
             $"O Contrato será elaborado de acordo com a Proposta Técnica \"{code} - {projectName} - Proposta Técnica\", " +
             $"Proposta Comercial \"{code} - {projectName} - Proposta Comercial\" e os Termos e Condições Gerais de Contratação, " +
             $"os quais integram a presente Carta de Aceite e foram apresentados à {client}.");
-        foreach (var paragraph in body.Descendants(W + "p").ToList())
+        ReplaceRemainingPlaceholders(body, code, projectName, client);
+    }
+
+    private static void StripSdtDataBindings(XDocument doc)
+    {
+        if (doc.Root is null) return;
+        foreach (var sdtPr in doc.Root.Descendants(W + "sdtPr").ToList())
+        {
+            foreach (var el in sdtPr.Elements(W + "dataBinding")
+                         .Concat(sdtPr.Elements(W + "placeholder"))
+                         .ToList())
+            {
+                el.Remove();
+            }
+        }
+    }
+
+    private static void ReplaceRemainingPlaceholders(
+        XElement container,
+        string code,
+        string projectName,
+        string client)
+    {
+        var codeTitle = $"{code} - {projectName}";
+        foreach (var paragraph in container.Descendants(W + "p").ToList())
         {
             var text = ParagraphText(paragraph);
-            var replaced = text.Replace(ExampleProposalCode, code, StringComparison.Ordinal)
+            var replaced = text
+                .Replace("AODXXXX.ANO \u2013 Nome do Projeto", codeTitle, StringComparison.Ordinal)
+                .Replace("AODXXXX.ANO - Nome do Projeto", codeTitle, StringComparison.Ordinal)
+                .Replace(ExampleProposalCode, code, StringComparison.Ordinal)
                 .Replace(ExampleProjectName, projectName, StringComparison.Ordinal)
+                .Replace("Por SEMANTIXPela Semantix,", $"Por {client}     Pela Semantix,", StringComparison.Ordinal)
                 .Replace("SEMANTIX", client, StringComparison.Ordinal);
             if (!string.Equals(text, replaced, StringComparison.Ordinal))
                 SetParagraphText(paragraph, replaced);
@@ -307,7 +361,7 @@ public static class CommercialProposalDocxExporter
     {
         var root = properties.Root
             ?? throw new InvalidOperationException("Os metadados do modelo comercial estão inválidos.");
-        var code = string.IsNullOrWhiteSpace(project.ProposalCode) ? "AODXXXX.ANO" : project.ProposalCode.Trim();
+        var code = string.IsNullOrWhiteSpace(project.ProposalCode) ? "S/C" : project.ProposalCode.Trim();
         var projectName = string.IsNullOrWhiteSpace(project.Name) ? "Projeto" : project.Name.Trim();
         var client = string.IsNullOrWhiteSpace(project.Client) ? "Cliente" : project.Client.Trim();
         SetProperty(root, Dc + "title", $"Proposta Comercial - {code} - {projectName}");
@@ -324,6 +378,19 @@ public static class CommercialProposalDocxExporter
         SetProperty(root, Dcterms + "created", now);
         SetProperty(root, Dcterms + "modified", now);
         return properties;
+    }
+
+    private static XDocument UpdateAppProperties(XDocument appProperties, ProjectDocument project)
+    {
+        var root = appProperties.Root
+            ?? throw new InvalidOperationException("As propriedades estendidas (app.xml) do modelo comercial estão inválidas.");
+        var client = string.IsNullOrWhiteSpace(project.Client) ? "Cliente" : project.Client.Trim();
+        var company = root.Elements().FirstOrDefault(x => x.Name.LocalName == "Company");
+        if (company is null)
+            root.Add(new XElement((root.Name.Namespace == XNamespace.None ? Ep : root.Name.Namespace) + "Company", client));
+        else
+            company.Value = client;
+        return appProperties;
     }
 
     private static void SetProperty(XElement root, XName name, string value)

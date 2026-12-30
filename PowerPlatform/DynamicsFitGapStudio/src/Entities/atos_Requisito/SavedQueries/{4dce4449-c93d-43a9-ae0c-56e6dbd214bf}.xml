@@ -18,6 +18,9 @@
           <cell name="atos_descricao" width="150" />
           <cell name="atos_prioridade" width="150" />
           <cell name="atos_ordem" width="150" />
+          <cell name="atos_percentualconcluido" width="130" />
+          <cell name="atos_statusentrega" width="140" />
+          <cell name="atos_responsavelentrega" width="180" />
         </row>
       </grid>
     </layoutxml>
@@ -39,6 +42,9 @@
           <attribute name="atos_descricao" />
           <attribute name="atos_prioridade" />
           <attribute name="atos_ordem" />
+          <attribute name="atos_percentualconcluido" />
+          <attribute name="atos_statusentrega" />
+          <attribute name="atos_responsavelentrega" />
         </entity>
       </fetch>
     </fetchxml>

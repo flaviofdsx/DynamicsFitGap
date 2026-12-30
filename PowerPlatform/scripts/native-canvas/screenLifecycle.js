@@ -47,14 +47,14 @@ function renderExecutiveKpiCard(prefix, x, width, options) {
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =${borderThickness}
         Fill: =${fillRgba}
-        Height: =82
+        Height: =78
         Width: =${width}
         X: =${x}
-        Y: =70
+        Y: =96
 
         ${prefix}_rectAccent As rectangle:
             Fill: =${accentRgba}
-            Height: =82
+            Height: =78
             Width: =5
             X: =0
             Y: =0
@@ -67,17 +67,17 @@ function renderExecutiveKpiCard(prefix, x, width, options) {
             Text: ="${titleText}"
             Width: =${innerW}
             X: =16
-            Y: =8
+            Y: =7
 
         ${prefix}_lblVal As label:
             Color: =${valColorRgba}
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =28
             Size: =15
 ${yamlProp("Text", valueFx, 12)}
             Width: =${innerW}
             X: =16
-            Y: =26
+            Y: =24
 
         ${prefix}_lblSub As label:
             Color: =${subColorRgba}
@@ -87,7 +87,7 @@ ${yamlProp("Text", valueFx, 12)}
 ${yamlProp("Text", subFx, 12)}
             Width: =${innerW}
             X: =16
-            Y: =57`;
+            Y: =53`;
 }
 
 function buildScrLifecycle() {
@@ -212,10 +212,10 @@ If(
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =586
+        Height: =560
         Width: =654
         X: =20
-        Y: =166
+        Y: =184
 
         s07_rectFunnelHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -255,20 +255,20 @@ If(
             Y: =6
 
         s07_galFunnel As gallery.galleryVertical:
-            Height: =544
+            Height: =518
             Items: =colFunnelStages
             Layout: =Layout.Vertical
             OnSelect: =Set(varFunnelDrillStage, ThisItem.Stage)
             TemplateFill: =If(ThisItem.Stage = varFunnelDrillStage, RGBA(243, 236, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
-            TemplateSize: =90
+            TemplateSize: =86
             Width: =654
             X: =0
             Y: =40
 
             s07_rectFunSelStrip As rectangle:
                 Fill: =If(ThisItem.Stage = varFunnelDrillStage, RGBA(127, 53, 253, 1), RGBA(0, 0, 0, 0))
-                Height: =89
+                Height: =85
                 OnSelect: =Select(Parent)
                 Width: =4
                 X: =0
@@ -280,7 +280,7 @@ If(
                 OnSelect: =Select(Parent)
                 Width: =654
                 X: =0
-                Y: =89
+                Y: =85
 
             s07_btnFunStageBadge As button:
                 BorderThickness: =0
@@ -297,7 +297,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 Text: =ThisItem.Stage
                 Width: =178
                 X: =16
-                Y: =10
+                Y: =9
 
             s07_lblFunRowMeta As label:
                 Color: =RGBA(90, 23, 154, 1)
@@ -308,7 +308,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
                 Text: =ThisItem.StageCount & If(ThisItem.StageCount = 1, " orçamento", " orçamentos") & "  •  " & Text(ThisItem.StageHours, "0.0") & " h"
                 Width: =222
                 X: =204
-                Y: =10
+                Y: =9
 
             s07_lblFunRowVal As label:
                 Align: =Align.Right
@@ -320,7 +320,7 @@ ${yamlProp("Fill", stageColorFx, 16)}
 ${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(ThisItem.StageValue, "#,##0.00", "pt-BR"))', 16)}
                 Width: =206
                 X: =432
-                Y: =10
+                Y: =9
 
             s07_cntFunnelTrack As groupContainer.manualLayoutContainer:
                 LayoutDirection: =LayoutDirection.Horizontal
@@ -332,7 +332,7 @@ ${yamlProp("Text", 'If(varPrivacyMode, "R$ ••••••", "R$ " & Text(Thi
                 Height: =22
                 Width: =364
                 X: =16
-                Y: =48
+                Y: =46
 
                 s07_btnFunnelBar As button:
                     BorderThickness: =0
@@ -360,7 +360,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Text: =Text(ThisItem.SharePct, "0.0") & "% da carteira  •  Filtrar etapa"
                 Width: =246
                 X: =392
-                Y: =48
+                Y: =46
 
     s07_cntStageDealsCard As groupContainer.manualLayoutContainer:
         LayoutDirection: =LayoutDirection.Horizontal
@@ -369,10 +369,10 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
         BorderStyle: =BorderStyle.Solid
         BorderThickness: =1
         Fill: =RGBA(255, 255, 255, 1)
-        Height: =586
+        Height: =560
         Width: =656
         X: =690
-        Y: =166
+        Y: =184
 
         s07_rectDealsHdr As rectangle:
             Fill: =RGBA(37, 8, 74, 1)
@@ -459,7 +459,7 @@ ${yamlProp("Width", funnelBarWidthFx, 20)}
                 Y: =106
 
         s07_galStageDeals As gallery.galleryVertical:
-            Height: =544
+            Height: =518
             Items: =${filteredDealsExpr}
             Layout: =Layout.Vertical
             TemplateFill: =If(ThisItem.ProjectId = varCurrentProjectId, RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))

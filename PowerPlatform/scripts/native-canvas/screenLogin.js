@@ -97,7 +97,7 @@ Reset(s09_txtLoginEmail);
 Reset(s09_txtCpCurPass);
 Reset(s09_txtCpNewPass);
 Set(varChangePassIsErr, false);
-Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.")`
+Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no Estimatix.")`
     );
 
     const confirmChangePassFx = `With(
@@ -171,7 +171,7 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             FontWeight: =FontWeight.Bold
             Height: =28
             Size: =16
-            Text: ="Semantix | FitGap Studio"
+            Text: ="Semantix | Estimatix"
             Width: =514
             X: =82
             Y: =18
@@ -198,7 +198,7 @@ ${yamlProp("Image", logoSvgFormula, 12)}
             FontWeight: =FontWeight.Bold
             Height: =22
             Size: =8.2
-            Text: ="USUÁRIOS ATIVOS HABILITADOS NO ESTÚDIO"
+            Text: ="USUÁRIOS ATIVOS HABILITADOS NO ESTIMATIX"
             Width: =572
             X: =24
             Y: =104
@@ -346,7 +346,7 @@ ${yamlProp("OnSelect", pickUserFx, 16)}
             FontWeight: =FontWeight.Bold
             Height: =24
             Size: =13
-            Text: ="Acesso Individual ao Estúdio"
+            Text: ="Acesso Individual ao Estimatix"
             Width: =562
             X: =28
             Y: =12
@@ -442,7 +442,7 @@ ${yamlProp("OnSelect", loginActionFx, 12)}
             RadiusTopLeft: =8
             RadiusTopRight: =8
             Size: =11
-            Text: ="Entrar no Estúdio"
+            Text: ="Entrar no Estimatix"
             Width: =546
             X: =36
             Y: =322

@@ -86,6 +86,9 @@ ScrLogin As screen:
                             'Caixa de correio de homologação': "",
                             'Caixa adicional Validação Técnica': "",
                             'URL base do ambiente': "",
+                            'Modo padrão Azure DevOps': "PROJETO_EXISTENTE",
+                            'Processo Azure DevOps': "Agile",
+                            'Tipos de Work Item Azure DevOps': "Epic;Feature;User Story",
                             'Webhook Google Chat (Fase 2)': ""
                         }
                     ).'Parâmetro FitGap'
@@ -106,6 +109,7 @@ ScrLogin As screen:
                             'E-mail': "flavio.dantas@semantix.ai",
                             'Nível / Cargo': "ARC06",
                             'Perfis de acesso': "ADMIN;ARQUITETO",
+                            'Capacidade base (%)': 100,
                             'Senha de acesso': "Semantix@2026",
                             'Ativo': "Sim",
                             'Identificador Google Chat': ""
@@ -121,6 +125,7 @@ ScrLogin As screen:
                             'E-mail': "fernando.guilhem@semantix.ai",
                             'Nível / Cargo': "SDM",
                             'Perfis de acesso': "SDM",
+                            'Capacidade base (%)': 0,
                             'Senha de acesso': "Semantix@2026",
                             'Ativo': "Sim",
                             'Identificador Google Chat': ""
@@ -169,6 +174,13 @@ ScrLogin As screen:
                                 Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                 Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                 Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                BaseCapPct: If(
+                                    !IsBlank(_u.'Capacidade base (%)'),
+                                    Value(_u.'Capacidade base (%)'),
+                                    Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                    0,
+                                    100
+                                ),
                                 AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                 ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                 GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -211,6 +223,14 @@ ScrLogin As screen:
                             ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
                             DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
                             EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                            AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                            AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                            HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                            AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                            AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                            AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                            AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                            AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
                             ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
                         }
                     )
@@ -231,6 +251,14 @@ ScrLogin As screen:
                     Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                     Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                     Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                    Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+                    Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+                    Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+                    Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+                    Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+                    Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+                    Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+                    Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
                     Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
                 )
             ),
@@ -244,12 +272,12 @@ ScrLogin As screen:
         Reset(s09_txtLoginPass)
 
     s09_tmrActionDone As timer:
-        AutoStart: =Coalesce(varActionModalPhase = "DONE", false)
-        Duration: =1250
+        AutoStart: =!IsBlank(varActionModalPhase)
+        Duration: =If(varActionModalPhase = "DONE", 1250, 12000)
         Height: =1
         OnTimerEnd: |-
             =Set(varActionModalPhase, ""); Set(varActionDoneTick, false)
-        Start: =Coalesce(varActionModalPhase = "DONE" && varActionDoneTick, false)
+        Start: =!IsBlank(varActionModalPhase)
         Visible: =false
         Width: =1
         X: =0
@@ -288,7 +316,7 @@ ScrLogin As screen:
             FontWeight: =FontWeight.Bold
             Height: =28
             Size: =16
-            Text: ="Semantix | FitGap Studio"
+            Text: ="Semantix | Estimatix"
             Width: =514
             X: =82
             Y: =18
@@ -315,7 +343,7 @@ ScrLogin As screen:
             FontWeight: =FontWeight.Bold
             Height: =22
             Size: =8.2
-            Text: ="USUÁRIOS ATIVOS HABILITADOS NO ESTÚDIO"
+            Text: ="USUÁRIOS ATIVOS HABILITADOS NO ESTIMATIX"
             Width: =572
             X: =24
             Y: =104
@@ -474,7 +502,7 @@ ScrLogin As screen:
             FontWeight: =FontWeight.Bold
             Height: =24
             Size: =13
-            Text: ="Acesso Individual ao Estúdio"
+            Text: ="Acesso Individual ao Estimatix"
             Width: =562
             X: =28
             Y: =12
@@ -584,6 +612,13 @@ ScrLogin As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -626,6 +661,14 @@ ScrLogin As screen:
                                     ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
                                     DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
                                     EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                    AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                                    AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                                    HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                                    AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                                    AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                                    AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                                    AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                                    AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
                                     ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
                                 }
                             )
@@ -646,6 +689,14 @@ ScrLogin As screen:
                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                            Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+                            Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+                            Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+                            Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+                            Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+                            Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+                            Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+                            Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
                             Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
                         )
                     ),
@@ -686,13 +737,22 @@ ScrLogin As screen:
                         Set(varAuthIsPm, ("PM" in varCurrentUserRoles) || varAuthIsAdmin);
                         Set(varAuthIsAnalyst, ("ANALISTA" in varCurrentUserRoles) || varAuthIsAdmin);
                         Set(varAuthIsArchitect, ("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]) || varAuthIsAdmin);
+                        With(
+                            {
+                                _normRoles: ";" & Substitute(Substitute(Upper(Trim(Coalesce(varCurrentUserRoles, ""))), ",", ";"), " ", "") & ";",
+                                _normTier: Upper(Trim(Coalesce(varCurrentUserTier, "")))
+                            },
+                            Set(varAuthIsStrictArchitect, (!IsBlank(Find(";ARQUITETO;", _normRoles)) || _normTier in ["ARC06", "ARC05"]))
+                        );
                         Set(varAuthIsSdm, ("SDM" in varCurrentUserRoles) || varAuthIsAdmin);
+                        Set(varCanAccessGovernanceAndDelivery, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
                         Set(varCanCreateBudget, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
                         Set(varCanEditEstimate, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
                         Set(varCanSendToTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsAnalyst);
-                        Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect);
-                        Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
-                        Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsArchitect || varAuthIsSdm);
+                        Set(varCanApproveTechVal, varAuthIsAdmin || varAuthIsArchitect);
+                        Set(varCanAdvanceSdm, varAuthIsAdmin || varAuthIsSdm);
+                        Set(varCanDecideGoNoGo, varAuthIsAdmin || varAuthIsPm || varAuthIsSdm);
+                        Set(varCanEditActiveProject, If(Coalesce(varStage, "Em Estimativa") = "No-Go", Coalesce(varAuthIsAdmin, false), Coalesce(varStage, "Em Estimativa") = "Go", (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsStrictArchitect, false)), (Coalesce(varAuthIsAdmin, false) || Coalesce(varAuthIsPm, false) || Coalesce(varAuthIsArchitect, false) || Coalesce(varAuthIsSdm, false) || (Coalesce(varAuthIsAnalyst, true) && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"))));
                                 IfError(Refresh('Notificações FitGap'), false);
                         IfError(Refresh(Projetos), false);
                         IfError(
@@ -791,31 +851,64 @@ ScrLogin As screen:
                                 Filter(
                                     colAllPushAudit,
                                     varIsAuthenticated &&
-                                    Status = "Pendente" &&
-                                    RequerDecisao = "Sim" &&
                                     ProjectExists &&
-                                    !IsBlank(EtapaCorrespondente) &&
-                                    CurrentProjectStage = EtapaCorrespondente &&
-                                    If(
-                                        (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
-                                        !IsBlank(Trim(varCurrentUserEmail)) &&
-                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                    (
                                         (
-                                            !IsBlank(Trim(varCurrentUserEmail)) &&
-                                            (
-                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
-                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                            Status = "Pendente" &&
+                                            RequerDecisao = "Sim" &&
+                                            !IsBlank(EtapaCorrespondente) &&
+                                            CurrentProjectStage = EtapaCorrespondente &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    !IsBlank(Trim(varCurrentUserEmail)) &&
+                                                    (
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                        ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                    )
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Validação Técnica" &&
+                                                    ("ARQUITETO" in PerfisAlvo) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    EtapaCorrespondente = "Em Revisão SDM" &&
+                                                    ("SDM" in PerfisAlvo) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
                                             )
                                         ) ||
                                         (
-                                            EtapaCorrespondente = "Em Validação Técnica" &&
-                                            ("ARQUITETO" in PerfisAlvo) &&
-                                            (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
-                                        ) ||
-                                        (
-                                            EtapaCorrespondente = "Em Revisão SDM" &&
-                                            ("SDM" in PerfisAlvo) &&
-                                            ("SDM" in varCurrentUserRoles)
+                                            Status = "Informativa" &&
+                                            RequerDecisao = "Não" &&
+                                            !IsBlank(Trim(varCurrentUserEmail)) &&
+                                            !(
+                                                (";" & Lower(Trim(varCurrentUserEmail)) & ";") in
+                                                (";" & Lower(Substitute(Coalesce(RespondedBy, ""), " ", "")) & ";")
+                                            ) &&
+                                            If(
+                                                (Upper(Trim(varParamPushMode)) in ["PUSH_HOMOLOGACAO", "HOMOLOGACAO"]) && !IsBlank(Trim(varParamTestMailbox)),
+                                                ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")),
+                                                (
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(TargetEmails), ",", ";"), " ", "") & ";")) ||
+                                                    ((";" & Lower(Trim(varCurrentUserEmail)) & ";") in (";" & Substitute(Substitute(Lower(OriginalEmails), ",", ";"), " ", "") & ";"))
+                                                ) ||
+                                                (
+                                                    (";ARQUITETO;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    (("ARQUITETO" in varCurrentUserRoles) || (varCurrentUserTier in ["ARC06", "ARC05", "AD05"]))
+                                                ) ||
+                                                (
+                                                    (";PM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("PM" in varCurrentUserRoles)
+                                                ) ||
+                                                (
+                                                    (";SDM;" in (";" & Substitute(Substitute(Upper(PerfisAlvo), ",", ";"), " ", "") & ";")) &&
+                                                    ("SDM" in varCurrentUserRoles)
+                                                )
+                                            )
                                         )
                                     )
                                 )
@@ -843,7 +936,7 @@ ScrLogin As screen:
             RadiusTopLeft: =8
             RadiusTopRight: =8
             Size: =11
-            Text: ="Entrar no Estúdio"
+            Text: ="Entrar no Estimatix"
             Width: =546
             X: =36
             Y: =322
@@ -968,6 +1061,9 @@ ScrLogin As screen:
                                     'Caixa de correio de homologação': "",
                                     'Caixa adicional Validação Técnica': "",
                                     'URL base do ambiente': "",
+                                    'Modo padrão Azure DevOps': "PROJETO_EXISTENTE",
+                                    'Processo Azure DevOps': "Agile",
+                                    'Tipos de Work Item Azure DevOps': "Epic;Feature;User Story",
                                     'Webhook Google Chat (Fase 2)': ""
                                 }
                             ).'Parâmetro FitGap'
@@ -988,6 +1084,7 @@ ScrLogin As screen:
                                     'E-mail': "flavio.dantas@semantix.ai",
                                     'Nível / Cargo': "ARC06",
                                     'Perfis de acesso': "ADMIN;ARQUITETO",
+                                    'Capacidade base (%)': 100,
                                     'Senha de acesso': "Semantix@2026",
                                     'Ativo': "Sim",
                                     'Identificador Google Chat': ""
@@ -1003,6 +1100,7 @@ ScrLogin As screen:
                                     'E-mail': "fernando.guilhem@semantix.ai",
                                     'Nível / Cargo': "SDM",
                                     'Perfis de acesso': "SDM",
+                                    'Capacidade base (%)': 0,
                                     'Senha de acesso': "Semantix@2026",
                                     'Ativo': "Sim",
                                     'Identificador Google Chat': ""
@@ -1051,6 +1149,13 @@ ScrLogin As screen:
                                         Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                         Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                         Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                        BaseCapPct: If(
+                                            !IsBlank(_u.'Capacidade base (%)'),
+                                            Value(_u.'Capacidade base (%)'),
+                                            Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                            0,
+                                            100
+                                        ),
                                         AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                         ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                         GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -1093,6 +1198,14 @@ ScrLogin As screen:
                                     ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
                                     DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
                                     EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                    AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                                    AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                                    HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                                    AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                                    AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                                    AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                                    AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                                    AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
                                     ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
                                 }
                             )
@@ -1113,6 +1226,14 @@ ScrLogin As screen:
                             Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                             Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                             Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                            Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+                            Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+                            Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+                            Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+                            Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+                            Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+                            Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+                            Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
                             Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
                         )
                     ),
@@ -1366,6 +1487,13 @@ ScrLogin As screen:
                                                     Email: Lower(Trim(Coalesce(_u.'E-mail', ""))),
                                                     Tier: Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))),
                                                     Roles: Upper(Trim(Coalesce(_u.'Perfis de acesso', "ANALISTA"))),
+                                                    BaseCapPct: If(
+                                                        !IsBlank(_u.'Capacidade base (%)'),
+                                                        Value(_u.'Capacidade base (%)'),
+                                                        Upper(Trim(Coalesce(_u.'Nível / Cargo', ""))) in ["SDM", "ADMIN"] || Upper(Trim(Coalesce(_u.'Perfis de acesso', ""))) in ["SDM", "ADMIN"],
+                                                        0,
+                                                        100
+                                                    ),
                                                     AccessPass: Coalesce(_u.'Senha de acesso', ""),
                                                     ActiveFlag: Coalesce(_u.'Ativo', "Sim"),
                                                     GoogleChatId: Coalesce(_u.'Identificador Google Chat', ""),
@@ -1408,6 +1536,14 @@ ScrLogin As screen:
                                                 ArchExtra: Lower(Trim(Coalesce(_pf.'Caixa adicional Validação Técnica', ""))),
                                                 DefDomain: Lower(Trim(Coalesce(_pf.'Domínio de e-mail padrão', ""))),
                                                 EnvUrl: Trim(Coalesce(_pf.'URL base do ambiente', "")),
+                                                AdoOrgUrl: Trim(Coalesce(_pf.'URL da Organização Azure DevOps', "")),
+                                                AdoPat: If(varAuthIsAdmin, Trim(Coalesce(_pf.'Token PAT Azure DevOps', "")), ""),
+                                                HasAdoPat: !IsBlank(Trim(Coalesce(_pf.'Token PAT Azure DevOps', ""))),
+                                                AdoDefMode: Trim(Coalesce(_pf.'Modo padrão Azure DevOps', "PROJETO_EXISTENTE")),
+                                                AdoDefProj: Trim(Coalesce(_pf.'Projeto padrão Azure DevOps', "")),
+                                                AdoProc: Trim(Coalesce(_pf.'Processo Azure DevOps', "Agile")),
+                                                AdoWits: Trim(Coalesce(_pf.'Tipos de Work Item Azure DevOps', "Epic;Feature;User Story")),
+                                                AdoArea: Trim(Coalesce(_pf.'Area Path base Azure DevOps', "")),
                                                 ChatHook: Trim(Coalesce(_pf.'Webhook Google Chat (Fase 2)', ""))
                                             }
                                         )
@@ -1428,6 +1564,14 @@ ScrLogin As screen:
                                         Set(varParamArchExtraEmail, If(!IsBlank(_globPrm), _globPrm.ArchExtra, ""));
                                         Set(varParamDefaultDomain, If(!IsBlank(_globPrm) && !IsBlank(_globPrm.DefDomain), _globPrm.DefDomain, "@semantix.ai"));
                                         Set(varParamEnvBaseUrl, If(!IsBlank(_globPrm), _globPrm.EnvUrl, ""));
+                                        Set(varParamAdoOrgUrl, If(!IsBlank(_globPrm), _globPrm.AdoOrgUrl, ""));
+                                        Set(varParamAdoPat, If(!IsBlank(_globPrm), _globPrm.AdoPat, ""));
+                                        Set(varParamHasAdoPat, If(!IsBlank(_globPrm), _globPrm.HasAdoPat, false));
+                                        Set(varParamAdoDefaultMode, If(!IsBlank(_globPrm), _globPrm.AdoDefMode, "PROJETO_EXISTENTE"));
+                                        Set(varParamAdoDefaultProject, If(!IsBlank(_globPrm), _globPrm.AdoDefProj, ""));
+                                        Set(varParamAdoProcess, If(!IsBlank(_globPrm), _globPrm.AdoProc, "Agile"));
+                                        Set(varParamAdoWorkItemTypes, If(!IsBlank(_globPrm), _globPrm.AdoWits, "Epic;Feature;User Story"));
+                                        Set(varParamAdoAreaBase, If(!IsBlank(_globPrm), _globPrm.AdoArea, ""));
                                         Set(varParamGoogleChatWebhook, If(!IsBlank(_globPrm), _globPrm.ChatHook, ""))
                                     )
                                 ),
@@ -1438,7 +1582,7 @@ ScrLogin As screen:
                             Reset(s09_txtCpCurPass);
                             Reset(s09_txtCpNewPass);
                             Set(varChangePassIsErr, false);
-                            Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no estúdio.");
+                            Set(varChangePassMsg, "Senha atualizada com sucesso! Utilize a nova senha para entrar no Estimatix.");
                             Set(varActionModalPhase, "DONE");
                             Set(varActionDoneTick, true)
                         )
@@ -1542,8 +1686,8 @@ ScrLogin As screen:
                 RadiusTopLeft: =14
                 RadiusTopRight: =14
                 Size: =8
-                Text: ="✓ Concluído"
-                Visible: =varActionModalPhase = "DONE"
+                Text: =If(varActionModalPhase = "DONE", "✓ Concluído", "✕ Fechar")
+                Visible: =!IsBlank(varActionModalPhase)
                 Width: =132
                 X: =128
                 Y: =172

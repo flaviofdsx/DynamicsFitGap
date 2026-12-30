@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{8505d100-c505-4805-9505-000000000011}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="atos_name" select="1" icon="1" preview="1">
+        <row name="result" id="atos_alocacaonominalid">
+          <cell name="atos_name" width="240" />
+          <cell name="atos_projeto" width="150" />
+          <cell name="atos_usuario" width="150" />
+          <cell name="atos_nomeprofissional" width="160" />
+          <cell name="atos_emailprofissional" width="180" />
+          <cell name="atos_cargosigla" width="100" />
+          <cell name="atos_papelprojeto" width="140" />
+          <cell name="atos_datainicio" width="120" />
+          <cell name="atos_datatermino" width="120" />
+          <cell name="atos_percentualalocacao" width="120" />
+          <cell name="atos_horasestimadasalocadas" width="120" />
+          <cell name="atos_observacoes" width="160" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="atos_alocacaonominal">
+          <attribute name="atos_alocacaonominalid" />
+          <attribute name="createdon" />
+          <attribute name="atos_name" />
+          <attribute name="atos_projeto" />
+          <attribute name="atos_usuario" />
+          <attribute name="atos_nomeprofissional" />
+          <attribute name="atos_emailprofissional" />
+          <attribute name="atos_cargosigla" />
+          <attribute name="atos_papelprojeto" />
+          <attribute name="atos_datainicio" />
+          <attribute name="atos_datatermino" />
+          <attribute name="atos_percentualalocacao" />
+          <attribute name="atos_horasestimadasalocadas" />
+          <attribute name="atos_observacoes" />
+          <order attribute="atos_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>5.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Alocações Nominais" languagecode="1033" />
+      <LocalizedName description="Alocações Nominais Ativos(as)" languagecode="1046" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

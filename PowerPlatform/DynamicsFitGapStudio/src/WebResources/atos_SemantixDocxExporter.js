@@ -14,6 +14,7 @@ DynamicsFitGap.SemantixDocx = (function () {
     var DC_NS = "http://purl.org/dc/elements/1.1/";
     var DCTERMS_NS = "http://purl.org/dc/terms/";
     var CP_NS = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties";
+    var EP_NS = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
     var XML_NS = "http://www.w3.org/XML/1998/namespace";
 
     var MONTHS_PT = [
@@ -480,6 +481,52 @@ DynamicsFitGap.SemantixDocx = (function () {
         return engine ? engine.defaultProposalText(doc, fieldName) : "";
     }
 
+    function getOrderedRequirementItems(doc, req) {
+        var rCode = String((req && req.Code) || "RQ-1");
+        var rKey = rCode.toLowerCase();
+        var rawItems = ((doc && doc.Items) || []).filter(function (it) {
+            return String(it.RequirementCode || it.requirementCode || "").toLowerCase() === rKey;
+        });
+        return rawItems
+            .map(function (it, idx) {
+                var ord = Number(it.Order !== undefined ? it.Order : it.order);
+                return {
+                    item: it,
+                    origIdx: idx,
+                    sortOrd: (Number.isFinite(ord) && ord > 0) ? ord : 999999
+                };
+            })
+            .sort(function (a, b) {
+                return a.sortOrd !== b.sortOrd ? (a.sortOrd - b.sortOrd) : (a.origIdx - b.origIdx);
+            })
+            .map(function (entry, seqIdx) {
+                var it = entry.item;
+                var seqNum = seqIdx + 1;
+                var rawItemCode = String(it.ItemCode || it.itemCode || "").trim();
+                var prefix = rCode + ".";
+                var hierCode = (rawItemCode && rawItemCode.toLowerCase().indexOf(prefix.toLowerCase()) === 0)
+                    ? rawItemCode
+                    : (prefix + String(seqNum));
+                return Object.assign({}, it, {
+                    Order: seqNum,
+                    ItemCode: hierCode
+                });
+            });
+    }
+
+    function buildRequirementItemsSummary(reqItems, maxLen) {
+        var limit = maxLen || 160;
+        var parts = (reqItems || []).map(function (it) {
+            var desc = String(it.Description || it.Topic || it.Name || "").trim();
+            return desc ? (it.ItemCode + " " + desc) : it.ItemCode;
+        }).filter(Boolean);
+        var joined = parts.join("; ");
+        if (joined.length > limit) {
+            return joined.substring(0, limit - 1).trim() + "…";
+        }
+        return joined;
+    }
+
     function buildFitGapRequirementTable(xmlDoc, req, items) {
         var tbl = xmlDoc.createElementNS(W_NS, "w:tbl");
         var tblPr = xmlDoc.createElementNS(W_NS, "w:tblPr");
@@ -571,8 +618,9 @@ DynamicsFitGap.SemantixDocx = (function () {
             var tr = xmlDoc.createElementNS(W_NS, "w:tr");
             var bg = idx % 2 === 1 ? "F2F2F2" : "FFFFFF";
             var feat = (it.PlatformOrFeature && it.PlatformOrFeature.trim()) ? it.PlatformOrFeature.trim() : it.Category;
+            var itemCode = it.ItemCode || (req.Code + "." + String(idx + 1));
             tr.appendChild(cell(String(idx + 1), 350, bg, false, "16121F"));
-            tr.appendChild(cell(req.Code, 550, bg, false, "16121F"));
+            tr.appendChild(cell(itemCode, 550, bg, true, "16121F"));
             tr.appendChild(cell(it.Description || req.Name, 2900, bg, false, "16121F"));
             tr.appendChild(cell(feat, 1200, bg, false, "16121F"));
             tbl.appendChild(tr);
@@ -702,8 +750,10 @@ DynamicsFitGap.SemantixDocx = (function () {
             if (reqActs.length) {
                 var rMin = Math.min.apply(null, reqActs.map(function (a) { return new Date(a.startAt || a.startDate).getTime(); }));
                 var rMax = Math.max.apply(null, reqActs.map(function (a) { return new Date(a.finishAt || a.endDate).getTime(); }));
+                var rawMacroLabel = req.Code + (req.Name ? " – " + req.Name : "");
+                var macroLabel = rawMacroLabel.length > 38 ? (rawMacroLabel.substring(0, 37).trim() + "…") : rawMacroLabel;
                 rows.push({
-                    label: req.Code,
+                    label: macroLabel,
                     startWeek: Math.max(1, Math.floor((rMin - minMs) / weekMs) + 1),
                     endWeek: Math.max(1, Math.ceil((rMax - minMs + 3600000) / weekMs)),
                     color: "#4B86CC"
@@ -728,7 +778,7 @@ DynamicsFitGap.SemantixDocx = (function () {
 
         if (!rows.length) return null;
 
-        var leftW = 190;
+        var leftW = 290;
         var pctW = 36;
         var weekW = Math.max(26, Math.min(38, Math.floor(660 / totalWeeks)));
         var headerH = 48;
@@ -824,9 +874,9 @@ DynamicsFitGap.SemantixDocx = (function () {
         lastDate.setHours(0, 0, 0, 0);
         var dayCount = Math.max(1, Math.round((lastDate.getTime() - firstDate.getTime()) / 86400000) + 1);
         var dayWidth = dayCount > 60 ? Math.max(16, Math.floor(2280 / dayCount)) : 38;
-        var labelWidth = 315;
+        var labelWidth = 430;
         var headerHeight = 38;
-        var rowHeight = 30;
+        var rowHeight = 38;
         var width = labelWidth + dayCount * dayWidth + 2;
         var height = headerHeight + scheduleItems.length * rowHeight + 2;
 
@@ -849,7 +899,7 @@ DynamicsFitGap.SemantixDocx = (function () {
         ctx.fillRect(0, 0, width, headerHeight);
         ctx.fillStyle = "#16121F";
         ctx.font = "bold 11.5px Segoe UI, Arial, sans-serif";
-        ctx.fillText("Requisito / atividade / perfil", 10, 23);
+        ctx.fillText("Requisito / Atividade e Escopo", 10, 23);
 
         var labelStep = dayWidth < 26 ? Math.max(1, Math.ceil(28 / dayWidth)) : 1;
         for (var d = 0; d < dayCount; d++) {
@@ -887,11 +937,29 @@ DynamicsFitGap.SemantixDocx = (function () {
         var workHours = Number((doc && doc.Settings && doc.Settings.WorkHoursPerDay) || 8);
         scheduleItems.forEach(function (item, idx) {
             var ry = headerHeight + idx * rowHeight;
-            var lbl = item.requirementCode + " | " + item.activityName + " | " + item.profileName;
-            if (lbl.length > 44) lbl = lbl.substring(0, 42) + "…";
+            var actSuffix = " (" + item.activityName + ")";
+            var rawTitlePart = item.requirementTitle || item.activityName;
+            var maxTitleLen = Math.max(14, 62 - (item.requirementCode.length + 3 + actSuffix.length));
+            var titleShort = rawTitlePart.length > maxTitleLen ? (rawTitlePart.substring(0, maxTitleLen - 1).trim() + "…") : rawTitlePart;
+            var line1 = item.requirementCode + " – " + titleShort + actSuffix;
+
+            var profPart = "Perfil: " + item.profileName;
+            var line2 = profPart;
+            if (item.itemsSummary) {
+                var maxSumLen = Math.max(16, 68 - (profPart.length + 3));
+                var sumShort = item.itemsSummary.length > maxSumLen
+                    ? (item.itemsSummary.substring(0, maxSumLen - 1).trim() + "…")
+                    : item.itemsSummary;
+                line2 = sumShort + " • " + profPart;
+            }
+
             ctx.fillStyle = "#16121F";
-            ctx.font = "11px Segoe UI, Arial, sans-serif";
-            ctx.fillText(lbl, 8, ry + 19);
+            ctx.font = "bold 10.8px Segoe UI, Arial, sans-serif";
+            ctx.fillText(line1, 8, ry + 15);
+
+            ctx.fillStyle = "#5A179A";
+            ctx.font = "9.8px Segoe UI, Arial, sans-serif";
+            ctx.fillText(line2, 8, ry + 30);
 
             var sAt = new Date(item.startAt);
             var fAt = new Date(item.finishAt);
@@ -907,16 +975,16 @@ DynamicsFitGap.SemantixDocx = (function () {
             ctx.fillStyle = barColors[idx % barColors.length];
             ctx.beginPath();
             if (typeof ctx.roundRect === "function") {
-                ctx.roundRect(bx, ry + 7, bw, rowHeight - 14, 4);
+                ctx.roundRect(bx, ry + 9, bw, rowHeight - 18, 4);
                 ctx.fill();
             } else {
-                ctx.fillRect(bx, ry + 7, bw, rowHeight - 14);
+                ctx.fillRect(bx, ry + 9, bw, rowHeight - 18);
             }
 
             if (bw > 56) {
                 ctx.fillStyle = "#FFFFFF";
                 ctx.font = "10px Segoe UI, Arial, sans-serif";
-                ctx.fillText(Number(item.hours || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " h", bx + 5, ry + 19);
+                ctx.fillText(Number(item.hours || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " h", bx + 5, ry + 23);
             }
 
             ctx.strokeStyle = "#E6DFEF";
@@ -952,6 +1020,8 @@ DynamicsFitGap.SemantixDocx = (function () {
 
         var tasks = [];
         doc.Requirements.forEach(function (req, rIdx) {
+            var reqOrderedItems = getOrderedRequirementItems(doc, req);
+            var reqSummary = buildRequirementItemsSummary(reqOrderedItems, 160);
             doc.Settings.Activities.forEach(function (act, aIdx) {
                 var hrs = scenarioResult.requirementActivityHours[req.Code + "\0" + act.Name] || 0;
                 if (hrs <= 0) return;
@@ -962,6 +1032,8 @@ DynamicsFitGap.SemantixDocx = (function () {
                     estimateId: req.Code + "-" + act.Name,
                     requirementId: req.Code,
                     requirementCode: req.Code,
+                    requirementTitle: req.Name || "",
+                    itemsSummary: reqSummary,
                     requirementOrder: rIdx + 1,
                     activityName: act.Name,
                     activityType: act.Name,
@@ -976,17 +1048,27 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         var holidayDates = (doc.Settings.Holidays || []).map(function (h) { return String(h.Date || h.date).substring(0, 10); });
-        return DynamicsFitGap.Schedule.calculateSchedule(startAt, tasks, holidayDates).map(function (it) {
-            return {
-                requirementCode: it.task.requirementCode,
-                activityName: it.task.activityName,
-                profileName: it.task.profileName,
-                hours: it.task.hours,
-                startAt: it.startAt,
-                finishAt: it.finishAt,
-                parallelGroup: it.parallelGroup
-            };
-        });
+        return DynamicsFitGap.Schedule.calculateSchedule(startAt, tasks, holidayDates)
+            .map(function (it) {
+                return {
+                    requirementCode: it.task.requirementCode,
+                    requirementTitle: it.task.requirementTitle || "",
+                    itemsSummary: it.task.itemsSummary || "",
+                    requirementOrder: it.task.requirementOrder || 1,
+                    activityOrder: it.task.activityOrder || 1,
+                    activityName: it.task.activityName,
+                    profileName: it.task.profileName,
+                    hours: it.task.hours,
+                    startAt: it.startAt,
+                    finishAt: it.finishAt,
+                    parallelGroup: it.parallelGroup
+                };
+            })
+            .sort(function (a, b) {
+                return a.requirementOrder !== b.requirementOrder
+                    ? (a.requirementOrder - b.requirementOrder)
+                    : (a.activityOrder - b.activityOrder);
+            });
     }
 
     function enableFieldUpdates(xmlDoc) {
@@ -1003,6 +1085,52 @@ DynamicsFitGap.SemantixDocx = (function () {
         } else {
             root.appendChild(upd);
         }
+    }
+
+    function stripSdtDataBindings(xmlDoc) {
+        if (!xmlDoc || !xmlDoc.documentElement) return xmlDoc;
+        Array.from(xmlDoc.documentElement.getElementsByTagNameNS(W_NS, "sdtPr")).forEach(function (sdtPr) {
+            ["dataBinding", "placeholder"].forEach(function (localTag) {
+                Array.from(sdtPr.getElementsByTagNameNS(W_NS, localTag)).forEach(function (el) {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                });
+            });
+        });
+        return xmlDoc;
+    }
+
+    function replaceDocxPlaceholders(xmlDoc, code, projectName, client) {
+        if (!xmlDoc || !xmlDoc.documentElement) return xmlDoc;
+        var codeLabel = code ? (code + " - " + projectName) : projectName;
+        Array.from(xmlDoc.documentElement.getElementsByTagNameNS(W_NS, "p")).forEach(function (p) {
+            var txt = paragraphText(p);
+            if (!txt) return;
+            var replaced = txt
+                .split("AODXXXX.ANO \u2013 Nome do Projeto").join(codeLabel)
+                .split("AODXXXX.ANO - Nome do Projeto").join(codeLabel)
+                .split("AODXXXX.ANO- Nome do Projeto").join(codeLabel)
+                .split("AODXXXX.ANO").join(code || "S/C")
+                .split("Nome do Projeto").join(projectName)
+                .split("Por SEMANTIXPela Semantix,").join("Por " + client + "     Pela Semantix,")
+                .split("SEMANTIX").join(client);
+            if (replaced !== txt) {
+                setParagraphText(xmlDoc, p, replaced);
+            }
+        });
+        return xmlDoc;
+    }
+
+    function updateAppXmlCompany(appXml, client) {
+        if (!appXml || !appXml.documentElement) return appXml;
+        var root = appXml.documentElement;
+        var compEl = root.getElementsByTagNameNS(EP_NS, "Company")[0] ||
+            root.getElementsByTagNameNS("*", "Company")[0];
+        if (!compEl) {
+            compEl = appXml.createElementNS(root.namespaceURI || EP_NS, "Company");
+            root.appendChild(compEl);
+        }
+        compEl.textContent = client;
+        return appXml;
     }
 
     function extractAssignedStrings(jsSource) {
@@ -1131,10 +1259,12 @@ DynamicsFitGap.SemantixDocx = (function () {
                 anchor.insertAdjacentElement("afterend", h);
                 anchor = h;
 
-                var reqItems = doc.Items.filter(function (it) {
-                    return String(it.RequirementCode || "").toLowerCase() === req.Code.toLowerCase();
-                });
-                var bullets = reqItems.map(function (it) { return (it.Description || "").trim(); }).filter(Boolean);
+                var reqItems = getOrderedRequirementItems(doc, req);
+                var bullets = reqItems.map(function (it, bIdx) {
+                    var desc = (it.Description || "").trim();
+                    var iCode = it.ItemCode || (req.Code + "." + String(bIdx + 1));
+                    return desc ? (iCode + " – " + desc) : "";
+                }).filter(Boolean);
                 if (!bullets.length) bullets.push(req.Name);
 
                 bullets.forEach(function (bText) {
@@ -1165,18 +1295,17 @@ DynamicsFitGap.SemantixDocx = (function () {
                     asgLookup[a.RequirementCode.toLowerCase() + "\0" + a.ActivityName.toLowerCase()] = a;
                 });
 
-                doc.Settings.Activities.forEach(function (act) {
-                    var byProfile = {};
-                    doc.Requirements.forEach(function (req) {
+                doc.Requirements.forEach(function (req) {
+                    var reqOrderedItems = getOrderedRequirementItems(doc, req);
+                    var reqSummary = buildRequirementItemsSummary(reqOrderedItems, 120);
+                    doc.Settings.Activities.forEach(function (act) {
                         var hrs = avg.requirementActivityHours[req.Code + "\0" + act.Name] || 0;
                         if (hrs <= 0) return;
                         var asg = asgLookup[req.Code.toLowerCase() + "\0" + act.Name.toLowerCase()];
                         var pName = (asg && asg.ProfessionalProfile) || "A definir";
-                        byProfile[pName] = (byProfile[pName] || 0) + hrs;
-                    });
-                    Object.keys(byProfile).sort().forEach(function (pName) {
+                        var descLabel = req.Code + " – " + (req.Name ? req.Name + " • " : "") + act.Name + (reqSummary ? " (" + reqSummary + ")" : "");
                         var tr = actRowTpl.cloneNode(true);
-                        setRowCells(xmlDoc, tr, [act.Name, formatHoursClock(byProfile[pName]), pName, "São Paulo"]);
+                        setRowCells(xmlDoc, tr, [descLabel, formatHoursClock(hrs), pName, "São Paulo"]);
                         hoursTable.appendChild(tr);
                     });
                 });
@@ -1267,12 +1396,45 @@ DynamicsFitGap.SemantixDocx = (function () {
         var accPara = findParagraph(body, function (t) { return t.indexOf("Pela Semantix") >= 0; }, false);
         setParagraphText(xmlDoc, accPara, "Por " + client + "     Pela Semantix,");
 
+        var effTechCode = code || "S/C";
+        stripSdtDataBindings(xmlDoc);
+        replaceDocxPlaceholders(xmlDoc, effTechCode, projName, client);
+
         var newDocEntry = await makeZipEntryFromBytes("word/document.xml", serializeXml(xmlDoc), true);
         var newSettingsEntry = null;
         if (settingsEntry) {
             var setXml = parseXml(await readEntryText(settingsEntry));
             enableFieldUpdates(setXml);
             newSettingsEntry = await makeZipEntryFromBytes("word/settings.xml", serializeXml(setXml), true);
+        }
+        var techCoreEntry = entries.find(function (e) { return e.name.toLowerCase() === "docprops/core.xml"; });
+        var newTechCoreEntry = null;
+        if (techCoreEntry) {
+            var tCoreXml = parseXml(await readEntryText(techCoreEntry));
+            var tCRoot = tCoreXml.documentElement;
+            function setTechProp(ns, local, prefix, val) {
+                var el = tCRoot.getElementsByTagNameNS(ns, local)[0];
+                if (!el) {
+                    el = tCoreXml.createElementNS(ns, prefix + ":" + local);
+                    tCRoot.appendChild(el);
+                }
+                el.textContent = val;
+            }
+            setTechProp(DC_NS, "title", "dc", "Proposta Técnica - " + effTechCode + " - " + projName);
+            setTechProp(DC_NS, "subject", "dc", "Proposta técnica para " + client);
+            setTechProp(DC_NS, "creator", "dc", "Semantix");
+            setTechProp(CP_NS, "category", "cp", effTechCode + " - " + projName);
+            setTechProp(CP_NS, "lastModifiedBy", "cp", "Semantix");
+            var tNowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+            setTechProp(DCTERMS_NS, "created", "dcterms", tNowIso);
+            setTechProp(DCTERMS_NS, "modified", "dcterms", tNowIso);
+            newTechCoreEntry = await makeZipEntryFromBytes("docProps/core.xml", serializeXml(tCoreXml), true);
+        }
+        var techAppEntry = entries.find(function (e) { return e.name.toLowerCase() === "docprops/app.xml"; });
+        var newTechAppEntry = null;
+        if (techAppEntry) {
+            var tAppXml = updateAppXmlCompany(parseXml(await readEntryText(techAppEntry)), client);
+            newTechAppEntry = await makeZipEntryFromBytes("docProps/app.xml", serializeXml(tAppXml), true);
         }
         var newRelsEntry = null;
         var hasGantt = Boolean(ganttPng && ganttPng.bytes.length > 0);
@@ -1311,7 +1473,15 @@ DynamicsFitGap.SemantixDocx = (function () {
             if (lname === "word/media/gantt_schedule.png" || lname === "word/media/macro_schedule.png") continue;
             if (lname === "word/document.xml") outEntries.push(newDocEntry);
             else if (lname === "word/settings.xml" && newSettingsEntry) outEntries.push(newSettingsEntry);
+            else if (lname === "docprops/core.xml" && newTechCoreEntry) outEntries.push(newTechCoreEntry);
+            else if (lname === "docprops/app.xml" && newTechAppEntry) outEntries.push(newTechAppEntry);
             else if (lname === "word/_rels/document.xml.rels" && newRelsEntry) outEntries.push(newRelsEntry);
+            else if (/^word\/(header|footer)\d*\.xml$/i.test(existing.name)) {
+                var hfXml = parseXml(await readEntryText(existing));
+                stripSdtDataBindings(hfXml);
+                replaceDocxPlaceholders(hfXml, effTechCode, projName, client);
+                outEntries.push(await makeZipEntryFromBytes(existing.name, serializeXml(hfXml), true));
+            }
             else outEntries.push(existing);
         }
         if (hasGantt) {
@@ -1337,11 +1507,12 @@ DynamicsFitGap.SemantixDocx = (function () {
         var docEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/document.xml"; });
         var settingsEntry = entries.find(function (e) { return e.name.toLowerCase() === "word/settings.xml"; });
         var coreEntry = entries.find(function (e) { return e.name.toLowerCase() === "docprops/core.xml"; });
+        var appEntry = entries.find(function (e) { return e.name.toLowerCase() === "docprops/app.xml"; });
 
         var xmlDoc = parseXml(await readEntryText(docEntry));
         var body = xmlDoc.getElementsByTagNameNS(W_NS, "body")[0];
 
-        var code = (doc.ProposalCode || "").trim() || "AODXXXX.ANO";
+        var code = (doc.ProposalCode || "").trim() || "S/C";
         var projectName = (doc.Name || "").trim() || "Projeto";
         var client = (doc.Client || "").trim() || "Cliente";
         var validity = doc.ProposalDetails.UseDefaultValidityDays ? 30 : (doc.ProposalDetails.ValidityDays || 30);
@@ -1452,16 +1623,8 @@ DynamicsFitGap.SemantixDocx = (function () {
             "Proposta Comercial \"" + code + " - " + projectName + " - Proposta Comercial\" e os Termos e Condições Gerais de Contratação, " +
             "os quais integram a presente Carta de Aceite e foram apresentados à " + client + ".");
 
-        Array.from(body.getElementsByTagNameNS(W_NS, "p")).forEach(function (p) {
-            var txt = paragraphText(p);
-            var replaced = txt
-                .split("AODXXXX.ANO").join(code)
-                .split("Nome do Projeto").join(projectName)
-                .split("SEMANTIX").join(client);
-            if (replaced !== txt) {
-                setParagraphText(xmlDoc, p, replaced);
-            }
-        });
+        stripSdtDataBindings(xmlDoc);
+        replaceDocxPlaceholders(xmlDoc, code, projectName, client);
 
         var newDocEntry = await makeZipEntryFromBytes("word/document.xml", serializeXml(xmlDoc), true);
         var newSettingsEntry = null;
@@ -1485,20 +1648,37 @@ DynamicsFitGap.SemantixDocx = (function () {
             setProp(DC_NS, "title", "dc", "Proposta Comercial - " + code + " - " + projectName);
             setProp(DC_NS, "subject", "dc", "Proposta comercial para " + client);
             setProp(DC_NS, "creator", "dc", "Semantix");
+            setProp(DC_NS, "description", "dc", "Estimativa comercial do projeto " + projectName + " para " + client + ".");
+            setProp(CP_NS, "keywords", "cp", "Semantix, CRM Dynamics, estimativa comercial");
+            setProp(CP_NS, "category", "cp", code + " - " + projectName);
             setProp(CP_NS, "lastModifiedBy", "cp", "Semantix");
             var nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
             setProp(DCTERMS_NS, "created", "dcterms", nowIso);
             setProp(DCTERMS_NS, "modified", "dcterms", nowIso);
             newCoreEntry = await makeZipEntryFromBytes("docProps/core.xml", serializeXml(coreXml), true);
         }
+        var newAppEntry = null;
+        if (appEntry) {
+            var appXml = updateAppXmlCompany(parseXml(await readEntryText(appEntry)), client);
+            newAppEntry = await makeZipEntryFromBytes("docProps/app.xml", serializeXml(appXml), true);
+        }
 
-        var outEntries = entries.map(function (existing) {
+        var outEntries = [];
+        for (var cIdx = 0; cIdx < entries.length; cIdx++) {
+            var existing = entries[cIdx];
             var lname = existing.name.toLowerCase();
-            if (lname === "word/document.xml") return newDocEntry;
-            if (lname === "word/settings.xml" && newSettingsEntry) return newSettingsEntry;
-            if (lname === "docprops/core.xml" && newCoreEntry) return newCoreEntry;
-            return existing;
-        });
+            if (lname === "word/document.xml") outEntries.push(newDocEntry);
+            else if (lname === "word/settings.xml" && newSettingsEntry) outEntries.push(newSettingsEntry);
+            else if (lname === "docprops/core.xml" && newCoreEntry) outEntries.push(newCoreEntry);
+            else if (lname === "docprops/app.xml" && newAppEntry) outEntries.push(newAppEntry);
+            else if (/^word\/(header|footer)\d*\.xml$/i.test(existing.name)) {
+                var cHfXml = parseXml(await readEntryText(existing));
+                stripSdtDataBindings(cHfXml);
+                replaceDocxPlaceholders(cHfXml, code, projectName, client);
+                outEntries.push(await makeZipEntryFromBytes(existing.name, serializeXml(cHfXml), true));
+            }
+            else outEntries.push(existing);
+        }
 
         return writeZipPackage(outEntries);
     }
@@ -1641,14 +1821,40 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         var fgSheetRows = [
-            ["RQ", "DESCRIÇÃO FUNCIONAL / TÉCNICA", "PLATAFORMA DYNAMICS 365 / POWER PLATFORM", "CATEGORIA", "COMPLEXIDADE", "OTIMISTA (h)", "MÉDIA (h)", "PESSIMISTA (h)"]
+            ["RQ / ITEM", "DESCRIÇÃO FUNCIONAL / TÉCNICA", "PLATAFORMA DYNAMICS 365 / POWER PLATFORM", "CATEGORIA", "COMPLEXIDADE", "OTIMISTA (h)", "MÉDIA (h)", "PESSIMISTA (h)"]
         ];
-        items.forEach(function (it) {
+        var emittedItemSet = new Set();
+        (doc.Requirements || []).forEach(function (rq) {
+            var orderedRqItems = getOrderedRequirementItems(doc, rq);
+            orderedRqItems.forEach(function (it, idx) {
+                var origMatch = items.find(function (rawIt) {
+                    return String(rawIt.RequirementCode || "").toLowerCase() === String(rq.Code || "").toLowerCase() &&
+                        rawIt.Description === it.Description &&
+                        !emittedItemSet.has(rawIt);
+                });
+                if (origMatch) emittedItemSet.add(origMatch);
+                var hrs = computeDocItemHours(it);
+                var oVal = hrs.optimistic || 0;
+                var pVal = hrs.pessimistic || 0;
+                fgSheetRows.push([
+                    it.ItemCode || ((rq.Code || "RQ-1") + "." + String(idx + 1)),
+                    it.Description || it.Topic || it.Name || "",
+                    it.PlatformOrFeature || it.Platform || "Dynamics 365 & Power Platform",
+                    it.Category || "Desenvolvimento",
+                    it.Complexity || "Média",
+                    { v: Number(oVal.toFixed(2)), s: 2 },
+                    { v: Number(((oVal + pVal) / 2).toFixed(2)), s: 2 },
+                    { v: Number(pVal.toFixed(2)), s: 2 }
+                ]);
+            });
+        });
+        items.forEach(function (it, idx) {
+            if (emittedItemSet.has(it)) return;
             var hrs = computeDocItemHours(it);
             var oVal = hrs.optimistic || 0;
             var pVal = hrs.pessimistic || 0;
             fgSheetRows.push([
-                it.RequirementCode || "RQ-01",
+                it.ItemCode || ((it.RequirementCode || "RQ-1") + "." + String(idx + 1)),
                 it.Description || it.Topic || it.Name || "",
                 it.PlatformOrFeature || it.Platform || "Dynamics 365 & Power Platform",
                 it.Category || "Desenvolvimento",
@@ -1660,11 +1866,13 @@ DynamicsFitGap.SemantixDocx = (function () {
         });
 
         var schedSheetRows = [
-            ["RQ", "ATIVIDADE", "PERFIL PROFISSIONAL", "ESFORÇO (h)", "INÍCIO PREVISTO", "TÉRMINO PREVISTO"]
+            ["RQ", "DESCRIÇÃO DO REQUISITO / ESCOPO", "ATIVIDADE", "PERFIL PROFISSIONAL", "ESFORÇO (h)", "INÍCIO PREVISTO", "TÉRMINO PREVISTO"]
         ];
         scheduleItems.forEach(function (si) {
+            var reqScopeDesc = (si.requirementTitle || si.requirementCode || "") + (si.itemsSummary ? " — " + si.itemsSummary : "");
             schedSheetRows.push([
                 si.requirementCode || "",
+                reqScopeDesc,
                 si.activityName || "",
                 si.profileName || "",
                 { v: Number((si.hours || 0).toFixed(2)), s: 2 },
@@ -1740,11 +1948,486 @@ DynamicsFitGap.SemantixDocx = (function () {
             await makeZipEntryFromBytes("xl/styles.xml", stylesXml, true),
             await makeZipEntryFromBytes("xl/worksheets/sheet1.xml", buildWorksheetXml(resumoRows, [34, 22, 18, 18, 18, 20, 24]), true),
             await makeZipEntryFromBytes("xl/worksheets/sheet2.xml", buildWorksheetXml(reqSheetRows, [14, 48, 14, 18, 18, 18]), true),
-            await makeZipEntryFromBytes("xl/worksheets/sheet3.xml", buildWorksheetXml(fgSheetRows, [12, 58, 30, 22, 18, 14, 14, 14]), true),
-            await makeZipEntryFromBytes("xl/worksheets/sheet4.xml", buildWorksheetXml(schedSheetRows, [12, 28, 32, 14, 16, 16]), true)
+            await makeZipEntryFromBytes("xl/worksheets/sheet3.xml", buildWorksheetXml(fgSheetRows, [14, 58, 30, 22, 18, 14, 14, 14]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet4.xml", buildWorksheetXml(schedSheetRows, [12, 48, 26, 30, 14, 16, 16]), true)
         ];
 
         return writeZipPackage(xlsxEntries);
+    }
+
+    function parseIsoDateLocal(val) {
+        if (!val) return null;
+        if (val instanceof Date && !Number.isNaN(val.getTime())) {
+            return new Date(val.getFullYear(), val.getMonth(), val.getDate());
+        }
+        var m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+            return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        }
+        var d = new Date(val);
+        return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function toIsoDateStr(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function fmtIsoDatePtBr(isoStr) {
+        var m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? (m[3] + "/" + m[2] + "/" + m[1]) : String(isoStr || "");
+    }
+
+    function cleanGuidCap(val) {
+        return val ? String(val).replace(/[{}]/g, "").trim().toLowerCase() : "";
+    }
+
+    function safeJsonObj(raw) {
+        if (!raw || typeof raw !== "string") return {};
+        try {
+            var parsed = JSON.parse(raw);
+            return (parsed && typeof parsed === "object") ? parsed : {};
+        } catch (_e) {
+            return {};
+        }
+    }
+
+    async function createMonthlyCapacityXlsxBytes(xrm, year, month) {
+        var now = new Date();
+        var refYear = Number(year) || now.getFullYear();
+        var refMonth = Math.min(12, Math.max(1, Number(month) || (now.getMonth() + 1)));
+        var competencia = String(refMonth).padStart(2, "0") + "/" + String(refYear);
+
+        var monthStart = new Date(refYear, refMonth - 1, 1);
+        var monthEnd = new Date(refYear, refMonth, 0);
+        var monthStartIso = toIsoDateStr(monthStart);
+        var monthEndIso = toIsoDateStr(monthEnd);
+        var daysInMonth = monthEnd.getDate();
+
+        async function safeQuery(entityName, query) {
+            if (!xrm || !xrm.WebApi || typeof xrm.WebApi.retrieveMultipleRecords !== "function") return [];
+            try {
+                var res = await xrm.WebApi.retrieveMultipleRecords(entityName, query);
+                return (res && Array.isArray(res.entities)) ? res.entities : [];
+            } catch (_e) {
+                return [];
+            }
+        }
+
+        var results = await Promise.all([
+            safeQuery("atos_usuariofitgap", "?$select=atos_usuariofitgapid,atos_nomecompleto,atos_email,atos_cargosigla,atos_perfisacesso,atos_capacidadebase,atos_ativo&$filter=statecode eq 0"),
+            safeQuery("atos_projeto", "?$select=atos_projetoid,atos_codigoproposta,atos_codigowbs,atos_nomedoprojeto,atos_cliente,atos_etapacomercial,atos_statusexecucao,atos_governancacomercial,atos_detalhesproposta&$filter=statecode eq 0"),
+            safeQuery("atos_alocacaonominal", "?$select=atos_alocacaonominalid,_atos_projeto_value,_atos_usuario_value,atos_emailprofissional,atos_nomeprofissional,atos_cargosigla,atos_papelprojeto,atos_datainicio,atos_datatermino,atos_percentualalocacao&$filter=statecode eq 0"),
+            safeQuery("atos_feriasausencia", "?$select=atos_feriasausenciaid,_atos_usuario_value,atos_emailprofissional,atos_nomeprofissional,atos_tipoausencia,atos_datainicio,atos_datatermino,atos_observacao&$filter=statecode eq 0"),
+            safeQuery("atos_feriado", "?$select=atos_data,atos_nome,_atos_projeto_value&$filter=statecode eq 0")
+        ]);
+
+        var rawUsers = results[0];
+        var rawProjects = results[1];
+        var rawAllocs = results[2];
+        var rawVacs = results[3];
+        var rawHolidays = results[4];
+
+        var holSet = {};
+        ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"].forEach(function (mmdd) {
+            holSet[String(refYear) + "-" + mmdd] = true;
+        });
+        rawHolidays.forEach(function (h) {
+            if (!h || h._atos_projeto_value) return;
+            var d = parseIsoDateLocal(h.atos_data);
+            if (d) holSet[toIsoDateStr(d)] = true;
+        });
+
+        var monthDays = [];
+        for (var dNum = 1; dNum <= daysInMonth; dNum++) {
+            var calDate = new Date(refYear, refMonth - 1, dNum);
+            var iso = toIsoDateStr(calDate);
+            var dow = calDate.getDay();
+            var weekSlot = dNum <= 7 ? 1 : (dNum <= 14 ? 2 : (dNum <= 21 ? 3 : (dNum <= 28 ? 4 : 5)));
+            monthDays.push({
+                dayNum: dNum,
+                iso: iso,
+                weekSlot: weekSlot,
+                isBiz: dow >= 1 && dow <= 5 && !holSet[iso]
+            });
+        }
+
+        var usersById = {};
+        var usersByEmail = {};
+        var activeUsers = [];
+        rawUsers.forEach(function (u) {
+            if (!u) return;
+            var uId = cleanGuidCap(u.atos_usuariofitgapid);
+            var rawAtivo = (u.atos_ativo === null || u.atos_ativo === undefined || u.atos_ativo === "") ? "Sim" : String(u.atos_ativo).trim();
+            if (u.atos_ativo === false || rawAtivo.toLowerCase() === "não" || rawAtivo.toLowerCase() === "nao") return;
+            var tier = String(u.atos_cargosigla || "").trim().toUpperCase();
+            var roles = String(u.atos_perfisacesso || "ANALISTA").trim().toUpperCase();
+            var hasCap = u.atos_capacidadebase !== null && u.atos_capacidadebase !== undefined && String(u.atos_capacidadebase).trim() !== "";
+            var baseCapPct = hasCap
+                ? Number(u.atos_capacidadebase)
+                : ((tier === "SDM" || roles === "SDM" || tier === "ADMIN" || roles === "ADMIN") ? 0 : 100);
+            if (!Number.isFinite(baseCapPct)) baseCapPct = 0;
+            var mapped = {
+                userId: uId,
+                userName: String(u.atos_nomecompleto || "").trim() || "Profissional",
+                userEmail: String(u.atos_email || "").trim().toLowerCase(),
+                tier: tier,
+                roles: roles,
+                baseCapPct: baseCapPct
+            };
+            if (uId) usersById[uId] = mapped;
+            if (mapped.userEmail) usersByEmail[mapped.userEmail] = mapped;
+            activeUsers.push(mapped);
+        });
+
+        var capUsers = activeUsers
+            .filter(function (u) { return u.baseCapPct > 0; })
+            .sort(function (a, b) { return a.userName.localeCompare(b.userName, "pt-BR", { sensitivity: "base" }); });
+
+        var goProjectsById = {};
+        rawProjects.forEach(function (p) {
+            if (!p) return;
+            var pId = cleanGuidCap(p.atos_projetoid);
+            if (!pId) return;
+            var gov = safeJsonObj(p.atos_governancacomercial);
+            var cfg = safeJsonObj(p.atos_detalhesproposta);
+            var etapa = String(p.atos_etapacomercial || gov.Stage || gov.stage || "").trim();
+            var statusExec = String(p.atos_statusexecucao || "").trim();
+            if (etapa !== "Go" && (!statusExec || statusExec === "Não Iniciado")) return;
+            var propCode = String(p.atos_codigoproposta || gov.ProposalCode || cfg.ProposalCode || cfg.code || "").trim() || "S/C";
+            var wbsCode = String(p.atos_codigowbs || gov.WbsCode || gov.wbsCode || cfg.WbsCode || cfg.wbsCode || "").trim();
+            goProjectsById[pId] = {
+                projectId: pId,
+                proposalCode: propCode,
+                wbsCode: wbsCode,
+                projectName: String(p.atos_nomedoprojeto || "").trim() || "(Sem nome)",
+                clientName: String(p.atos_cliente || "").trim() || "-"
+            };
+        });
+
+        var activeAllocs = [];
+        rawAllocs.forEach(function (al) {
+            if (!al) return;
+            var projId = cleanGuidCap(al._atos_projeto_value);
+            var gp = goProjectsById[projId];
+            if (!gp) return;
+            var uId = cleanGuidCap(al._atos_usuario_value);
+            var uMatch = (uId && usersById[uId]) || null;
+            var email = String(al.atos_emailprofissional || (uMatch && uMatch.userEmail) || "").trim().toLowerCase();
+            if (!uMatch && email && usersByEmail[email]) uMatch = usersByEmail[email];
+            var name = String(al.atos_nomeprofissional || (uMatch && uMatch.userName) || "Profissional").trim();
+            var cargo = String(al.atos_cargosigla || (uMatch && uMatch.tier) || "").trim().toUpperCase();
+            var role = String(al.atos_papelprojeto || "").trim() || "-";
+            var sDate = parseIsoDateLocal(al.atos_datainicio) || monthStart;
+            var eRaw = parseIsoDateLocal(al.atos_datatermino) || sDate;
+            var eDate = eRaw < sDate ? sDate : eRaw;
+            var pctRaw = (al.atos_percentualalocacao !== null && al.atos_percentualalocacao !== undefined && String(al.atos_percentualalocacao).trim() !== "")
+                ? Number(al.atos_percentualalocacao)
+                : 100;
+            activeAllocs.push({
+                projectId: projId,
+                projectCode: gp.proposalCode,
+                wbsCode: gp.wbsCode,
+                projectName: gp.projectName,
+                clientName: gp.clientName,
+                userId: uId || (uMatch ? uMatch.userId : ""),
+                userEmail: email,
+                userName: name,
+                cargoSigla: cargo,
+                roleInProject: role,
+                startIso: toIsoDateStr(sDate),
+                endIso: toIsoDateStr(eDate),
+                allocPct: Number.isFinite(pctRaw) ? pctRaw : 100
+            });
+        });
+
+        var vacations = [];
+        rawVacs.forEach(function (vc) {
+            if (!vc) return;
+            var uId = cleanGuidCap(vc._atos_usuario_value);
+            var uMatch = (uId && usersById[uId]) || null;
+            var email = String(vc.atos_emailprofissional || (uMatch && uMatch.userEmail) || "").trim().toLowerCase();
+            if (!uMatch && email && usersByEmail[email]) uMatch = usersByEmail[email];
+            var name = String(vc.atos_nomeprofissional || (uMatch && uMatch.userName) || "Profissional").trim();
+            var absType = String(vc.atos_tipoausencia || "").trim() || "Férias";
+            var sDate = parseIsoDateLocal(vc.atos_datainicio) || monthStart;
+            var eRaw = parseIsoDateLocal(vc.atos_datatermino) || sDate;
+            var eDate = eRaw < sDate ? sDate : eRaw;
+            vacations.push({
+                userId: uId || (uMatch ? uMatch.userId : ""),
+                userEmail: email,
+                userName: name,
+                absenceType: absType,
+                startIso: toIsoDateStr(sDate),
+                endIso: toIsoDateStr(eDate),
+                notes: String(vc.atos_observacao || "").trim()
+            });
+        });
+
+        function matchesPerson(rec, emailNorm, userId) {
+            return (Boolean(emailNorm && rec.userEmail) && rec.userEmail === emailNorm) ||
+                (Boolean(userId && rec.userId) && rec.userId === userId);
+        }
+
+        // Sheet 1: Timesheet & WBS
+        var sheet1Header = [
+            "COMPETÊNCIA", "PROFISSIONAL", "E-MAIL", "CARGO / NÍVEL", "CÓDIGO WBS",
+            "CÓDIGO PROJETO", "PROJETO", "CLIENTE", "PAPEL NO PROJETO",
+            "INÍCIO NO MÊS", "TÉRMINO NO MÊS", "% DEDICAÇÃO", "DIAS ÚTEIS LÍQUIDOS", "HORAS PLANEJADAS NO MÊS"
+        ];
+        var sheet1Items = [];
+        var overlappingAllocs = activeAllocs.filter(function (al) {
+            return al.startIso <= monthEndIso && al.endIso >= monthStartIso;
+        });
+
+        overlappingAllocs.forEach(function (al) {
+            var effStartIso = al.startIso > monthStartIso ? al.startIso : monthStartIso;
+            var effEndIso = al.endIso < monthEndIso ? al.endIso : monthEndIso;
+            var empVacs = vacations.filter(function (v) { return matchesPerson(v, al.userEmail, al.userId); });
+            var netBizDays = 0;
+            monthDays.forEach(function (md) {
+                if (!md.isBiz || md.iso < effStartIso || md.iso > effEndIso) return;
+                var hasVac = empVacs.some(function (v) { return md.iso >= v.startIso && md.iso <= v.endIso; });
+                if (!hasVac) netBizDays++;
+            });
+            var plannedMonthHrs = Number((netBizDays * 8 * (al.allocPct / 100)).toFixed(1));
+            sheet1Items.push({
+                sortName: al.userName,
+                sortStartIso: effStartIso,
+                cells: [
+                    competencia,
+                    al.userName,
+                    al.userEmail || "-",
+                    al.cargoSigla || "-",
+                    al.wbsCode || "Pendente WBS",
+                    al.projectCode || "S/C",
+                    al.projectName,
+                    al.clientName || "-",
+                    al.roleInProject || "-",
+                    fmtIsoDatePtBr(effStartIso),
+                    fmtIsoDatePtBr(effEndIso),
+                    { v: Number(al.allocPct), s: 3 },
+                    { v: netBizDays, s: 3 },
+                    { v: plannedMonthHrs, s: 2 }
+                ]
+            });
+        });
+
+        // Sheet 2: Resumo Mensal Capacity (+ Bench rows on Sheet 1 for active professionals with 0 Go allocations in month)
+        var sheet2Rows = [[
+            "COMPETÊNCIA", "PROFISSIONAL", "E-MAIL", "CARGO", "CAP. BASE (%)",
+            "DIAS ÚTEIS MÊS", "DIAS FÉRIAS/AUSÊNCIA", "DISP. LÍQUIDA (h)", "HORAS ALOCADAS (h)",
+            "SALDO LIVRE / BENCH (h)", "% OCUPAÇÃO", "STATUS",
+            "SEM 1 (%)", "SEM 2 (%)", "SEM 3 (%)", "SEM 4 (%)", "SEM 5 (%)",
+            "PROJETOS & WBS ATIVOS", "LIBERAÇÃO"
+        ]];
+
+        capUsers.forEach(function (u) {
+            var uVacs = vacations.filter(function (v) { return matchesPerson(v, u.userEmail, u.userId); });
+            var uAllocs = overlappingAllocs.filter(function (al) { return matchesPerson(al, u.userEmail, u.userId); });
+            var baseFrac = u.baseCapPct / 100;
+
+            var grossBizD = 0;
+            var vacBizD = 0;
+            var allocHrsSum = 0;
+            var hasConflict = false;
+            var wNet = [0, 0, 0, 0, 0, 0];
+            var wAlloc = [0, 0, 0, 0, 0, 0];
+
+            monthDays.forEach(function (md) {
+                if (!md.isBiz) return;
+                grossBizD++;
+                var hasVac = uVacs.some(function (v) { return md.iso >= v.startIso && md.iso <= v.endIso; });
+                if (hasVac) {
+                    vacBizD++;
+                    return;
+                }
+                var dayPctSum = uAllocs.reduce(function (acc, al) {
+                    return (md.iso >= al.startIso && md.iso <= al.endIso) ? (acc + al.allocPct) : acc;
+                }, 0);
+                var netDayH = 8 * baseFrac;
+                var allocDayH = 8 * (dayPctSum / 100);
+                if (allocDayH > 8.01) hasConflict = true;
+                allocHrsSum += allocDayH;
+                wNet[md.weekSlot] += netDayH;
+                wAlloc[md.weekSlot] += allocDayH;
+            });
+
+            var empNetBizDays = Math.max(0, grossBizD - vacBizD);
+            var netAvailH = Number((empNetBizDays * 8 * baseFrac).toFixed(1));
+            var allocHrsTot = Number(allocHrsSum.toFixed(1));
+            var freeH = Number(Math.max(0, netAvailH - allocHrsTot).toFixed(1));
+            var utilPct = netAvailH > 0 ? Math.round((allocHrsTot / netAvailH) * 100) : (allocHrsTot > 0 ? 999 : 0);
+            var statusLbl = (utilPct > 100 || hasConflict)
+                ? "Sobrecarga"
+                : (utilPct >= 70 ? "Saudável" : (utilPct > 0 ? "Parcial" : "Disponível"));
+
+            function weekPct(slot) {
+                return wNet[slot] > 0 ? Math.round((wAlloc[slot] / wNet[slot]) * 100) : (wAlloc[slot] > 0 ? 999 : 0);
+            }
+
+            var projSummary = uAllocs.length
+                ? uAllocs.map(function (al) {
+                    return al.projectCode + (al.wbsCode ? " [WBS: " + al.wbsCode + "]" : "") + " (" + Math.round(al.allocPct) + "%)";
+                }).join(", ")
+                : "-";
+
+            var releaseLbl = "Livre";
+            if (uAllocs.length > 0) {
+                var maxEndIso = uAllocs.reduce(function (mx, al) { return al.endIso > mx ? al.endIso : mx; }, uAllocs[0].endIso);
+                releaseLbl = fmtIsoDatePtBr(maxEndIso);
+            }
+
+            if (uAllocs.length === 0) {
+                sheet1Items.push({
+                    sortName: u.userName,
+                    sortStartIso: monthStartIso,
+                    cells: [
+                        competencia,
+                        u.userName,
+                        u.userEmail || "-",
+                        u.tier || "-",
+                        "SEM ALOCAÇÃO NO MÊS",
+                        "-",
+                        "Disponível / Atividades Internas",
+                        "-",
+                        "-",
+                        fmtIsoDatePtBr(monthStartIso),
+                        fmtIsoDatePtBr(monthEndIso),
+                        { v: 0, s: 3 },
+                        { v: empNetBizDays, s: 3 },
+                        { v: 0, s: 2 }
+                    ]
+                });
+            }
+
+            sheet2Rows.push([
+                competencia,
+                u.userName,
+                u.userEmail || "-",
+                u.tier || "-",
+                { v: u.baseCapPct, s: 3 },
+                { v: grossBizD, s: 3 },
+                { v: vacBizD, s: 3 },
+                { v: netAvailH, s: 2 },
+                { v: allocHrsTot, s: 2 },
+                { v: freeH, s: 2 },
+                { v: utilPct, s: 3 },
+                statusLbl,
+                { v: weekPct(1), s: 3 },
+                { v: weekPct(2), s: 3 },
+                { v: weekPct(3), s: 3 },
+                { v: weekPct(4), s: 3 },
+                { v: weekPct(5), s: 3 },
+                projSummary,
+                releaseLbl
+            ]);
+        });
+
+        sheet1Items.sort(function (a, b) {
+            var cmp = a.sortName.localeCompare(b.sortName, "pt-BR", { sensitivity: "base" });
+            if (cmp !== 0) return cmp;
+            return a.sortStartIso < b.sortStartIso ? -1 : (a.sortStartIso > b.sortStartIso ? 1 : 0);
+        });
+        var sheet1Rows = [sheet1Header].concat(sheet1Items.map(function (it) { return it.cells; }));
+
+        // Sheet 3: Férias & Ausências
+        var sheet3Header = [
+            "COMPETÊNCIA", "PROFISSIONAL", "E-MAIL", "TIPO DE AUSÊNCIA",
+            "INÍCIO", "TÉRMINO", "DIAS ÚTEIS NO MÊS", "OBSERVAÇÃO"
+        ];
+        var overlappingVacs = vacations
+            .filter(function (v) { return v.startIso <= monthEndIso && v.endIso >= monthStartIso; })
+            .sort(function (a, b) {
+                var cmp = a.userName.localeCompare(b.userName, "pt-BR", { sensitivity: "base" });
+                if (cmp !== 0) return cmp;
+                return a.startIso < b.startIso ? -1 : (a.startIso > b.startIso ? 1 : 0);
+            });
+
+        var sheet3Rows = [sheet3Header];
+        overlappingVacs.forEach(function (v) {
+            var vacBizInMonth = 0;
+            monthDays.forEach(function (md) {
+                if (md.isBiz && md.iso >= v.startIso && md.iso <= v.endIso) vacBizInMonth++;
+            });
+            sheet3Rows.push([
+                competencia,
+                v.userName,
+                v.userEmail || "-",
+                v.absenceType,
+                fmtIsoDatePtBr(v.startIso),
+                fmtIsoDatePtBr(v.endIso),
+                { v: vacBizInMonth, s: 3 },
+                v.notes || "-"
+            ]);
+        });
+
+        var capContentTypesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+            '<Default Extension="xml" ContentType="application/xml"/>' +
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '</Types>';
+
+        var capRootRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+            '</Relationships>';
+
+        var capWorkbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+            '<sheets>' +
+            '<sheet name="Timesheet &amp; WBS" sheetId="1" r:id="rId1"/>' +
+            '<sheet name="Resumo Mensal Capacity" sheetId="2" r:id="rId2"/>' +
+            '<sheet name="Férias &amp; Ausências" sheetId="3" r:id="rId3"/>' +
+            '</sheets></workbook>';
+
+        var capWbRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+            '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+            '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>' +
+            '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+            '</Relationships>';
+
+        var capStylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            '<numFmts count="1">' +
+            '<numFmt numFmtId="164" formatCode="#,##0.0"/>' +
+            '</numFmts>' +
+            '<fonts count="2">' +
+            '<font><sz val="10"/><color rgb="FF16121F"/><name val="Segoe UI"/></font>' +
+            '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Segoe UI"/></font>' +
+            '</fonts>' +
+            '<fills count="3">' +
+            '<fill><patternFill patternType="none"/></fill>' +
+            '<fill><patternFill patternType="gray125"/></fill>' +
+            '<fill><patternFill patternType="solid"><fgColor rgb="FF25084A"/></patternFill></fill>' +
+            '</fills>' +
+            '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+            '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+            '<cellXfs count="4">' +
+            '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+            '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+            '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+            '<xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+            '</cellXfs></styleSheet>';
+
+        var capEntries = [
+            await makeZipEntryFromBytes("[Content_Types].xml", capContentTypesXml, true),
+            await makeZipEntryFromBytes("_rels/.rels", capRootRelsXml, true),
+            await makeZipEntryFromBytes("xl/workbook.xml", capWorkbookXml, true),
+            await makeZipEntryFromBytes("xl/_rels/workbook.xml.rels", capWbRelsXml, true),
+            await makeZipEntryFromBytes("xl/styles.xml", capStylesXml, true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet1.xml", buildWorksheetXml(sheet1Rows, [14, 28, 30, 14, 22, 18, 34, 24, 24, 15, 15, 14, 18, 24]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet2.xml", buildWorksheetXml(sheet2Rows, [14, 28, 30, 12, 14, 15, 20, 18, 18, 22, 14, 14, 12, 12, 12, 12, 12, 42, 14]), true),
+            await makeZipEntryFromBytes("xl/worksheets/sheet3.xml", buildWorksheetXml(sheet3Rows, [14, 28, 30, 20, 15, 15, 18, 36]), true)
+        ];
+
+        return writeZipPackage(capEntries);
     }
 
     return {
@@ -1754,6 +2437,7 @@ DynamicsFitGap.SemantixDocx = (function () {
         createTechnicalDocxBytes: createTechnicalDocxBytes,
         createCommercialDocxBytes: createCommercialDocxBytes,
         createEstimationXlsxBytes: createEstimationXlsxBytes,
+        createMonthlyCapacityXlsxBytes: createMonthlyCapacityXlsxBytes,
         bytesToBase64: bytesToBase64
     };
 }());

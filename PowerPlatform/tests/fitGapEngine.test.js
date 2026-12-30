@@ -335,3 +335,116 @@ test("DEFAULT_PROFILES contains the 9 official Semantix ARC/AD/PM cost tiers and
     assert.equal(bundleDoc.Lifecycle.ClientRecipientName, "Mariana Costa");
     assert.equal(bundleDoc.Lifecycle.ClientRecipientEmail, "mariana.costa@vwco.com.br");
 });
+
+test("v4.1.0 Task 3: exportProjectToDesktopJson and ensureProjectDefaults preserve item Order and hierarchical RQ-k.m ItemCode while keeping Marketing.json parity", async () => {
+    const fetchQueries = [];
+    const mockXrm = {
+        WebApi: {
+            retrieveRecord: async () => ({
+                atos_nomedoprojeto: "Projeto Hierarquia RQ",
+                atos_cliente: "Semantix Corp",
+                atos_datadeinicio: "2026-12-28",
+                atos_coeficientedeseguranca: 40,
+                atos_margem: 35,
+                atos_impostos: 11.05,
+                atos_adicional: 5,
+                atos_detalhesproposta: JSON.stringify({ code: "PROP-410" })
+            }),
+            retrieveMultipleRecords: async (entityName, query) => {
+                const decoded = decodeURIComponent(query);
+                fetchQueries.push({ entityName, decoded });
+                if (entityName === "atos_requisito") {
+                    return {
+                        entities: [
+                            { atos_requisitoid: "11111111-1111-1111-1111-111111111111", atos_codigorq: "RQ-1", atos_titulo: "Gestão Comercial", atos_ordem: 1 },
+                            { atos_requisitoid: "22222222-2222-2222-2222-222222222222", atos_codigorq: "RQ-2", atos_titulo: "Atendimento Omnichannel", atos_ordem: 2 }
+                        ]
+                    };
+                }
+                if (entityName === "atos_fitgapitem") {
+                    return {
+                        entities: [
+                            {
+                                "rq.atos_codigorq": "RQ-1",
+                                atos_fitgapitem: "Aprovação de desconto",
+                                atos_descricao: "Fluxo de aprovação de alçada comercial",
+                                atos_plataformaourecurso: "Power Automate",
+                                atos_categoria: "Fluxo de trabalho",
+                                atos_complexidade: "Média",
+                                atos_ordem: 2,
+                                atos_codigoitem: "RQ-3.2" // stale prefix before left-grid RQ reorder — must normalize to RQ-1.2!
+                            },
+                            {
+                                "rq.atos_codigorq": "RQ-1",
+                                atos_fitgapitem: "Regra de qualificação",
+                                atos_descricao: "Regra automática de qualificação de Lead",
+                                atos_plataformaourecurso: "Dynamics 365 Sales",
+                                atos_categoria: "Desenvolvimento",
+                                atos_complexidade: "Simples",
+                                atos_ordem: 1,
+                                atos_codigoitem: "RQ-3.1"
+                            },
+                            {
+                                "rq.atos_codigorq": "RQ-2",
+                                atos_fitgapitem: "Roteamento SLA",
+                                atos_descricao: "Fila omnichannel com SLA de atendimento",
+                                atos_plataformaourecurso: "Dynamics 365 Customer Service",
+                                atos_categoria: "Configuração",
+                                atos_complexidade: "Complexa",
+                                atos_ordem: 1,
+                                atos_codigoitem: "RQ-2.1"
+                            }
+                        ]
+                    };
+                }
+                if (entityName === "atos_taxadecomplexidade") {
+                    return {
+                        entities: [
+                            { atos_taxadecomplexidadeid: "33333333-3333-3333-3333-333333333333", atos_categoria: "Desenvolvimento", atos_complexidade: "Simples", atos_horasotimistas: 4, atos_horaspessimistas: 8 },
+                            { atos_taxadecomplexidadeid: "44444444-4444-4444-4444-444444444444", atos_categoria: "Fluxo de trabalho", atos_complexidade: "Média", atos_horasotimistas: 4, atos_horaspessimistas: 8 },
+                            { atos_taxadecomplexidadeid: "55555555-5555-5555-5555-555555555555", atos_categoria: "Configuração", atos_complexidade: "Complexa", atos_horasotimistas: 8, atos_horaspessimistas: 12 }
+                        ]
+                    };
+                }
+                return { entities: [] };
+            }
+        }
+    };
+
+    const exported = await engine.exportProjectToDesktopJson(mockXrm, "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    const fgQuery = fetchQueries.find((q) => q.entityName === "atos_fitgapitem");
+    assert.ok(fgQuery, "exportProjectToDesktopJson must query atos_fitgapitem");
+    assert.match(fgQuery.decoded, /<attribute name='atos_ordem'\/>/);
+    assert.match(fgQuery.decoded, /<attribute name='atos_codigoitem'\/>/);
+    assert.match(fgQuery.decoded, /<order attribute='atos_ordem'\/>/);
+
+    assert.deepEqual(
+        Array.from(exported.Requirements, (r) => r.Code),
+        ["RQ-1", "RQ-2"]
+    );
+    assert.deepEqual(
+        Array.from(exported.Items, (it) => ({ code: it.ItemCode, order: it.Order, desc: it.Description })),
+        [
+            { code: "RQ-1.1", order: 1, desc: "Regra automática de qualificação de Lead" },
+            { code: "RQ-1.2", order: 2, desc: "Fluxo de aprovação de alçada comercial" },
+            { code: "RQ-2.1", order: 1, desc: "Fila omnichannel com SLA de atendimento" }
+        ]
+    );
+
+    const defaulted = engine.ensureProjectDefaults({
+        Name: "Teste Ordem",
+        Requirements: [{ Code: "RQ-1", Name: "Vendas" }],
+        Items: [
+            { RequirementCode: "RQ-1", Order: 2, Description: "Item B", Category: "Desenvolvimento", Complexity: "Média" },
+            { RequirementCode: "RQ-1", Order: 1, Description: "Item A", Category: "Configuração", Complexity: "Simples" }
+        ]
+    });
+    assert.deepEqual(
+        Array.from(defaulted.Items, (i) => ({ code: i.ItemCode, order: i.Order, desc: i.Description })),
+        [
+            { code: "RQ-1.1", order: 1, desc: "Item A" },
+            { code: "RQ-1.2", order: 2, desc: "Item B" }
+        ]
+    );
+});
+

@@ -19,6 +19,7 @@
           <cell name="atos_adicional" width="120" />
           <cell name="atos_etapacomercial" width="140" />
           <cell name="atos_codigoproposta" width="120" />
+          <cell name="atos_codigowbs" width="120" />
           <cell name="atos_sdmresponsavel" width="160" />
           <cell name="atos_destinatariocliente" width="160" />
           <cell name="atos_governancacomercial" width="160" />
@@ -32,6 +33,14 @@
           <cell name="atos_validadopor" width="160" />
           <cell name="atos_datahoradecisao" width="140" />
           <cell name="atos_decididopor" width="160" />
+          <cell name="atos_statusexecucao" width="140" />
+          <cell name="atos_farolexecucao" width="120" />
+          <cell name="atos_datainicioexecucao" width="130" />
+          <cell name="atos_dataterminoexecucao" width="130" />
+          <cell name="atos_percentualexecucao" width="130" />
+          <cell name="atos_notasexecucao" width="180" />
+                  <cell name="atos_adoboardurl" width="150" />
+          <cell name="atos_adosyncmeta" width="150" />
         </row>
       </grid>
     </layoutxml>
@@ -54,6 +63,7 @@
           <attribute name="atos_adicional" />
           <attribute name="atos_etapacomercial" />
           <attribute name="atos_codigoproposta" />
+          <attribute name="atos_codigowbs" />
           <attribute name="atos_sdmresponsavel" />
           <attribute name="atos_destinatariocliente" />
           <attribute name="atos_governancacomercial" />
@@ -67,6 +77,12 @@
           <attribute name="atos_validadopor" />
           <attribute name="atos_datahoradecisao" />
           <attribute name="atos_decididopor" />
+          <attribute name="atos_statusexecucao" />
+          <attribute name="atos_farolexecucao" />
+          <attribute name="atos_datainicioexecucao" />
+          <attribute name="atos_dataterminoexecucao" />
+          <attribute name="atos_percentualexecucao" />
+          <attribute name="atos_notasexecucao" />
         </entity>
       </fetch>
     </fetchxml>

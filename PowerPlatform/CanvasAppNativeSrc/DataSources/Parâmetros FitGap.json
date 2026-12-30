@@ -10,6 +10,13 @@
     "Name": "Parâmetros FitGap",
     "NativeCDSDataSourceInfoNameMapping": {
       "_ownerid_value": "Proprietário",
+      "atos_adoareabase": "Area Path base Azure DevOps",
+      "atos_adomapeamentotipos": "Tipos de Work Item Azure DevOps",
+      "atos_adomodopadrao": "Modo padrão Azure DevOps",
+      "atos_adoorgurl": "URL da Organização Azure DevOps",
+      "atos_adopat": "Token PAT Azure DevOps",
+      "atos_adoprocesso": "Processo Azure DevOps",
+      "atos_adoprojetopadrao": "Projeto padrão Azure DevOps",
       "atos_caixacorreioaremetente": "Caixa de correio remetente",
       "atos_caixacorreioarquitetura": "Caixa adicional Validação Técnica",
       "atos_caixacorreiohomologacao": "Caixa de correio de homologação",

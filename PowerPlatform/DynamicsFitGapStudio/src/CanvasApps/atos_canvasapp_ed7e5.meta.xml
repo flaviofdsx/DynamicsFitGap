@@ -9,8 +9,8 @@
   <IsCdsUpgraded>0</IsCdsUpgraded>
   <GalleryItemId xsi:nil="true"></GalleryItemId>
   <BackgroundColor>RGBA(18,4,42,1)</BackgroundColor>
-  <DisplayName>Dynamics FitGap Studio (Canvas)</DisplayName>
-  <Description>Aplicativo Canvas completo para estimativas Fit-Gap, geração automática de atividades, calendário de feriados, Gantt, propostas e intercâmbio JSON.</Description>
+  <DisplayName>Semantix | Estimatix (Studio Web)</DisplayName>
+  <Description>Aplicativo Canvas complementar Semantix | Estimatix para estimativas Fit-Gap, geração automática de atividades, calendário de feriados, Gantt, propostas e intercâmbio JSON.</Description>
   <CommitMessage>Habilitando coautoria para o aplicativo.</CommitMessage>
   <Publisher xsi:nil="true"></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>

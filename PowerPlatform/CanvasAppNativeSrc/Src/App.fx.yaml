@@ -5,6 +5,8 @@ App As appinfo:
         Set(varProjGuidStr, "");
         Set(varNewProjId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varSelectedReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varMovingReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varMovingItemId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varEditingItemId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varEditingItemPrevReqId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
         Set(varIsAuthenticated, false);
@@ -18,13 +20,16 @@ App As appinfo:
         Set(varAuthIsPm, false);
         Set(varAuthIsAnalyst, false);
         Set(varAuthIsArchitect, false);
+        Set(varAuthIsStrictArchitect, false);
         Set(varAuthIsSdm, false);
+        Set(varCanAccessGovernanceAndDelivery, false);
         Set(varCanCreateBudget, false);
         Set(varCanEditEstimate, false);
         Set(varCanSendToTechVal, false);
         Set(varCanApproveTechVal, false);
         Set(varCanAdvanceSdm, false);
         Set(varCanDecideGoNoGo, false);
+        Set(varCanEditActiveProject, false);
         Set(varParamGuidStr, "");
         Set(varParamPushMode, "PUSH_ATIVO");
         Set(varParamSenderMailbox, "");
@@ -34,9 +39,22 @@ App As appinfo:
         Set(varParamArchExtraEmail, "");
         Set(varParamDefaultDomain, "@semantix.ai");
         Set(varParamEnvBaseUrl, "");
+        Set(varAdminParamSection, "GERAL");
+        Set(varShowAdoPatPlain, false);
+        Set(varParamAdoOrgUrl, "");
+        Set(varParamAdoPat, "");
+        Set(varParamHasAdoPat, false);
+        Set(varParamAdoDefaultMode, "PROJETO_EXISTENTE");
+        Set(varParamAdoDefaultProject, "");
+        Set(varParamAdoProcess, "Agile");
+        Set(varParamAdoWorkItemTypes, "Epic;Feature;User Story");
+        Set(varParamAdoAreaBase, "");
         Set(varParamGoogleChatWebhook, "");
         Set(varShowPushCenter, false);
         Set(varShowLogoutConfirm, false);
+        Set(varParamAdoPat, "");
+        Set(varShowAdoPatPlain, false);
+        Set(varAdminParamSection, "GERAL");
         Set(varMyPendingPushCount, 0);
         Set(varLoginPickedEmail, "");
         Set(varShowChangePass, false);
@@ -48,10 +66,26 @@ App As appinfo:
         Set(varEditUserName, "");
         Set(varEditUserEmail, "");
         Set(varEditUserTier, "AD04");
+        Set(varEditUserBaseCapPct, "100");
         Set(varEditUserPass, "Semantix@2026");
         Set(varEditUserActive, "Sim");
         Set(varEditUserChatId, "");
         Set(varAdminFeedback, "");
+        Set(varCapRefYear, 2026);
+        Set(varCapRefMonth, 12);
+        Set(varCapTierFilter, "Todos");
+        Set(varCapStatusFilter, "Todos");
+        Set(varCapActiveTab, "CALENDARIO");
+        Set(varShowAllocModal, false);
+        Set(varEditingAllocId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varAllocTargetUserEmail, "");
+        Set(varSelectedDeliveryProjId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varDeliveryActiveTab, "RQ_PROGRESS");
+        Set(varDelivProjStatusFilter, "Todos");
+        Set(varEditingDelivAllocId, If(false, GUID("00000000-0000-0000-0000-000000000000"), Blank()));
+        Set(varDelivRisksText, "");
+        Set(varDelivDecisionsText, "");
+        Set(varDeliveryWeightedPct, 0);
         Set(varProjectStartDate, Today());
         Set(varScheduleStartDate, Today());
         Set(varSchedMinDate, Today());
@@ -87,12 +121,16 @@ App As appinfo:
         Set(varClientName, "");
         Set(varProjClient, "");
         Set(varProposalCode, "");
+        Set(varWbsCode, "");
         Set(varStage, "Em Estimativa");
         Set(varLcStage, "Em Estimativa");
         Set(varEstStartDate, Text(Today(), "yyyy-mm-dd"));
         Set(varCreatedByPm, "");
         Set(varEstimatorName, "");
         Set(varEstimatorEmail, "");
+        Set(varProjCreatedIso, "");
+        Set(varDecisionIso, "");
+        Set(varOpenBizLabel, "0,0 h úteis (0,0 d úteis)");
         Set(varEstStartedIso, "");
         Set(varEstFinishedIso, "");
         Set(varEstElapsedMin, 0);
@@ -397,6 +435,7 @@ App As appinfo:
                     {
                         ProjectId: GUID("00000000-0000-0000-0000-000000000000"),
                         ProposalCode: "",
+                        WbsCode: "",
                         Name: "",
                         Client: "",
                         StartDate: Today(),
@@ -413,6 +452,10 @@ App As appinfo:
                         CreatedByPm: "",
                         EstimatorName: "",
                         EstimatorEmail: "",
+                        CreatedAtIso: "",
+                        DecisionIso: "",
+                        OpenBizMinutes: 0,
+                        OpenBizLabel: "",
                         EstStartedIso: "",
                         EstFinishedIso: "",
                         EstElapsedMin: 0,
@@ -443,6 +486,7 @@ App As appinfo:
                         Email: "",
                         Tier: "",
                         Roles: "",
+                        BaseCapPct: 100,
                         AccessPass: "",
                         ActiveFlag: "Sim",
                         GoogleChatId: "",
@@ -502,6 +546,7 @@ App As appinfo:
                         Requisito: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
                         'Código RQ': "",
+                        RawCode: "",
                         Título: "",
                         Descrição: "",
                         Ordem: 1
@@ -514,6 +559,10 @@ App As appinfo:
                     {
                         ItemId: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
+                        RawOrder: 1,
+                        ItemOrder: 1,
+                        ItemCode: "",
+                        RawItemCode: "",
                         Title: "",
                         Description: "",
                         Platform: "",
@@ -534,6 +583,8 @@ App As appinfo:
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
                         ReqCode: "",
                         ReqTitle: "",
+                        ItemOrder: 1,
+                        ItemCode: "",
                         Title: "",
                         Description: "",
                         Platform: "",
@@ -608,6 +659,7 @@ App As appinfo:
                         LineIdentifier: "",
                         ReqCode: "",
                         ReqTitle: "",
+                        ReqItemsSummary: "",
                         ReqOrder: 1,
                         ActivityOrder: 1,
                         ActivityName: "",
@@ -625,6 +677,7 @@ App As appinfo:
                         ReqId: GUID("00000000-0000-0000-0000-000000000000"),
                         Order: 1,
                         Code: "",
+                        RawCode: "",
                         Title: "",
                         FuncO: 0,
                         FuncP: 0,
@@ -686,6 +739,46 @@ App As appinfo:
                     { RowOrder: 1, Badge: "", Col1: "", Col2: "", Col3: "", Col4: "", Col5: "", Highlight: false }
                 );
         Clear(colNlqRows);
+        ClearCollect(
+                    colTeamUsersCapacity,
+                    { UserId: GUID("00000000-0000-0000-0000-000000000000"), UserName: "", UserEmail: "", Tier: "", Roles: "", BaseCapPct: 0, Active: "Sim" }
+                );
+        Clear(colTeamUsersCapacity);
+        ClearCollect(
+                    colNominalAllocations,
+                    { AllocId: GUID("00000000-0000-0000-0000-000000000000"), ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProjectCode: "", WbsCode: "", ProjectName: "", ClientName: "", UserId: GUID("00000000-0000-0000-0000-000000000000"), UserEmail: "", UserName: "", CargoSigla: "", RoleInProject: "", StartDate: Today(), EndDate: Today(), AllocPct: 0, PlannedHrs: 0, Notes: "" }
+                );
+        Clear(colNominalAllocations);
+        ClearCollect(
+                    colTeamVacations,
+                    { VacId: GUID("00000000-0000-0000-0000-000000000000"), UserId: GUID("00000000-0000-0000-0000-000000000000"), UserEmail: "", UserName: "", AbsenceType: "", StartDate: Today(), EndDate: Today(), Notes: "" }
+                );
+        Clear(colTeamVacations);
+        ClearCollect(
+                    colCapacityMonthlyGrid,
+                    { UserId: GUID("00000000-0000-0000-0000-000000000000"), UserName: "", UserEmail: "", Tier: "", BaseCapPct: 0, GrossBizDays: 0, VacDaysInMonth: 0, NetAvailHrs: 0, AllocHrs: 0, FreeHrs: 0, UtilPct: 0, StatusBadge: "", HasDailyConflict: false, S1Pct: 0, S2Pct: 0, S3Pct: 0, S4Pct: 0, S5Pct: 0, S1HasVac: false, S2HasVac: false, S3HasVac: false, S4HasVac: false, S5HasVac: false, ProjectsSummary: "", ReleaseDateLabel: "" }
+                );
+        Clear(colCapacityMonthlyGrid);
+        ClearCollect(
+                    colAnalystKpisGrid,
+                    { UserEmail: "", UserName: "", Tier: "", ActiveInEstCount: 0, DeliveredCount: 0, TotalQuotedHrs: 0, AvgEstBizMin: 0, AvgEstBizLabel: "", FirstTimeRightPct: 0, GoCount: 0, NoGoCount: 0, WinRatePct: 0 }
+                );
+        Clear(colAnalystKpisGrid);
+        ClearCollect(
+                    colGoProjectsDelivery,
+                    { ProjectId: GUID("00000000-0000-0000-0000-000000000000"), ProposalCode: "", WbsCode: "", ProjectName: "", ClientName: "", SdmName: "", ExecStatus: "", ExecRag: "", ExecStartDate: Today(), ExecEndDate: Today(), ExecWeightedPct: 0, SoldHoursTotal: 0, AllocCount: 0, AdoBoardUrl: "", AdoSyncSummary: "", AdoSavedMode: "", AdoSavedTarget: "" }
+                );
+        Clear(colGoProjectsDelivery);
+        ClearCollect(
+                    colDeliveryReqs,
+                    { ReqId: GUID("00000000-0000-0000-0000-000000000000"), Order: 0, ReqCode: "", ReqTitle: "", SoldHours: 0, PctDone: 0, DeliveryStatus: "", DeliveryOwner: "" }
+                );
+        Clear(colDeliveryReqs);
+        ClearCollect(
+                    colDeliveryActionPlan,
+                    { ActionId: "", ItemText: "", OwnerName: "", DueDateText: "", StatusText: "" }
+                );
+        Clear(colDeliveryActionPlan);
         Set(varInitialDataverseSyncDone, false)
     StartScreen: =ScrLogin
     Theme: =PowerAppsTheme

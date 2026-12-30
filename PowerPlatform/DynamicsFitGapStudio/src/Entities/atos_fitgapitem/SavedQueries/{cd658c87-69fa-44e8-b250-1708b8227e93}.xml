@@ -10,6 +10,8 @@
     <layoutxml>
       <grid name="resultset" jump="atos_fitgapitem" select="1" icon="1" preview="1">
         <row name="result" id="atos_fitgapitemid">
+          <cell name="atos_ordem" width="80" />
+          <cell name="atos_codigoitem" width="110" />
           <cell name="atos_fitgapitem" width="300" />
           <cell name="atos_requisito" width="150" />
           <cell name="atos_descricao" width="250" />
@@ -27,6 +29,8 @@
       <fetch version="1.0" mapping="logical">
         <entity name="atos_fitgapitem">
           <attribute name="atos_fitgapitemid" />
+          <attribute name="atos_ordem" />
+          <attribute name="atos_codigoitem" />
           <attribute name="atos_fitgapitem" />
           <attribute name="createdon" />
           <order attribute="atos_fitgapitem" descending="false" />

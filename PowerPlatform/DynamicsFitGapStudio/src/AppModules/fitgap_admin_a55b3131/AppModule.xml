@@ -25,10 +25,10 @@
     <Role id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
   </AppModuleRoleMaps>
   <LocalizedNames>
-    <LocalizedName description="FitGap Admin" languagecode="1046" />
+    <LocalizedName description="Semantix | Estimatix" languagecode="1046" />
   </LocalizedNames>
   <Descriptions>
-    <Description description="Administração de projetos, requisitos, parâmetros e perfis profissionais do Dynamics FitGap Studio." languagecode="1046" />
+    <Description description="Gestão corporativa de orçamentos, requisitos, capacity, execução pós-Go e perfis profissionais do Semantix | Estimatix." languagecode="1046" />
   </Descriptions>
   <appsettings>
     <appsetting settingdefinitionid.uniquename="AppChannel">

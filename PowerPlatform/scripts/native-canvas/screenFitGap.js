@@ -18,7 +18,7 @@
  *   - s02_cntTemplatesOverlay (0,0,1366,768) + s02_cntTemplatesModal (X=243, Y=124, Width=880, Height=520)
  */
 
-const { BLANK_GUID_FX, fxBridgeUrlExpr, yamlProp, indentLines } = require("./constants");
+const { BLANK_GUID_FX, fxBridgeUrlExpr, fxCanEditActiveProjectExpr, yamlProp, indentLines } = require("./constants");
 const { renderWorkspaceShell } = require("./shell");
 const {
     fxWithActionFeedback,
@@ -26,7 +26,10 @@ const {
     fxSaveAttachmentsFromControl,
     fxReloadProjectReqs,
     fxReloadProjectItemsRaw,
+    fxNormalizeAndSyncReqsOrder,
+    fxNormalizeReqItemsOrder,
     fxReloadProjectEstimates,
+    fxReloadProjectSchedule,
     fxRecalculateMemory,
     fxSyncRequirementEstimatesUpsertOnly,
     fxSyncRequirementEstimates,
@@ -38,10 +41,11 @@ function stripSemi(fx) {
 }
 
 function buildScrFitGap() {
-    const canEditScopeExpr = `varCanEditEstimate && !(!varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa")`;
+    const canEditScopeExpr = `varCanEditEstimate && (${fxCanEditActiveProjectExpr()}) && (Coalesce(varAuthIsPm, false) || !(!varCanApproveTechVal && Coalesce(varStage, "Em Estimativa") <> "Em Estimativa"))`;
     const editScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const viewOrEditScopeDisplayModeFx = `If(${canEditScopeExpr}, DisplayMode.Edit, DisplayMode.View)`;
-    const supportUploadDisplayModeFx = `If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), DisplayMode.Edit, DisplayMode.Disabled)`;
+    const canUploadSupportExpr = `(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa")) && (${fxCanEditActiveProjectExpr()})`;
+    const supportUploadDisplayModeFx = `If(${canUploadSupportExpr}, DisplayMode.Edit, DisplayMode.Disabled)`;
     const openSupportDocsFx = `Set(varShowProjMetaModal, false);
 Set(varShowItemDrawer, false);
 Set(varShowTemplatesModal, false);
@@ -49,6 +53,8 @@ ${stripSemi(fxReloadProjectAttachments())};
 Set(varShowSupportDocs, true)`;
     const downloadSupportDocFx = `Launch(${fxBridgeUrlExpr()} & "?data=" & EncodeUrl("mode=attachment&attachmentId=" & ThisItem.AttachGuidStr), {}, LaunchTarget.New)`;
     const saveSupportUploadFx = `If(
+    !(${canUploadSupportExpr}),
+    Set(varStatus, "Envio de anexos bloqueado: orçamento travado neste estágio para o seu perfil."),
     CountRows(s02_attSupportUpload.Attachments) = 0,
     Set(varStatus, "Selecione ao menos um arquivo antes de salvar os anexos de apoio."),
     ${indentLines(
@@ -70,11 +76,7 @@ Set(varShowSupportDocs, true)`;
     Set(varActionModalPhase, "LOADING");
     With(
         {
-            _codeIn: If(
-                IsBlank(Trim(s02_txtReqCode.Text)),
-                "RQ-" & Text(CountRows(colProjReqs) + 1, "00"),
-                Upper(Trim(s02_txtReqCode.Text))
-            ),
+            _codeIn: "RQ-" & Text(CountRows(colProjReqs) + 1),
             _titleIn: If(
                 IsBlank(Trim(s02_txtReqTitle.Text)),
                 "Novo Requisito Funcional Dynamics 365",
@@ -90,11 +92,12 @@ Set(varShowSupportDocs, true)`;
             Projeto: LookUp(Projetos, Projeto = varCurrentProjectId)
         });
         Refresh(Requisitos);
-        ${indentLines(stripSemi(fxReloadProjectReqs()), 8)};
+        ${indentLines(stripSemi(fxNormalizeAndSyncReqsOrder()), 8)};
         Set(varDraftItemReqLabel, _codeIn & " — " & _titleIn);
         Reset(s02_ddReq);
-        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        Refresh('Item de Cronogramas');
+        ${indentLines(stripSemi(fxReloadProjectSchedule()), 8)};
         Reset(s02_txtReqCode);
         Reset(s02_txtReqTitle);
         Set(varStatus, "Requisito '" & _codeIn & " — " & _titleIn & "' adicionado ao escopo.")
@@ -103,13 +106,24 @@ Set(varShowSupportDocs, true)`;
     Set(varActionDoneTick, true)
 )`;
 
+    const pickReqMoveFx = `Set(varMovingItemId, ${BLANK_GUID_FX});
+Set(varMovingReqId, If(varMovingReqId = ThisItem.ReqId, ${BLANK_GUID_FX}, ThisItem.ReqId));
+Set(
+    varStatus,
+    If(
+        IsBlank(varMovingReqId),
+        "Movimentação de requisito cancelada.",
+        "Clique em 'Soltar aqui' no requisito de destino para reposicionar " & ThisItem.Code & "."
+    )
+)`;
+
+    const cancelMoveFx = `Set(varMovingReqId, ${BLANK_GUID_FX});
+Set(varMovingItemId, ${BLANK_GUID_FX});
+Set(varStatus, "Movimentação cancelada.")`;
+
     const moveReqUpFx = `With(
     {
-        _sortedReqsUp: Sort(
-            Sort(colProjReqs, 'Código RQ', SortOrder.Ascending),
-            Ordem,
-            SortOrder.Ascending
-        )
+        _sortedReqsUp: Sort(colProjReqs, Ordem, SortOrder.Ascending)
     },
     With(
         {
@@ -133,37 +147,54 @@ Set(varShowSupportDocs, true)`;
             },
             If(
                 !IsBlank(_curUp) && _curUp.Pos > 1,
-                With(
-                    {
-                        _prevUp: LookUp(_idxReqsUp, Pos = _curUp.Pos - 1)
-                    },
-                    Patch(
-                        Requisitos,
-                        LookUp(Requisitos, Requisito = _curUp.ReqId),
-                        { Ordem: _curUp.Pos - 1 }
-                    );
-                    Patch(
-                        Requisitos,
-                        LookUp(Requisitos, Requisito = _prevUp.ReqId),
-                        { Ordem: _curUp.Pos }
-                    );
-                    ForAll(
-                        Filter(_idxReqsUp, Pos <> _curUp.Pos && Pos <> _prevUp.Pos) As _normUp,
-                        If(
-                            _normUp.Ordem <> _normUp.Pos,
-                            Patch(
-                                Requisitos,
-                                LookUp(Requisitos, Requisito = _normUp.ReqId),
-                                { Ordem: _normUp.Pos }
-                            )
-                        )
-                    );
-                    Refresh(Requisitos);
-                    ${indentLines(stripSemi(fxReloadProjectReqs()), 20)};
-                    ${indentLines(stripSemi(fxRecalculateMemory()), 20)};
-                    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 20)};
-                    Set(varStatus, "Requisito " & ThisItem.Code & " movido para cima.")
-                ),
+                ${indentLines(
+                    fxWithActionFeedback(
+                        "\"Reposicionando requisito e renumerando itens...\"",
+                        "\"Sequência de requisitos atualizada!\"",
+                        `With(
+    {
+        _prevUp: LookUp(_idxReqsUp, Pos = _curUp.Pos - 1)
+    },
+    Patch(
+        Requisitos,
+        LookUp(Requisitos, Requisito = _curUp.ReqId),
+        { Ordem: _curUp.Pos - 1 }
+    );
+    Patch(
+        Requisitos,
+        LookUp(Requisitos, Requisito = _prevUp.ReqId),
+        { Ordem: _curUp.Pos }
+    );
+    ForAll(
+        Filter(_idxReqsUp, Pos <> _curUp.Pos && Pos <> _prevUp.Pos) As _normUp,
+        If(
+            _normUp.Ordem <> _normUp.Pos,
+            Patch(
+                Requisitos,
+                LookUp(Requisitos, Requisito = _normUp.ReqId),
+                { Ordem: _normUp.Pos }
+            )
+        )
+    );
+    Set(varMovingReqId, ${BLANK_GUID_FX});
+    ${indentLines(stripSemi(fxNormalizeAndSyncReqsOrder()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
+    Refresh('Item de Cronogramas');
+    ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
+    Set(
+        varDraftItemReqLabel,
+        If(
+            CountRows(colProjReqs) > 0,
+            Coalesce(First(colProjReqs).'Código RQ', "RQ-1") & " — " & Coalesce(First(colProjReqs).Título, ""),
+            ""
+        )
+    );
+    Reset(s02_ddReq);
+    Set(varStatus, "Sequência de requisitos e numeração dos itens atualizadas.")
+)`
+                    ),
+                    16
+                ).trimStart()},
                 Set(varStatus, "O requisito " & ThisItem.Code & " já está na primeira posição.")
             )
         )
@@ -172,11 +203,7 @@ Set(varShowSupportDocs, true)`;
 
     const moveReqDownFx = `With(
     {
-        _sortedReqsDn: Sort(
-            Sort(colProjReqs, 'Código RQ', SortOrder.Ascending),
-            Ordem,
-            SortOrder.Ascending
-        )
+        _sortedReqsDn: Sort(colProjReqs, Ordem, SortOrder.Ascending)
     },
     With(
         {
@@ -200,54 +227,146 @@ Set(varShowSupportDocs, true)`;
             },
             If(
                 !IsBlank(_curDn) && _curDn.Pos < CountRows(_idxReqsDn),
-                With(
-                    {
-                        _nextDn: LookUp(_idxReqsDn, Pos = _curDn.Pos + 1)
-                    },
-                    Patch(
-                        Requisitos,
-                        LookUp(Requisitos, Requisito = _curDn.ReqId),
-                        { Ordem: _curDn.Pos + 1 }
-                    );
-                    Patch(
-                        Requisitos,
-                        LookUp(Requisitos, Requisito = _nextDn.ReqId),
-                        { Ordem: _curDn.Pos }
-                    );
-                    ForAll(
-                        Filter(_idxReqsDn, Pos <> _curDn.Pos && Pos <> _nextDn.Pos) As _normDn,
-                        If(
-                            _normDn.Ordem <> _normDn.Pos,
-                            Patch(
-                                Requisitos,
-                                LookUp(Requisitos, Requisito = _normDn.ReqId),
-                                { Ordem: _normDn.Pos }
-                            )
-                        )
-                    );
-                    Refresh(Requisitos);
-                    ${indentLines(stripSemi(fxReloadProjectReqs()), 20)};
-                    ${indentLines(stripSemi(fxRecalculateMemory()), 20)};
-                    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 20)};
-                    Set(varStatus, "Requisito " & ThisItem.Code & " movido para baixo.")
-                ),
+                ${indentLines(
+                    fxWithActionFeedback(
+                        "\"Reposicionando requisito e renumerando itens...\"",
+                        "\"Sequência de requisitos atualizada!\"",
+                        `With(
+    {
+        _nextDn: LookUp(_idxReqsDn, Pos = _curDn.Pos + 1)
+    },
+    Patch(
+        Requisitos,
+        LookUp(Requisitos, Requisito = _curDn.ReqId),
+        { Ordem: _curDn.Pos + 1 }
+    );
+    Patch(
+        Requisitos,
+        LookUp(Requisitos, Requisito = _nextDn.ReqId),
+        { Ordem: _curDn.Pos }
+    );
+    ForAll(
+        Filter(_idxReqsDn, Pos <> _curDn.Pos && Pos <> _nextDn.Pos) As _normDn,
+        If(
+            _normDn.Ordem <> _normDn.Pos,
+            Patch(
+                Requisitos,
+                LookUp(Requisitos, Requisito = _normDn.ReqId),
+                { Ordem: _normDn.Pos }
+            )
+        )
+    );
+    Set(varMovingReqId, ${BLANK_GUID_FX});
+    ${indentLines(stripSemi(fxNormalizeAndSyncReqsOrder()), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
+    Refresh('Item de Cronogramas');
+    ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
+    Set(
+        varDraftItemReqLabel,
+        If(
+            CountRows(colProjReqs) > 0,
+            Coalesce(First(colProjReqs).'Código RQ', "RQ-1") & " — " & Coalesce(First(colProjReqs).Título, ""),
+            ""
+        )
+    );
+    Reset(s02_ddReq);
+    Set(varStatus, "Sequência de requisitos e numeração dos itens atualizadas.")
+)`
+                    ),
+                    16
+                ).trimStart()},
                 Set(varStatus, "O requisito " & ThisItem.Code & " já está na última posição.")
             )
         )
     )
 )`;
 
-    const reqDropdownItemsFx = `ForAll(
-    Sort(
-        Sort(colProjReqs, 'Código RQ', SortOrder.Ascending),
-        Ordem,
-        SortOrder.Ascending
-    ) As _rqOpt,
+    const dropReqHereFx = `With(
     {
-        Value: Coalesce(_rqOpt.'Código RQ', "RQ-01") & " — " & Coalesce(_rqOpt.Título, ""),
-        Label: Coalesce(_rqOpt.'Código RQ', "RQ-01") & " — " & Coalesce(_rqOpt.Título, ""),
+        _sortedReqsDrp: Sort(colProjReqs, Ordem, SortOrder.Ascending)
+    },
+    With(
+        {
+            _idxReqsDrp: ForAll(
+                Sequence(CountRows(_sortedReqsDrp)) As _seqDrp,
+                With(
+                    {
+                        _rDrp: Index(_sortedReqsDrp, _seqDrp.Value)
+                    },
+                    {
+                        Pos: _seqDrp.Value,
+                        ReqId: _rDrp.ReqId,
+                        Ordem: _rDrp.Ordem
+                    }
+                )
+            )
+        },
+        With(
+            {
+                _srcRqDrp: LookUp(_idxReqsDrp, ReqId = varMovingReqId),
+                _dstRqDrp: LookUp(_idxReqsDrp, ReqId = ThisItem.ReqId)
+            },
+            If(
+                !IsBlank(_srcRqDrp) && !IsBlank(_dstRqDrp) && _srcRqDrp.Pos <> _dstRqDrp.Pos,
+                ${indentLines(
+                    fxWithActionFeedback(
+                        "\"Reposicionando requisito e recalculando escopo...\"",
+                        "\"Requisito reposicionado com sucesso!\"",
+                        `ForAll(
+    _idxReqsDrp As _rowDrp,
+    With(
+        {
+            _targetOrd: If(
+                _rowDrp.ReqId = _srcRqDrp.ReqId,
+                _dstRqDrp.Pos,
+                _srcRqDrp.Pos < _dstRqDrp.Pos && _rowDrp.Pos > _srcRqDrp.Pos && _rowDrp.Pos <= _dstRqDrp.Pos,
+                _rowDrp.Pos - 1,
+                _srcRqDrp.Pos > _dstRqDrp.Pos && _rowDrp.Pos >= _dstRqDrp.Pos && _rowDrp.Pos < _srcRqDrp.Pos,
+                _rowDrp.Pos + 1,
+                _rowDrp.Pos
+            )
+        },
+        If(
+            _rowDrp.Ordem <> _targetOrd,
+            Patch(
+                Requisitos,
+                LookUp(Requisitos, Requisito = _rowDrp.ReqId),
+                { Ordem: _targetOrd }
+            )
+        )
+    )
+);
+Set(varMovingReqId, ${BLANK_GUID_FX});
+${stripSemi(fxNormalizeAndSyncReqsOrder())};
+${stripSemi(fxSaveCurrentProjectToDataverse())};
+Refresh('Item de Cronogramas');
+${stripSemi(fxReloadProjectSchedule())};
+Set(
+    varDraftItemReqLabel,
+    If(
+        CountRows(colProjReqs) > 0,
+        Coalesce(First(colProjReqs).'Código RQ', "RQ-1") & " — " & Coalesce(First(colProjReqs).Título, ""),
+        ""
+    )
+);
+Reset(s02_ddReq);
+Set(varStatus, "Requisito reposicionado e numeração RQ / Cronograma atualizados.")`
+                    ),
+                    16
+                ).trimStart()},
+                Set(varMovingReqId, ${BLANK_GUID_FX})
+            )
+        )
+    )
+)`;
+
+    const reqDropdownItemsFx = `ForAll(
+    Sort(colProjReqs, Ordem, SortOrder.Ascending) As _rqOpt,
+    {
+        Value: Coalesce(_rqOpt.'Código RQ', "RQ-1") & " — " & Coalesce(_rqOpt.Título, ""),
+        Label: Coalesce(_rqOpt.'Código RQ', "RQ-1") & " — " & Coalesce(_rqOpt.Título, ""),
         ReqId: _rqOpt.ReqId,
-        ReqCode: Coalesce(_rqOpt.'Código RQ', "RQ-01")
+        ReqCode: Coalesce(_rqOpt.'Código RQ', "RQ-1")
     }
 )`;
 
@@ -289,9 +408,9 @@ Set(varShowSupportDocs, true)`;
         varDraftItemReqLabel,
         If(
             !IsBlank(_prefRq),
-            Coalesce(_prefRq.'Código RQ', "RQ-01") & " — " & Coalesce(_prefRq.Título, ""),
+            Coalesce(_prefRq.'Código RQ', "RQ-1") & " — " & Coalesce(_prefRq.Título, ""),
             CountRows(colProjReqs) > 0,
-            Coalesce(First(colProjReqs).'Código RQ', "RQ-01") & " — " & Coalesce(First(colProjReqs).Título, ""),
+            Coalesce(First(colProjReqs).'Código RQ', "RQ-1") & " — " & Coalesce(First(colProjReqs).Título, ""),
             ""
         )
     )
@@ -334,9 +453,11 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
     With(
         {
             _targetReqId: s02_ddReq.Selected.ReqId,
-            _targetReqCode: Coalesce(s02_ddReq.Selected.ReqCode, "RQ"),
+            _targetReqCode: Coalesce(s02_ddReq.Selected.ReqCode, "RQ-1"),
             _targetReqLabel: Coalesce(s02_ddReq.Selected.Label, ""),
             _prevReqId: varEditingItemPrevReqId,
+            _nextTargetOrd: CountRows(Filter(colProjItems, ReqId = s02_ddReq.Selected.ReqId)) + 1,
+            _curEditOrd: Coalesce(LookUp(colProjItems, ItemId = varEditingItemId).ItemOrder, 1),
             _descClean: If(
                 IsBlank(Trim(s02_txtItemDesc.Text)),
                 s02_ddCat.Selected.Value & " em " & s02_ddPlatform.Selected.Value,
@@ -351,6 +472,8 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
             Patch('FitGap Items', Defaults('FitGap Items'), {
                 'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
                 Descrição: _descClean,
+                Ordem: _nextTargetOrd,
+                'Código do Item': Left(_targetReqCode & "." & Text(_nextTargetOrd), 48),
                 'Plataforma ou recurso': _platVal,
                 Categoria: _catVal,
                 Complexidade: _compVal,
@@ -362,6 +485,7 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
                 {
                     'FitGap Item (atos_fitgapitem)': Left(_descClean, 800),
                     Descrição: _descClean,
+                    Ordem: If(!IsBlank(_prevReqId) && _prevReqId <> _targetReqId, _nextTargetOrd, _curEditOrd),
                     'Plataforma ou recurso': _platVal,
                     Categoria: _catVal,
                     Complexidade: _compVal,
@@ -370,8 +494,11 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
             )
         );
         Refresh('FitGap Items');
-        ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 8)};
-        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
+        ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_targetReqId")), 8)};
+        If(
+            !IsBlank(_prevReqId) && _prevReqId <> _targetReqId,
+            ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_prevReqId")), 12)}
+        );
         ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_targetReqId")), 8)};
         If(
             !IsBlank(_prevReqId) && _prevReqId <> _targetReqId,
@@ -395,6 +522,8 @@ Set(varStatus, "Formulário pronto para novo item Fit-Gap.")`;
         ${indentLines(stripSemi(fxReloadProjectEstimates()), 8)};
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        Refresh('Item de Cronogramas');
+        ${indentLines(stripSemi(fxReloadProjectSchedule()), 8)};
         Set(varDraftItemReqLabel, _targetReqLabel);
         Set(varEditingItemId, ${BLANK_GUID_FX});
         Set(varEditingItemKey, "");
@@ -424,6 +553,11 @@ With(
         _delRqId: ThisItem.ReqId,
         _delRqCode: ThisItem.Code
     },
+    If(varMovingReqId = _delRqId, Set(varMovingReqId, ${BLANK_GUID_FX}));
+    If(
+        !IsBlank(varMovingItemId) && LookUp(colProjItems, ItemId = varMovingItemId).ReqId = _delRqId,
+        Set(varMovingItemId, ${BLANK_GUID_FX})
+    );
     ForAll(
         Filter(colProjItems, ReqId = _delRqId) As _delSelIt,
         RemoveIf(colSelectedItemIds, ItemId = _delSelIt.ItemId)
@@ -449,21 +583,20 @@ With(
     Refresh(Requisitos);
     Refresh('FitGap Items');
     Refresh('Estimativas de Atividade');
-    ${indentLines(stripSemi(fxReloadProjectReqs()), 4)};
+    ${indentLines(stripSemi(fxNormalizeAndSyncReqsOrder()), 4)};
     Set(
         varDraftItemReqLabel,
         If(
             CountRows(colProjReqs) > 0,
-            Coalesce(First(colProjReqs).'Código RQ', "RQ-01") & " — " & Coalesce(First(colProjReqs).Título, ""),
+            Coalesce(First(colProjReqs).'Código RQ', "RQ-1") & " — " & Coalesce(First(colProjReqs).Título, ""),
             ""
         )
     );
     Reset(s02_ddReq);
-    ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 4)};
-    ${indentLines(stripSemi(fxReloadProjectEstimates()), 4)};
-    ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
-    Set(varStatus, "Requisito " & _delRqCode & " e seus itens foram removidos do escopo.")
+    Refresh('Item de Cronogramas');
+    ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
+    Set(varStatus, "Requisito " & _delRqCode & " e seus itens foram removidos e a sequência RQ foi atualizada.")
 );
 Set(varActionModalPhase, "DONE");
 Set(varActionDoneTick, true)`;
@@ -502,6 +635,7 @@ With(
         _itemReqCode: ThisItem.ReqCode,
         _deletedRowKey: ThisItem.RowKey
     },
+    If(varMovingItemId = _itemId, Set(varMovingItemId, ${BLANK_GUID_FX}));
     RemoveIf(colSelectedItemIds, ItemId = _itemId);
     RemoveIf('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _itemId);
     If(
@@ -512,8 +646,7 @@ With(
         Set(varShowItemDrawer, false)
     );
     Refresh('FitGap Items');
-    ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 4)};
-    ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
+    ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_itemReqId")), 4)};
     If(
         !IsBlank(LookUp(Requisitos, Requisito = _itemReqId).Requisito),
         If(
@@ -533,15 +666,261 @@ With(
     );
     ${indentLines(stripSemi(fxRecalculateMemory()), 4)};
     ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
-    Set(varStatus, "Item Fit-Gap removido e estimativas recalculadas para " & _itemReqCode & ".")
+    Refresh('Item de Cronogramas');
+    ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
+    Set(varStatus, "Item Fit-Gap removido e numeração recalculada para " & _itemReqCode & ".")
 );
 Set(varActionModalPhase, "DONE");
 Set(varActionDoneTick, true)`;
 
+    const pickItemMoveFx = `Set(varMovingReqId, ${BLANK_GUID_FX});
+Set(varMovingItemId, If(varMovingItemId = ThisItem.ItemId, ${BLANK_GUID_FX}, ThisItem.ItemId));
+Set(
+    varStatus,
+    If(
+        IsBlank(varMovingItemId),
+        "Movimentação de item cancelada.",
+        "Clique em 'Soltar aqui' no item de destino (mesmo ou outro requisito) para mover " & Coalesce(ThisItem.ItemCode, ThisItem.ReqCode) & "."
+    )
+)`;
+
+    const moveItemUpFx = `With(
+    {
+        _sibItemsUp: Sort(
+            Filter(colProjItems, ReqId = ThisItem.ReqId),
+            ItemOrder,
+            SortOrder.Ascending
+        )
+    },
+    With(
+        {
+            _curItUp: LookUp(_sibItemsUp, ItemId = ThisItem.ItemId)
+        },
+        If(
+            !IsBlank(_curItUp) && _curItUp.ItemOrder > 1,
+            ${indentLines(
+                fxWithActionFeedback(
+                    "\"Reposicionando item Fit-Gap...\"",
+                    "\"Item reposicionado!\"",
+                    `With(
+    {
+        _prevItUp: LookUp(_sibItemsUp, ItemOrder = _curItUp.ItemOrder - 1)
+    },
+    ForAll(
+        _sibItemsUp As _sibUp,
+        Patch(
+            'FitGap Items',
+            LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _sibUp.ItemId),
+            {
+                Ordem: If(
+                    _sibUp.ItemId = _curItUp.ItemId,
+                    _curItUp.ItemOrder - 1,
+                    _sibUp.ItemId = _prevItUp.ItemId,
+                    _curItUp.ItemOrder,
+                    _sibUp.ItemOrder
+                )
+            }
+        )
+    );
+    Set(varMovingItemId, ${BLANK_GUID_FX});
+    ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_curItUp.ReqId")), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
+    Refresh('Item de Cronogramas');
+    ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
+    Set(varStatus, "Item Fit-Gap movido para cima e renumerado.")
+)`
+                ),
+                12
+            ).trimStart()},
+            Set(varStatus, "O item " & Coalesce(ThisItem.ItemCode, ThisItem.ReqCode) & " já é o primeiro deste requisito.")
+        )
+    )
+)`;
+
+    const moveItemDownFx = `With(
+    {
+        _sibItemsDn: Sort(
+            Filter(colProjItems, ReqId = ThisItem.ReqId),
+            ItemOrder,
+            SortOrder.Ascending
+        )
+    },
+    With(
+        {
+            _curRowDn: LookUp(_sibItemsDn, ItemId = ThisItem.ItemId)
+        },
+        If(
+            !IsBlank(_curRowDn) && _curRowDn.ItemOrder < CountRows(_sibItemsDn),
+            ${indentLines(
+                fxWithActionFeedback(
+                    "\"Reposicionando item Fit-Gap...\"",
+                    "\"Item reposicionado!\"",
+                    `With(
+    {
+        _nextItDn: LookUp(_sibItemsDn, ItemOrder = _curRowDn.ItemOrder + 1)
+    },
+    ForAll(
+        _sibItemsDn As _sibDn,
+        Patch(
+            'FitGap Items',
+            LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _sibDn.ItemId),
+            {
+                Ordem: If(
+                    _sibDn.ItemId = _curRowDn.ItemId,
+                    _curRowDn.ItemOrder + 1,
+                    _sibDn.ItemId = _nextItDn.ItemId,
+                    _curRowDn.ItemOrder,
+                    _sibDn.ItemOrder
+                )
+            }
+        )
+    );
+    Set(varMovingItemId, ${BLANK_GUID_FX});
+    ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_curRowDn.ReqId")), 4)};
+    ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 4)};
+    Refresh('Item de Cronogramas');
+    ${indentLines(stripSemi(fxReloadProjectSchedule()), 4)};
+    Set(varStatus, "Item Fit-Gap movido para baixo e renumerado.")
+)`
+                ),
+                12
+            ).trimStart()},
+            Set(varStatus, "O item " & Coalesce(ThisItem.ItemCode, ThisItem.ReqCode) & " já é o último deste requisito.")
+        )
+    )
+)`;
+
+    const dropItemHereFx = `With(
+    {
+        _srcIt: LookUp(colProjItems, ItemId = varMovingItemId),
+        _dstReqId: ThisItem.ReqId,
+        _dstOrder: ThisItem.ItemOrder,
+        _dstItemId: ThisItem.ItemId
+    },
+    If(
+        !IsBlank(_srcIt) && _srcIt.ItemId <> _dstItemId,
+        ${indentLines(
+            fxWithActionFeedback(
+                "\"Movendo item Fit-Gap e renumerando...\"",
+                "\"Item reposicionado com sucesso!\"",
+                `With(
+    {
+        _srcReqId: _srcIt.ReqId,
+        _srcOrder: _srcIt.ItemOrder,
+        _srcItemId: _srcIt.ItemId
+    },
+    If(
+        _srcReqId = _dstReqId,
+        With(
+            {
+                _sameSibs: Sort(Filter(colProjItems, ReqId = _dstReqId), ItemOrder, SortOrder.Ascending)
+            },
+            ForAll(
+                _sameSibs As _sSib,
+                Patch(
+                    'FitGap Items',
+                    LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _sSib.ItemId),
+                    {
+                        Ordem: If(
+                            _sSib.ItemId = _srcItemId,
+                            _dstOrder,
+                            _srcOrder < _dstOrder && _sSib.ItemOrder > _srcOrder && _sSib.ItemOrder <= _dstOrder,
+                            _sSib.ItemOrder - 1,
+                            _srcOrder > _dstOrder && _sSib.ItemOrder >= _dstOrder && _sSib.ItemOrder < _srcOrder,
+                            _sSib.ItemOrder + 1,
+                            _sSib.ItemOrder
+                        )
+                    }
+                )
+            );
+            Set(varMovingItemId, ${BLANK_GUID_FX});
+            ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_dstReqId")), 12)};
+            ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 12)};
+            Refresh('Item de Cronogramas');
+            ${indentLines(stripSemi(fxReloadProjectSchedule()), 12)};
+            Set(varStatus, "Item Fit-Gap reposicionado e códigos renumerados.")
+        ),
+        With(
+            {
+                _dstSibs: Sort(Filter(colProjItems, ReqId = _dstReqId), ItemOrder, SortOrder.Ascending),
+                _srcRemSibs: Sort(Filter(colProjItems, ReqId = _srcReqId && ItemId <> _srcItemId), ItemOrder, SortOrder.Ascending)
+            },
+            ForAll(
+                _dstSibs As _dSib,
+                Patch(
+                    'FitGap Items',
+                    LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _dSib.ItemId),
+                    {
+                        Ordem: If(_dSib.ItemOrder >= _dstOrder, _dSib.ItemOrder + 1, _dSib.ItemOrder)
+                    }
+                )
+            );
+            Patch(
+                'FitGap Items',
+                LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _srcItemId),
+                {
+                    Ordem: _dstOrder,
+                    Requisito: LookUp(Requisitos, Requisito = _dstReqId)
+                }
+            );
+            If(
+                CountRows(_srcRemSibs) > 0,
+                ForAll(
+                    Sequence(CountRows(_srcRemSibs)) As _remSeq,
+                    With(
+                        {
+                            _remRow: Index(_srcRemSibs, _remSeq.Value)
+                        },
+                        Patch(
+                            'FitGap Items',
+                            LookUp('FitGap Items', 'FitGap Item (atos_fitgapitemid)' = _remRow.ItemId),
+                            {
+                                Ordem: _remSeq.Value
+                            }
+                        )
+                    )
+                )
+            );
+            Set(varMovingItemId, ${BLANK_GUID_FX});
+            ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_srcReqId")), 12)};
+            ${indentLines(stripSemi(fxNormalizeReqItemsOrder("_dstReqId")), 12)};
+            ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_dstReqId")), 12)};
+            If(
+                !IsBlank(LookUp(Requisitos, Requisito = _srcReqId).Requisito),
+                If(
+                    CountRows(Filter(colProjItems, ReqId = _srcReqId)) = 0,
+                    ForAll(
+                        ForAll(
+                            Filter('Estimativas de Atividade', Requisito.Requisito = _srcReqId) As _mvZeroEst0,
+                            { EstId: _mvZeroEst0.'Estimativa de Atividade' }
+                        ) As _mvZeroEst,
+                        RemoveIf('Item de Cronogramas', 'Estimativa de Atividade'.'Estimativa de Atividade' = _mvZeroEst.EstId)
+                    );
+                    RemoveIf('Estimativas de Atividade', Requisito.Requisito = _srcReqId),
+                    ${indentLines(stripSemi(fxSyncRequirementEstimatesUpsertOnly("_srcReqId")), 20)}
+                )
+            );
+            Refresh('Estimativas de Atividade');
+            ${indentLines(stripSemi(fxReloadProjectEstimates()), 12)};
+            ${indentLines(stripSemi(fxRecalculateMemory()), 12)};
+            ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 12)};
+            Refresh('Item de Cronogramas');
+            ${indentLines(stripSemi(fxReloadProjectSchedule()), 12)};
+            Set(varStatus, "Item Fit-Gap movido entre requisitos e estimativas atualizadas.")
+        )
+    )
+)`
+            ),
+            8
+        ).trimStart()},
+        Set(varMovingItemId, ${BLANK_GUID_FX})
+    )
+)`;
+
     const filteredItemsExpr = `Filter(
     colProjItems,
     (IsBlank(varSelectedReqId) || ReqId = varSelectedReqId) &&
-    (IsBlank(Trim(s02_txtItemSearch.Text)) || Lower(Trim(s02_txtItemSearch.Text)) in Lower(Coalesce(Description, "") & " " & Coalesce(Title, "") & " " & Coalesce(ReqCode, "") & " " & Coalesce(ReqTitle, "") & " " & Coalesce(Platform, "") & " " & Coalesce(Category, ""))) &&
+    (IsBlank(Trim(s02_txtItemSearch.Text)) || Lower(Trim(s02_txtItemSearch.Text)) in Lower(Coalesce(ItemCode, "") & " " & Coalesce(Description, "") & " " & Coalesce(Title, "") & " " & Coalesce(ReqCode, "") & " " & Coalesce(ReqTitle, "") & " " & Coalesce(Platform, "") & " " & Coalesce(Category, ""))) &&
     (IsBlank(s02_ddFilterCat.Selected.Value) || s02_ddFilterCat.Selected.Value = "Todas as categorias" || Lower(Trim(Category)) = Lower(Trim(s02_ddFilterCat.Selected.Value))) &&
     (IsBlank(s02_ddFilterComp.Selected.Value) || s02_ddFilterComp.Selected.Value = "Todas as complexidades" || Lower(Trim(Complexity)) = Lower(Trim(s02_ddFilterComp.Selected.Value)))
 )`;
@@ -635,7 +1014,7 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
         {
             _pkId: ThisItem.PackId,
             _pkTitle: ThisItem.PackTitle,
-            _newRqCode: "RQ-" & Text(CountRows(colProjReqs) + 1, "00"),
+            _newRqCode: "RQ-" & Text(CountRows(colProjReqs) + 1),
             _newRqTitle: ThisItem.ReqTitle,
             _newRqOrd: CountRows(colProjReqs) + 1
         },
@@ -654,36 +1033,49 @@ Set(varStatus, "Filtros de busca de itens Fit-Gap limpos.")`;
             ).Requisito
         );
         Refresh(Requisitos);
+        With(
+            {
+                _packItems: Filter(colAcceleratorItems, PackId = _pkId)
+            },
+            If(
+                !IsBlank(varSelectedReqId) && CountRows(_packItems) > 0,
+                ForAll(
+                    Sequence(CountRows(_packItems)) As _pkSeq,
+                    With(
+                        {
+                            _pkIt: Index(_packItems, _pkSeq.Value)
+                        },
+                        Patch(
+                            'FitGap Items',
+                            Defaults('FitGap Items'),
+                            {
+                                'FitGap Item (atos_fitgapitem)': Left(_pkIt.Title, 95),
+                                Descrição: _pkIt.Title,
+                                Ordem: _pkSeq.Value,
+                                'Código do Item': Left(_newRqCode & "." & Text(_pkSeq.Value), 48),
+                                'Plataforma ou recurso': _pkIt.Platform,
+                                Categoria: _pkIt.Category,
+                                Complexidade: _pkIt.Complexity,
+                                Requisito: LookUp(Requisitos, Requisito = varSelectedReqId)
+                            }
+                        )
+                    )
+                );
+                Refresh('FitGap Items')
+            )
+        );
+        ${indentLines(stripSemi(fxNormalizeAndSyncReqsOrder()), 8)};
         If(
             !IsBlank(varSelectedReqId),
-            ForAll(
-                Filter(colAcceleratorItems, PackId = _pkId) As _pkIt,
-                Patch(
-                    'FitGap Items',
-                    Defaults('FitGap Items'),
-                    {
-                        'FitGap Item (atos_fitgapitem)': Left(_pkIt.Title, 95),
-                        Descrição: _pkIt.Title,
-                        'Plataforma ou recurso': _pkIt.Platform,
-                        Categoria: _pkIt.Category,
-                        Complexidade: _pkIt.Complexity,
-                        Requisito: LookUp(Requisitos, Requisito = varSelectedReqId)
-                    }
-                )
-            );
-            Refresh('FitGap Items')
+            ${indentLines(stripSemi(fxNormalizeReqItemsOrder("varSelectedReqId")), 12)};
+            ${indentLines(stripSemi(fxSyncRequirementEstimates("varSelectedReqId")), 12)}
         );
-        ${indentLines(stripSemi(fxReloadProjectReqs()), 8)};
-        ${indentLines(stripSemi(fxReloadProjectItemsRaw()), 8)};
         Set(varDraftItemReqLabel, _newRqCode & " — " & _newRqTitle);
         Reset(s02_ddReq);
         ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
-        If(
-            !IsBlank(varSelectedReqId),
-            ${indentLines(stripSemi(fxSyncRequirementEstimates("varSelectedReqId")), 12)}
-        );
-        ${indentLines(stripSemi(fxRecalculateMemory()), 8)};
         ${indentLines(stripSemi(fxSaveCurrentProjectToDataverse()), 8)};
+        Refresh('Item de Cronogramas');
+        ${indentLines(stripSemi(fxReloadProjectSchedule()), 8)};
         Set(varShowTemplatesModal, false);
         Set(varStatus, "Pacote '" & _pkTitle & "' inserido com sucesso.")
     );
@@ -887,12 +1279,13 @@ ${yamlProp("OnSelect", `Set(varSelectedReqId, ${BLANK_GUID_FX})`, 12)}
             s02_txtReqCode As text:
                 BorderColor: =RGBA(198, 182, 238, 1)
                 BorderThickness: =1
-                Color: =RGBA(18, 4, 42, 1)
-                Default: ="RQ-" & Text(CountRows(colProjReqs) + 1, "00")
-                DisplayMode: =${editScopeDisplayModeFx}
-                Fill: =RGBA(255, 255, 255, 1)
+                Color: =RGBA(90, 23, 154, 1)
+                Default: ="RQ-" & Text(CountRows(colProjReqs) + 1)
+                DisplayMode: =DisplayMode.View
+                Fill: =RGBA(244, 239, 255, 1)
+                FontWeight: =FontWeight.Bold
                 Height: =30
-                HintText: ="RQ-01"
+                HintText: ="RQ-1"
                 RadiusBottomLeft: =4
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
@@ -954,14 +1347,9 @@ ${yamlProp("OnSelect", saveReqFx, 16)}
 
         s02_galReqs As gallery.galleryVertical:
             Height: =490
-            Items: |-
-                =Sort(
-                    Sort(colReqDirectSummary, Code, SortOrder.Ascending),
-                    Order,
-                    SortOrder.Ascending
-                )
+            Items: =Sort(colReqDirectSummary, Order, SortOrder.Ascending)
             Layout: =Layout.Vertical
-            TemplateFill: =If(varSelectedReqId = ThisItem.ReqId, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(varMovingReqId = ThisItem.ReqId, RGBA(224, 249, 255, 1), varSelectedReqId = ThisItem.ReqId, RGBA(243, 237, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =60
             Visible: =CountRows(colReqDirectSummary) > 0
@@ -989,31 +1377,81 @@ ${yamlProp("OnSelect", selectReqRowFx, 16)}
                 RadiusTopRight: =4
                 Size: =8
                 Text: =ThisItem.Code
-                Width: =68
-                X: =10
-                Y: =8
+                Width: =62
+                X: =8
+                Y: =6
 
             s02_lblMasterReqMeta As label:
                 Color: =RGBA(98, 86, 132, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =18
 ${yamlProp("OnSelect", selectReqRowFx, 16)}
-                Size: =7.5
+                Size: =7.3
                 Text: =ThisItem.ItemCount & " it. • " & Text(ThisItem.Avg, "0.0") & "h"
-                Width: =74
-                X: =10
-                Y: =35
+                Width: =62
+                X: =8
+                Y: =34
 
             s02_lblMasterReqTitle As label:
                 Color: =RGBA(18, 4, 42, 1)
                 FontWeight: =FontWeight.Semibold
                 Height: =48
 ${yamlProp("OnSelect", selectReqRowFx, 16)}
-                Size: =8.5
+                Size: =8.2
                 Text: =ThisItem.Title
-                Width: =244
-                X: =86
+                Width: =156
+                X: =76
                 Y: =6
+
+            s02_btnReqDropHere As button:
+                BorderThickness: =0
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", dropReqHereFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =2
+                PaddingRight: =2
+                PaddingTop: =0
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =7.2
+                Text: ="Soltar aqui"
+                Visible: =!IsBlank(varMovingReqId) && varMovingReqId <> ThisItem.ReqId
+                Width: =68
+                X: =236
+                Y: =18
+
+            s02_btnReqMovePick As button:
+                BorderColor: =If(varMovingReqId = ThisItem.ReqId, RGBA(127, 240, 255, 1), RGBA(198, 182, 238, 1))
+                BorderThickness: =1
+                Color: =If(varMovingReqId = ThisItem.ReqId, RGBA(18, 4, 42, 1), RGBA(90, 23, 154, 1))
+                DisplayMode: =If(CountRows(colReqDirectSummary) <= 1 || !(${canEditScopeExpr}), DisplayMode.Disabled, DisplayMode.Edit)
+                Fill: =If(varMovingReqId = ThisItem.ReqId, RGBA(127, 240, 255, 1), RGBA(246, 242, 255, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", pickReqMoveFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: =If(varMovingReqId = ThisItem.ReqId, "✕", "⇅")
+                Width: =24
+                X: =308
+                Y: =18
 
             s02_btnReqUp As button:
                 BorderColor: =RGBA(198, 182, 238, 1)
@@ -1036,8 +1474,8 @@ ${yamlProp("OnSelect", moveReqUpFx, 16)}
                 RadiusTopRight: =4
                 Size: =8
                 Text: ="↑"
-                Width: =26
-                X: =334
+                Width: =24
+                X: =336
                 Y: =6
 
             s02_btnReqDown As button:
@@ -1061,9 +1499,9 @@ ${yamlProp("OnSelect", moveReqDownFx, 16)}
                 RadiusTopRight: =4
                 Size: =8
                 Text: ="↓"
-                Width: =26
-                X: =334
-                Y: =31
+                Width: =24
+                X: =336
+                Y: =32
 
             s02_icoTrashReq As icon.Trash:
                 Color: =RGBA(180, 35, 24, 1)
@@ -1121,9 +1559,30 @@ ${yamlProp("OnSelect", toggleAllItemsFx, 12)}
             Height: =38
             Size: =9
 ${yamlProp("Text", detailTitleFx, 12)}
-            Width: =456
+            Width: =296
             X: =158
             Y: =0
+
+        s02_btnCancelMove As button:
+            BorderColor: =RGBA(127, 240, 255, 1)
+            BorderThickness: =1
+            Color: =RGBA(18, 4, 42, 1)
+            Fill: =RGBA(127, 240, 255, 1)
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", cancelMoveFx, 12)}
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =7.8
+            Text: ="✕ Cancelar movimentação"
+            Visible: =!IsBlank(varMovingReqId) || !IsBlank(varMovingItemId)
+            Width: =170
+            X: =462
+            Y: =6
 
         s02_lblDetailHoursHdr As label:
             Align: =Align.Right
@@ -1131,9 +1590,9 @@ ${yamlProp("Text", detailTitleFx, 12)}
             FontWeight: =FontWeight.Bold
             Height: =38
             Size: =8
-            Text: ="HORAS O / M / P   |   AÇÕES"
-            Width: =278
-            X: =620
+            Text: ="HORAS O / M / P   |   ORDEM & AÇÕES"
+            Width: =260
+            X: =640
             Y: =0
 
         s02_cntItemFilterBar As groupContainer.manualLayoutContainer:
@@ -1388,7 +1847,7 @@ ${yamlProp("OnSelect", openNewItemDrawerFx, 16)}
             Height: =If(CountRows(colSelectedItemIds) > 0, 452, 498)
 ${yamlProp("Items", filteredItemsExpr, 12)}
             Layout: =Layout.Vertical
-            TemplateFill: =If(!IsBlank(varEditingItemKey) && ThisItem.RowKey = varEditingItemKey, RGBA(243, 237, 255, 1), !IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))
+            TemplateFill: =If(varMovingItemId = ThisItem.ItemId, RGBA(224, 249, 255, 1), !IsBlank(varEditingItemKey) && ThisItem.RowKey = varEditingItemKey, RGBA(243, 237, 255, 1), !IsBlank(LookUp(colSelectedItemIds, ItemId = ThisItem.ItemId)), RGBA(246, 242, 255, 1), RGBA(255, 255, 255, 1))
             TemplatePadding: =0
             TemplateSize: =84
 ${yamlProp("Visible", `${filteredItemsCountFx} > 0`, 12)}
@@ -1441,10 +1900,10 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 RadiusBottomRight: =4
                 RadiusTopLeft: =4
                 RadiusTopRight: =4
-                Size: =7.8
-                Text: =ThisItem.ReqCode
-                Width: =68
-                X: =46
+                Size: =7.6
+                Text: =Coalesce(If(!IsBlank(Trim(ThisItem.ItemCode)), ThisItem.ItemCode, Blank()), ThisItem.ReqCode)
+                Width: =78
+                X: =44
                 Y: =8
 
             s02_btnItemPlatBadge As button:
@@ -1463,8 +1922,8 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 RadiusTopRight: =4
                 Size: =7.8
                 Text: =ThisItem.Platform
-                Width: =260
-                X: =122
+                Width: =236
+                X: =128
                 Y: =8
 
             s02_btnItemCatBadge As button:
@@ -1482,8 +1941,8 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 RadiusTopRight: =4
                 Size: =7.8
                 Text: =ThisItem.Category & " • " & ThisItem.Complexity
-                Width: =256
-                X: =390
+                Width: =232
+                X: =370
                 Y: =8
 
             s02_lblItemDescRow As label:
@@ -1491,10 +1950,10 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 FontWeight: =FontWeight.Normal
                 Height: =44
 ${yamlProp("OnSelect", editItemSelectFx, 16)}
-                Size: =8.8
+                Size: =8.6
                 Text: =ThisItem.Description
-                Width: =642
-                X: =46
+                Width: =558
+                X: =44
                 Y: =34
 
             s02_lblItemOmp As label:
@@ -1503,29 +1962,129 @@ ${yamlProp("OnSelect", editItemSelectFx, 16)}
                 FontWeight: =FontWeight.Bold
                 Height: =38
 ${yamlProp("OnSelect", editItemSelectFx, 16)}
-                Size: =8.8
+                Size: =8.4
                 Text: =Text(ThisItem.Opt, "0.0") & " / " & Text(ThisItem.Avg, "0.0") & " / " & Text(ThisItem.Pess, "0.0") & " h"
-                Width: =136
-                X: =696
+                Width: =114
+                X: =608
                 Y: =23
+
+            s02_btnItemDropHere As button:
+                BorderThickness: =0
+                Color: =RGBA(18, 4, 42, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
+                Fill: =RGBA(127, 240, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =26
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", dropItemHereFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =2
+                PaddingRight: =2
+                PaddingTop: =0
+                RadiusBottomLeft: =5
+                RadiusBottomRight: =5
+                RadiusTopLeft: =5
+                RadiusTopRight: =5
+                Size: =7.3
+                Text: ="Soltar aqui"
+                Visible: =!IsBlank(varMovingItemId) && varMovingItemId <> ThisItem.ItemId
+                Width: =72
+                X: =728
+                Y: =29
+
+            s02_btnItemMovePick As button:
+                BorderColor: =If(varMovingItemId = ThisItem.ItemId, RGBA(127, 240, 255, 1), RGBA(198, 182, 238, 1))
+                BorderThickness: =1
+                Color: =If(varMovingItemId = ThisItem.ItemId, RGBA(18, 4, 42, 1), RGBA(90, 23, 154, 1))
+                DisplayMode: =${editScopeDisplayModeFx}
+                Fill: =If(varMovingItemId = ThisItem.ItemId, RGBA(127, 240, 255, 1), RGBA(246, 242, 255, 1))
+                FontWeight: =FontWeight.Bold
+                Height: =26
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", pickItemMoveFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: =If(varMovingItemId = ThisItem.ItemId, "✕", "⇅")
+                Width: =24
+                X: =804
+                Y: =29
+
+            s02_btnItemUp As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
+                Fill: =RGBA(246, 242, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", moveItemUpFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: ="↑"
+                Width: =24
+                X: =832
+                Y: =14
+
+            s02_btnItemDown As button:
+                BorderColor: =RGBA(198, 182, 238, 1)
+                BorderThickness: =1
+                Color: =RGBA(90, 23, 154, 1)
+                DisplayMode: =${editScopeDisplayModeFx}
+                Fill: =RGBA(246, 242, 255, 1)
+                FontWeight: =FontWeight.Bold
+                Height: =24
+                HoverColor: =RGBA(255, 255, 255, 1)
+                HoverFill: =RGBA(127, 53, 253, 1)
+${yamlProp("OnSelect", moveItemDownFx, 16)}
+                PaddingBottom: =0
+                PaddingLeft: =0
+                PaddingRight: =0
+                PaddingTop: =0
+                RadiusBottomLeft: =4
+                RadiusBottomRight: =4
+                RadiusTopLeft: =4
+                RadiusTopRight: =4
+                Size: =8
+                Text: ="↓"
+                Width: =24
+                X: =832
+                Y: =44
 
             s02_icoEditItem As icon.Edit:
                 Color: =RGBA(90, 23, 154, 1)
-                Height: =22
+                Height: =20
                 Icon: =Icon.Edit
 ${yamlProp("OnSelect", editItemSelectFx, 16)}
-                Width: =22
-                X: =844
+                Width: =20
+                X: =860
                 Y: =31
 
             s02_icoTrashItem As icon.Trash:
                 Color: =RGBA(180, 35, 24, 1)
                 DisplayMode: =${editScopeDisplayModeFx}
-                Height: =22
+                Height: =20
                 Icon: =Icon.Trash
 ${yamlProp("OnSelect", deleteItemFx, 16)}
-                Width: =22
-                X: =876
+                Width: =20
+                X: =884
                 Y: =31`;
 
     const overlayYaml = `    s02_cntItemDrawerOverlay As groupContainer.manualLayoutContainer:
@@ -2175,7 +2734,7 @@ ${yamlProp("OnSelect", downloadSupportDocFx, 20)}
                 FontWeight: =FontWeight.Semibold
                 Height: =36
                 Size: =7.8
-                Text: =If(varCanCreateBudget || (varAuthIsAnalyst && Coalesce(varStage, "Em Estimativa") = "Em Estimativa"), "Selecione os arquivos acima e clique em 'Salvar Anexos de Apoio'.", "Envio de novos anexos habilitado para PM/Arquitetura ou para o Analista na etapa Em Estimativa.")
+                Text: =If(${canUploadSupportExpr}, "Selecione os arquivos acima e clique em 'Salvar Anexos de Apoio'.", If(Coalesce(varStage, "Em Estimativa") = "Go", "Orçamento congelado no Go: anexos de apoio somente leitura para este perfil.", Coalesce(varStage, "Em Estimativa") = "No-Go", "Orçamento encerrado (No-Go): anexos de apoio somente leitura.", "Envio de novos anexos habilitado para PM/Arquitetura ou para o Analista na etapa Em Estimativa."))
                 Width: =590
                 X: =20
                 Y: =524
@@ -2220,7 +2779,7 @@ ${yamlProp("OnSelect", saveSupportUploadFx, 16)}
     return renderWorkspaceShell("s02", 1, {
         screenName: "ScrFitGap",
         extraResetFx,
-        extraOnVisibleFx: "Set(varShowItemDrawer, false);\nSet(varShowTemplatesModal, false);\nSet(varShowSupportDocs, false)",
+        extraOnVisibleFx: `Set(varShowItemDrawer, false);\nSet(varShowTemplatesModal, false);\nSet(varShowSupportDocs, false);\nSet(varMovingReqId, ${BLANK_GUID_FX});\nSet(varMovingItemId, ${BLANK_GUID_FX})`,
         bodyYaml,
         overlayYaml
     });

@@ -1,37 +1,54 @@
-# Wiki Oficial — Dynamics FitGap Studio | Semantix AI (`v4.0.0`)
+# Wiki Oficial — Semantix | Estimatix (`v5.0`)
 
-Bem-vindo à documentação oficial da **Versão `4.0.0`** do **Dynamics FitGap Studio**, plataforma unificada da **Semantix AI** para engenharia de estimativas **Fit-Gap**, login individual multiperfil (`RBAC`), alocação de especialistas por trilha profissional, cronograma executivo/Gantt automático, governança comercial de propostas em **6 etapas** (**`Em Estimativa` → `Em Validação Técnica` → `Em Revisão SDM` → `Enviada ao Cliente` → `Go` / `No-Go`**), anexos binários categorizados, notificações push acionáveis, feedback animado **Cristal Semantix**, busca inteligente em linguagem natural e emissão automática de propostas técnicas e comerciais em Microsoft Word (`.docx`), Excel (`.xlsx`) e PDF.
+Bem-vindo à documentação corporativa oficial do **Semantix | Estimatix (`v5.0`)**, plataforma integrada da **Semantix AI** para engenharia de estimativas **Fit-Gap**, governança comercial multiperfil (`RBAC`) com **Central Push Bipartida** e **SLA em horas úteis (`8h/dia`)**, catálogos sensíveis centralizados no **`Admin`**, planejamento mensal de **Capacity & KPIs** (com exportação `.xlsx` de timesheet/WBS), gestão executiva de **Execução Pós-Go** e sincronização idempotente com **Azure DevOps Boards** em projetos **Microsoft Dynamics 365 e Power Platform**.
 
 > [!IMPORTANT]
-> **Domínio Tecnológico Fixo:** Toda análise e estimativa Fit-Gap da plataforma tem como alvo exclusivamente o ecossistema **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights / Marketing`, `Field Service`, `Microsoft Dataverse`, `Power Apps Model-Driven`, `Power Apps Canvas`, `Power Automate`, `Power Pages`, `Power BI` e `Copilot Studio`). Sistemas legados ou externos (ERPs, Mainframes ou plataformas de terceiros) entram sempre no bloco **Fora do Escopo**, estimando-se unicamente a camada Dynamics 365 / Power Platform.
+> **Domínio Tecnológico Fixo:** Toda avaliação e estimativa Fit-Gap no **Semantix | Estimatix** contempla exclusivamente soluções **Microsoft Dynamics 365 e Power Platform** (`Dynamics 365 Sales`, `Customer Service`, `Customer Insights`, `Field Service`, `Microsoft Dataverse`, `Power Apps`, `Power Automate`, `Power Pages`, `Power BI` e `Copilot Studio`). Sistemas legados ou externos entram automaticamente como **Fora do Escopo**.
 
 > [!NOTE]
-> **Política de Confidencialidade Comercial:** Custos horários de perfis profissionais, margens comerciais, alíquotas tributárias, matrículas funcionais, identificadores de clientes e valores reais de propostas constituem informação confidencial de negócio e não são reproduzidos nesta documentação pública. Todas as telas ilustrativas utilizam dados fictícios e campos financeiros mascarados.
+> **Política de Confidencialidade Comercial:** Tarifas horárias, custos internos, margens, tributos, tokens PAT, senhas, matrículas, e-mails pessoais de colaboradores e dados reais de clientes são segredos de negócio parametrizados apenas no ambiente autenticado. Todos os exemplos e imagens desta Wiki utilizam dados fictícios e sanitizados.
 
 ---
 
-## Sumário da Wiki (`v4.0.0`)
+## Apresentações Oficiais Interativas (`HTML` Autocontido)
 
-1. **[Arquitetura Power Platform, Governança RBAC (`v4.0.0`), Push Acionável e Instalação Multi-Tenant](02-Power-Platform-e-Canvas-Nativo.md)**
-   - As 12 tabelas Dataverse (`atos_*`), login individual multiperfil (`ADMIN`, `PM`, `ANALISTA`, `ARQUITETO`, `SDM`), fluxo comercial de 6 etapas com `Em Validação Técnica` (`ARC06`/`ARC05`/`AD05`), cronômetro líquido, anexos (`Apoio PM`, `PO (Go)`, `E-mail (No-Go)`), Central Push Acionável (`✓ Aprovar` / `✕ Rejeitar`) e instalação em novos tenants com carga automática de Master Data (`fxEnsureMasterDataInTenant`).
-2. **[Guia de Uso — Hub Executivo, Jornada em 4 Etapas e Edições Clássicas](Guia-de-Uso-e-Abas.md)**
-   - Como operar a experiência reformulada do **Canvas App 100% Nativo** — Hub da Carteira (`Meus Orçamentos`, `Funil Executivo`, `Assistente IA / Busca`), Workspace guiado, Gaveta lateral de `580px` para itens Fit-Gap e download direto em Word (`.docx`) — além da referência das abas `00` a `08` no Windows Desktop e no Studio Web.
-3. **[Metodologia Fit-Gap, Fórmulas e Estrutura de Perfis](Metodologia-FitGap-e-Custos.md)**
-   - Matriz Categoria × Complexidade, coeficientes derivados, cálculo dos cenários **Otimista / Média / Pessimista**, arredondamento de `0,5 h`, formação parametrizada de preço e trilhas profissionais configuráveis no ambiente.
-4. **[Fluxo Comercial (SDM / Cliente / Go-NoGo), Funil Executivo e Busca Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)**
-   - Governança da proposta em 1 clique, rastreamento do **Service Delivery Manager (SDM)** e do **Destinatário no Cliente**, painel *master-detail* do Funil Executivo e consultas em português.
-5. **[Arquitetura Multicanal e Subagentes da Sessão](Arquitetura-e-Personas.md)**
-   - Paridade matemática entre **Canvas App 100% Nativo (`atos_fitgapnativo_b8f42`)**, **Windows Desktop (`.NET 10`)**, **Model-Driven App / Studio Web (`atos_FitGapStudio.html`)** e **Canvas App complementar (`atos_canvasapp_ed7e5`)**, modelo de dados corporativo, Plug-in C# `ScheduleRecalculationPlugin` e atuação dos **5 subagentes oficiais da sessão**.
+- **[Guia Operacional Interativo — Semantix | Estimatix `v5.0`](../apresentacoes/Guia-Operacional-Semantix-Estimatix-v5.0.html)** — *Passo a passo operacional para SDM, PM, Arquiteto e Analista em HTML autocontido para compartilhamento.*
+- **[Apresentação Executiva para a Diretoria — Semantix | Estimatix `v5.0`](../apresentacoes/Apresentacao-Executiva-Diretoria-Semantix-Estimatix-v5.0.html)** — *Visão estratégica de ganhos, governança, previsibilidade e telas reais do produto.*
 
 ---
 
-## Galeria Executiva da Entrega `v4.0.0` (Dados Fictícios / Mascarados)
+## Sumário Oficial da Wiki (`v5.0`)
 
-| Tela | Destaque da Versão `v4.0.0` |
+1. **[01 — Arquitetura Multicanal, 14 Tabelas Relacionais e Solução (`v5.0`)](01-Arquitetura-e-Solucao.md)**
+   - Visão integrada das 4 edições homologadas (**Canvas App 100% Nativo**, **Windows Desktop `.NET 10`**, **Studio Web / Model-Driven** e **Canvas Complementar**), as **14 tabelas `atos_*`**, preservação de nomes lógicos internos, pontes `.docx`/`.xlsx`/Azure DevOps e atuação dos 5 subagentes exclusivos da sessão.
+2. **[02 — Power Platform, Canvas Nativo (13 Telas `1366 × 768`), Admin, Capacity e Azure DevOps](02-Power-Platform-e-Canvas-Nativo.md)**
+   - Detalhamento das **13 telas nativas**, **`Admin` em 5 abas** (`Perfis & Tarifas` e `Matriz de Complexidade` exclusivos, `Parâmetros & Ambiente → 2. Azure DevOps Boards` com `PAT` mascarado), Central Push Bipartida, `ScrCapacityKpis` (com **`Exportar Capacity (.xlsx)`** em 3 abas sem tarifas), `ScrDeliveryExec` (`Código WBS` e **`4. Azure DevOps Board`**) e instalação multi-tenant (`fxEnsureMasterDataInTenant`).
+3. **[03 — Metodologia Fit-Gap, Hierarquia `RQ-1` / `RQ-1.1`, Cronograma e Cálculos](03-Metodologia-FitGap-e-Calculos.md)**
+   - Matriz Categoria × Complexidade, reordenação hierárquica em cascata (`RQ-1` → `RQ-1.1, RQ-1.2`), `Código da Proposta` na Proposta Comercial `.docx`, descrições detalhadas no Cronograma Gantt e nos exportadores `.docx`/`.xlsx`, e fórmulas algébricas Otimista / Média / Pessimista.
+4. **[04 — Operação Key User, Governança Comercial RBAC, WBS Pós-Go e Azure DevOps](04-Operacao-KeyUser-e-Governanca.md)**
+   - Segregação de alçadas (`ADMIN`, `PM`, `ANALISTA`, `ARQUITETO`, `SDM`), restrição de tarifas no `Assistente IA` ao `ADMIN`, trava de escopo pós-`Go`, `Código WBS` + Timesheet `.xlsx`, sincronização idempotente `Epic → Feature → User Story` no Azure DevOps Boards e fluxo operacional de carga via Key User.
+
+### Guias Complementares de Referência
+- [Guia de Uso — Hub Executivo, Jornada Guiada e Correspondência de Abas](Guia-de-Uso-e-Abas.md)
+- [Metodologia Fit-Gap — Tabela Resumida de Perfis e Custos Parametrizados](Metodologia-FitGap-e-Custos.md)
+- [Fluxo Comercial, Funil Executivo e Perguntas em Linguagem Natural](Fluxo-Comercial-Funil-e-Busca-Natural.md)
+- [Arquitetura Multicanal e Subagentes da Sessão](Arquitetura-e-Personas.md)
+
+---
+
+## Galeria Executiva — Canvas App Nativo `Semantix | Estimatix v5.0` (Dados Sanitizados)
+
+| Login & Carteira (`RBAC`) | Push Bipartido & Escopo Fit-Gap |
 |---|---|
-| ![Cabeçalho em 3 Faixas e Modal Cristal Semantix v4.0.0](../images/canvas-nativo-loading-header-v323.png) | **Cabeçalho em 3 Faixas & Modal Cristal Semantix (`v4.0.0`)**: Linha horizontal exclusiva de `824px` para o nome completo do projeto aberto e modal central animado `LOADING → DONE ✓` em todas as gravações. |
-| ![Login RBAC, Push Acionável e Multi-Tenant](../images/canvas-nativo-rbac-login-v320.png) | **Governança RBAC, Push Acionável & Multi-Tenant (`v4.0.0`)**: Login individual multiperfil (`ScrLogin`), aprovação/rejeição em 1 clique na Central Push, fluxo de 6 etapas com `Em Validação Técnica`, anexos binários e pacotes com carga automática de Master Data. |
-| ![Hub Executivo da Carteira](../images/canvas-nativo-v300-hub-carteira.png) | **Hub Executivo da Carteira**: Navegação de topo sem barra lateral (`Meus Orçamentos`, `Funil Executivo`, `Assistente IA`), KPIs vivos calculados em lote e abertura direta de orçamentos. |
-| ![Escopo e Gaveta Fit-Gap v3.0.0](../images/canvas-nativo-v300-fitgap-drawer.png) | **Jornada em 4 Etapas + Gaveta Fit-Gap (`580px`)**: Edição espaçosa de itens multilinha com prévia instantânea Otimista/Média/Pessimista e pílulas vivas de cenários sempre visíveis no cabeçalho. |
-| ![Aprovação e Resumo Executivo v3.0.0](../images/canvas-nativo-v300-aprovacao-resumo.png) | **Aprovação & Resumo Executivo (`v3.0.0`)**: Governança comercial SDM/Cliente/Go-NoGo em 1 clique, download direto em Word (`.docx`) e quadros consolidados por atividade e por requisito. |
-| ![Visão Geral Ilustrativa Desktop](../images/desktop-v300-visao-geral.png) | **Aplicativo Windows Desktop (`.NET 10`)**: Mesma identidade visual Semantix AI, motor `EstimationCalculator` idêntico e intercâmbio JSON Schema v5. |
+| ![Login e Acesso Multiperfil](../images/v50/01-login-acesso-multiperfil.png) | ![Central Push e Aprovação Rápida](../images/v50/03-central-push-aprovacao-rapida.png) |
+| ![Carteira de Orçamentos](../images/v50/02-carteira-orcamentos-hub.png) | ![Escopo Fit-Gap RQ em Cascata](../images/v50/04-escopo-fitgap-rq-cascata.png) |
+
+| Equipe, Gantt & Propostas `.docx` | Governança `Go`/WBS & Assistente IA |
+|---|---|
+| ![Equipe e Premissas](../images/v50/05-equipe-premissas-alocacao.png) | ![Aprovação Governança Go e WBS](../images/v50/07-aprovacao-governanca-go-wbs.png) |
+| ![Cronograma Gantt e Propostas](../images/v50/06-cronograma-gantt-propostas-docx.png) | ![Funil Executivo e Assistente IA](../images/v50/08-funil-executivo-assistente-ia.png) |
+
+| Capacity / Timesheet `.xlsx` & KPIs | Execução Pós-Go & Azure DevOps Boards |
+|---|---|
+| ![Capacity Mensal Timesheet WBS](../images/v50/09-capacity-mensal-timesheet-wbs.png) | ![Execução Pós-Go Andamento RQ](../images/v50/11-execucao-pos-go-andamento-rq.png) |
+| ![KPIs Analistas Produtividade](../images/v50/10-kpis-analistas-produtividade.png) | ![Integração Azure DevOps Boards](../images/v50/12-integracao-azure-devops-boards.png) |
